@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "./styles/theme.css";
+
+@theme inline {
+  --color-background: var(--peerly-background);
+  --color-secondary: var(--peerly-secondary);
+  --color-primary: var(--peerly-primary);
+  --color-foreground: var(--peerly-foreground);
+  --color-muted: var(--peerly-muted);
+  --color-border: var(--peerly-border);
+  --color-on-primary: var(--peerly-on-primary);
+}
