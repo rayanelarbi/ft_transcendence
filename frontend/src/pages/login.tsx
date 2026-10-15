@@ -1,4 +1,5 @@
-import { peerlyDefaultLogo, peerlyIcon, peerlyRegisterMascot } from '../assets/index.ts'
+import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts';
+import {Link} from 'react-router';
 
 function Login() {
 
@@ -32,7 +33,8 @@ function Login() {
 					</form>
 					<div className="flex flex-col items-center pb-8">
 						<a id="forgotten">Forgot password?</a>
-						<a id="register">New on Peerly? Register</a>
+						<a id="register">New on Peerly?</a>
+						<Link to="/register" className='text-primary'>Register</Link>
 					</div>
 				</div>
 			</div>
