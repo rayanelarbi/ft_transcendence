@@ -1,5 +1,6 @@
-import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts';
+import { peerlyDefaultLogo, peerlyIcon, ftIcon } from '../assets/index.ts';
 import { Link } from 'react-router';
+import Conf from '../config.ts';
 
 function Login() {
 
@@ -29,8 +30,17 @@ function Login() {
 							className="bg-[#123C2B] rounded-md p-2"
 							></input>
 						<button id="connect" className="btn btn-primary">Connect</button>
-						<button id="Oauth" className="btn btn-secondary">Continue with intra</button>
+						<button
+							onClick={(e) => {
+								e.preventDefault();
+								window.location.href = Conf.BACKEND_URL + "/auth/intra"
+							}}
+							className="btn btn-secondary">
+							<img className="fill-current w-6 h-6 mr-2" src={ftIcon} alt="Intra logo" />
+							Continue with intra
+						</button>
 					</form>
+					
 					<div className="flex flex-col items-center pb-8">
 						<a id="forgotten">Forgot password?</a>
 						<a id="register">New on Peerly?</a>
