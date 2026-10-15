@@ -1,5 +1,7 @@
-const App = () => {
-  return <div>Hello, World!</div>;
-};
+import Login from './pages/login.tsx'
 
-export default App;
+const App = () => {
+  return <Login />
+}
+
+export default App
