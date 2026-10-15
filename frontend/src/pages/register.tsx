@@ -1,6 +1,10 @@
+import { Link } from 'react-router'
+
 function Register() {
   return (
-	<div>Register</div>
+	<div>
+		<Link to="/" className='text-primary'>Sign in</Link>
+	</div>
   )
 }
 

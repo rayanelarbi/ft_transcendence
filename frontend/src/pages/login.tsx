@@ -1,5 +1,5 @@
 import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts';
-import {Link} from 'react-router';
+import { Link } from 'react-router';
 
 function Login() {
 
