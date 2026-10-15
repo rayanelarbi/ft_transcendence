@@ -1,7 +1,13 @@
 @import "tailwindcss";
-@import "./styles/theme.css";
+@import "./styles/default.css";
 
-@theme inline {
+@plugin "daisyui" {
+	themes: defaultPeerly --default
+};
+
+/* @import "./styles/theme.css"; */
+
+/* @theme inline {
   --color-background: var(--peerly-background);
   --color-secondary: var(--peerly-secondary);
   --color-primary: var(--peerly-primary);
@@ -9,4 +15,4 @@
   --color-muted: var(--peerly-muted);
   --color-border: var(--peerly-border);
   --color-on-primary: var(--peerly-on-primary);
-}
+} */

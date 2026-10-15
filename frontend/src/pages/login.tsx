@@ -27,8 +27,8 @@ function Login() {
 							placeholder='Enter your password'
 							className="bg-[#123C2B] rounded-md p-2"
 							></input>
-						<button id="connect" className="bg-[#42DE7B] rounded-md p-2">Connect</button>
-						<button id="Oauth" className="bg-green-300 rounded-md p-2">Continue with intra</button>
+						<button id="connect" className="btn btn-primary">Connect</button>
+						<button id="Oauth" className="btn btn-secondary">Continue with intra</button>
 					</form>
 					<div className="flex flex-col items-center pb-8">
 						<a id="forgotten">Forgot password?</a>
