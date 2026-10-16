@@ -1,5 +1,6 @@
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts';
 import { Link } from 'react-router';
+import IntraAuthButton from '../components/IntraAuthButton';
 import LabelInput from '../components/labelInput.tsx';
 
 function Register() {
@@ -34,7 +35,7 @@ function Register() {
 						<LabelInput label="Password" placeholder="Enter your password here" password={true} value=""/>
 						<LabelInput label="Confirm Password" placeholder="Confirm your password" password={true} value=""/>
 						<button id="connect" className="btn btn-primary">Connect</button>
-						<button id="Oauth" className="btn btn-secondary">Continue with intra</button>
+						<IntraAuthButton />
 					</form>
 					<div className="flex flex-col items-center pb-8">
 						<a id="forgotten">Forgot password?</a>

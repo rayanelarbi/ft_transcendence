@@ -1,15 +1,11 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { peerlyDefaultLogo, peerlyIcon, ftIcon } from '../assets/index.ts'
+import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
+import IntraAuthButton from '../components/IntraAuthButton'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-import Conf from '../config.ts'
 
 function Login() {
   const { t } = useTranslation()
-
-  const handleIntraLogin = () => {
-    window.location.assign(`${Conf.BACKEND_URL}/auth/intra`)
-  }
 
 	return <>
 		<div className="relative flex max-h-screen">
@@ -39,20 +35,7 @@ function Login() {
 							className="bg-base-300 rounded-md p-2"
 							></input>
 						<button id="connect" className="btn btn-primary">{t('auth.login.submit')}</button>
-						<button
-							type="button"
-							id="oauth"
-							onClick={handleIntraLogin}
-							className="btn btn-secondary"
-						>
-							<img
-								src={ftIcon}
-								alt=""
-								aria-hidden="true"
-								className="h-6 w-6"
-							/>
-							{t('auth.login.intra')}
-						</button>
+						<IntraAuthButton />
 					</form>
 					<div className="flex flex-col items-center pb-8">
 						<a id="forgotten">{t('auth.login.forgotPassword')}</a>
