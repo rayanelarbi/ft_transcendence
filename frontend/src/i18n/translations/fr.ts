@@ -8,6 +8,10 @@ const fr = {
       illustrationAlt: 'Mascotte poire de Peerly',
     },
     auth: {
+      passwordVisibility: {
+        show: 'Afficher le mot de passe',
+        hide: 'Masquer le mot de passe',
+      },
       login: {
         title: 'Connexion',
         welcome: 'Bon retour parmi nous, petite poire',

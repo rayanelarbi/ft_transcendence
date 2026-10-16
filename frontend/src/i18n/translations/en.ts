@@ -8,6 +8,10 @@ const en = {
       illustrationAlt: 'Peerly pear mascot',
     },
     auth: {
+      passwordVisibility: {
+        show: 'Show password',
+        hide: 'Hide password',
+      },
       login: {
         title: 'Sign in',
         welcome: 'Welcome back, my little pear',

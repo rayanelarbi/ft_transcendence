@@ -8,6 +8,10 @@ const es = {
       illustrationAlt: 'Mascota de pera de Peerly',
     },
     auth: {
+      passwordVisibility: {
+        show: 'Mostrar la contraseña',
+        hide: 'Ocultar la contraseña',
+      },
       login: {
         title: 'Iniciar sesión',
         welcome: 'Te damos la bienvenida de nuevo, pequeña pera',

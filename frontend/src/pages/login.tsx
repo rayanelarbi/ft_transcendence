@@ -2,6 +2,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
+import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 function Login() {
@@ -23,17 +24,22 @@ function Login() {
 						<h1 className='text-6xl' id="sign-in-title">{t('auth.login.title')}</h1>
 						<p id="Message" className="text-base-content/60">{t('auth.login.welcome')}</p>
 					</div>
-					<form className="flex flex-col p-10">
-						<label htmlFor="mail">{t('auth.login.emailLabel')}</label>
-						<input id="mail"
-							placeholder={t('auth.login.emailPlaceholder')}
-							className="bg-base-300 rounded-md p-2"
-						></input>
-						<label htmlFor="password">{t('auth.login.passwordLabel')}</label>
-						<input id="password"
+					<form className="flex flex-col gap-y-4 p-10">
+						<div className="flex flex-col">
+							<label htmlFor="mail">{t('auth.login.emailLabel')}</label>
+							<input
+								id="mail"
+								type="email"
+								placeholder={t('auth.login.emailPlaceholder')}
+								className="rounded-md bg-base-300 p-2"
+							/>
+						</div>
+						<LabelInput
+							label={t('auth.login.passwordLabel')}
 							placeholder={t('auth.login.passwordPlaceholder')}
-							className="bg-base-300 rounded-md p-2"
-							></input>
+							password
+							value=""
+						/>
 						<button id="connect" className="btn btn-primary">{t('auth.login.submit')}</button>
 						<IntraAuthButton />
 					</form>
