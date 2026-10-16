@@ -1,0 +1,12 @@
+// use prisma-8
+
+model User {
+  id          Int    @id @default(autoincrement())
+  id42        Int    @unique
+  login42     String @unique
+  email       String @unique
+  avatar      String
+  firstName   String
+  lastName    String
+  displayname String
+}
