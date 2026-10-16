@@ -1,6 +1,7 @@
 import { peerlyDefaultLogo, peerlyIcon, ftIcon } from '../assets/index.ts';
 import { Link } from 'react-router';
 import LabelInput from '../components/labelInput.tsx';
+import Conf from '../config.ts';
 
 function Login() {
 
