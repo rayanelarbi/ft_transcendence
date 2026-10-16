@@ -6,7 +6,7 @@ function Register() {
 	return <>
 		<div className="flex max-h-screen">
 
-			<div id="bgLeft" className="card w-1/2 min-h-screen bg-[#09291D]">
+			<div id="bgLeft" className="card w-1/2 min-h-screen bg-base-200">
 				<div className='h-2/3 flex items-center justify-center'>
 					<img id="pear" src={peerlyRegisterMascot} alt="Logo par defaut" className='max-w-full max-h-full ' />
 				</div>
@@ -17,8 +17,8 @@ function Register() {
 					<p id="Description">text secondaire ..........</p>
 				</div>
 			</div>
-			<div id="bgRight" className="w-1/2 min-h-screen bg-[#031B13] flex flex-col items-center justify-center">
-				<div id="loginCard" className="card w-3/4 flex flex-col rounded-lg bg-[#09291D] text-white">
+			<div id="bgRight" className="w-1/2 min-h-screen bg-base-100 flex flex-col items-center justify-center">
+				<div id="loginCard" className="card w-3/4 flex flex-col rounded-lg bg-base-200 text-base-content">
 					<div className="card-body p-2  flex flex-col items-center">
 						<img id="logo"
 							src={peerlyIcon}
