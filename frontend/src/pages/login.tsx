@@ -1,6 +1,6 @@
 import { peerlyDefaultLogo, peerlyIcon, ftIcon } from '../assets/index.ts';
 import { Link } from 'react-router';
-import Conf from '../config.ts';
+import LabelInput from '../components/labelInput.tsx';
 
 function Login() {
 
@@ -18,17 +18,9 @@ function Login() {
 						<h1 className='text-6xl' id="Sign in / Sign up">Sign in</h1>
 						<p id="Message" className="text-gray-400">Welcome back my little pear</p>
 					</div>
-					<form className="flex flex-col p-10">
-						<label>Email adress</label>
-						<input id="mail"
-							placeholder='your.email@adress.com'
-							className="bg-[#123C2B] rounded-md p-2"
-						></input>
-						<label>Password</label>
-						<input id="password"
-							placeholder='Enter your password'
-							className="bg-[#123C2B] rounded-md p-2"
-							></input>
+					<form className="flex flex-col p-10 gap-y-4">
+						<LabelInput label="Email" placeholder='your.email@example.com' value=""/>
+						<LabelInput label="Password" placeholder="Enter your password here" password={true} value=""/>
 						<button id="connect" className="btn btn-primary">Connect</button>
 						<button
 							onClick={(e) => {
@@ -40,11 +32,12 @@ function Login() {
 							Continue with intra
 						</button>
 					</form>
-					
 					<div className="flex flex-col items-center pb-8">
 						<a id="forgotten">Forgot password?</a>
-						<a id="register">New on Peerly?</a>
-						<Link to="/register" className='text-primary'>Register</Link>
+						<div className='flex-row'>
+							<a id="register">New on Peerly? </a>
+							<Link to="/register" className='text-primary'>Register</Link>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -52,11 +45,12 @@ function Login() {
 				<div className='h-2/3 flex items-center justify-center'>
 					<img id="pear" src={peerlyDefaultLogo} alt="Logo par defaut" className='max-w-full max-h-full ' />
 				</div>
-
-				<h2 className="text-6xl" id="slogan1">FROM</h2>
-				<h2 className="text-6xl" id="slogan2">PEER</h2>
-				<h2 className="text-6xl" id="slogan3">TO PE<span className='text-primary'>A</span>R<span className='text-primary'>.</span></h2>
-				<p id="Description">text secondaire ..........</p>
+				<div className='h-1/3 flex flex-col justify-end pb-4 ps-6'>
+					<h2 className="text-4xl" id="slogan1">FROM</h2>
+					<h2 className="text-6xl" id="slogan2">PEER</h2>
+					<h2 className="text-8xl" id="slogan3">TO PE<span className='text-primary'>A</span>R<span className='text-primary'>.</span></h2>
+					<p id="Description">text secondaire ..........</p>
+				</div>
 			</div>
 		</div>
 	</>
