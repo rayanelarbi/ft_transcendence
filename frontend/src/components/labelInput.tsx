@@ -23,7 +23,7 @@ function LabelInput ({label, placeholder, value, password}: inputLabelProps) {
 				{icon(password)}
 				<input id="mail"
 				placeholder={placeholder}
-				value={value}
+				defaultValue={value}
 				className="bg-[#123C2B] rounded-md p-2 w-full"
 				></input>
 			</div>
