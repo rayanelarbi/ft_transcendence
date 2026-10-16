@@ -1,5 +1,4 @@
-import fastify, { type FastifyPluginAsync } from 'fastify'
-
+import { type FastifyPluginAsync } from 'fastify'
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
 
