@@ -1,0 +1,35 @@
+const en = {
+  translation: {
+    language: {
+      selectorLabel: 'Choose a language',
+    },
+    brand: {
+      iconAlt: 'Peerly pear logo',
+      illustrationAlt: 'Peerly pear mascot',
+    },
+    auth: {
+      login: {
+        title: 'Sign in',
+        welcome: 'Welcome back, my little pear',
+        emailLabel: 'Email address',
+        emailPlaceholder: 'your.email@address.com',
+        passwordLabel: 'Password',
+        passwordPlaceholder: 'Enter your password',
+        submit: 'Sign in',
+        intra: 'Continue with 42 Intra',
+        forgotPassword: 'Forgot your password?',
+        newToPeerly: 'New to Peerly?',
+        register: 'Create an account',
+        sloganLine1: 'FROM',
+        sloganLine2: 'PEER',
+        sloganLine3: 'TO PE<accent>A</accent>R<accent>.</accent>',
+        description: 'Meet, share and grow with your peers.',
+      },
+      register: {
+        backToLogin: 'Sign in',
+      },
+    },
+  },
+} as const
+
+export default en

@@ -1,2 +1,2 @@
-import LabelInput from "./labelInput";
+export { default as LabelInput } from './labelInput'
 
