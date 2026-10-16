@@ -2,9 +2,9 @@
   name: "defaultPeerly";
   default: true;
   prefersdark: true;
-  color-scheme: "light";
+  color-scheme: "dark";
   --color-base-100: #031B13;
-  --color-base-200: #161212;
+  --color-base-200: #09291D;
   --color-base-300: #123C2B;
   --color-base-content: #f7fff9;
   --color-primary: #42DE7B;
