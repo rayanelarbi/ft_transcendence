@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
@@ -6,7 +7,44 @@ import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 function Login() {
-  const { t } = useTranslation()
+	const { t } = useTranslation()
+	const [email, setEmail] = useState('')
+	const [password, setPassword] = useState('')
+	const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+	const [formError, setFormError] = useState('')
+	const [success, setSuccess] = useState('')
+	const [isSubmitting, setIsSubmitting] = useState(false)
+
+	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		setFormError('');
+		setSuccess('');
+
+	const nextErrors: typeof errors = {};
+	if (!email.trim())
+		nextErrors.email = t('auth.validation.required');
+	else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+		nextErrors.email = t('auth.validation.email');
+	if (!password)
+		nextErrors.password = t('auth.validation.required');
+
+	setErrors(nextErrors);
+	if (Object.keys(nextErrors).length > 0)
+		return ;
+
+	setIsSubmitting(true);
+	try {
+		await new Promise((resolve) => setTimeout(resolve, 700));
+		console.log('[Peerly mock login]', { email, passwordLength: password.length });
+		setSuccess(t('auth.status.mockSuccess'));
+		}
+	catch {
+		setFormError(t('auth.status.genericError'));
+		}
+	finally {
+		setIsSubmitting(false);
+		}
+	}
 
 	return <>
 		<div className="relative flex h-dvh flex-col overflow-hidden lg:flex-row">
@@ -23,14 +61,20 @@ function Login() {
 						<h1 className='text-center text-4xl sm:text-5xl' id="sign-in-title">{t('auth.login.title')}</h1>
 						<p id="Message" className="text-base-content/60">{t('auth.login.welcome')}</p>
 					</div>
-					<form className="flex flex-col gap-y-4 px-6 pb-6 sm:px-10 sm:pb-10">
+					<form className="flex flex-col gap-y-4 px-6 pb-6 sm:px-10 sm:pb-10" onSubmit={handleSubmit} noValidate>
 						<LabelInput
 							label={t('auth.login.emailLabel')}
 							placeholder={t('auth.login.emailPlaceholder')}
 							type="email"
 							name="email"
 							autoComplete="email"
-							value=""
+							value={email}
+							error={errors.email}
+							disabled={isSubmitting}
+							onChange={(event) => {
+								setEmail(event.target.value);
+								setErrors((current) => ({ ...current, email: undefined }))
+							}}
 						/>
 						<LabelInput
 							label={t('auth.login.passwordLabel')}
@@ -38,16 +82,37 @@ function Login() {
 							name="password"
 							autoComplete="current-password"
 							password
-							value=""
+							value={password}
+							error={errors.password}
+							disabled={isSubmitting}
+							onChange={(event) => {
+								setPassword(event.target.value);
+								setErrors((current) => ({ ...current, password: undefined }))
+							}}
 						/>
-						<button id="connect" type="submit" className="btn btn-primary">{t('auth.login.submit')}</button>
-						<IntraAuthButton />
+						{formError && <div role="alert" className="alert alert-error">{formError}</div>}
+						{success && <div role="status" className="alert alert-success">{success}</div>}
+						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
+							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
+							{isSubmitting ? t('auth.status.loading') : t('auth.login.submit')}
+						</button>
+						<IntraAuthButton disabled={isSubmitting} />
 					</form>
 					<div className="flex flex-col items-center gap-2 pb-8 text-center">
-						<Link to="/forgot-password" className="link link-hover link-primary">{t('auth.login.forgotPassword')}</Link>
+						<Link
+							to="/forgot-password"
+							onClick={(event) => isSubmitting && event.preventDefault()}
+							aria-disabled={isSubmitting}
+							className={`link link-hover link-primary ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
+						>{t('auth.login.forgotPassword')}</Link>
 						<div>
 							<span>{t('auth.login.newToPeerly')} </span>
-							<Link to="/register" className="link link-primary">{t('auth.login.register')}</Link>
+							<Link
+								to="/register"
+								onClick={(event) => isSubmitting && event.preventDefault()}
+								aria-disabled={isSubmitting}
+								className={`link link-primary ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
+							>{t('auth.login.register')}</Link>
 						</div>
 					</div>
 				</div>

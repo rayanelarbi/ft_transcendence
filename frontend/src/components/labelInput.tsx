@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { peerlyCloseEyes, peerlyOpenEyes } from '../assets'
 
@@ -10,12 +10,15 @@ type inputLabelProps = {
 	name?: string;
 	autoComplete?: string;
 	password?: boolean;
+	error?: string;
+	disabled?: boolean;
+	onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
-function LabelInput ({ label, placeholder, value, type = 'text', name, autoComplete, password }: inputLabelProps) {
-  const { t } = useTranslation()
-  const inputId = useId()
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
+function LabelInput ({ label, placeholder, value, type = 'text', name, autoComplete, password, error, disabled = false, onChange }: inputLabelProps) {
+	const { t } = useTranslation()
+	const inputId = useId()
+	const [isPasswordVisible, setIsPasswordVisible] = useState(false)
 
 	return (
 		<div className="flex flex-col">
@@ -26,9 +29,13 @@ function LabelInput ({ label, placeholder, value, type = 'text', name, autoCompl
 					type={password && !isPasswordVisible ? 'password' : type}
 					name={name}
 					autoComplete={autoComplete}
+					disabled={disabled}
 					placeholder={placeholder}
-					defaultValue={value}
-					className={`input input-bordered w-full bg-base-300 ${password ? 'pr-12' : ''}`}
+					value={value}
+					onChange={onChange}
+					aria-invalid={Boolean(error)}
+					aria-describedby={error ? `${inputId}-error` : undefined}
+					className={`input input-bordered w-full bg-base-300 ${password ? 'pr-12' : ''} ${error ? 'input-error' : ''}`}
 				/>
 				{password && (
 					<button
@@ -51,6 +58,7 @@ function LabelInput ({ label, placeholder, value, type = 'text', name, autoCompl
 					</button>
 				)}
 			</div>
+			{error && <p id={`${inputId}-error`} className="mt-1 text-sm text-error">{error}</p>}
 		</div>
 	)
 }

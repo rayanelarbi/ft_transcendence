@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
@@ -7,6 +8,64 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 
 function Register() {
 	const { t } = useTranslation()
+	const [username, setUsername] = useState('')
+	const [email, setEmail] = useState('')
+	const [password, setPassword] = useState('')
+	const [confirmPassword, setConfirmPassword] = useState('')
+	const [errors, setErrors] = useState<{
+		username?: string
+		email?: string
+		password?: string
+		confirmPassword?: string
+	}>({})
+	const [formError, setFormError] = useState('')
+	const [success, setSuccess] = useState('')
+	const [isSubmitting, setIsSubmitting] = useState(false)
+
+	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		setFormError('');
+		setSuccess('');
+
+		const nextErrors: typeof errors = {}
+		if (!username.trim())
+			nextErrors.username = t('auth.validation.required');
+		if (!email.trim())
+			nextErrors.email = t('auth.validation.required');
+		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+			nextErrors.email = t('auth.validation.email');
+		if (!password)
+			nextErrors.password = t('auth.validation.required');
+		else if (password.length < 8)
+			nextErrors.password = t('auth.validation.password');
+		if (!confirmPassword)
+			nextErrors.confirmPassword = t('auth.validation.required');
+		else if (password !== confirmPassword)
+			nextErrors.confirmPassword = t('auth.validation.passwordMatch');
+
+		setErrors(nextErrors)
+		if (Object.keys(nextErrors).length > 0)
+			return ;
+
+		setIsSubmitting(true);
+		try {
+			/**
+			 * Block here should be replaced with fetch when backend is merged
+			**/
+			await new Promise((resolve) => setTimeout(resolve, 700));
+			console.log('[Peerly mock registration]', {
+				username,
+				email,
+				passwordLength: password.length,
+				confirmPasswordMatches: password === confirmPassword,
+			})
+			setSuccess(t('auth.status.mockSuccess'));
+		} catch {
+			setFormError(t('auth.status.genericError'));
+		} finally {
+			setIsSubmitting(false);
+		}
+	}
 
 	return <>
 		<div className="relative flex h-dvh flex-col overflow-hidden lg:flex-row">
@@ -40,18 +99,28 @@ function Register() {
 						<h1 className="text-center text-4xl sm:text-5xl" id="sign-up-title">{t('auth.register.title')}</h1>
 						<p id="Message" className="text-base-content/60">{t('auth.register.welcome')}</p>
 					</div>
-					<form className="flex flex-col gap-y-4 px-6 pb-6 sm:px-10 sm:pb-10">
-						<LabelInput label={t('auth.register.usernameLabel')} placeholder={t('auth.register.usernamePlaceholder')} name="username" autoComplete="username" value="" />
-						<LabelInput label={t('auth.register.emailLabel')} placeholder={t('auth.register.emailPlaceholder')} type="email" name="email" autoComplete="email" value="" />
-						<LabelInput label={t('auth.register.passwordLabel')} placeholder={t('auth.register.passwordPlaceholder')} name="password" autoComplete="new-password" password value="" />
-						<LabelInput label={t('auth.register.confirmPasswordLabel')} placeholder={t('auth.register.confirmPasswordPlaceholder')} name="confirmPassword" autoComplete="new-password" password value="" />
-						<button id="connect" type="submit" className="btn btn-primary">{t('auth.register.submit')}</button>
-						<IntraAuthButton />
+					<form className="flex flex-col gap-y-4 px-6 pb-6 sm:px-10 sm:pb-10" onSubmit={handleSubmit} noValidate>
+						<LabelInput label={t('auth.register.usernameLabel')} placeholder={t('auth.register.usernamePlaceholder')} name="username" autoComplete="username" value={username} error={errors.username} disabled={isSubmitting} onChange={(event) => { setUsername(event.target.value); setErrors((current) => ({ ...current, username: undefined })) }} />
+						<LabelInput label={t('auth.register.emailLabel')} placeholder={t('auth.register.emailPlaceholder')} type="email" name="email" autoComplete="email" value={email} error={errors.email} disabled={isSubmitting} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: undefined })) }} />
+						<LabelInput label={t('auth.register.passwordLabel')} placeholder={t('auth.register.passwordPlaceholder')} name="password" autoComplete="new-password" password value={password} error={errors.password} disabled={isSubmitting} onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined })) }} />
+						<LabelInput label={t('auth.register.confirmPasswordLabel')} placeholder={t('auth.register.confirmPasswordPlaceholder')} name="confirmPassword" autoComplete="new-password" password value={confirmPassword} error={errors.confirmPassword} disabled={isSubmitting} onChange={(event) => { setConfirmPassword(event.target.value); setErrors((current) => ({ ...current, confirmPassword: undefined })) }} />
+						{formError && <div role="alert" className="alert alert-error">{formError}</div>}
+						{success && <div role="status" className="alert alert-success">{success}</div>}
+						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
+							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
+							{isSubmitting ? t('auth.status.loading') : t('auth.register.submit')}
+						</button>
+						<IntraAuthButton disabled={isSubmitting} />
 					</form>
 					<div className="flex flex-col items-center pb-8 text-center">
 						<div>
 							<span>{t('auth.register.alreadyHaveAccount')} </span>
-							<Link to="/" className="link link-primary">{t('auth.register.backToLogin')}</Link>
+							<Link
+								to="/"
+								onClick={(event) => isSubmitting && event.preventDefault()}
+								aria-disabled={isSubmitting}
+								className={`link link-primary ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
+							>{t('auth.register.backToLogin')}</Link>
 						</div>
 					</div>
 				</div>
