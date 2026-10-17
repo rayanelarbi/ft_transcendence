@@ -21,7 +21,7 @@ function IntraAuthButton({ disabled = false }: { disabled?: boolean }) {
     >
       {isRedirecting && <span className="loading loading-spinner" aria-hidden="true" />}
       {!isRedirecting && <img src={ftIcon} alt="" aria-hidden="true" className="h-6 w-6" />}
-      {isRedirecting ? t("auth.status.loading") : t("auth.login.intra")}
+      {isRedirecting ? t("status.loading") : t("auth.login.intra")}
     </button>
   );
 }

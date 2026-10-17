@@ -29,19 +29,19 @@ function Register() {
 
 		const nextErrors: typeof errors = {}
 		if (!username.trim())
-			nextErrors.username = t('auth.validation.required');
+			nextErrors.username = t('validation.required');
 		if (!email.trim())
-			nextErrors.email = t('auth.validation.required');
+			nextErrors.email = t('validation.required');
 		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-			nextErrors.email = t('auth.validation.email');
+			nextErrors.email = t('validation.email');
 		if (!password)
-			nextErrors.password = t('auth.validation.required');
+			nextErrors.password = t('validation.required');
 		else if (password.length < 8)
-			nextErrors.password = t('auth.validation.password');
+			nextErrors.password = t('validation.password');
 		if (!confirmPassword)
-			nextErrors.confirmPassword = t('auth.validation.required');
+			nextErrors.confirmPassword = t('validation.required');
 		else if (password !== confirmPassword)
-			nextErrors.confirmPassword = t('auth.validation.passwordMatch');
+			nextErrors.confirmPassword = t('validation.passwordMatch');
 
 		setErrors(nextErrors)
 		if (Object.keys(nextErrors).length > 0)
@@ -59,9 +59,9 @@ function Register() {
 				passwordLength: password.length,
 				confirmPasswordMatches: password === confirmPassword,
 			})
-			setSuccess(t('auth.status.mockSuccess'));
+			setSuccess(t('status.mockSuccess'));
 		} catch {
-			setFormError(t('auth.status.genericError'));
+			setFormError(t('status.genericError'));
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -108,7 +108,7 @@ function Register() {
 						{success && <div role="status" className="alert alert-success">{success}</div>}
 						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
-							{isSubmitting ? t('auth.status.loading') : t('auth.register.submit')}
+							{isSubmitting ? t('status.loading') : t('auth.register.submit')}
 						</button>
 						<IntraAuthButton disabled={isSubmitting} />
 					</form>

@@ -22,11 +22,11 @@ function Login() {
 
 	const nextErrors: typeof errors = {};
 	if (!email.trim())
-		nextErrors.email = t('auth.validation.required');
+		nextErrors.email = t('validation.required');
 	else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-		nextErrors.email = t('auth.validation.email');
+		nextErrors.email = t('validation.email');
 	if (!password)
-		nextErrors.password = t('auth.validation.required');
+		nextErrors.password = t('validation.required');
 
 	setErrors(nextErrors);
 	if (Object.keys(nextErrors).length > 0)
@@ -36,10 +36,10 @@ function Login() {
 	try {
 		await new Promise((resolve) => setTimeout(resolve, 700));
 		console.log('[Peerly mock login]', { email, passwordLength: password.length });
-		setSuccess(t('auth.status.mockSuccess'));
+		setSuccess(t('status.mockSuccess'));
 		}
 	catch {
-		setFormError(t('auth.status.genericError'));
+		setFormError(t('status.genericError'));
 		}
 	finally {
 		setIsSubmitting(false);
@@ -94,7 +94,7 @@ function Login() {
 						{success && <div role="status" className="alert alert-success">{success}</div>}
 						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
-							{isSubmitting ? t('auth.status.loading') : t('auth.login.submit')}
+							{isSubmitting ? t('status.loading') : t('auth.login.submit')}
 						</button>
 						<IntraAuthButton disabled={isSubmitting} />
 					</form>
