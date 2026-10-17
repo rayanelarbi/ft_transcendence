@@ -7,6 +7,17 @@ const en = {
       iconAlt: 'Peerly pear logo',
       illustrationAlt: 'Peerly pear mascot',
     },
+    validation: {
+      required: 'This field is required.',
+      email: 'Enter a valid email address.',
+      password: 'Password must be at least 8 characters.',
+      passwordMatch: 'Passwords do not match.',
+    },
+    status: {
+      loading: 'Please wait...',
+      mockSuccess: 'Form validated. The payload was logged to the console.',
+      genericError: 'Something went wrong. Please try again.',
+    },
     auth: {
       passwordVisibility: {
         show: 'Show password',
