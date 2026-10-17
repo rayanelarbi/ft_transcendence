@@ -6,10 +6,13 @@ type inputLabelProps = {
 	label: string;
 	placeholder: string;
 	value: string;
+	type?: 'text' | 'email';
+	name?: string;
+	autoComplete?: string;
 	password?: boolean;
 }
 
-function LabelInput ({ label, placeholder, value, password }: inputLabelProps) {
+function LabelInput ({ label, placeholder, value, type = 'text', name, autoComplete, password }: inputLabelProps) {
   const { t } = useTranslation()
   const inputId = useId()
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
@@ -20,10 +23,12 @@ function LabelInput ({ label, placeholder, value, password }: inputLabelProps) {
 			<div className="relative">
 				<input
 					id={inputId}
-					type={password && !isPasswordVisible ? 'password' : 'text'}
+					type={password && !isPasswordVisible ? 'password' : type}
+					name={name}
+					autoComplete={autoComplete}
 					placeholder={placeholder}
 					defaultValue={value}
-					className={`w-full rounded-md bg-base-300 p-2 ${password ? 'pr-12' : ''}`}
+					className={`input input-bordered w-full bg-base-300 ${password ? 'pr-12' : ''}`}
 				/>
 				{password && (
 					<button
