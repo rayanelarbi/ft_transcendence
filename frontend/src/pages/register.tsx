@@ -6,6 +6,13 @@ import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput.tsx'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
+type ValidationMessageKey =
+	| 'validation.required'
+	| 'validation.email'
+	| 'validation.password'
+	| 'validation.passwordMatch'
+type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
+
 function Register() {
 	const { t } = useTranslation()
 	const [username, setUsername] = useState('')
@@ -13,13 +20,13 @@ function Register() {
 	const [password, setPassword] = useState('')
 	const [confirmPassword, setConfirmPassword] = useState('')
 	const [errors, setErrors] = useState<{
-		username?: string
-		email?: string
-		password?: string
-		confirmPassword?: string
+		username?: ValidationMessageKey
+		email?: ValidationMessageKey
+		password?: ValidationMessageKey
+		confirmPassword?: ValidationMessageKey
 	}>({})
-	const [formError, setFormError] = useState('')
-	const [success, setSuccess] = useState('')
+	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
+	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -29,19 +36,19 @@ function Register() {
 
 		const nextErrors: typeof errors = {}
 		if (!username.trim())
-			nextErrors.username = t('validation.required');
+			nextErrors.username = 'validation.required';
 		if (!email.trim())
-			nextErrors.email = t('validation.required');
+			nextErrors.email = 'validation.required';
 		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-			nextErrors.email = t('validation.email');
+			nextErrors.email = 'validation.email';
 		if (!password)
-			nextErrors.password = t('validation.required');
+			nextErrors.password = 'validation.required';
 		else if (password.length < 8)
-			nextErrors.password = t('validation.password');
+			nextErrors.password = 'validation.password';
 		if (!confirmPassword)
-			nextErrors.confirmPassword = t('validation.required');
+			nextErrors.confirmPassword = 'validation.required';
 		else if (password !== confirmPassword)
-			nextErrors.confirmPassword = t('validation.passwordMatch');
+			nextErrors.confirmPassword = 'validation.passwordMatch';
 
 		setErrors(nextErrors)
 		if (Object.keys(nextErrors).length > 0)
@@ -59,9 +66,9 @@ function Register() {
 				passwordLength: password.length,
 				confirmPasswordMatches: password === confirmPassword,
 			})
-			setSuccess(t('status.mockSuccess'));
+			setSuccess('status.mockSuccess');
 		} catch {
-			setFormError(t('status.genericError'));
+			setFormError('status.genericError');
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -100,12 +107,12 @@ function Register() {
 						<p id="Message" className="text-base-content/60">{t('auth.register.welcome')}</p>
 					</div>
 					<form className="flex flex-col gap-y-4 px-6 pb-6 sm:px-10 sm:pb-10" onSubmit={handleSubmit} noValidate>
-						<LabelInput label={t('auth.register.usernameLabel')} placeholder={t('auth.register.usernamePlaceholder')} name="username" autoComplete="username" value={username} error={errors.username} disabled={isSubmitting} onChange={(event) => { setUsername(event.target.value); setErrors((current) => ({ ...current, username: undefined })) }} />
-						<LabelInput label={t('auth.register.emailLabel')} placeholder={t('auth.register.emailPlaceholder')} type="email" name="email" autoComplete="email" value={email} error={errors.email} disabled={isSubmitting} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: undefined })) }} />
-						<LabelInput label={t('auth.register.passwordLabel')} placeholder={t('auth.register.passwordPlaceholder')} name="password" autoComplete="new-password" password value={password} error={errors.password} disabled={isSubmitting} onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined })) }} />
-						<LabelInput label={t('auth.register.confirmPasswordLabel')} placeholder={t('auth.register.confirmPasswordPlaceholder')} name="confirmPassword" autoComplete="new-password" password value={confirmPassword} error={errors.confirmPassword} disabled={isSubmitting} onChange={(event) => { setConfirmPassword(event.target.value); setErrors((current) => ({ ...current, confirmPassword: undefined })) }} />
-						{formError && <div role="alert" className="alert alert-error">{formError}</div>}
-						{success && <div role="status" className="alert alert-success">{success}</div>}
+						<LabelInput label={t('auth.register.usernameLabel')} placeholder={t('auth.register.usernamePlaceholder')} name="username" autoComplete="username" value={username} error={errors.username ? t(errors.username) : undefined} disabled={isSubmitting} onChange={(event) => { setUsername(event.target.value); setErrors((current) => ({ ...current, username: undefined })) }} />
+						<LabelInput label={t('auth.register.emailLabel')} placeholder={t('auth.register.emailPlaceholder')} type="email" name="email" autoComplete="email" value={email} error={errors.email ? t(errors.email) : undefined} disabled={isSubmitting} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: undefined })) }} />
+						<LabelInput label={t('auth.register.passwordLabel')} placeholder={t('auth.register.passwordPlaceholder')} name="password" autoComplete="new-password" password value={password} error={errors.password ? t(errors.password) : undefined} disabled={isSubmitting} onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined })) }} />
+						<LabelInput label={t('auth.register.confirmPasswordLabel')} placeholder={t('auth.register.confirmPasswordPlaceholder')} name="confirmPassword" autoComplete="new-password" password value={confirmPassword} error={errors.confirmPassword ? t(errors.confirmPassword) : undefined} disabled={isSubmitting} onChange={(event) => { setConfirmPassword(event.target.value); setErrors((current) => ({ ...current, confirmPassword: undefined })) }} />
+						{formError && <div role="alert" className="alert alert-error">{t(formError)}</div>}
+						{success && <div role="status" className="alert alert-success">{t(success)}</div>}
 						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
 							{isSubmitting ? t('status.loading') : t('auth.register.submit')}

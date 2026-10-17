@@ -6,13 +6,16 @@ import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
+type ValidationMessageKey = 'validation.required' | 'validation.email'
+type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
+
 function Login() {
 	const { t } = useTranslation()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
-	const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
-	const [formError, setFormError] = useState('')
-	const [success, setSuccess] = useState('')
+	const [errors, setErrors] = useState<{ email?: ValidationMessageKey; password?: ValidationMessageKey }>({})
+	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
+	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -22,11 +25,11 @@ function Login() {
 
 	const nextErrors: typeof errors = {};
 	if (!email.trim())
-		nextErrors.email = t('validation.required');
+		nextErrors.email = 'validation.required';
 	else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-		nextErrors.email = t('validation.email');
+		nextErrors.email = 'validation.email';
 	if (!password)
-		nextErrors.password = t('validation.required');
+		nextErrors.password = 'validation.required';
 
 	setErrors(nextErrors);
 	if (Object.keys(nextErrors).length > 0)
@@ -36,10 +39,10 @@ function Login() {
 	try {
 		await new Promise((resolve) => setTimeout(resolve, 700));
 		console.log('[Peerly mock login]', { email, passwordLength: password.length });
-		setSuccess(t('status.mockSuccess'));
+		setSuccess('status.mockSuccess');
 		}
 	catch {
-		setFormError(t('status.genericError'));
+		setFormError('status.genericError');
 		}
 	finally {
 		setIsSubmitting(false);
@@ -69,7 +72,7 @@ function Login() {
 							name="email"
 							autoComplete="email"
 							value={email}
-							error={errors.email}
+							error={errors.email ? t(errors.email) : undefined}
 							disabled={isSubmitting}
 							onChange={(event) => {
 								setEmail(event.target.value);
@@ -83,15 +86,15 @@ function Login() {
 							autoComplete="current-password"
 							password
 							value={password}
-							error={errors.password}
+							error={errors.password ? t(errors.password) : undefined}
 							disabled={isSubmitting}
 							onChange={(event) => {
 								setPassword(event.target.value);
 								setErrors((current) => ({ ...current, password: undefined }))
 							}}
 						/>
-						{formError && <div role="alert" className="alert alert-error">{formError}</div>}
-						{success && <div role="status" className="alert alert-success">{success}</div>}
+						{formError && <div role="alert" className="alert alert-error">{t(formError)}</div>}
+						{success && <div role="status" className="alert alert-success">{t(success)}</div>}
 						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
 							{isSubmitting ? t('status.loading') : t('auth.login.submit')}
