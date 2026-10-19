@@ -1,4 +1,6 @@
 export { default as peerlyDefaultLogo } from './peerly_default.svg'
+export { default as peerlyCloseEyes } from './peerly_close_eyes.svg'
 export { default as peerlyIcon } from './peerly_icon.svg'
+export { default as peerlyOpenEyes } from './peerly_open_eyes.svg'
 export { default as peerlyRegisterMascot } from './peerly_register.svg'
 export { default as ftIcon } from './ft_icon.svg'

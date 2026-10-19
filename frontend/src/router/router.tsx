@@ -11,5 +11,10 @@ export const router = createBrowserRouter([
 	{
 		path: '/',
 		element: <Login/>
+	},
+
+	{
+		path: '/forgot-password',
+		element: <></>
 	}
 ])
