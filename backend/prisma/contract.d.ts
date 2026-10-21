@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'bf926d7aca065c567237b0b7612511ec446324c47525ce439eed0955f3f1b055'>;
+  StorageHashBase<'88a1727ce3a480be311334d77b3f4e40101d2bb73ccafccbf59237d052160945'>;
 export type ExecutionHash =
   ExecutionHashBase<'69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1'>;
 export type ProfileHash =
@@ -236,15 +236,16 @@ export type FieldOutputTypes = {
   readonly public: {
     readonly User: {
       readonly avatar: CodecTypes['pg/text@1']['output'];
-      readonly displayname: CodecTypes['pg/text@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
-      readonly firstName: CodecTypes['pg/text@1']['output'];
+      readonly firstName: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly id42: CodecTypes['pg/int4@1']['output'];
-      readonly lastName: CodecTypes['pg/text@1']['output'];
-      readonly login42: CodecTypes['pg/text@1']['output'];
+      readonly id42: CodecTypes['pg/int4@1']['output'] | null;
+      readonly lastName: CodecTypes['pg/text@1']['output'] | null;
+      readonly login42: CodecTypes['pg/text@1']['output'] | null;
+      readonly password: CodecTypes['pg/text@1']['output'] | null;
       readonly registrationCompeleted: CodecTypes['pg/bool@1']['output'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['output'];
+      readonly username: CodecTypes['pg/text@1']['output'];
     };
   };
 };
@@ -252,15 +253,16 @@ export type FieldInputTypes = {
   readonly public: {
     readonly User: {
       readonly avatar: CodecTypes['pg/text@1']['input'];
-      readonly displayname: CodecTypes['pg/text@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
-      readonly firstName: CodecTypes['pg/text@1']['input'];
+      readonly firstName: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly id42: CodecTypes['pg/int4@1']['input'];
-      readonly lastName: CodecTypes['pg/text@1']['input'];
-      readonly login42: CodecTypes['pg/text@1']['input'];
+      readonly id42: CodecTypes['pg/int4@1']['input'] | null;
+      readonly lastName: CodecTypes['pg/text@1']['input'] | null;
+      readonly login42: CodecTypes['pg/text@1']['input'] | null;
+      readonly password: CodecTypes['pg/text@1']['input'] | null;
       readonly registrationCompeleted: CodecTypes['pg/bool@1']['input'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['input'];
+      readonly username: CodecTypes['pg/text@1']['input'];
     };
   };
 };
@@ -268,15 +270,16 @@ export type StorageColumnTypes = {
   readonly public: {
     readonly User: {
       readonly avatar: CodecTypes['pg/text@1']['output'];
-      readonly displayname: CodecTypes['pg/text@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
-      readonly firstName: CodecTypes['pg/text@1']['output'];
+      readonly firstName: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly id42: CodecTypes['pg/int4@1']['output'];
-      readonly lastName: CodecTypes['pg/text@1']['output'];
-      readonly login42: CodecTypes['pg/text@1']['output'];
+      readonly id42: CodecTypes['pg/int4@1']['output'] | null;
+      readonly lastName: CodecTypes['pg/text@1']['output'] | null;
+      readonly login42: CodecTypes['pg/text@1']['output'] | null;
+      readonly password: CodecTypes['pg/text@1']['output'] | null;
       readonly registrationCompeleted: CodecTypes['pg/bool@1']['output'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['output'];
+      readonly username: CodecTypes['pg/text@1']['output'];
     };
   };
 };
@@ -284,15 +287,16 @@ export type StorageColumnInputTypes = {
   readonly public: {
     readonly User: {
       readonly avatar: CodecTypes['pg/text@1']['input'];
-      readonly displayname: CodecTypes['pg/text@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
-      readonly firstName: CodecTypes['pg/text@1']['input'];
+      readonly firstName: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly id42: CodecTypes['pg/int4@1']['input'];
-      readonly lastName: CodecTypes['pg/text@1']['input'];
-      readonly login42: CodecTypes['pg/text@1']['input'];
+      readonly id42: CodecTypes['pg/int4@1']['input'] | null;
+      readonly lastName: CodecTypes['pg/text@1']['input'] | null;
+      readonly login42: CodecTypes['pg/text@1']['input'] | null;
+      readonly password: CodecTypes['pg/text@1']['input'] | null;
       readonly registrationCompeleted: CodecTypes['pg/bool@1']['input'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['input'];
+      readonly username: CodecTypes['pg/text@1']['input'];
     };
   };
 };
@@ -300,15 +304,16 @@ export type StorageColumnInputTypes = {
 export namespace Models {
   export type public_User = {
     avatar: CodecTypes['pg/text@1']['output'];
-    displayname: CodecTypes['pg/text@1']['output'];
     email: CodecTypes['pg/text@1']['output'];
-    firstName: CodecTypes['pg/text@1']['output'];
+    firstName: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/int4@1']['output'];
-    id42: CodecTypes['pg/int4@1']['output'];
-    lastName: CodecTypes['pg/text@1']['output'];
-    login42: CodecTypes['pg/text@1']['output'];
+    id42: CodecTypes['pg/int4@1']['output'] | null;
+    lastName: CodecTypes['pg/text@1']['output'] | null;
+    login42: CodecTypes['pg/text@1']['output'] | null;
+    password: CodecTypes['pg/text@1']['output'] | null;
     registrationCompeleted: CodecTypes['pg/bool@1']['output'];
     sessionToken: CodecTypes['pg/uuid@1']['output'];
+    username: CodecTypes['pg/text@1']['output'];
     readonly [RelationKeys]?: never;
   };
 }
@@ -343,12 +348,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly displayname: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<
+                      'pg/text@1',
+                      '/assets/images/default_avatar.png'
+                    >;
+                  };
                   readonly many: false;
                 };
                 readonly email: {
@@ -360,7 +366,7 @@ type ContractBase = Omit<
                 readonly firstName: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id: {
@@ -376,19 +382,25 @@ type ContractBase = Omit<
                 readonly id42: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly lastName: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly login42: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly password: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly registrationCompeleted: {
@@ -404,6 +416,12 @@ type ContractBase = Omit<
                 readonly sessionToken: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly username: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
@@ -440,16 +458,12 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly displayname: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly email: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly firstName: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id: {
@@ -457,15 +471,19 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly id42: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly lastName: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly login42: {
-                readonly nullable: false;
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly password: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly registrationCompeleted: {
@@ -476,6 +494,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly username: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -483,15 +505,16 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly avatar: { readonly column: 'avatar' };
-                readonly displayname: { readonly column: 'displayname' };
                 readonly email: { readonly column: 'email' };
                 readonly firstName: { readonly column: 'firstName' };
                 readonly id: { readonly column: 'id' };
                 readonly id42: { readonly column: 'id42' };
                 readonly lastName: { readonly column: 'lastName' };
                 readonly login42: { readonly column: 'login42' };
+                readonly password: { readonly column: 'password' };
                 readonly registrationCompeleted: { readonly column: 'registrationCompeleted' };
                 readonly sessionToken: { readonly column: 'sessionToken' };
+                readonly username: { readonly column: 'username' };
               };
             };
           };

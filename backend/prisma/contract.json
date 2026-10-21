@@ -22,13 +22,6 @@
                   "kind": "scalar"
                 }
               },
-              "displayname": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "email": {
                 "nullable": false,
                 "type": {
@@ -37,7 +30,7 @@
                 }
               },
               "firstName": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -51,21 +44,28 @@
                 }
               },
               "id42": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
               "lastName": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "login42": {
-                "nullable": false,
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "password": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -84,6 +84,13 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "username": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {},
@@ -91,9 +98,6 @@
               "fields": {
                 "avatar": {
                   "column": "avatar"
-                },
-                "displayname": {
-                  "column": "displayname"
                 },
                 "email": {
                   "column": "email"
@@ -113,11 +117,17 @@
                 "login42": {
                   "column": "login42"
                 },
+                "password": {
+                  "column": "password"
+                },
                 "registrationCompeleted": {
                   "column": "registrationCompeleted"
                 },
                 "sessionToken": {
                   "column": "sessionToken"
+                },
+                "username": {
+                  "column": "username"
                 }
               },
               "namespaceId": "public",
@@ -138,11 +148,10 @@
                 "avatar": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
-                },
-                "displayname": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "/assets/images/default_avatar.png"
+                  },
                   "nullable": false
                 },
                 "email": {
@@ -153,7 +162,7 @@
                 "firstName": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/int4@1",
@@ -167,17 +176,22 @@
                 "id42": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": false
+                  "nullable": true
                 },
                 "lastName": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "login42": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
+                },
+                "password": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "registrationCompeleted": {
                   "codecId": "pg/bool@1",
@@ -191,6 +205,11 @@
                 "sessionToken": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "username": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false
                 }
               },
@@ -225,7 +244,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bf926d7aca065c567237b0b7612511ec446324c47525ce439eed0955f3f1b055"
+    "storageHash": "88a1727ce3a480be311334d77b3f4e40101d2bb73ccafccbf59237d052160945"
   },
   "execution": {
     "executionHash": "69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1",
