@@ -14,7 +14,7 @@ YELLOW := \033[1;33m
 JADE := \033[38;5;35m
 
 CHECK := $(GREEN)✓$(RESET)
-ARROW := $(JADE)➜$(RESET)
+ARROW := $(DIM)➜$(RESET)
 WARN := $(YELLOW)!$(RESET)
 
 COMPOSE ?= docker compose
