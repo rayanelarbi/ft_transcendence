@@ -1,45 +1,124 @@
+SHELL := /bin/sh
+
 .DEFAULT_GOAL := help
 
-COMPOSE := docker compose
+RESET := \033[0m
+BOLD := \033[1m
+DIM := \033[2m
+BLUE := \033[34m
+CYAN := \033[36m
+GREEN := \033[32m
+MAGENTA := \033[35m
+RED := \033[31m
+YELLOW := \033[1;33m
+JADE := \033[38;5;35m
 
-.PHONY: help install dev build up down logs clean check backend-check frontend-check
+CHECK := $(GREEN)✓$(RESET)
+ARROW := $(JADE)➜$(RESET)
+WARN := $(YELLOW)!$(RESET)
+
+COMPOSE ?= docker compose
+COMPOSE_FILE ?= docker-compose.yml
+NPM ?= npm
+SERVICE ?=
+CONFIRM ?= 0
+
+COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE)
+
+MAKEFLAGS += --no-print-directory
+
+.PHONY: help install dev build config up down restart logs ps clean \
+	check backend-check frontend-check doctor
 
 help:
-	@printf "Available targets:\n"
-	@printf "  install          Install frontend and backend dependencies\n"
-	@printf "  dev              Start the full Docker development stack\n"
-	@printf "  build            Build all Docker images\n"
-	@printf "  up               Start the stack in the background\n"
-	@printf "  down             Stop and remove containers\n"
-	@printf "  logs             Follow container logs\n"
-	@printf "  check            Run backend and frontend checks\n"
-	@printf "  clean            Stop the stack and remove its volumes\n"
+	@printf "\n$(BOLD)$(JADE)ft_transcendence$(RESET) $(DIM)development commands$(RESET)\n\n"
+	@printf "$(BOLD)Docker workflow$(RESET)\n"
+	@printf "  $(CYAN)make up$(RESET)                       Build and start the full stack\n"
+	@printf "  $(CYAN)make build$(RESET)                    Build Docker images without starting them\n"
+	@printf "  $(CYAN)make down$(RESET)                     Stop and remove containers\n"
+	@printf "  $(CYAN)make restart$(RESET)                  Restart running services\n"
+	@printf "  $(CYAN)make logs$(RESET)                     Follow logs for all services\n"
+	@printf "  $(CYAN)make logs SERVICE=backend$(RESET)     Follow one service's logs\n"
+	@printf "  $(CYAN)make ps$(RESET)                       Show service status\n"
+	@printf "  $(CYAN)make config$(RESET)                   Validate the Compose configuration\n"
+	@printf "  $(CYAN)make clean$(RESET)                    Stop services and remove volumes\n\n"
+	@printf "$(BOLD)Local development$(RESET)\n"
+	@printf "  $(CYAN)make install$(RESET)                  Install locked frontend/backend dependencies\n"
+	@printf "  $(CYAN)make check$(RESET)                    Run all local checks\n"
+	@printf "  $(CYAN)make backend-check$(RESET)            Type-check the backend\n"
+	@printf "  $(CYAN)make frontend-check$(RESET)           Lint and build the frontend\n"
+	@printf "  $(CYAN)make doctor$(RESET)                   Check required local tools\n\n"
+	@printf "$(DIM)Options: COMPOSE=..., COMPOSE_FILE=..., NPM=..., SERVICE=..., CONFIRM=1$(RESET)\n\n"
 
 install:
-	cd backend && npm ci
-	cd frontend && npm ci
-
-dev: up
+	@printf "$(ARROW) Installing backend dependencies...\n"
+	@$(NPM) --prefix backend ci
+	@printf "$(ARROW) Installing frontend dependencies...\n"
+	@$(NPM) --prefix frontend ci
+	@printf "$(CHECK) Dependencies installed.\n"
 
 build:
-	$(COMPOSE) build
+	@printf "$(ARROW) Building Docker images...\n"
+	@$(COMPOSE_CMD) build
+	@printf "$(CHECK) Docker images built.\n"
+
+config:
+	@printf "$(ARROW) Validating Compose configuration...\n"
+	@$(COMPOSE_CMD) config --quiet
+	@printf "$(CHECK) Compose configuration is valid.\n"
 
 up:
-	$(COMPOSE) up --build -d
+	@printf "$(ARROW) Starting the development stack...\n"
+	@$(COMPOSE_CMD) up --build -d
+	@printf "$(CHECK) Stack started. Frontend: $(BOLD)http://localhost:8080$(RESET)\n"
 
 down:
-	$(COMPOSE) down
+	@printf "$(ARROW) Stopping the development stack...\n"
+	@$(COMPOSE_CMD) down
+	@printf "$(CHECK) Stack stopped.\n"
+
+restart:
+	@printf "$(ARROW) Restarting services...\n"
+	@$(COMPOSE_CMD) restart
+	@printf "$(CHECK) Services restarted.\n"
 
 logs:
-	$(COMPOSE) logs -f
+	@$(COMPOSE_CMD) logs -f $(SERVICE)
 
-clean:
-	$(COMPOSE) down --volumes --remove-orphans
+ps:
+	@$(COMPOSE_CMD) ps
+
+clean: config
+	@printf "$(WARN) This removes containers and the PostgreSQL volume.\n"
+	@if [ "$(CONFIRM)" != "1" ]; then \
+		printf "$(YELLOW)Continue? $(RESET)$(DIM)[y/N]$(RESET) "; \
+		read -r answer; \
+		case "$$answer" in \
+			y|Y|yes|YES) ;; \
+			*) printf "$(WARN) Cleanup cancelled.\n"; exit 1 ;; \
+		esac; \
+	fi
+	@$(COMPOSE_CMD) down --volumes --remove-orphans
+	@printf "$(CHECK) Docker resources cleaned.\n"
 
 check: backend-check frontend-check
+	@printf "\n$(CHECK) $(BOLD)All checks passed.$(RESET)\n"
 
 backend-check:
-	cd backend && npm run typecheck
+	@printf "$(ARROW) Checking backend types...\n"
+	@$(NPM) --prefix backend run typecheck
+	@printf "$(CHECK) Backend check passed.\n"
 
 frontend-check:
-	cd frontend && npm run lint && npm run build
+	@printf "$(ARROW) Linting frontend...\n"
+	@$(NPM) --prefix frontend run lint
+	@printf "$(ARROW) Building frontend...\n"
+	@$(NPM) --prefix frontend run build
+	@printf "$(CHECK) Frontend checks passed.\n"
+
+doctor:
+	@printf "$(ARROW) Checking required tools...\n"
+	@command -v $(NPM) >/dev/null 2>&1 || { printf "$(RED)Missing npm$(RESET)\n"; exit 1; }
+	@command -v docker >/dev/null 2>&1 || { printf "$(RED)Missing docker$(RESET)\n"; exit 1; }
+	@$(COMPOSE_CMD) version >/dev/null 2>&1 || { printf "$(RED)Docker Compose is unavailable$(RESET)\n"; exit 1; }
+	@printf "$(CHECK) Docker Compose and npm are available.\n"

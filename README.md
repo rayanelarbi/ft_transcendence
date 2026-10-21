@@ -29,8 +29,17 @@ Useful commands:
 | --- | --- |
 | `make check` | Run backend type checking, frontend linting, and frontend build |
 | `make build` | Build the Docker images without starting them |
+| `make config` | Validate the Docker Compose configuration |
 | `make logs` | Follow all service logs |
+| `make ps` | Show the status of all services |
+| `make restart` | Restart running services |
 | `make clean` | Stop the stack and remove its database volume |
+| `make doctor` | Check that Docker Compose and npm are available |
+
+Pass `SERVICE=backend` to `make logs` to follow one service only. Set
+`NO_COLOR=1` when output is consumed by a log processor or CI script.
+`make clean` asks for confirmation before deleting the database volume. For a
+deliberate non-interactive cleanup, use `make clean CONFIRM=1`.
 
 Compose uses development-safe defaults for PostgreSQL and application secrets.
 For OAuth or deployment, create a root `.env` file and override values such as
