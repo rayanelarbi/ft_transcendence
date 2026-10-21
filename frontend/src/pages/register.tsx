@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
-import LabelInput from '../components/labelInput.tsx'
+import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 import { useCookies } from 'react-cookie'

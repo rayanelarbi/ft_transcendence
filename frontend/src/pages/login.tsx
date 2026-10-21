@@ -19,7 +19,7 @@ function Login() {
 	console.log(useJwt(cookies.Cookie_Dough))
 	console.log(decodeToken(cookies.Cookie_Dough))
 
-	
+
 	const { t } = useTranslation()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
@@ -47,6 +47,9 @@ function Login() {
 
 	setIsSubmitting(true);
 	try {
+		/**
+		 * Block here should be replaced with fetch when backend is merged
+		**/
 		await new Promise((resolve) => setTimeout(resolve, 700));
 		console.log('[Peerly mock login]', { email, passwordLength: password.length });
 		setSuccess('status.mockSuccess');
