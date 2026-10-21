@@ -2,11 +2,11 @@ import { useId, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { peerlyCloseEyes, peerlyOpenEyes } from '../assets'
 
-type inputLabelProps = {
+type LabelInputProps = {
 	label: string;
 	placeholder: string;
 	value: string;
-	type?: 'text' | 'email';
+	type?: 'text' | 'email' | 'password';
 	name?: string;
 	autoComplete?: string;
 	password?: boolean;
@@ -15,7 +15,7 @@ type inputLabelProps = {
 	onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
-function LabelInput ({ label, placeholder, value, type = 'text', name, autoComplete, password, error, disabled = false, onChange }: inputLabelProps) {
+function LabelInput ({ label, placeholder, value, type = 'text', name, autoComplete, password, error, disabled = false, onChange }: LabelInputProps) {
 	const { t } = useTranslation()
 	const inputId = useId()
 	const [isPasswordVisible, setIsPasswordVisible] = useState(false)
