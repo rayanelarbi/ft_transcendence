@@ -46,13 +46,6 @@ import { fileURLToPath } from 'node:url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const server: FastifyInstance = Fastify()
-
-// import { type PostgresClient } from '@prisma/orm-postgres/runtime';
-// import type { Contract } from '../prisma/contract.d';
-
-// import { db } from "../prisma/db.ts";
-
 export class Server {
 
   public server: FastifyInstance;
@@ -66,11 +59,11 @@ export class Server {
   }
 
   private async registerPlugins(): Promise<void> {
-    await server.register(FastifyAutoLoad, {
+    await this.server.register(FastifyAutoLoad, {
       dir: path.join(__dirname, 'plugins'),
     })
 
-    await server.register(FastifyAutoLoad, {
+    await this.server.register(FastifyAutoLoad, {
       dir: path.join(__dirname, 'routes'),
       dirNameRoutePrefix: true,
     })
@@ -79,13 +72,8 @@ export class Server {
   public async start(): Promise<void> {
     await this.registerPlugins();
 
-    await server.listen({ port: 3000 }, (err, address) => {
-      if (err) {
-        console.error(err)
-        process.exit(1)
-      }
-      console.log(`Server listening at ${address}`)
-    })
+    await this.server.listen({ host: '0.0.0.0', port: 3000 })
+    console.log(`Server listening at ${this.server.listeningOrigin}`)
   }
 }
 
@@ -112,4 +100,3 @@ const qsd: Server = new Server;
 // })
 
 await qsd.start()
-
