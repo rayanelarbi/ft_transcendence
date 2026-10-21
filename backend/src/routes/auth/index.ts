@@ -2,12 +2,19 @@ import { type FastifyPluginAsync } from 'fastify'
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
 
-  const {CALLBACK_URL, CLIENT_ID, CLIENT_SECRET} = fastify.config;
+  const { CALLBACK_URL, CLIENT_ID, CLIENT_SECRET } = fastify.config;
 
   fastify.get('/intra', async (req, res) => {
     const url = `https://api.intra.42.fr/oauth/authorize?client_id=${CLIENT_ID}&redirect_uri=${encodeURI(CALLBACK_URL)}&response_type=code`
     res.redirect(url);
   })
+
+  fastify.get<{}>('/register', async (req, res) => {
+
+    // TODO check for fields !
+
+    res.redirect(`${fastify.config.FRONTEND_URL}/dashboard`);
+  });
 
   fastify.get<{
     Querystring: {
@@ -38,11 +45,14 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         )
         .then(response => response.json())
         .then(async data => {
+
           let dbdata = await fastify.prisma.orm.public.User.upsert({
             conflictOn: {
               login42: data.login
             },
-            update: {},
+            update: {
+              sessionToken: crypto.randomUUID()
+            },
             create: {
               id42: data.id,
               login42: data.login,
@@ -50,14 +60,28 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
               avatar: data.image.link,
               firstName: data.first_name,
               lastName: data.last_name,
-              displayname: data.login
+              displayname: data.login,
             }
           })
 
-          console.log(dbdata);
-          const token = fastify.jwt.sign({ id: dbdata.id, email: dbdata.email });
+          console.log(dbdata)
+          const token = fastify.jwt.sign({
+            id: dbdata.id,
+            username: dbdata.displayname,
+            email: dbdata.email,
+            sessionToken: dbdata.sessionToken
+          });
           reply.setCookie("Cookie_Dough", token);
+
+          if (!dbdata.registrationCompeleted) {
+            reply.redirect(`${fastify.config.FRONTEND_URL}/register`);
+            return;
+          }
+
           reply.send({ token, dbdata, data });
+        })
+        .then((data) => {
+          console.log(data)
         })
         .catch((e) => {
           console.log(e)

@@ -70,6 +70,20 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "registrationCompeleted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "sessionToken": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {},
@@ -98,6 +112,12 @@
                 },
                 "login42": {
                   "column": "login42"
+                },
+                "registrationCompeleted": {
+                  "column": "registrationCompeleted"
+                },
+                "sessionToken": {
+                  "column": "sessionToken"
                 }
               },
               "namespaceId": "public",
@@ -158,6 +178,20 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "registrationCompeleted": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "sessionToken": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 }
               },
               "foreignKeys": [],
@@ -191,7 +225,25 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "21caba38df9830520908503ec4d01f5610bcd26051911465a80bd2dab7efb034"
+    "storageHash": "bf926d7aca065c567237b0b7612511ec446324c47525ce439eed0955f3f1b055"
+  },
+  "execution": {
+    "executionHash": "69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1",
+    "mutations": {
+      "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "User",
+            "field": "sessionToken",
+            "namespace": "public"
+          }
+        }
+      ]
+    }
   },
   "capabilities": {
     "postgres": {

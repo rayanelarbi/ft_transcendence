@@ -8,7 +8,7 @@ const cookiePlugin: FastifyPluginAsync = async (fastify) => {
         hook: 'onRequest',
         parseOptions: {
             path: '/',
-            httpOnly: true,
+            httpOnly: false,
             maxAge: 60 * 60 * 24,
             secure: false,
             signed: true

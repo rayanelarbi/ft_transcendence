@@ -1,10 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput.tsx'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+
+import { useCookies } from 'react-cookie'
+import { useJwt, decodeToken } from "react-jwt";
+
+import { jwtDecode } from "jwt-decode";
+
+import Conf from '../config.ts';
 
 type ValidationMessageKey =
 	| 'validation.required'
@@ -28,6 +35,20 @@ function Register() {
 	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
 	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
+
+	const [cookies] = useCookies(['Cookie_Dough']);
+
+	const jwt = jwtDecode(cookies.Cookie_Dough);
+
+	if (jwt
+		&& typeof jwt === 'object'
+		&& 'email' in jwt
+		&& 'username' in jwt) {
+		useEffect(() => {
+			setEmail(jwt.email as string);
+			setUsername(jwt.username as string);
+		}, [jwt]);
+	}
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();

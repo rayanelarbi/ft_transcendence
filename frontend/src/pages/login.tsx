@@ -9,7 +9,17 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
+import { useCookies } from 'react-cookie'
+import { useJwt, decodeToken } from "react-jwt";
+
 function Login() {
+
+	const [cookies, setCookie, removeCookie] = useCookies(['Cookie_Dough']);
+	console.log(cookies)
+	console.log(useJwt(cookies.Cookie_Dough))
+	console.log(decodeToken(cookies.Cookie_Dough))
+
+	
 	const { t } = useTranslation()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')

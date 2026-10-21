@@ -15,6 +15,7 @@ const EnvSchema = Type.Object({
   POSTGRES_HOST: Type.String({ minLength: 1 }),
   POSTGRES_PORT: Type.String({ minLength: 1 }),
   POSTGRES_DB: Type.String({ minLength: 1 }),
+  FRONTEND_URL: Type.String({ minLength: 1 }),
 });
 
 type Env = Static<typeof EnvSchema>;

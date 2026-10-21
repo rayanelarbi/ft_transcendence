@@ -18,8 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'21caba38df9830520908503ec4d01f5610bcd26051911465a80bd2dab7efb034'>;
-export type ExecutionHash = ExecutionHashBase<string>;
+  StorageHashBase<'bf926d7aca065c567237b0b7612511ec446324c47525ce439eed0955f3f1b055'>;
+export type ExecutionHash =
+  ExecutionHashBase<'69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -242,6 +243,8 @@ export type FieldOutputTypes = {
       readonly id42: CodecTypes['pg/int4@1']['output'];
       readonly lastName: CodecTypes['pg/text@1']['output'];
       readonly login42: CodecTypes['pg/text@1']['output'];
+      readonly registrationCompeleted: CodecTypes['pg/bool@1']['output'];
+      readonly sessionToken: CodecTypes['pg/uuid@1']['output'];
     };
   };
 };
@@ -256,6 +259,8 @@ export type FieldInputTypes = {
       readonly id42: CodecTypes['pg/int4@1']['input'];
       readonly lastName: CodecTypes['pg/text@1']['input'];
       readonly login42: CodecTypes['pg/text@1']['input'];
+      readonly registrationCompeleted: CodecTypes['pg/bool@1']['input'];
+      readonly sessionToken: CodecTypes['pg/uuid@1']['input'];
     };
   };
 };
@@ -270,6 +275,8 @@ export type StorageColumnTypes = {
       readonly id42: CodecTypes['pg/int4@1']['output'];
       readonly lastName: CodecTypes['pg/text@1']['output'];
       readonly login42: CodecTypes['pg/text@1']['output'];
+      readonly registrationCompeleted: CodecTypes['pg/bool@1']['output'];
+      readonly sessionToken: CodecTypes['pg/uuid@1']['output'];
     };
   };
 };
@@ -284,6 +291,8 @@ export type StorageColumnInputTypes = {
       readonly id42: CodecTypes['pg/int4@1']['input'];
       readonly lastName: CodecTypes['pg/text@1']['input'];
       readonly login42: CodecTypes['pg/text@1']['input'];
+      readonly registrationCompeleted: CodecTypes['pg/bool@1']['input'];
+      readonly sessionToken: CodecTypes['pg/uuid@1']['input'];
     };
   };
 };
@@ -298,6 +307,8 @@ export namespace Models {
     id42: CodecTypes['pg/int4@1']['output'];
     lastName: CodecTypes['pg/text@1']['output'];
     login42: CodecTypes['pg/text@1']['output'];
+    registrationCompeleted: CodecTypes['pg/bool@1']['output'];
+    sessionToken: CodecTypes['pg/uuid@1']['output'];
     readonly [RelationKeys]?: never;
   };
 }
@@ -380,6 +391,22 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly registrationCompeleted: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly sessionToken: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [
@@ -441,6 +468,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly registrationCompeleted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly sessionToken: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -455,6 +490,8 @@ type ContractBase = Omit<
                 readonly id42: { readonly column: 'id42' };
                 readonly lastName: { readonly column: 'lastName' };
                 readonly login42: { readonly column: 'login42' };
+                readonly registrationCompeleted: { readonly column: 'registrationCompeleted' };
+                readonly sessionToken: { readonly column: 'sessionToken' };
               };
             };
           };
@@ -490,6 +527,21 @@ type ContractBase = Omit<
     };
   };
   readonly extensions: {};
+  readonly execution: {
+    readonly executionHash: ExecutionHash;
+    readonly mutations: {
+      readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'User';
+            readonly field: 'sessionToken';
+            readonly namespace: 'public';
+          };
+        },
+      ];
+    };
+  };
   readonly meta: {};
 
   readonly profileHash: ProfileHash;
