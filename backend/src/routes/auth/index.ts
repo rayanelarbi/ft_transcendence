@@ -9,12 +9,57 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     res.redirect(url);
   })
 
-  fastify.get<{}>('/register', async (req, res) => {
+  fastify.get<{
+    Body: {
+      username: string;
+      email: string;
+      password: string;
+    }
+  }>
+    ('/register', async (req, res) => {
 
-    // TODO check for fields !
+      if (!req.body.username || !req.body.email || !req.body.password) {
+        res.code(400).send({ error: 'Missing required fields' });
+        return;
+      }
 
-    res.redirect(`${fastify.config.FRONTEND_URL}/dashboard`);
-  });
+      if (req.user && req.user.sessionToken) {
+
+        await fastify.prisma.orm.public.User.where({
+          email: req.body.email,
+          sessionToken: req.user.sessionToken
+        })
+        .update({
+          registrationCompeleted: true,
+          username: req.body.username,
+          email: req.body.email,
+          password: req.body.password
+        })
+        .then((data) => {
+          if (!data) {
+            res.code(404).send({ error: 'User not found' });
+            return;
+          }
+
+          const token = fastify.jwt.sign({
+            id: data.id,
+            username: data.username,
+            email: data.email,
+            sessionToken: data.sessionToken
+          });
+
+          res.setCookie("Cookie_Dough", token);
+          res.redirect(`${fastify.config.FRONTEND_URL}/dashboard`);
+        })
+        .catch((err) => {
+          console.log(err)
+          res.code(500).send({ error: 'Internal server error' });
+        })
+
+      } else {
+        res.code(505).send({ error: 'TODO: Implement unauth registration' });
+      }
+    });
 
   fastify.get<{
     Querystring: {
@@ -60,14 +105,15 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
               avatar: data.image.link,
               firstName: data.first_name,
               lastName: data.last_name,
-              displayname: data.login,
+              username: data.login,
+              password: crypto.randomUUID(),
             }
           })
 
           console.log(dbdata)
           const token = fastify.jwt.sign({
             id: dbdata.id,
-            username: dbdata.displayname,
+            username: dbdata.username,
             email: dbdata.email,
             sessionToken: dbdata.sessionToken
           });
