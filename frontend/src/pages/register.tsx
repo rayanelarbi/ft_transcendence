@@ -36,22 +36,38 @@ function Register() {
 	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
+	type JwtPayload = {
+		email?: string;
+		username?: string;
+	};
+
 	const [cookies] = useCookies(['Cookie_Dough']);
+	const token = cookies.Cookie_Dough;
 
-	const jwt = jwtDecode(cookies.Cookie_Dough);
+	const jwt: JwtPayload | null = (() => {
+		if (typeof token !== 'string' || !token) {
+			return null;
+	  }
 
-	const validJwt =
+		try {
+			return jwtDecode<JwtPayload>(token);
+		} catch {
+			return null;
+		}
+	})();
+
+	const validJwt = Boolean(
 		jwt &&
-		typeof jwt === 'object' &&
-		'email' in jwt &&
-		'username' in jwt;
+		typeof jwt.email === 'string' &&
+		typeof jwt.username === 'string'
+	);
 
 	const [email, setEmail] = useState(
-		validJwt ? (jwt.email as string) : ''
+		validJwt ? jwt!.email! : ''
 	);
 
 	const [username, setUsername] = useState(
-		validJwt ? (jwt.username as string) : ''
+		validJwt ? jwt!.username! : ''
 	);
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
