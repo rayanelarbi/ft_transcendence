@@ -7,11 +7,11 @@ import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 import { useCookies } from 'react-cookie'
-import { useJwt, decodeToken } from "react-jwt";
+// import { useJwt, decodeToken } from "react-jwt";
 
 import { jwtDecode } from "jwt-decode";
 
-import Conf from '../config.ts';
+// import Conf from '../config.ts';
 
 type ValidationMessageKey =
 	| 'validation.required'

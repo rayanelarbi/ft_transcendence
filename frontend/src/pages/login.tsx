@@ -16,6 +16,8 @@ function Login() {
 
 	const [cookies, setCookie, removeCookie] = useCookies(['Cookie_Dough']);
 	console.log(cookies)
+	console.log(setCookie)
+	console.log(removeCookie)
 	console.log(useJwt(cookies.Cookie_Dough))
 	console.log(decodeToken(cookies.Cookie_Dough))
 
