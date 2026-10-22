@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router";
 import Login from '../pages/login.tsx'
 import Register from '../pages/register.tsx'
+import ForgotPassword from "../pages/forgotPassword.tsx";
 
 export const router = createBrowserRouter([
 	{
@@ -15,6 +16,6 @@ export const router = createBrowserRouter([
 
 	{
 		path: '/forgot-password',
-		element: <></>
+		element: <ForgotPassword/>
 	}
 ])
