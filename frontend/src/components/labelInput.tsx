@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { peerlyCloseEyes, peerlyOpenEyes } from '../assets'
+// import { peerlyCloseEyes, peerlyOpenEyes } from '../assets'
+import { EyeClosed, Eye } from 'lucide-react'
 
 type LabelInputProps = {
 	label: string;
@@ -49,12 +50,7 @@ function LabelInput ({ label, placeholder, value, type = 'text', name, autoCompl
 						onClick={() => setIsPasswordVisible((isVisible) => !isVisible)}
 						className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary"
 					>
-						<img
-							src={isPasswordVisible ? peerlyOpenEyes : peerlyCloseEyes}
-							alt=""
-							aria-hidden="true"
-							className="h-6 w-6"
-						/>
+						{isPasswordVisible ? <Eye/> : <EyeClosed/>}
 					</button>
 				)}
 			</div>
