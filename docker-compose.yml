@@ -19,17 +19,17 @@ services:
     build:
       context: ./backend
     environment:
-      CLIENT_ID: ${CLIENT_ID:-development-client}
-      CLIENT_SECRET: ${CLIENT_SECRET:-development-secret}
-      CALLBACK_URL: ${CALLBACK_URL:-http://localhost:3000/auth/intra/callback}
-      COOKIE_SECRET: ${COOKIE_SECRET:-development-cookie-secret}
-      JWT_SECRET: ${JWT_SECRET:-development-jwt-secret}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
-      POSTGRES_USER: ${POSTGRES_USER:-transcendence}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-transcendence}
+      CLIENT_ID: ${CLIENT_ID}
+      CLIENT_SECRET: ${CLIENT_SECRET}
+      CALLBACK_URL: ${CALLBACK_URL}
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-transcendence}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "3000:3000"
     depends_on:
