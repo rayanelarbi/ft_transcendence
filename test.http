@@ -1,0 +1,8 @@
+### Créer un utilisateur
+POST http://localhost:3000
+Content-Type: application/json
+
+{
+  "email": "2test2@mail.com",
+  "name": "user2"
+}

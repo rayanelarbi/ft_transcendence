@@ -9,6 +9,16 @@ Requirements:
 - Docker Engine and Docker Compose
 - GNU Make (or run the commands from the Makefile manually)
 
+Dependencies back: 
+- "@fastify/autoload": "^6.5.1",
+- "@fastify/cookie": "^11.1.3",
+- "@fastify/env": "^7.0.1",
+- "@fastify/jwt": "^10.2.4",
+- "@prisma/orm-postgres": "^8.0.0-rc.19",
+- "dotenv": "^18.0.8",
+- "fastify": "^5.12.7",
+- "typebox": "^1.3.37"
+
 Start the complete development stack:
 
 ```sh
