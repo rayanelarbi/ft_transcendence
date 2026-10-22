@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, /*useEffect,*/ type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
@@ -22,8 +22,8 @@ type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
 function Register() {
 	const { t } = useTranslation()
-	const [username, setUsername] = useState('')
-	const [email, setEmail] = useState('')
+	// const [username, setUsername] = useState('')
+	// const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
 	const [confirmPassword, setConfirmPassword] = useState('')
 	const [errors, setErrors] = useState<{
@@ -40,15 +40,19 @@ function Register() {
 
 	const jwt = jwtDecode(cookies.Cookie_Dough);
 
-	if (jwt
-		&& typeof jwt === 'object'
-		&& 'email' in jwt
-		&& 'username' in jwt) {
-		useEffect(() => {
-			setEmail(jwt.email as string);
-			setUsername(jwt.username as string);
-		}, [jwt]);
-	}
+	const validJwt =
+		jwt &&
+		typeof jwt === 'object' &&
+		'email' in jwt &&
+		'username' in jwt;
+
+	const [email, setEmail] = useState(
+		validJwt ? (jwt.email as string) : ''
+	);
+
+	const [username, setUsername] = useState(
+		validJwt ? (jwt.username as string) : ''
+	);
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
