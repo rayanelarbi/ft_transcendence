@@ -1,6 +1,7 @@
 import { type FastifyPluginAsync } from 'fastify'
 import fp from 'fastify-plugin'
 import fastifyEnv from '@fastify/env'
+import { resolve } from 'node:path'
 
 import { type Static, Type } from 'typebox';
 
@@ -31,7 +32,9 @@ const envPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(fastifyEnv, {
     confKey: 'config', // Exposes variables via fastify.config
     schema: EnvSchema, // TypeBox schemas are native JSON Schema objects
-    dotenv: true,      // Automatically loads variables from your .env file
+    dotenv: {
+      path: resolve(import.meta.dirname, '../../../.env'),
+    },
   })
 }
 

@@ -81,7 +81,7 @@
               "sessionToken": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/uuid@1",
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -203,8 +203,8 @@
                   "nullable": false
                 },
                 "sessionToken": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "username": {
@@ -244,7 +244,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "88a1727ce3a480be311334d77b3f4e40101d2bb73ccafccbf59237d052160945"
+    "storageHash": "565a5435aaffcd1cbbe0809950fa9e55f618ee451fcef9e09eb1ebe0055390f9"
   },
   "execution": {
     "executionHash": "69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1",
