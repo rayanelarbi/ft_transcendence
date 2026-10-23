@@ -2,8 +2,11 @@ import { type FastifyPluginAsync } from 'fastify'
 import {Messages} from "./map.ts"
 import  * as Map from './map.ts'
 import bcrypt from "bcrypt"
+import * as ctrl from "../../controller/auth.ts"
 
 const SALT_ROUNDS = 12;
+
+
 
 //define route to register: 
 const createUser: FastifyPluginAsync = async (server) => {
@@ -15,6 +18,7 @@ const createUser: FastifyPluginAsync = async (server) => {
         const user = await server.prisma.orm.public.User.create({username, email, password: passwordHash,})
 
         const response=Map.userResponseAuth(user, user.sessionToken, Messages.USER_REGISTERED);
+        ctrl.connexion(server, user)
         return reply.code(201).send(response)
     }
     catch(error: unknown){
@@ -46,6 +50,7 @@ const logUser: FastifyPluginAsync = async (server) => {
         }
 
         const response=Map.userResponseAuth(user, user.sessionToken, Messages.USER_LOGGED);
+        ctrl.connexion(server, user)
         return reply.code(201).send(response)
     }
     catch(error: unknown){
