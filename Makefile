@@ -27,13 +27,20 @@ COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE)
 
 MAKEFLAGS += --no-print-directory
 
-.PHONY: help install dev build config up down restart logs ps clean \
+
+DEV_COMPOSE_FILE ?= docker-compose.dev.yml
+DEV_COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE) -f $(DEV_COMPOSE_FILE)
+
+.PHONY: help install dev build config up up-dev watch-dev down down-dev restart logs ps clean \
 	check backend-check frontend-check doctor
 
 help:
 	@printf "\n$(BOLD)$(JADE)ft_transcendence$(RESET) $(DIM)development commands$(RESET)\n\n"
 	@printf "$(BOLD)Docker workflow$(RESET)\n"
 	@printf "  $(CYAN)make up$(RESET)                       Build and start the full stack\n"
+	@printf "  $(CYAN)make up-dev$(RESET)                   Start stack in hot-reload dev mode\n"
+	@printf "  $(CYAN)make watch-dev$(RESET)                Start Docker Compose watch/sync loop\n"
+	@printf "  $(CYAN)make down-dev$(RESET)                 Stop hot-reload dev stack\n"
 	@printf "  $(CYAN)make build$(RESET)                    Build Docker images without starting them\n"
 	@printf "  $(CYAN)make down$(RESET)                     Stop and remove containers\n"
 	@printf "  $(CYAN)make restart$(RESET)                  Restart running services\n"
@@ -72,10 +79,24 @@ up:
 	@$(COMPOSE_CMD) up --build -d
 	@printf "$(CHECK) Stack started. Frontend: $(BOLD)http://localhost:8080$(RESET)\n"
 
+up-dev:
+	@printf "$(ARROW) Starting the stack in hot-reload mode...\n"
+	@$(DEV_COMPOSE_CMD) up --build -d
+	@printf "$(CHECK) Dev stack started. Frontend: $(BOLD)http://localhost:5173$(RESET)\n"
+
+watch-dev:
+	@printf "$(ARROW) Starting Docker Compose watch/sync loop...\n"
+	@$(DEV_COMPOSE_CMD) watch
+
 down:
 	@printf "$(ARROW) Stopping the development stack...\n"
 	@$(COMPOSE_CMD) down
 	@printf "$(CHECK) Stack stopped.\n"
+
+down-dev:
+	@printf "$(ARROW) Stopping the hot-reload dev stack...\n"
+	@$(DEV_COMPOSE_CMD) down
+	@printf "$(CHECK) Dev stack stopped.\n"
 
 restart:
 	@printf "$(ARROW) Restarting services...\n"

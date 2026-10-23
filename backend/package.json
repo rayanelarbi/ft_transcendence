@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "start": "prisma db migrate && node --experimental-strip-types src/server.ts",
-    "dev": "node src/server.ts --dev",
+    "dev": "node --watch --experimental-strip-types src/server.ts",
     "typecheck": "tsc --noEmit",
     "contract:emit": "prisma contract emit"
   },

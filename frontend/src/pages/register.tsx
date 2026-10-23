@@ -1,17 +1,11 @@
-import { useState, /*useEffect,*/ type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-
-import { useCookies } from 'react-cookie'
-// import { useJwt, decodeToken } from "react-jwt";
-
-import { jwtDecode } from "jwt-decode";
-
-// import Conf from '../config.ts';
+import { useNavigate } from 'react-router'
 
 type ValidationMessageKey =
 	| 'validation.required'
@@ -22,8 +16,8 @@ type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
 function Register() {
 	const { t } = useTranslation()
-	// const [username, setUsername] = useState('')
-	// const [email, setEmail] = useState('')
+	const [username, setUsername] = useState('')
+	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
 	const [confirmPassword, setConfirmPassword] = useState('')
 	const [errors, setErrors] = useState<{
@@ -36,39 +30,7 @@ function Register() {
 	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
-	type JwtPayload = {
-		email?: string;
-		username?: string;
-	};
-
-	const [cookies] = useCookies(['Cookie_Dough']);
-	const token = cookies.Cookie_Dough;
-
-	const jwt: JwtPayload | null = (() => {
-		if (typeof token !== 'string' || !token) {
-			return null;
-	  }
-
-		try {
-			return jwtDecode<JwtPayload>(token);
-		} catch {
-			return null;
-		}
-	})();
-
-	const validJwt = Boolean(
-		jwt &&
-		typeof jwt.email === 'string' &&
-		typeof jwt.username === 'string'
-	);
-
-	const [email, setEmail] = useState(
-		validJwt ? jwt!.email! : ''
-	);
-
-	const [username, setUsername] = useState(
-		validJwt ? jwt!.username! : ''
-	);
+	const navigate = useNavigate();
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -108,6 +70,7 @@ function Register() {
 				confirmPasswordMatches: password === confirmPassword,
 			})
 			setSuccess('status.mockSuccess');
+			navigate('/home');
 		} catch {
 			setFormError('status.genericError');
 		} finally {

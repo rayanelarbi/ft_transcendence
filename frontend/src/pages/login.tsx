@@ -5,6 +5,7 @@ import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import { useNavigate } from 'react-router'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
@@ -29,6 +30,8 @@ function Login() {
 	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
 	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
+
+	const navigate = useNavigate();
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -55,6 +58,7 @@ function Login() {
 		await new Promise((resolve) => setTimeout(resolve, 700));
 		console.log('[Peerly mock login]', { email, passwordLength: password.length });
 		setSuccess('status.mockSuccess');
+		navigate('/home');
 		}
 	catch {
 		setFormError('status.genericError');
