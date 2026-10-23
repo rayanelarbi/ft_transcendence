@@ -49,13 +49,35 @@ function Login() {
 
 	setIsSubmitting(true);
 	try {
+		const response = await fetch(
+    	`${import.meta.env.VITE_BACKEND_URL}/auth/login`, {
+		method: 'POST',
+		headers: {
+        'Content-Type': 'application/json',
+		},
+		body: JSON.stringify({
+				email,
+				password,
+			}),
+    	});
+		const data = await response.json();
+
+		if (!response.ok) {
+			setFormError('status.genericError');
+			console.error('Erreur backend :', data);
+			return;
+		}
+		console.log('User registred', data);
+		setSuccess('status.mockSuccess');
+	}
+
 		/**
 		 * Block here should be replaced with fetch when backend is merged
 		**/
-		await new Promise((resolve) => setTimeout(resolve, 700));
-		console.log('[Peerly mock login]', { email, passwordLength: password.length });
-		setSuccess('status.mockSuccess');
-		}
+		// await new Promise((resolve) => setTimeout(resolve, 700));
+		// console.log('[Peerly mock login]', { email, passwordLength: password.length });
+		// setSuccess('status.mockSuccess');
+		// }
 	catch {
 		setFormError('status.genericError');
 		}
