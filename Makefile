@@ -88,6 +88,9 @@ logs:
 ps:
 	@$(COMPOSE_CMD) ps
 
+back:
+	@$(COMPOSE_CMD) up --build -d backend
+
 clean: config
 	@printf "$(WARN) This removes containers and the PostgreSQL volume.\n"
 	@if [ "$(CONFIRM)" != "1" ]; then \

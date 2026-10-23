@@ -34,11 +34,17 @@ export class Server {
       dir: path.join(__dirname, 'routes'),
       dirNameRoutePrefix: true,
     })
+
+    await this.server.register(
+    (await import('./routes/auth/test.ts')).default,
+    { prefix: '/auth' },
+    )
   }
 
   public async start(): Promise<void> {
     await this.registerPlugins();
-
+    await this.server.ready();
+    console.log(this.server.printRoutes());
     await this.server.listen({ host: '0.0.0.0', port: 3000 })
     console.log(`Server listening at ${this.server.listeningOrigin}`)
   }

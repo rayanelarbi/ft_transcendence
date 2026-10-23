@@ -1,0 +1,12 @@
+### Créer un utilisateur
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "username": "user3",
+  "email": "psssht@test.fr",
+  "password": "pass1234"
+}
+
+### test
+POST http://localhost:3000/auth/test
