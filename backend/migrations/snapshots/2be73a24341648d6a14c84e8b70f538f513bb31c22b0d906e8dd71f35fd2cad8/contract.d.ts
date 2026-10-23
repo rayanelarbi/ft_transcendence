@@ -243,7 +243,7 @@ export type FieldOutputTypes = {
       readonly lastName: CodecTypes['pg/text@1']['output'] | null;
       readonly login42: CodecTypes['pg/text@1']['output'] | null;
       readonly password: CodecTypes['pg/text@1']['output'] | null;
-      readonly registrationCompeleted: CodecTypes['pg/bool@1']['output'];
+      readonly registrationCompleted: CodecTypes['pg/bool@1']['output'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['output'];
       readonly username: CodecTypes['pg/text@1']['output'] | null;
     };
@@ -260,7 +260,7 @@ export type FieldInputTypes = {
       readonly lastName: CodecTypes['pg/text@1']['input'] | null;
       readonly login42: CodecTypes['pg/text@1']['input'] | null;
       readonly password: CodecTypes['pg/text@1']['input'] | null;
-      readonly registrationCompeleted: CodecTypes['pg/bool@1']['input'];
+      readonly registrationCompleted: CodecTypes['pg/bool@1']['input'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['input'];
       readonly username: CodecTypes['pg/text@1']['input'] | null;
     };
@@ -277,7 +277,7 @@ export type StorageColumnTypes = {
       readonly lastName: CodecTypes['pg/text@1']['output'] | null;
       readonly login42: CodecTypes['pg/text@1']['output'] | null;
       readonly password: CodecTypes['pg/text@1']['output'] | null;
-      readonly registrationCompeleted: CodecTypes['pg/bool@1']['output'];
+      readonly registrationCompleted: CodecTypes['pg/bool@1']['output'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['output'];
       readonly username: CodecTypes['pg/text@1']['output'] | null;
     };
@@ -294,7 +294,7 @@ export type StorageColumnInputTypes = {
       readonly lastName: CodecTypes['pg/text@1']['input'] | null;
       readonly login42: CodecTypes['pg/text@1']['input'] | null;
       readonly password: CodecTypes['pg/text@1']['input'] | null;
-      readonly registrationCompeleted: CodecTypes['pg/bool@1']['input'];
+      readonly registrationCompleted: CodecTypes['pg/bool@1']['input'];
       readonly sessionToken: CodecTypes['pg/uuid@1']['input'];
       readonly username: CodecTypes['pg/text@1']['input'] | null;
     };
@@ -311,7 +311,7 @@ export namespace Models {
     lastName: CodecTypes['pg/text@1']['output'] | null;
     login42: CodecTypes['pg/text@1']['output'] | null;
     password: CodecTypes['pg/text@1']['output'] | null;
-    registrationCompeleted: CodecTypes['pg/bool@1']['output'];
+    registrationCompleted: CodecTypes['pg/bool@1']['output'];
     sessionToken: CodecTypes['pg/uuid@1']['output'];
     username: CodecTypes['pg/text@1']['output'] | null;
     readonly [RelationKeys]?: never;
@@ -396,7 +396,7 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
-                readonly registrationCompeleted: {
+                readonly registrationCompleted: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
                   readonly nullable: false;
@@ -479,7 +479,7 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly registrationCompeleted: {
+              readonly registrationCompleted: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
@@ -505,7 +505,7 @@ type ContractBase = Omit<
                 readonly lastName: { readonly column: 'lastName' };
                 readonly login42: { readonly column: 'login42' };
                 readonly password: { readonly column: 'password' };
-                readonly registrationCompeleted: { readonly column: 'registrationCompeleted' };
+                readonly registrationCompleted: { readonly column: 'registrationCompleted' };
                 readonly sessionToken: { readonly column: 'sessionToken' };
                 readonly username: { readonly column: 'username' };
               };

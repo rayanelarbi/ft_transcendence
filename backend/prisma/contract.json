@@ -71,7 +71,7 @@
                   "kind": "scalar"
                 }
               },
-              "registrationCompeleted": {
+              "registrationCompleted": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
@@ -120,8 +120,8 @@
                 "password": {
                   "column": "password"
                 },
-                "registrationCompeleted": {
-                  "column": "registrationCompeleted"
+                "registrationCompleted": {
+                  "column": "registrationCompleted"
                 },
                 "sessionToken": {
                   "column": "sessionToken"
@@ -193,7 +193,7 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "registrationCompeleted": {
+                "registrationCompleted": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
                   "default": {
