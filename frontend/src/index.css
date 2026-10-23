@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Titan+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Titan+One&display=swap');
+@import "tailwindcss";
+@import "./styles/default.css";
+
+@plugin "daisyui" {
+	themes: defaultPeerly --default
+};
+
+.heading {
+  font-family: "Titan One", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.txt {
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-style: normal;
+}
+
+h1,h2,h3 {
+  font-family: "Titan One", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+body {
+  font-family: "DM Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* @import "./styles/theme.css"; */
+
+/* @theme inline {
+  --color-background: var(--peerly-background);
+  --color-secondary: var(--peerly-secondary);
+  --color-primary: var(--peerly-primary);
+  --color-foreground: var(--peerly-foreground);
+  --color-muted: var(--peerly-muted);
+  --color-border: var(--peerly-border);
+  --color-on-primary: var(--peerly-on-primary);
+} */
