@@ -3,9 +3,9 @@ POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
-  "username": 345,
-  "email": "bab@test.fr",
-  "password": "pass1234"
+  "username": "Sasa",
+  "email": "app7@le.fr",
+  "password": "123Soleil!"
 }
 
 ### test
