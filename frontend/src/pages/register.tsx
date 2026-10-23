@@ -6,6 +6,7 @@ import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import { useCookies } from 'react-cookie'
+import * as auth from "../controller/auth.ts"
 
 import { jwtDecode } from "jwt-decode";
 
@@ -90,39 +91,17 @@ function Register() {
 			return ;
 
 		setIsSubmitting(true);
-		try {const response = await fetch(
-    		`${import.meta.env.VITE_BACKEND_URL}/auth/register`, {
-			method: 'POST',
-			headers: {
-            'Content-Type': 'application/json',
-			},
-			body: JSON.stringify({
-				username,
-				email,
-				password,
-			}),
-    	});
-		const data = await response.json();
-
+		try {
+			const response= await auth.auth("auth/register", "POST", {username, email, password})
+			const data = await response.json();
+			
 		if (!response.ok) {
 			setFormError('status.genericError');
 			console.error('Erreur backend :', data);
 			return;
 		}
-
 		console.log('User registred', data);
 		setSuccess('status.mockSuccess');
-			// /**
-			//  * Block here should be replaced with fetch when backend is merged
-			// **/
-			// await new Promise((resolve) => setTimeout(resolve, 700));
-			// console.log('[Peerly mock registration]', {
-			// 	username,
-			// 	email,
-			// 	passwordLength: password.length,
-			// 	confirmPasswordMatches: password === confirmPassword,
-			// })
-			// setSuccess('status.mockSuccess');
 		} catch {
 			setFormError('status.genericError');
 		} finally {

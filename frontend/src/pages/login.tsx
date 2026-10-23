@@ -51,7 +51,7 @@ function Login() {
 	setIsSubmitting(true);
 	try {
 		//Fetch inside the function auth
-		const response = await auth.login("auth/login", "POST", {email, password})
+		const response = await auth.auth("auth/login", "POST", {email, password})
 		const data = await response.json();
 
 		if (!response.ok) {
