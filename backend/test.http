@@ -3,8 +3,8 @@ POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
-  "username": "user3",
-  "email": "psssht@test.fr",
+  "username": 345,
+  "email": "bab@test.fr",
   "password": "pass1234"
 }
 

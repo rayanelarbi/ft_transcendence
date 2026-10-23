@@ -116,7 +116,7 @@ function Register() {
 			return;
 		}
 
-		console.log('Utilisateur enregistré :', data);
+		console.log('User registred', data);
 		setSuccess('status.mockSuccess');
 			// /**
 			//  * Block here should be replaced with fetch when backend is merged

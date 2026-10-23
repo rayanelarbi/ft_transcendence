@@ -21,6 +21,7 @@ Dependencies back:
 - CORS
 
 npm install @fastify/cors
+npm install -D typescript tsx @types/node @types/bcrypt
 
 Start the complete development stack:
 

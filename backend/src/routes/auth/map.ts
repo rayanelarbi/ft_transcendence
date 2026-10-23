@@ -2,10 +2,10 @@ import type { RouteGenericInterface } from "fastify"
 
 //////// MESSAGES: /////////
 export const Messages = {
-  USER_REGISTERED: 'User registered.',
-  USER_LOGGED: 'User loged-in.',
-  USER_CREATION_ERROR: 'Error creating user.',
-  INTERNAL_ERROR: 'Internal server error.',
+  USER_REGISTERED: 'Back: User registered.',
+  USER_LOGGED: 'Back: User loged-in.',
+  USER_CREATION_ERROR: 'Back: Error creating user.',
+  INTERNAL_ERROR: 'Back: Internal server error.',
 } as const
 
 ///// Expected Request Body: //////////

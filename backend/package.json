@@ -6,8 +6,10 @@
     "@fastify/env": "^7.0.1",
     "@fastify/jwt": "^10.2.4",
     "@prisma/orm-postgres": "^8.0.0-rc.19",
+    "bcrypt": "^6.0.0",
     "dotenv": "^18.0.8",
     "fastify": "^5.12.7",
+    "fastify-bcrypt": "^1.0.1",
     "typebox": "^1.3.37"
   },
   "scripts": {
@@ -19,8 +21,10 @@
   },
   "devDependencies": {
     "@prisma/cli-engine": "^0.7.0",
+    "@types/bcrypt": "^6.0.0",
     "@types/node": "^26.6.5",
     "prisma": "^8.0.0-rc.25",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   },
   "type": "module"

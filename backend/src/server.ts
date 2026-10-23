@@ -32,7 +32,7 @@ export class Server {
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
         credentials: true,
     })
-    
+
     await this.server.register(FastifyAutoLoad, {
       dir: path.join(__dirname, 'plugins'),
     })
@@ -43,7 +43,7 @@ export class Server {
     })
 
     await this.server.register(
-    (await import('./routes/auth/test.ts')).default,
+    (await import('./routes/auth/register.ts')).default,
     { prefix: '/auth' },
     )
   }
