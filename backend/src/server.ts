@@ -43,10 +43,6 @@ export class Server {
       dirNameRoutePrefix: true,
     })
 
-    // await this.server.register(
-    // (await import('./routes/auth/register.ts')).default,
-    // { prefix: '/auth' },
-    // )
     await this.server.register(authRoutes,{ prefix: '/auth' },)
   }
 

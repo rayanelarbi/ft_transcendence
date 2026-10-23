@@ -5,21 +5,22 @@ import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import * as auth from "../controller/auth.ts"
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
-import { useCookies } from 'react-cookie'
-import { useJwt, decodeToken } from "react-jwt";
+// import { useCookies } from 'react-cookie'
+// import { useJwt, decodeToken } from "react-jwt";
 
 function Login() {
 
-	const [cookies, setCookie, removeCookie] = useCookies(['Cookie_Dough']);
-	console.log(cookies)
-	console.log(setCookie)
-	console.log(removeCookie)
-	console.log(useJwt(cookies.Cookie_Dough))
-	console.log(decodeToken(cookies.Cookie_Dough))
+	// const [cookies, setCookie, removeCookie] = useCookies(['Cookie_Dough']);
+	// console.log(cookies)
+	// console.log(setCookie)
+	// console.log(removeCookie)
+	// console.log(useJwt(cookies.Cookie_Dough))
+	// console.log(decodeToken(cookies.Cookie_Dough))
 
 
 	const { t } = useTranslation()
@@ -49,17 +50,8 @@ function Login() {
 
 	setIsSubmitting(true);
 	try {
-		const response = await fetch(
-    	`${import.meta.env.VITE_BACKEND_URL}/auth/login`, {
-		method: 'POST',
-		headers: {
-        'Content-Type': 'application/json',
-		},
-		body: JSON.stringify({
-				email,
-				password,
-			}),
-    	});
+		//Fetch inside the function auth
+		const response = await auth.login("auth/login", "POST", {email, password})
 		const data = await response.json();
 
 		if (!response.ok) {
@@ -70,14 +62,6 @@ function Login() {
 		console.log('User registred', data);
 		setSuccess('status.mockSuccess');
 	}
-
-		/**
-		 * Block here should be replaced with fetch when backend is merged
-		**/
-		// await new Promise((resolve) => setTimeout(resolve, 700));
-		// console.log('[Peerly mock login]', { email, passwordLength: password.length });
-		// setSuccess('status.mockSuccess');
-		// }
 	catch {
 		setFormError('status.genericError');
 		}
