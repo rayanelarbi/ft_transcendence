@@ -5,29 +5,7 @@ import bcrypt from "bcrypt"
 
 const SALT_ROUNDS = 12;
 
-// const createUser: FastifyPluginAsync = async (server) => {
-//   server.post<Map.RegisterRoute>('/register', {schema: Map.RegisterSchema},async (request, reply) => {
-    
-//     try{
-//         const { username, email, password } = request.body
-//         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-//         const user = await server.prisma.orm.public.User.create({username, email, password: passwordHash,})
-
-//         return reply.code(201).send({
-//         message: Messages.USER_REGISTERED,
-//         token: 'exemple-of-token-here',
-//         user: {
-//         id: user.id,
-//         email: email,
-//         username: username,
-//         },
-//     })}
-//     catch(error: unknown){
-//         return reply.code(500).send({message: Messages.USER_CREATION_ERROR,})
-//     }
-// })
-// }
-
+//define route to register: 
 const createUser: FastifyPluginAsync = async (server) => {
   server.post<Map.RegisterRoute>('/register', {schema: Map.RegisterSchema},async (request, reply) => {
     
@@ -45,42 +23,42 @@ const createUser: FastifyPluginAsync = async (server) => {
 })
 }
 
-
-// const login: FastifyPluginAsync = async (server) => {
-//   server.post<Map.LoginRoute>('/login', async (request, reply) => {
-//     try{
-//         const {email, password } = request.body
-//         const user = await server.prisma.orm.public.User
-//         .where({ email })
-//         .first();
-
-//         if (!user) {
-//         return reply.code(500).send({
-//             message: "Identifiants invalides",
-//         });
-//         }
-
-//         const isValid = await bcrypt.compare(password, user.password);
+//define route to log-in:
+const logUser: FastifyPluginAsync = async (server) => {
+  server.post<Map.LoginRoute>('/login', {schema: Map.LoginSchema},async (request, reply) => {
     
-//         if (!isValid) {
-//         return reply.code(401).send({
-//             error: "Identifiants invalides",
-//         });
-//         }
+    try{
+        const {email, password } = request.body
+        const user = await server.prisma.orm.public.User
+            .where({ email })
+            .first();
+        if(!user)
+        {
+            return reply.code(404).send({message: "Back: User not found"})
+        }
+        if(!user.password)
+            return reply.code(204).send({message: "Back: User has 42 flag"})
 
-//         return reply.code(201).send({
-//         message: Messages.USER_REGISTERED,
-//         token: 'exemple-of-token',
-//         user: {
-//         id: user.id,
-//         email: email,
-//         username: username,
-//         },
-//     })}
-//     catch(error: unknown){
-//         return reply.code(500).send({message: Messages.USER_CREATION_ERROR,})
-//     }
-//   })
-// }
+        const validation = await bcrypt.compare(password, user.password);
+        if(!validation)
+        {
+            return reply.code(401).send({message: "Back: Wrong password"})
+        }
 
-export default createUser
+        const response=Map.userResponseAuth(user, user.sessionToken, Messages.USER_LOGGED);
+        return reply.code(201).send(response)
+    }
+    catch(error: unknown){
+        return reply.code(500).send({message: Messages.USER_CREATION_ERROR,})
+    }
+})
+}
+
+
+//import route to use them in server.ts
+const authRoutes: FastifyPluginAsync = async (server) => {
+    await server.register(createUser);
+    await server.register(logUser);
+}
+
+export default authRoutes;

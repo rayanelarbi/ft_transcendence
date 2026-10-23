@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import FastifyCors from '@fastify/cors'
+import authRoutes from "./routes/auth/register.ts"
 
 
 // ESM filename and directory resolution
@@ -42,10 +43,11 @@ export class Server {
       dirNameRoutePrefix: true,
     })
 
-    await this.server.register(
-    (await import('./routes/auth/register.ts')).default,
-    { prefix: '/auth' },
-    )
+    // await this.server.register(
+    // (await import('./routes/auth/register.ts')).default,
+    // { prefix: '/auth' },
+    // )
+    await this.server.register(authRoutes,{ prefix: '/auth' },)
   }
 
   public async start(): Promise<void> {

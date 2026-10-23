@@ -24,7 +24,7 @@ export interface LoginResponse {
   }
 }
 
-export interface ApiError {
+export interface errorResponse {
   message: string
 }
 
@@ -32,9 +32,12 @@ export interface ApiError {
 export interface LoginRoute extends RouteGenericInterface {
   Body: LoginBody
   Reply: {
+    201: LoginResponse
     202: LoginResponse
-    401: ApiError
-    500: ApiError
+    204: errorResponse
+    401: errorResponse
+    404: errorResponse
+    500: errorResponse
   }
 }
 
@@ -42,8 +45,8 @@ export interface RegisterRoute extends RouteGenericInterface {
     Body: RegisterBody,
     Reply: {
         201: LoginResponse
-        401: ApiError
-        500: ApiError
+        401: errorResponse
+        500: errorResponse
     };
 }
 

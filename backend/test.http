@@ -1,12 +1,21 @@
-### Créer un utilisateur
+### Register test
 POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
   "username": "Sasa",
-  "email": "app7@le.fr",
+  "email": "app8@le.fr",
   "password": "123Soleil!"
 }
 
 ### test
 POST http://localhost:3000/auth/test
+
+### Login test
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "app8@le.fr",
+  "password": "123Soleil!x"
+}

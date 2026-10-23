@@ -5,13 +5,9 @@ import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-
 import { useCookies } from 'react-cookie'
-// import { useJwt, decodeToken } from "react-jwt";
 
 import { jwtDecode } from "jwt-decode";
-
-// import Conf from '../config.ts';
 
 type ValidationMessageKey =
 	| 'validation.required'
@@ -22,8 +18,6 @@ type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
 function Register() {
 	const { t } = useTranslation()
-	// const [username, setUsername] = useState('')
-	// const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
 	const [confirmPassword, setConfirmPassword] = useState('')
 	const [errors, setErrors] = useState<{
