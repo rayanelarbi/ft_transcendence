@@ -7,6 +7,7 @@ import { Value } from 'typebox/value';
 import { resolve } from 'node:path'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import FastifyCors from '@fastify/cors'
 
 
 // ESM filename and directory resolution
@@ -26,6 +27,12 @@ export class Server {
   }
 
   private async registerPlugins(): Promise<void> {
+    await this.server.register(FastifyCors, {
+        origin: 'http://localhost:8080',
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        credentials: true,
+    })
+    
     await this.server.register(FastifyAutoLoad, {
       dir: path.join(__dirname, 'plugins'),
     })

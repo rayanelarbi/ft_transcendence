@@ -18,6 +18,9 @@ Dependencies back:
 - "dotenv": "^18.0.8",
 - "fastify": "^5.12.7",
 - "typebox": "^1.3.37"
+- CORS
+
+npm install @fastify/cors
 
 Start the complete development stack:
 

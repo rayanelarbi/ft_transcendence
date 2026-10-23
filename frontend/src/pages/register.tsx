@@ -96,18 +96,39 @@ function Register() {
 			return ;
 
 		setIsSubmitting(true);
-		try {
-			/**
-			 * Block here should be replaced with fetch when backend is merged
-			**/
-			await new Promise((resolve) => setTimeout(resolve, 700));
-			console.log('[Peerly mock registration]', {
+		try {const response = await fetch(
+    		`${import.meta.env.VITE_BACKEND_URL}/auth/register`, {
+			method: 'POST',
+			headers: {
+            'Content-Type': 'application/json',
+			},
+			body: JSON.stringify({
 				username,
 				email,
-				passwordLength: password.length,
-				confirmPasswordMatches: password === confirmPassword,
-			})
-			setSuccess('status.mockSuccess');
+				password,
+			}),
+    	});
+		const data = await response.json();
+
+		if (!response.ok) {
+			setFormError('status.genericError');
+			console.error('Erreur backend :', data);
+			return;
+		}
+
+		console.log('Utilisateur enregistré :', data);
+		setSuccess('status.mockSuccess');
+			// /**
+			//  * Block here should be replaced with fetch when backend is merged
+			// **/
+			// await new Promise((resolve) => setTimeout(resolve, 700));
+			// console.log('[Peerly mock registration]', {
+			// 	username,
+			// 	email,
+			// 	passwordLength: password.length,
+			// 	confirmPasswordMatches: password === confirmPassword,
+			// })
+			// setSuccess('status.mockSuccess');
 		} catch {
 			setFormError('status.genericError');
 		} finally {
