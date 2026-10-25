@@ -39,8 +39,11 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
     async function (request: FastifyRequest, reply: FastifyReply) {
       try {
         await request.jwtVerify()
-      } catch (err) {
-        reply.send(err)
+      } catch {
+        reply.code(401).send({
+          error: 'Unauthorized',
+        })
+        return
       }
     }
   )
