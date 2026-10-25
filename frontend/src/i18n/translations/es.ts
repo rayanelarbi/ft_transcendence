@@ -56,6 +56,37 @@ const es = {
         backToLogin: 'Iniciar sesión',
       },
     },
+    home: {
+      eyebrow: 'Tu espacio',
+      welcome: '¡Bienvenido de nuevo, {{name}}!',
+      subtitle: 'Aquí tienes un resumen de tu actividad en Peerly y 42.',
+      navigation: {
+        label: 'Navegación principal',
+        home: 'Inicio',
+        friends: 'Amigos',
+        chat: 'Chat',
+        profile: 'Perfil',
+        planner: 'Agenda',
+        settings: 'Ajustes',
+        comingSoon: 'Próximamente',
+      },
+      profile: {
+        title: 'Tu perfil de 42',
+        avatarAlt: 'Avatar del usuario',
+        campus: 'Campus',
+        cursus: 'Cursus',
+        wallet: 'Wallet',
+        correctionPoints: 'Puntos de evaluación',
+        level: 'Nivel',
+        levelProgress: 'Progreso hacia el siguiente nivel',
+        availableAt: 'Disponible en {{location}}',
+        unavailable: 'No disponible actualmente',
+      },
+      about: {
+        title: 'Sobre estos datos',
+        description: 'Esta primera versión utiliza datos temporales. Después se sustituirán por el perfil autenticado devuelto por el backend y la API de 42.',
+      },
+    },
   },
 } as const
 
