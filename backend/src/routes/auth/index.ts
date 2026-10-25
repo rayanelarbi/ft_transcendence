@@ -1,4 +1,14 @@
 import { type FastifyPluginAsync } from 'fastify'
+import { type CookieSerializeOptions } from '@fastify/cookie'
+
+const authCookieOptions: CookieSerializeOptions = {
+  path: '/',
+  httpOnly: true,
+  signed: true,
+  sameSite: 'lax',
+  secure: 'auto',
+  maxAge: 60 * 60,
+}
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
 
@@ -48,7 +58,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
             sessionToken: data.sessionToken
           });
 
-          res.setCookie("Cookie_Dough", token);
+          res.setCookie('Cookie_Dough', token, authCookieOptions);
           res.redirect(`${fastify.config.FRONTEND_URL}/dashboard`);
         })
         .catch((err) => {
@@ -117,7 +127,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
             email: dbdata.email,
             sessionToken: dbdata.sessionToken
           });
-          reply.setCookie("Cookie_Dough", token);
+          reply.setCookie('Cookie_Dough', token, authCookieOptions);
 
           if (!dbdata.registrationCompleted) {
             reply.redirect(`${fastify.config.FRONTEND_URL}/register`);
