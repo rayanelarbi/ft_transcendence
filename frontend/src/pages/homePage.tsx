@@ -1,59 +1,131 @@
-import { CircleCheckBig, GraduationCap, MapPin, Wallet } from "lucide-react";
+import { AtSign, BadgeCheck, Hash, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { peerlyIcon } from "../assets";
 import AppHeader from "../components/AppHeader";
-
-type HomeUser = {
-  fullName: string;
-  email: string;
-  avatar: string;
-  login42: string;
-  campus: string;
-  cursus: string;
-  level: number;
-  wallet: number;
-  correctionPoints: number;
-  location: string | null;
-};
-
-// Temporary data (until we fetch it from the backend)
-const mockUser: HomeUser = {
-  fullName: "Rayane Larbi",
-  email: "rlarbi@student.42nice.fr",
-  avatar: peerlyIcon,
-  login42: "rlarbi",
-  campus: "Nice",
-  cursus: "42 Cursus",
-  level: 7.42,
-  wallet: 420,
-  correctionPoints: 8,
-  location: "e1r4p3",
-};
+import {
+  getCurrentUser,
+  UserApiError,
+  type CurrentUser,
+} from "../services/userApi";
 
 function HomePage() {
   const { t } = useTranslation();
-  const levelProgress = Math.round((mockUser.level % 1) * 100);
+  const navigate = useNavigate();
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let ignoreResult = false;
+
+    getCurrentUser(controller.signal)
+      .then((currentUser) => {
+        if (ignoreResult) return;
+
+        if (!currentUser.registrationCompleted) {
+          navigate("/register", { replace: true });
+          return;
+        }
+
+        setUser(currentUser);
+      })
+      .catch((error: unknown) => {
+        if (
+          ignoreResult ||
+          (error instanceof Error && error.name === "AbortError")
+        ) {
+          return;
+        }
+
+        if (error instanceof UserApiError && error.status === 401) {
+          navigate("/", { replace: true });
+          return;
+        }
+
+        setHasError(true);
+      })
+      .finally(() => {
+        if (!ignoreResult) setIsLoading(false);
+      });
+
+    return () => {
+      ignoreResult = true;
+      controller.abort();
+    };
+  }, [navigate, reloadKey]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-dvh bg-base-100 text-base-content">
+        <AppHeader />
+        <main className="flex min-h-[calc(100dvh-8rem)] items-center justify-center px-4">
+          <div role="status" className="flex flex-col items-center gap-4">
+            <span className="loading loading-spinner loading-lg text-primary" />
+            <p className="text-base-content/65">{t("home.loading")}</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (hasError || !user) {
+    return (
+      <div className="min-h-dvh bg-base-100 text-base-content">
+        <AppHeader />
+        <main className="mx-auto max-w-xl px-4 py-16">
+          <div role="alert" className="alert alert-error flex-col items-start">
+            <h1 className="text-xl">{t("home.error.title")}</h1>
+            <p>{t("home.error.description")}</p>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setIsLoading(true);
+                setHasError(false);
+                setReloadKey((key) => key + 1);
+              }}
+            >
+              {t("home.error.retry")}
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const displayName =
+    [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
+  const displayedLogin = user.login42 ?? user.username;
+  const avatarSource = user.avatar.startsWith("http")
+    ? user.avatar
+    : peerlyIcon;
 
   const profileStats = [
     {
-      label: t("home.profile.campus"),
-      value: mockUser.campus,
-      icon: MapPin,
+      label: t("home.profile.login42"),
+      value: user.login42 ?? t("home.profile.notAvailable"),
+      icon: AtSign,
     },
     {
-      label: t("home.profile.cursus"),
-      value: mockUser.cursus,
-      icon: GraduationCap,
+      label: t("home.profile.id42"),
+      value: user.id42?.toString() ?? t("home.profile.notAvailable"),
+      icon: Hash,
     },
     {
-      label: t("home.profile.wallet"),
-      value: `${mockUser.wallet} ₳`,
-      icon: Wallet,
+      label: t("home.profile.username"),
+      value: user.username,
+      icon: UserRound,
     },
     {
-      label: t("home.profile.correctionPoints"),
-      value: mockUser.correctionPoints.toString(),
-      icon: CircleCheckBig,
+      label: t("home.profile.accountStatus"),
+      value: user.registrationCompleted
+        ? t("home.profile.active")
+        : t("home.profile.incomplete"),
+      icon: BadgeCheck,
     },
   ];
 
@@ -68,7 +140,7 @@ function HomePage() {
               {t("home.eyebrow")}
             </p>
             <h1 className="text-3xl sm:text-4xl">
-              {t("home.welcome", { name: mockUser.login42 })}
+              {t("home.welcome", { name: displayedLogin })}
             </h1>
             <p className="mt-2 text-base-content/60">{t("home.subtitle")}</p>
           </section>
@@ -78,53 +150,27 @@ function HomePage() {
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div className="avatar">
                   <div className="size-24 rounded-2xl bg-base-300 p-2 ring-2 ring-primary/40">
-                    <img
-                      src={mockUser.avatar}
-                      alt={t("home.profile.avatarAlt")}
-                    />
+                    <img src={avatarSource} alt={t("home.profile.avatarAlt")} />
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="truncate text-2xl">{mockUser.fullName}</h2>
+                    <h2 className="truncate text-2xl">{displayName}</h2>
                     <span className="badge badge-primary">
-                      @{mockUser.login42}
+                      @{displayedLogin}
                     </span>
                   </div>
                   <p className="mt-1 truncate text-base-content/60">
-                    {mockUser.email}
+                    {user.email}
                   </p>
                   <div className="mt-3 flex items-center gap-2 text-sm">
                     <span
                       className="size-2.5 rounded-full bg-success"
                       aria-hidden="true"
                     />
-                    <span>
-                      {mockUser.location
-                        ? t("home.profile.availableAt", {
-                            location: mockUser.location,
-                          })
-                        : t("home.profile.unavailable")}
-                    </span>
+                    <span>{t("home.profile.authenticated")}</span>
                   </div>
                 </div>
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-4 text-sm">
-                  <span className="font-semibold">
-                    {t("home.profile.level")}
-                  </span>
-                  <span className="text-primary">
-                    {mockUser.level.toFixed(2)}
-                  </span>
-                </div>
-                <progress
-                  className="progress progress-primary w-full"
-                  value={levelProgress}
-                  max="100"
-                  aria-label={t("home.profile.levelProgress")}
-                />
               </div>
             </div>
           </section>
@@ -134,7 +180,7 @@ function HomePage() {
               <h2 id="profile-stats-title" className="text-2xl">
                 {t("home.profile.title")}
               </h2>
-              <span className="badge badge-outline badge-primary">42 API</span>
+              <span className="badge badge-outline badge-primary">Peerly</span>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {profileStats.map(({ label, value, icon: Icon }) => (
