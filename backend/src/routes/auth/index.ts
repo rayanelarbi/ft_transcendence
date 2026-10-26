@@ -30,7 +30,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
           sessionToken: req.user.sessionToken
         })
         .update({
-          registrationCompeleted: true,
+          registrationCompleted: true,
           username: req.body.username,
           email: req.body.email,
           password: req.body.password
@@ -119,7 +119,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
           });
           reply.setCookie("Cookie_Dough", token);
 
-          if (!dbdata.registrationCompeleted) {
+          if (!dbdata.registrationCompleted) {
             reply.redirect(`${fastify.config.FRONTEND_URL}/register`);
             return;
           }

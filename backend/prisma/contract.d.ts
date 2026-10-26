@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'59e64ea61697110639946bec9c6e4f98cc40ffbf7ba737900a8d4c5c175a03bb'>;
+  StorageHashBase<'565a5435aaffcd1cbbe0809950fa9e55f618ee451fcef9e09eb1ebe0055390f9'>;
 export type ExecutionHash =
   ExecutionHashBase<'69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1'>;
 export type ProfileHash =
@@ -279,7 +279,7 @@ export namespace Models {
     lastName: FieldOutputTypes['public']['User']['lastName'];
     login42: FieldOutputTypes['public']['User']['login42'];
     password: FieldOutputTypes['public']['User']['password'];
-    registrationCompeleted: FieldOutputTypes['public']['User']['registrationCompeleted'];
+    registrationCompleted: FieldOutputTypes['public']['User']['registrationCompleted'];
     sessionToken: FieldOutputTypes['public']['User']['sessionToken'];
     username: FieldOutputTypes['public']['User']['username'];
     readonly [RelationKeys]?: never;
@@ -371,7 +371,7 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
-                readonly registrationCompeleted: {
+                readonly registrationCompleted: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
                   readonly nullable: false;
@@ -454,7 +454,7 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly registrationCompeleted: {
+              readonly registrationCompleted: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
@@ -480,7 +480,7 @@ type ContractBase = Omit<
                 readonly lastName: { readonly column: 'lastName' };
                 readonly login42: { readonly column: 'login42' };
                 readonly password: { readonly column: 'password' };
-                readonly registrationCompeleted: { readonly column: 'registrationCompeleted' };
+                readonly registrationCompleted: { readonly column: 'registrationCompleted' };
                 readonly sessionToken: { readonly column: 'sessionToken' };
                 readonly username: { readonly column: 'username' };
               };
