@@ -18,6 +18,14 @@ const es = {
       mockSuccess: 'Formulario validado. Los datos se han mostrado en la consola.',
       genericError: 'Algo ha salido mal. Inténtalo de nuevo.',
     },
+    errors: {
+      unauthorized: {
+        title: 'Autenticación necesaria',
+        description: 'Tu sesión ha caducado o no has iniciado sesión. Vuelve a conectarte para continuar.',
+        imageAlt: 'Mascota de Peerly indicando que se necesita autenticación',
+        action: 'Volver al inicio de sesión',
+      },
+    },
     auth: {
       passwordVisibility: {
         show: 'Mostrar la contraseña',

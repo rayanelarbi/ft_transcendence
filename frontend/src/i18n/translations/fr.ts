@@ -18,6 +18,14 @@ const fr = {
       mockSuccess: 'Formulaire validé. Les données ont été affichées dans la console.',
       genericError: 'Une erreur est survenue. Veuillez réessayer.',
     },
+    errors: {
+      unauthorized: {
+        title: 'Authentification requise',
+        description: 'Ta session a expiré ou tu n’es pas connecté. Reconnecte-toi pour continuer.',
+        imageAlt: 'Mascotte Peerly indiquant qu’une authentification est requise',
+        action: 'Retour à la connexion',
+      },
+    },
     auth: {
       passwordVisibility: {
         show: 'Afficher le mot de passe',

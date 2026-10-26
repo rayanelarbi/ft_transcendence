@@ -2,8 +2,8 @@ import { AtSign, BadgeCheck, Hash, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { peerlyIcon } from "../assets";
 import AppHeader from "../components/AppHeader";
+import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
   UserApiError,
@@ -42,7 +42,7 @@ function HomePage() {
         }
 
         if (error instanceof UserApiError && error.status === 401) {
-          navigate("/", { replace: true });
+          navigate("/401", { replace: true });
           return;
         }
 
@@ -100,10 +100,6 @@ function HomePage() {
   const displayName =
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
   const displayedLogin = user.login42 ?? user.username;
-  const avatarSource = user.avatar.startsWith("http")
-    ? user.avatar
-    : peerlyIcon;
-
   const profileStats = [
     {
       label: t("home.profile.login42"),
@@ -150,7 +146,11 @@ function HomePage() {
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div className="avatar">
                   <div className="size-24 rounded-2xl bg-base-300 p-2 ring-2 ring-primary/40">
-                    <img src={avatarSource} alt={t("home.profile.avatarAlt")} />
+                    <UserAvatar
+                      src={user.avatar}
+                      alt={t("home.profile.avatarAlt")}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">

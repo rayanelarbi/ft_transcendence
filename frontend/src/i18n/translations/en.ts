@@ -18,6 +18,14 @@ const en = {
       mockSuccess: 'Form validated. The payload was logged to the console.',
       genericError: 'Something went wrong. Please try again.',
     },
+    errors: {
+      unauthorized: {
+        title: 'Authentication required',
+        description: 'Your session has expired or you are not signed in. Sign in again to continue.',
+        imageAlt: 'Peerly mascot indicating that authentication is required',
+        action: 'Back to sign in',
+      },
+    },
     auth: {
       passwordVisibility: {
         show: 'Show password',
