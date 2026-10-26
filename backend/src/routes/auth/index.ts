@@ -10,6 +10,21 @@ const authCookieOptions: CookieSerializeOptions = {
   maxAge: 60 * 60,
 }
 
+type IntraTokenResponse = {
+  access_token?: string
+}
+
+type IntraUserResponse = {
+  id: number
+  login: string
+  email: string
+  image: {
+    link: string
+  }
+  first_name: string
+  last_name: string
+}
+
 const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   const { CALLBACK_URL, CLIENT_ID, CLIENT_SECRET } = fastify.config;
@@ -86,64 +101,75 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       formData.append('code', code);
       formData.append('redirect_uri', CALLBACK_URL);
 
-      await fetch("https://api.intra.42.fr/oauth/token", {
-        method: "POST",
-        body: formData
-      })
-        .then(response => response.json())
-        .then(data =>
-          fetch("https://api.intra.42.fr/v2/me", {
-            headers: {
-              'Authorization': `Bearer ${data.access_token}`
-            }
-          })
-        )
-        .then(response => response.json())
-        .then(async data => {
-
-          let dbdata = await fastify.prisma.orm.public.User.upsert({
-            conflictOn: {
-              login42: data.login
-            },
-            update: {
-              sessionToken: crypto.randomUUID()
-            },
-            create: {
-              id42: data.id,
-              login42: data.login,
-              email: data.email,
-              avatar: data.image.link,
-              firstName: data.first_name,
-              lastName: data.last_name,
-              username: data.login,
-              password: crypto.randomUUID(),
-            }
-          })
-
-          console.log(dbdata)
-          const token = fastify.jwt.sign({
-            id: dbdata.id,
-            username: dbdata.username,
-            email: dbdata.email,
-            sessionToken: dbdata.sessionToken
-          });
-          reply.setCookie('Cookie_Dough', token, authCookieOptions);
-
-          if (!dbdata.registrationCompleted) {
-            reply.redirect(`${fastify.config.FRONTEND_URL}/register`);
-            return;
-          }
-
-          reply.send({ token, dbdata, data });
+      try {
+        const tokenResponse = await fetch('https://api.intra.42.fr/oauth/token', {
+          method: 'POST',
+          body: formData,
         })
-        .then((data) => {
-          console.log(data)
+
+        if (!tokenResponse.ok) {
+          throw new Error(`42 token request failed (${tokenResponse.status})`)
+        }
+
+        const tokenData = await tokenResponse.json() as IntraTokenResponse
+        if (!tokenData.access_token) {
+          throw new Error('42 token response does not contain an access token')
+        }
+
+        const profileResponse = await fetch('https://api.intra.42.fr/v2/me', {
+          headers: {
+            Authorization: `Bearer ${tokenData.access_token}`,
+          },
         })
-        .catch((e) => {
-          console.log(e)
-          reply.code(500).send(e)
-        });
-      return { success: true };
+
+        if (!profileResponse.ok) {
+          throw new Error(`42 profile request failed (${profileResponse.status})`)
+        }
+
+        const intraUser = await profileResponse.json() as IntraUserResponse
+        const sessionToken = crypto.randomUUID()
+
+        const user = await fastify.prisma.orm.public.User.upsert({
+          conflictOn: {
+            login42: intraUser.login,
+          },
+          update: {
+            id42: intraUser.id,
+            email: intraUser.email,
+            avatar: intraUser.image.link,
+            firstName: intraUser.first_name,
+            lastName: intraUser.last_name,
+            username: intraUser.login,
+            registrationCompleted: true,
+            sessionToken,
+          },
+          create: {
+            id42: intraUser.id,
+            login42: intraUser.login,
+            email: intraUser.email,
+            avatar: intraUser.image.link,
+            firstName: intraUser.first_name,
+            lastName: intraUser.last_name,
+            username: intraUser.login,
+            password: crypto.randomUUID(),
+            registrationCompleted: true,
+            sessionToken,
+          },
+        })
+
+        const token = fastify.jwt.sign({
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          sessionToken: user.sessionToken,
+        })
+
+        reply.setCookie('Cookie_Dough', token, authCookieOptions)
+        return reply.redirect(`${fastify.config.FRONTEND_URL}/home`)
+      } catch (error) {
+        request.log.error({ error }, '42 OAuth callback failed')
+        return reply.code(500).send({ error: 'Authentication failed' })
+      }
     });
 }
 
