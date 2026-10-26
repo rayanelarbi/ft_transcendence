@@ -7,7 +7,7 @@ export async function connexion(server: FastifyInstance, user: User){
     const updatedUser = await server.prisma.orm.public.User
         .where({ id: user.id })
         .update({
-            registrationCompeleted: true,
+            registrationCompleted: true,
         });
     console.log("User is connected !")
     return updatedUser
