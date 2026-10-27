@@ -11,5 +11,6 @@ model User {
   password               String?
 
   registrationCompleted Boolean @default(false)
+  isConnected           Boolean @default(false)
   sessionToken           String    @onCreate(uuid())
 }
