@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import FastifyCors from '@fastify/cors'
-import authRoutes from "./routes/auth/register.ts"
+import authRoutes from "./routes/auth.ts";
 
 
 // ESM filename and directory resolution
