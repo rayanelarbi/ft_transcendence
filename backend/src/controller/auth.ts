@@ -3,7 +3,7 @@ import type { Models } from "../../prisma/contract.d";
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import bcrypt from "bcrypt"
 import * as forms from "../schema/auth.ts"
-import * as cmd from "../service/auth.ts";
+import * as authService from "../service/auth.ts";
 
 const SALT_ROUNDS = 12;
 type User = Models.public_User;
@@ -22,7 +22,7 @@ type User = Models.public_User;
 export const login = async (app: FastifyInstance, req: FastifyRequest<forms.LoginRoute>, rep: FastifyReply<forms.LoginRoute>) => {
     try{
         const {email, password } = req.body
-        const user = await cmd.getUserByEmail(app, email)
+        const user = await authService.getUserByEmail(app, email)
         if(!user)
             return rep.code(404).send({message: "Back: User not found"})
         if(!user.password)
@@ -43,12 +43,12 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
 export const register = async (app: FastifyInstance, req: FastifyRequest<forms.RegisterRoute>, rep: FastifyReply<forms.RegisterRoute>) => {
     try{
         const {username, email, password } = req.body
-        const exist= await cmd.searcheUserInDb(app, email, username)
+        const exist= await authService.searcheUserInDb(app, email, username)
         if(exist)
             return rep.code(409).send({message: "User already exist"})
 
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-        const user = await cmd.createUser(app, username, email,passwordHash)
+        const user = await authService.createUser(app, username, email,passwordHash)
         const response=forms.userResponseAuth(user, user.sessionToken, forms.Messages.USER_REGISTERED);
         return rep.code(201).send(response)
     }
@@ -60,7 +60,7 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
 export const forgot_password = async (app:FastifyInstance, req: FastifyRequest<forms.forgotPasswordRoute>, rep: FastifyReply<forms.forgotPasswordRoute>) => {
     try{
         const {email} = req.body;
-        const user = await cmd.getUserByEmail(app, email)
+        const user = await authService.getUserByEmail(app, email)
         if(!user)
             return rep.code(404).send({message: "User not found"})
         
