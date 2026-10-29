@@ -1,14 +1,15 @@
 import { useState, /*useEffect,*/ type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-import { useCookies } from 'react-cookie'
+// import { useCookies } from 'react-cookie'
 import * as auth from "../controller/auth.ts"
 
-import { jwtDecode } from "jwt-decode";
+// import { jwtDecode } from "jwt-decode";
 
 type ValidationMessageKey =
 	| 'validation.required'
@@ -31,44 +32,51 @@ function Register() {
 	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
-	type JwtPayload = {
-		email?: string;
-		username?: string;
-	};
+	// type JwtPayload = {
+	// 	email?: string;
+	// 	username?: string;
+	// };
 
-	const [cookies] = useCookies(['Cookie_Dough']);
-	const token = cookies.Cookie_Dough;
+	// // const [cookies] = useCookies(['Cookie_Dough']);
+	// // const token = cookies.Cookie_Dough;
 
-	const jwt: JwtPayload | null = (() => {
-		if (typeof token !== 'string' || !token) {
-			return null;
-	  }
+	// const jwt: JwtPayload | null = (() => {
+	// 	if (typeof token !== 'string' || !token) {
+	// 		return null;
+	//   }
 
-		try {
-			return jwtDecode<JwtPayload>(token);
-		} catch {
-			return null;
-		}
-	})();
+	// 	try {
+	// 		return jwtDecode<JwtPayload>(token);
+	// 	} catch {
+	// 		return null;
+	// 	}
+	// })();
 
-	const validJwt = Boolean(
-		jwt &&
-		typeof jwt.email === 'string' &&
-		typeof jwt.username === 'string'
-	);
+	// const validJwt = Boolean(
+	// 	jwt &&
+	// 	typeof jwt.email === 'string' &&
+	// 	typeof jwt.username === 'string'
+	// );
 
-	const [email, setEmail] = useState(
-		validJwt ? jwt!.email! : ''
-	);
+	// const [email, setEmail] = useState(
+	// 	validJwt ? jwt!.email! : ''
+	// );
 
-	const [username, setUsername] = useState(
-		validJwt ? jwt!.username! : ''
-	);
+	// const [username, setUsername] = useState(
+	// 	validJwt ? jwt!.username! : ''
+	// );
+
+	const [username, setUsername]= useState('');
+	const [email, setEmail]= useState('');
+
+	const navigate = useNavigate();
+
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError('');
 		setSuccess('');
+
 
 		const nextErrors: typeof errors = {}
 		if (!username.trim())
@@ -92,8 +100,11 @@ function Register() {
 
 		setIsSubmitting(true);
 		try {
+			console.log("Trying");
 			const response= await auth.auth("auth/register", "POST", {username, email, password})
 			const data = await response.json();
+
+			console.log("Got response");
 			
 		if (!response.ok) {
 			setFormError('status.genericError');
@@ -102,6 +113,7 @@ function Register() {
 		}
 		console.log('User registred', data);
 		setSuccess('status.mockSuccess');
+		navigate('/home');
 		} catch {
 			setFormError('status.genericError');
 		} finally {

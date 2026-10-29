@@ -1,7 +1,7 @@
-import Login from './pages/login.tsx'
+// import Login from './pages/login.tsx'
 
-const App = () => {
-  return <Login />
-}
+// const App = () => {
+//   return <Login />
+// }
 
-export default App
+// export default App

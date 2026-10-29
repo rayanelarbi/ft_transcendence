@@ -50,6 +50,7 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
         const user = await authService.createUser(app, username, email,passwordHash)
         const response=forms.userResponseAuth(user, user.sessionToken, forms.Messages.USER_REGISTERED);
+        authService.completeRegitration(app, email)
         return rep.code(201).send(response)
     }
     catch(error: unknown){

@@ -6,6 +6,7 @@ import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import * as auth from "../controller/auth.ts"
+import { useNavigate } from 'react-router'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
@@ -31,10 +32,13 @@ function Login() {
 	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
+	const navigate = useNavigate();
+
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError('');
 		setSuccess('');
+
 
 	const nextErrors: typeof errors = {};
 	if (!email.trim())
@@ -50,10 +54,14 @@ function Login() {
 
 	setIsSubmitting(true);
 	try {
+
+		console.log("Trying now");
 		//Fetch inside the function auth
 		const response = await auth.auth("auth/login", "POST", {email, password})
 		const data = await response.json();
 
+
+		console.log("Got response");
 		if (!response.ok) {
 			setFormError('status.genericError');
 			console.error('Erreur backend :', data);
@@ -61,6 +69,7 @@ function Login() {
 		}
 		console.log('User registred', data);
 		setSuccess('status.mockSuccess');
+		navigate('/home');
 	}
 	catch {
 		setFormError('status.genericError');

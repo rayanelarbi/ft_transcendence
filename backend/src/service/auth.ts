@@ -30,3 +30,8 @@ export async function changePassword(app: FastifyInstance, email: string, passwo
     const user = await app.prisma.orm.public.User.where({ email }).update(password);
     return user;
 } 
+
+export async function completeRegitration(app: FastifyInstance, email: string){
+    const user = await app.prisma.orm.public.User.where({ email }).update({registrationCompleted:true});
+    return user;
+} 
