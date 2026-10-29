@@ -8,17 +8,6 @@ import * as authService from "../service/auth.ts";
 const SALT_ROUNDS = 12;
 type User = Models.public_User;
 
-// export async function connexion(server: FastifyInstance, user: User){
-//     const updatedUser = await server.prisma.orm.public.User
-//         .where({ id: user.id })
-//         .update({
-//             registrationCompleted: true,
-//         });
-//     console.log("User is connected !")
-//     return updatedUser
-// }
-
-
 export const login = async (app: FastifyInstance, req: FastifyRequest<forms.LoginRoute>, rep: FastifyReply<forms.LoginRoute>) => {
     try{
         const {email, password } = req.body

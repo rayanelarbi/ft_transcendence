@@ -11,19 +11,7 @@ import { useNavigate } from 'react-router'
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
-// import { useCookies } from 'react-cookie'
-// import { useJwt, decodeToken } from "react-jwt";
-
 function Login() {
-
-	// const [cookies, setCookie, removeCookie] = useCookies(['Cookie_Dough']);
-	// console.log(cookies)
-	// console.log(setCookie)
-	// console.log(removeCookie)
-	// console.log(useJwt(cookies.Cookie_Dough))
-	// console.log(decodeToken(cookies.Cookie_Dough))
-
-
 	const { t } = useTranslation()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
@@ -38,7 +26,6 @@ function Login() {
 		event.preventDefault();
 		setFormError('');
 		setSuccess('');
-
 
 	const nextErrors: typeof errors = {};
 	if (!email.trim())
@@ -55,19 +42,14 @@ function Login() {
 	setIsSubmitting(true);
 	try {
 
-		console.log("Trying now");
-		//Fetch inside the function auth
 		const response = await auth.auth("auth/login", "POST", {email, password})
 		const data = await response.json();
 
-
-		console.log("Got response");
 		if (!response.ok) {
 			setFormError('status.genericError');
 			console.error('Erreur backend :', data);
 			return;
 		}
-		console.log('User registred', data);
 		setSuccess('status.mockSuccess');
 		navigate('/home');
 	}

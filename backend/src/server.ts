@@ -18,13 +18,11 @@ const __dirname = path.dirname(__filename)
 export class Server {
 
   public server: FastifyInstance;
-  // public db: PostgresClient<Contract>;
 
 
   constructor(
   ) {
     this.server = Fastify();
-    // this.db = db as PostgresClient<Contract>;
   }
 
   private async registerPlugins(): Promise<void> {
