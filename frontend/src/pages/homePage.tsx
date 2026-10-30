@@ -6,7 +6,7 @@ import AppHeader from "../components/AppHeader";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
-  UserApiError,
+//   UserApiError,
   type CurrentUser,
 } from "../services/userApi";
 
@@ -41,10 +41,13 @@ function HomePage() {
           return;
         }
 
-        if (error instanceof UserApiError && error.status === 401) {
-          navigate("/401", { replace: true });
-          return;
-        }
+		/**
+		 * Add block again when jwt will be implemented
+		 */
+        // if (error instanceof UserApiError && error.status === 401) {
+        //   navigate("/401", { replace: true });
+        //   return;
+        // }
 
         setHasError(true);
       })

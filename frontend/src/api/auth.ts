@@ -70,13 +70,16 @@ export async function registerApi(username: string, email: string, password: str
 			headers: {'Content-Type': 'application/json',},
 			body: JSON.stringify(body),
 		});
+		console.log(response);
 		if (!response.ok) {
 			throw new Error('error')
 		}
 		const data:unknown = await response.json();
+		console.log(data);
 		if (!isValidRep(data)) {
 			throw new Error('error')
 		}
+		console.log(data);
 		return data;
 }
 
