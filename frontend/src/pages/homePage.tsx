@@ -2,13 +2,13 @@ import { AtSign, BadgeCheck, Hash, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import AppHeader from "../components/AppHeader";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
 //   UserApiError,
   type CurrentUser,
 } from "../services/userApi";
+
 
 function HomePage() {
   const { t } = useTranslation();
@@ -64,7 +64,6 @@ function HomePage() {
   if (isLoading) {
     return (
       <div className="min-h-dvh bg-base-100 text-base-content">
-        <AppHeader />
         <main className="flex min-h-[calc(100dvh-8rem)] items-center justify-center px-4">
           <div role="status" className="flex flex-col items-center gap-4">
             <span className="loading loading-spinner loading-lg text-primary" />
@@ -78,24 +77,23 @@ function HomePage() {
   if (hasError || !user) {
     return (
       <div className="min-h-dvh bg-base-100 text-base-content">
-        <AppHeader />
-        <main className="mx-auto max-w-xl px-4 py-16">
-          <div role="alert" className="alert alert-error flex-col items-start">
-            <h1 className="text-xl">{t("home.error.title")}</h1>
-            <p>{t("home.error.description")}</p>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                setIsLoading(true);
-                setHasError(false);
-                setReloadKey((key) => key + 1);
-              }}
-            >
-              {t("home.error.retry")}
-            </button>
-          </div>
-        </main>
+        		<main className="mx-auto max-w-xl px-4 py-16">
+        		  <div role="alert" className="alert alert-error flex-col items-start">
+        		    <h1 className="text-xl">{t("home.error.title")}</h1>
+        		    <p>{t("home.error.description")}</p>
+        		    <button
+        		      type="button"
+        		      className="btn btn-sm"
+        		      onClick={() => {
+        		        setIsLoading(true);
+        		        setHasError(false);
+        		        setReloadKey((key) => key + 1);
+        		      }}
+        		    >
+        		      {t("home.error.retry")}
+        		    </button>
+        		  </div>
+        		</main>
       </div>
     );
   }
@@ -130,7 +128,6 @@ function HomePage() {
 
   return (
     <div className="min-h-dvh bg-base-100 text-base-content">
-      <AppHeader />
 
       <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
         <div className="space-y-6">

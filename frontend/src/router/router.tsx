@@ -9,6 +9,7 @@ import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
 import Profile from "../pages/profile.tsx";
 import Settings from "../pages/settings.tsx";
+import AppLayout from "../components/AppLayout.tsx";
 
 export const router = createBrowserRouter([
 	{
@@ -17,7 +18,7 @@ export const router = createBrowserRouter([
 	},
 
 	{
-		path: '/',
+		path: '/login',
 		element: <Login/>
 	},
 
@@ -26,35 +27,43 @@ export const router = createBrowserRouter([
 		element: <ForgotPassword/>
 	},
 
-	{
-		path: '/home',
-		element: <HomePage/>
-	},
 
 	{
-		path: '/chat',
-		element: <Chat/>
+		element: <AppLayout/>,
+		children: [
+			{
+				path: '/',
+				element: <HomePage/>
+			},
+
+			{
+				path: '/chat',
+				element: <Chat/>
+			},
+
+			{
+				path: '/friends',
+				element: <Friends/>
+			},
+
+			{
+				path: '/planner',
+				element: <Planner/>
+			},
+
+			{
+				path: '/profile',
+				element: <Profile/>
+			},
+
+			{
+				path: '/settings',
+				element: <Settings/>
+			},
+		]
 	},
 
-	{
-		path: '/friends',
-		element: <Friends/>
-	},
 
-	{
-		path: '/planner',
-		element: <Planner/>
-	},
-
-	{
-		path: '/profile',
-		element: <Profile/>
-	},
-
-	{
-		path: '/settings',
-		element: <Settings/>
-	},
 
 	{
 		path: '/401',
