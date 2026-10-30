@@ -20,11 +20,11 @@ type NavigationItem = {
 
 const navigationItems: NavigationItem[] = [
   { labelKey: "home.navigation.home", icon: House, path: "/home" },
-  { labelKey: "home.navigation.friends", icon: Users },
-  { labelKey: "home.navigation.chat", icon: MessageCircle },
-  { labelKey: "home.navigation.planner", icon: CalendarDays },
-  { labelKey: "home.navigation.profile", icon: UserRound },
-  { labelKey: "home.navigation.settings", icon: Settings },
+  { labelKey: "home.navigation.friends", icon: Users, path: "/friends" },
+  { labelKey: "home.navigation.chat", icon: MessageCircle, path: "/chat" },
+  { labelKey: "home.navigation.planner", icon: CalendarDays, path: "/planner" },
+  { labelKey: "home.navigation.profile", icon: UserRound, path: "/profile" },
+  { labelKey: "home.navigation.settings", icon: Settings, path: "/settings" },
 ];
 
 function AppHeader() {
