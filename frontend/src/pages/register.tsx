@@ -6,7 +6,7 @@ import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-import * as auth from "../controller/auth.ts"
+import * as auth from "../api/auth.ts"
 
 
 type ValidationMessageKey =

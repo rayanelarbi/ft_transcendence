@@ -5,7 +5,7 @@ import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-import * as auth from "../controller/auth.ts"
+import * as auth from "../api/auth.ts"
 import { useNavigate } from 'react-router'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
