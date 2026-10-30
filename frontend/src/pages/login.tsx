@@ -5,24 +5,13 @@ import { peerlyDefaultLogo, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import * as auth from "../controller/auth.ts"
 import { useNavigate } from 'react-router'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
 
-import { useCookies } from 'react-cookie'
-import { useJwt, decodeToken } from "react-jwt";
-
 function Login() {
-
-	const [cookies, setCookie, removeCookie] = useCookies(['Cookie_Dough']);
-	console.log(cookies)
-	console.log(setCookie)
-	console.log(removeCookie)
-	console.log(useJwt(cookies.Cookie_Dough))
-	console.log(decodeToken(cookies.Cookie_Dough))
-
-
 	const { t } = useTranslation()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
@@ -52,14 +41,18 @@ function Login() {
 
 	setIsSubmitting(true);
 	try {
-		/**
-		 * Block here should be replaced with fetch when backend is merged
-		**/
-		await new Promise((resolve) => setTimeout(resolve, 700));
-		console.log('[Peerly mock login]', { email, passwordLength: password.length });
+
+		const response = await auth.auth("auth/login", "POST", {email, password})
+		const data = await response.json();
+
+		if (!response.ok) {
+			setFormError('status.genericError');
+			console.error('Erreur backend :', data);
+			return;
+		}
 		setSuccess('status.mockSuccess');
 		navigate('/home');
-		}
+	}
 	catch {
 		setFormError('status.genericError');
 		}

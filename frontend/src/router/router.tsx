@@ -2,7 +2,7 @@ import { createBrowserRouter } from "react-router";
 import Login from '../pages/login.tsx'
 import Register from '../pages/register.tsx'
 import ForgotPassword from "../pages/forgotPassword.tsx";
-import HomePage from "../pages/homePage.tsx";
+import HomePage from "../pages/HomePage.tsx";
 
 export const router = createBrowserRouter([
 	{

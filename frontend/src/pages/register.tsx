@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
 import LanguageSwitcher from '../components/LanguageSwitcher'
-import { useNavigate } from 'react-router'
+import * as auth from "../controller/auth.ts"
+
 
 type ValidationMessageKey =
 	| 'validation.required'
@@ -59,18 +61,23 @@ function Register() {
 
 		setIsSubmitting(true);
 		try {
-			/**
-			 * Block here should be replaced with fetch when backend is merged
-			**/
-			await new Promise((resolve) => setTimeout(resolve, 700));
-			console.log('[Peerly mock registration]', {
-				username,
-				email,
-				passwordLength: password.length,
-				confirmPasswordMatches: password === confirmPassword,
-			})
-			setSuccess('status.mockSuccess');
-			navigate('/home');
+		// 	const response= await auth.auth("auth/register", "POST", {username, email, password})
+		// 	const data = await response.json();
+
+		// if (!response.ok) {
+		// 	setFormError('status.genericError');
+		// 	console.error('Erreur backend :', data);
+		// 	return;
+		// }
+		const user = await auth.registerController(username, email, password);
+		if (!user) {
+			setFormError('status.genericError');
+			return;
+		}
+		console.log(user);
+
+		setSuccess('status.mockSuccess');
+		navigate('/home');
 		} catch {
 			setFormError('status.genericError');
 		} finally {
