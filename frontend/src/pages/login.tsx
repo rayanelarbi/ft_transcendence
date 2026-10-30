@@ -42,21 +42,12 @@ function Login() {
 	setIsSubmitting(true);
 	try {
 
-		const response = await auth.auth("auth/login", "POST", {email, password})
-		const data = await response.json();
-
-		if (!response.ok) {
-			setFormError('status.genericError');
-			console.error('Erreur backend :', data);
-			return;
-		}
+		await auth.loginApi(email, password);
 		setSuccess('status.mockSuccess');
 		navigate('/home');
-	}
-	catch {
+	} catch {
 		setFormError('status.genericError');
-		}
-	finally {
+	} finally {
 		setIsSubmitting(false);
 		}
 	}

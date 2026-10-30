@@ -61,23 +61,10 @@ function Register() {
 
 		setIsSubmitting(true);
 		try {
-		// 	const response= await auth.auth("auth/register", "POST", {username, email, password})
-		// 	const data = await response.json();
+			await auth.registerApi(username, email, password);
+			setSuccess('status.mockSuccess');
+			navigate('/home');
 
-		// if (!response.ok) {
-		// 	setFormError('status.genericError');
-		// 	console.error('Erreur backend :', data);
-		// 	return;
-		// }
-		const user = await auth.registerController(username, email, password);
-		if (!user) {
-			setFormError('status.genericError');
-			return;
-		}
-		console.log(user);
-
-		setSuccess('status.mockSuccess');
-		navigate('/home');
 		} catch {
 			setFormError('status.genericError');
 		} finally {
