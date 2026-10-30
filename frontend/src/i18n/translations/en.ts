@@ -18,6 +18,14 @@ const en = {
       mockSuccess: 'Form validated. The payload was logged to the console.',
       genericError: 'Something went wrong. Please try again.',
     },
+    errors: {
+      unauthorized: {
+        title: 'Authentication required',
+        description: 'Your session has expired or you are not signed in. Sign in again to continue.',
+        imageAlt: 'Peerly mascot indicating that authentication is required',
+        action: 'Back to sign in',
+      },
+    },
     auth: {
       passwordVisibility: {
         show: 'Show password',
@@ -54,6 +62,43 @@ const en = {
         submit: 'Create account',
         alreadyHaveAccount: 'Already have an account?',
         backToLogin: 'Sign in',
+      },
+    },
+    home: {
+      eyebrow: 'Your space',
+      welcome: 'Welcome back, {{name}}!',
+      subtitle: 'Here is an overview of your Peerly profile.',
+      loading: 'Loading your profile...',
+      error: {
+        title: 'Unable to load your profile',
+        description: 'Check that the backend is running, then try again.',
+        retry: 'Try again',
+      },
+      navigation: {
+        label: 'Main navigation',
+        home: 'Home',
+        friends: 'Friends',
+        chat: 'Chat',
+        profile: 'Profile',
+        planner: 'Planner',
+        settings: 'Settings',
+        comingSoon: 'Coming soon',
+      },
+      profile: {
+        title: 'Your profile',
+        avatarAlt: 'User avatar',
+        login42: '42 login',
+        id42: '42 ID',
+        username: 'Peerly username',
+        accountStatus: 'Account status',
+        active: 'Active',
+        incomplete: 'Incomplete',
+        authenticated: 'Authenticated with Peerly',
+        notAvailable: 'Not available',
+      },
+      about: {
+        title: 'About this data',
+        description: 'This information is loaded securely from your Peerly account. More 42 statistics will be added later.',
       },
     },
   },
