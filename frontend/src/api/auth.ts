@@ -23,13 +23,29 @@ export interface customRep {
 	}
 }
 
-function isValidRep(data:customRep):boolean {
-	return data !== null
-		&& typeof data.message === 'string'
-		&& typeof data.token === 'string'
-		&& typeof data.user.id === 'number'
-		&& typeof data.user.email === 'string'
-		&& typeof data.user.username === 'string'
+export function isValidRep(data: unknown): data is customRep {
+	if (typeof data !== 'object' || data === null) {
+		return false;
+	}
+
+	const response = data as Record<string, unknown>;
+
+	if (
+		typeof response.message !== 'string' ||
+		typeof response.token !== 'string' ||
+		typeof response.user !== 'object' ||
+		response.user === null
+	) {
+		return false;
+	}
+
+	const user = response.user as Record<string, unknown>;
+
+	return (
+		typeof user.id === 'number' &&
+		typeof user.email === 'string' &&
+		typeof user.username === 'string'
+	);
 }
 
 // export async function auth<T extends object>(path: string, method: string, body: T){
@@ -42,7 +58,7 @@ function isValidRep(data:customRep):boolean {
 // 		return response;
 // }
 
-export async function registerApi(username: string, email: string, password: string) {
+export async function registerApi(username: string, email: string, password: string):Promise<customRep> {
 		const body:customRegBody = {
 			username,
 			email,
@@ -57,14 +73,14 @@ export async function registerApi(username: string, email: string, password: str
 		if (!response.ok) {
 			throw new Error('error')
 		}
-		const data:customRep = await response.json();
+		const data:unknown = await response.json();
 		if (!isValidRep(data)) {
 			throw new Error('error')
 		}
 		return data;
 }
 
-export async function loginApi(email: string, password: string) {
+export async function loginApi(email: string, password: string):Promise<customRep> {
 		const body:customLogBody = {
 			email,
 			password,
@@ -78,7 +94,7 @@ export async function loginApi(email: string, password: string) {
 		if (!response.ok) {
 			throw new Error('error')
 		}
-		const data:customRep = await response.json();
+		const data:unknown = await response.json();
 		if (!isValidRep(data)) {
 			throw new Error('error')
 		}
