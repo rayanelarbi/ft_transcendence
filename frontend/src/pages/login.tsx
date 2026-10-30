@@ -51,6 +51,7 @@ function Login() {
 			return;
 		}
 		setSuccess('status.mockSuccess');
+		console.log(response);
 		navigate('/home');
 	}
 	catch {

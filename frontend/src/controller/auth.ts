@@ -17,6 +17,7 @@ export async function auth<T extends object>(path: string, method: string, body:
 	const response = await fetch(
     	`${import.meta.env.VITE_BACKEND_URL}/`+path, {
 		method,
+		credentials: 'include',
 		headers: {'Content-Type': 'application/json',},
 		body: JSON.stringify(body),
     	});

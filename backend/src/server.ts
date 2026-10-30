@@ -1,27 +1,32 @@
 import Fastify, { type FastifyInstance } from 'fastify'
-import FastifyJWT from '@fastify/jwt'
-import FastifyCookie from '@fastify/cookie'
+// import FastifyJWT from '@fastify/jwt'
+// import FastifyCookie from '@fastify/cookie'
 import FastifyAutoLoad from '@fastify/autoload'
-import { type Static, Type } from 'typebox';
-import { Value } from 'typebox/value';
-import { resolve } from 'node:path'
+// import { type Static, Type } from 'typebox';
+// import { Value } from 'typebox/value';
+// import { resolve } from 'node:path'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import FastifyCors from '@fastify/cors'
 import authRoutes from "./routes/auth.ts";
+import jwt from "@fastify/jwt"
+import 'dotenv/config'
 
 
 // ESM filename and directory resolution
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+// const jwtSecret = process.env.JWT_SECRET ?? ''
+
+// if (!jwtSecret) {
+//     throw new Error('JWT_SECRET is missing from .env')
+//   }
 
 export class Server {
-
   public server: FastifyInstance;
 
-
-  constructor(
-  ) {
+  constructor() 
+  {
     this.server = Fastify();
   }
 
@@ -31,6 +36,11 @@ export class Server {
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
         credentials: true,
     })
+    
+    // await this.server.register(FastifyCookie, {
+    //   secret: process.env.COOKIE_SECRET,
+    //   hook: 'onRequest',
+    // });
 
     await this.server.register(FastifyAutoLoad, {
       dir: path.join(__dirname, 'plugins'),
