@@ -38,10 +38,10 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
     secret: jwtSecret,
     // secret: fastify.config.JWT_SECRET,
     sign: {
-      expiresIn: '1h'
+      expiresIn: '15m'
     },
     cookie: {
-      cookieName: 'Cookie_Dough',
+      cookieName: 'sessionToken42',
       signed: true
     }
   })
