@@ -45,16 +45,22 @@ export function getPayload(user: User)
 
 export async function refreshToken(app: FastifyInstance, req: FastifyRequest, rep:FastifyReply)
 {
-    const refreshToken = req.cookies.refreshToken42;
-    if(!refreshToken)
-            return;
-    const newHashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
-    const user = await authService.getUserByToken(app, newHashed);
+   try{ const refreshToken = req.cookies.refreshToken42;
+        if(!refreshToken)
+                return;
+        const newHashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
+        const user = await authService.getUserByToken(app, newHashed);
+        if(!user)
+            throw new Error("Error: no token found in db.");
 
-    if (newHashed !== user.refreshToken) {
-        return rep.code(401).send({message: 'Invalid refresh token'});
+        if (newHashed !== user.sessionToken) {
+            return rep.code(401).send({message: 'Invalid refresh token'});
+        }
+        generateTokens(app, user, rep);
     }
-    generateTokens(app, user, rep);
+    catch(exception: unknown){
+        return rep.code(500).send({message: forms.Messages.USER_CREATION_ERROR,})
+    }
 }
 
 export const register = async (app: FastifyInstance, req: FastifyRequest<forms.RegisterRoute>, rep: FastifyReply<forms.RegisterRoute>) => {
@@ -66,9 +72,17 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
 
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
         const user = await authService.createUser(app, username, email,passwordHash)
-        const response=forms.userResponseAuth(user, user.sessionToken, forms.Messages.USER_REGISTERED);
-        authService.completeRegitration(app, email)
         await generateTokens(app, user, rep);
+
+        var tmp = await authService.getUserByEmail(app, user.email)
+        if(!tmp)
+            throw new Error("Error: internal exception error.");
+        var token = tmp.sessionToken
+        if(!token)
+            token="NULL"
+
+        const response=forms.userResponseAuth(user, token, forms.Messages.USER_REGISTERED);
+        authService.completeRegitration(app, email)
         return rep.code(201).send(response)
     }
     catch(error: unknown){

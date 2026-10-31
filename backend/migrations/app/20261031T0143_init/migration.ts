@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/565a5435aaffcd1cbbe0809950fa9e55f618ee451fcef9e09eb1ebe0055390f9/contract';
-import endContract from '../../snapshots/565a5435aaffcd1cbbe0809950fa9e55f618ee451fcef9e09eb1ebe0055390f9/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/c8c307f806cd352aa16f609d8999b5a108e6a22031b2e0c36755b00f785ba861/contract';
+import endContract from '../../snapshots/c8c307f806cd352aa16f609d8999b5a108e6a22031b2e0c36755b00f785ba861/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col, lit, primaryKey } from '@prisma/orm-postgres/migration';
 
 export default class M extends Migration<never, End> {
@@ -52,6 +52,12 @@ export default class M extends Migration<never, End> {
         table: 'User',
         constraint: 'User_email_key',
         columns: ['email'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'User',
+        constraint: 'User_sessionToken_key',
+        columns: ['sessionToken'],
       }),
     ];
   }

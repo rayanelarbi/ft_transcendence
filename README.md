@@ -44,11 +44,15 @@ make up
 check conteneur are running with : make ps
 
 if everything is up, go to backend to generate database:  
-- npm run contract:emit
-- npx prisma migration plan --name create-user-table
+- npm run contract:emit   ////Mandatory
+- npx prisma migration plan --name create-user-table ////Mandatory
 - npx prisma migration list
 - npx prisma db migrate --show
-- npx prisma db migrate
+- npx prisma db migrate     ////Mandatory
+
+for automatisme makefile in db: 
+> 'npx prisma migration plan --from @empty --name initial' must be run at least once at the begining
+> make migration_db
 
 The frontend is available at <http://localhost:8080>, the backend health
 endpoint at <http://localhost:3000/health>, and PostgreSQL is exposed on port

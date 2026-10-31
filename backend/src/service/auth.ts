@@ -37,7 +37,7 @@ export async function completeRegitration(app: FastifyInstance, email: string){
 } 
 
 export async function getUserByToken(app: FastifyInstance, token: string){
-    const user = await app.prisma.orm.public.User.where({sessionToken: token });
+    const user = await app.prisma.orm.public.User.where({sessionToken: token }).first();
     return user;
 } 
 
