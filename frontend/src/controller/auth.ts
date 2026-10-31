@@ -33,7 +33,10 @@ export async function registerController(username: string, email: string, passwo
 		
 		const response = await fetch(`${URL}/auth/register`, {
 			method: 'POST',
-			headers: {'Content-Type': 'application/json',},
+			credentials: 'include',
+			headers: {'Content-Type': 'application/json',
+				
+			},
 			body: JSON.stringify(body),
 		});
 		
@@ -41,25 +44,6 @@ export async function registerController(username: string, email: string, passwo
 			return null;
 		}
 		
-		const data = response.json();
+		const data = await response.json();
 		return data;
 } 
-// export async function login(path: string, method: string, body: customLogBody){
-// 	const response = await fetch(
-//     	`${import.meta.env.VITE_BACKEND_URL}/`+path, {
-// 		method,
-// 		headers: {'Content-Type': 'application/json',},
-// 		body: JSON.stringify(body),
-//     	});
-// 		return response;
-// }
-
-// export async function register(path: string, method: string, body: customRegBody){
-// 	const response = await fetch(
-//     	`${import.meta.env.VITE_BACKEND_URL}/`+path, {
-// 		method,
-// 		headers: {'Content-Type': 'application/json',},
-// 		body: JSON.stringify(body),
-//     	});
-// 		return response;
-// }

@@ -31,9 +31,10 @@ export function getPayload(user: User)
             sameSite: 'lax',
             maxAge: 60 * 15,
     });
+
     const refreshToken = crypto.randomBytes(64).toString('hex');
     const tokenHashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
-    authService.setToken(app, user.email, tokenHashed)
+    await authService.setToken(app, user.email, tokenHashed)
     rep.setCookie('refreshToken42', refreshToken, {
         path: '/auth/refresh',
         httpOnly: true,
@@ -41,6 +42,9 @@ export function getPayload(user: User)
         sameSite: 'lax',
         maxAge: 60 * 60 * 24 * 7
     });
+    console.log("Session token: ", sessionToken)
+    console.log("refresh token: ", refreshToken)
+    return sessionToken
 }
 
 export async function refreshToken(app: FastifyInstance, req: FastifyRequest, rep:FastifyReply)
@@ -72,14 +76,14 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
 
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
         const user = await authService.createUser(app, username, email,passwordHash)
-        await generateTokens(app, user, rep);
+        const token=await generateTokens(app, user, rep);
 
-        var tmp = await authService.getUserByEmail(app, user.email)
-        if(!tmp)
-            throw new Error("Error: internal exception error.");
-        var token = tmp.sessionToken
-        if(!token)
-            token="NULL"
+        // var tmp = await authService.getUserByEmail(app, user.email)
+        // if(!tmp)
+        //     throw new Error("Error: internal exception error.");
+        // var token = tmp.sessionToken
+        // if(!token)
+        //     token="NULL"
 
         const response=forms.userResponseAuth(user, token, forms.Messages.USER_REGISTERED);
         authService.completeRegitration(app, email)
@@ -103,8 +107,8 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
         if(!validation)
             return rep.code(401).send({message: "Back: Wrong password"})
 
-        await generateTokens(app, user, rep);
-        const response=forms.userResponseAuth(user, "", forms.Messages.USER_LOGGED);
+        const token=await generateTokens(app, user, rep);
+        const response=forms.userResponseAuth(user, token, forms.Messages.USER_LOGGED);
         return rep.code(202).send(response)
     }
     catch(error: unknown){
