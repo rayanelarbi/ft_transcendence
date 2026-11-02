@@ -18,6 +18,14 @@ const fr = {
       mockSuccess: 'Formulaire validé. Les données ont été affichées dans la console.',
       genericError: 'Une erreur est survenue. Veuillez réessayer.',
     },
+    errors: {
+      unauthorized: {
+        title: 'Authentification requise',
+        description: 'Ta session a expiré ou tu n’es pas connecté. Reconnecte-toi pour continuer.',
+        imageAlt: 'Mascotte Peerly indiquant qu’une authentification est requise',
+        action: 'Retour à la connexion',
+      },
+    },
     auth: {
       passwordVisibility: {
         show: 'Afficher le mot de passe',
@@ -54,6 +62,43 @@ const fr = {
         submit: 'Créer mon compte',
         alreadyHaveAccount: 'Vous avez déjà un compte ?',
         backToLogin: 'Se connecter',
+      },
+    },
+    home: {
+      eyebrow: 'Ton espace',
+      welcome: 'Bon retour, {{name}} !',
+      subtitle: 'Voici un aperçu de ton profil Peerly.',
+      loading: 'Chargement de ton profil...',
+      error: {
+        title: 'Impossible de charger ton profil',
+        description: 'Vérifie que le backend fonctionne, puis réessaie.',
+        retry: 'Réessayer',
+      },
+      navigation: {
+        label: 'Navigation principale',
+        home: 'Accueil',
+        friends: 'Amis',
+        chat: 'Discussion',
+        profile: 'Profil',
+        planner: 'Planning',
+        settings: 'Paramètres',
+        comingSoon: 'Bientôt disponible',
+      },
+      profile: {
+        title: 'Ton profil',
+        avatarAlt: "Avatar de l’utilisateur",
+        login42: 'Login 42',
+        id42: 'Identifiant 42',
+        username: "Nom d’utilisateur Peerly",
+        accountStatus: 'Statut du compte',
+        active: 'Actif',
+        incomplete: 'Incomplet',
+        authenticated: 'Authentifié avec Peerly',
+        notAvailable: 'Indisponible',
+      },
+      about: {
+        title: 'À propos de ces données',
+        description: 'Ces informations sont chargées de manière sécurisée depuis ton compte Peerly. D’autres statistiques 42 seront ajoutées plus tard.',
       },
     },
   },

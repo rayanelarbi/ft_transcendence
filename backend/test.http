@@ -1,0 +1,21 @@
+### Register test
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sasa",
+  "email": "app8@le.fr",
+  "password": "123Soleil!"
+}
+
+### test
+POST http://localhost:3000/auth/test
+
+### Login test
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": 123,
+  "password": "123So"
+}

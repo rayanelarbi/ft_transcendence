@@ -44,6 +44,7 @@ help:
 	@printf "  $(CYAN)make build$(RESET)                    Build Docker images without starting them\n"
 	@printf "  $(CYAN)make down$(RESET)                     Stop and remove containers\n"
 	@printf "  $(CYAN)make restart$(RESET)                  Restart running services\n"
+	@printf "  $(CYAN)make seed$(RESET)                     Seed the database with test users\n"
 	@printf "  $(CYAN)make logs$(RESET)                     Follow logs for all services\n"
 	@printf "  $(CYAN)make logs SERVICE=backend$(RESET)     Follow one service's logs\n"
 	@printf "  $(CYAN)make ps$(RESET)                       Show service status\n"
@@ -103,11 +104,21 @@ restart:
 	@$(COMPOSE_CMD) restart
 	@printf "$(CHECK) Services restarted.\n"
 
+seed:
+	@$(COMPOSE) exec backend node prisma/seed.ts
+	@printf "$(CHECK) Database seeded successfully.\n"
+
 logs:
 	@$(COMPOSE_CMD) logs -f $(SERVICE)
 
 ps:
 	@$(COMPOSE_CMD) ps
+
+back:
+	@$(COMPOSE_CMD) up --build -d backend
+
+front:
+	@$(COMPOSE_CMD) up --build -d frontend
 
 clean: config
 	@printf "$(WARN) This removes containers and the PostgreSQL volume.\n"

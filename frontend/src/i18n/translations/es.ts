@@ -18,6 +18,14 @@ const es = {
       mockSuccess: 'Formulario validado. Los datos se han mostrado en la consola.',
       genericError: 'Algo ha salido mal. Inténtalo de nuevo.',
     },
+    errors: {
+      unauthorized: {
+        title: 'Autenticación necesaria',
+        description: 'Tu sesión ha caducado o no has iniciado sesión. Vuelve a conectarte para continuar.',
+        imageAlt: 'Mascota de Peerly indicando que se necesita autenticación',
+        action: 'Volver al inicio de sesión',
+      },
+    },
     auth: {
       passwordVisibility: {
         show: 'Mostrar la contraseña',
@@ -54,6 +62,43 @@ const es = {
         submit: 'Crear una cuenta',
         alreadyHaveAccount: '¿Ya tienes una cuenta?',
         backToLogin: 'Iniciar sesión',
+      },
+    },
+    home: {
+      eyebrow: 'Tu espacio',
+      welcome: '¡Bienvenido de nuevo, {{name}}!',
+      subtitle: 'Aquí tienes un resumen de tu perfil de Peerly.',
+      loading: 'Cargando tu perfil...',
+      error: {
+        title: 'No se ha podido cargar tu perfil',
+        description: 'Comprueba que el backend esté funcionando e inténtalo de nuevo.',
+        retry: 'Intentar de nuevo',
+      },
+      navigation: {
+        label: 'Navegación principal',
+        home: 'Inicio',
+        friends: 'Amigos',
+        chat: 'Chat',
+        profile: 'Perfil',
+        planner: 'Agenda',
+        settings: 'Ajustes',
+        comingSoon: 'Próximamente',
+      },
+      profile: {
+        title: 'Tu perfil',
+        avatarAlt: 'Avatar del usuario',
+        login42: 'Login de 42',
+        id42: 'Identificador de 42',
+        username: 'Nombre de usuario de Peerly',
+        accountStatus: 'Estado de la cuenta',
+        active: 'Activa',
+        incomplete: 'Incompleta',
+        authenticated: 'Autenticado con Peerly',
+        notAvailable: 'No disponible',
+      },
+      about: {
+        title: 'Sobre estos datos',
+        description: 'Esta información se carga de forma segura desde tu cuenta de Peerly. Más adelante se añadirán más estadísticas de 42.',
       },
     },
   },

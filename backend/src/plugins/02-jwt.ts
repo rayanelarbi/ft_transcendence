@@ -8,21 +8,17 @@ declare module 'fastify' {
   }
 }
 
+type AuthToken = {
+  id: number
+  username: string
+  email: string
+  sessionToken: string
+}
+
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    // Create a class for your token payload and user object to get type safety
-    payload: {
-      id: number;
-      username: string
-      email: string
-      sessionToken: string
-    } // Structure of your token payload
-    user: {
-      id: string;
-      username: string
-      email: string
-      sessionToken: string
-    }    // Type of request.user
+    payload: AuthToken
+    user: AuthToken
   }
 }
 
@@ -43,8 +39,11 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
     async function (request: FastifyRequest, reply: FastifyReply) {
       try {
         await request.jwtVerify()
-      } catch (err) {
-        reply.send(err)
+      } catch {
+        reply.code(401).send({
+          error: 'Unauthorized',
+        })
+        return
       }
     }
   )

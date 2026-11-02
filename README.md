@@ -9,11 +9,45 @@ Requirements:
 - Docker Engine and Docker Compose
 - GNU Make (or run the commands from the Makefile manually)
 
+Dependencies back: 
+- "@fastify/autoload": "^6.5.1",
+- "@fastify/cookie": "^11.1.3",
+- "@fastify/env": "^7.0.1",
+- "@fastify/jwt": "^10.2.4",
+- "@prisma/orm-postgres": "^8.0.0-rc.19",
+- "dotenv": "^18.0.8",
+- "fastify": "^5.12.7",
+- "typebox": "^1.3.37"
+- CORS
+
+Prisma versions needed:
+`npm ls prisma @prisma/orm-postgres @prisma/orm-sqlite @prisma/orm-cli-engine`
+backend@ /Applications/Documents/42/42session/transcendence_git/backend
+├── @prisma/orm-postgres@8.0.0-rc.19
+└─┬ prisma@8.0.0-rc.25
+  └─┬ @prisma/composer-cli@0.33.0
+    └─┬ alchemy@2.0.0-beta.83
+      ├── @prisma/orm-postgres@8.0.0-rc.19 deduped
+      └── prisma@8.0.0-rc.25 deduped
+
+
+npm install @fastify/cors
+npm install -D typescript tsx @types/node @types/bcrypt
+
 Start the complete development stack:
 
 ```sh
 make up
 ```
+
+check conteneur are running with : make ps
+
+if everything is up, go to backend to generate database:  
+- npm run contract:emit
+- npx prisma migration plan --name create-user-table
+- npx prisma migration list
+- npx prisma db migrate --show
+- npx prisma db migrate
 
 The frontend is available at <http://localhost:8080>, the backend health
 endpoint at <http://localhost:3000/health>, and PostgreSQL is exposed on port
