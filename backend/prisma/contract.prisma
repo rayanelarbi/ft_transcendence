@@ -11,5 +11,5 @@ model User {
   password               String?
 
   registrationCompleted Boolean @default(false)
-  sessionToken           String @onCreate(uuid())
+  sessionToken          String @onCreate(uuid()) @unique
 }

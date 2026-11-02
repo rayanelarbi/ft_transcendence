@@ -154,3 +154,11 @@ doctor:
 	@command -v docker >/dev/null 2>&1 || { printf "$(RED)Missing docker$(RESET)\n"; exit 1; }
 	@$(COMPOSE_CMD) version >/dev/null 2>&1 || { printf "$(RED)Docker Compose is unavailable$(RESET)\n"; exit 1; }
 	@printf "$(CHECK) Docker Compose and npm are available.\n"
+
+# migrate_db:
+# 	@rm -rf ./backend/migrations/app/*
+# 	@rm -rf ./backend/migrations/snapshots/*
+# 	@cd ./backend && npx prisma migration plan --from @empty --name initial
+# 	@cd ./backend && npm run contract:emit
+# 	@cd ./backend && npx prisma migration plan --name auto_migration
+# 	@cd ./backend && npx prisma db migrate --advance-ref auto_migration

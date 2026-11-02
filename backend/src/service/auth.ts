@@ -32,6 +32,17 @@ export async function changePassword(app: FastifyInstance, email: string, passwo
 }
 
 export async function completeRegitration(app: FastifyInstance, email: string){
-    const user = await app.prisma.orm.public.User.where({ email }).update({ registrationCompleted:true });
+    const user = await app.prisma.orm.public.User.where({ email }).update({registrationCompleted:true});
+    return user;
+}
+
+
+export async function getUserByToken(app: FastifyInstance, token: string){
+    const user = await app.prisma.orm.public.User.where({sessionToken: token }).first();
+    return user;
+}
+
+export async function setToken(app: FastifyInstance, email: string, token: string){
+    const user = await app.prisma.orm.public.User.where({ email }).update({sessionToken:token});
     return user;
 }
