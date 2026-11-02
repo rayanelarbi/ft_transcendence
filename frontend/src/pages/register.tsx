@@ -63,7 +63,7 @@ function Register() {
 		try {
 			await auth.registerApi(username, email, password);
 			setSuccess('status.mockSuccess');
-			navigate('/home');
+			navigate('/');
 
 		} catch {
 			setFormError('status.genericError');

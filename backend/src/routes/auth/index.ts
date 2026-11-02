@@ -165,7 +165,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         })
 
         reply.setCookie('Cookie_Dough', token, authCookieOptions)
-        return reply.redirect(`${fastify.config.FRONTEND_URL}/home`)
+        return reply.redirect(`${fastify.config.FRONTEND_URL}/`)
       } catch (error) {
         request.log.error({ error }, '42 OAuth callback failed')
         return reply.code(500).send({ error: 'Authentication failed' })
