@@ -6,6 +6,8 @@ import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
 import crypto from 'node:crypto';
 import { truncate } from "node:fs/promises";
+import type {AuthToken} from "../plugins/02-jwt.ts"
+
 
 const SALT_ROUNDS = 12;
 type User = Models.public_User;
@@ -134,3 +136,27 @@ export const forgot_password = async (app:FastifyInstance, req: FastifyRequest<f
         return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR,})
     }
 };
+
+// function getCookies(name: string): string | null
+// {
+//     const cookie = document.cookie.split(";").find((c) => c.startsWith(`${name}=`));
+
+//     return cookie ? decodeURIComponent(cookie.split("=").slice(1).join("=")) : null;
+// }
+
+export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
+
+    console.log("Function checkConection is called !!" );
+    const token = req.headers.authorization;
+    if(!token )
+        return;
+    // const token = getCookies("sessionToken42");
+    console.log(" Token from cookies is : ", token);
+    const verified = app.jwt.verify<AuthToken>(token);
+    console.log(" verify value is: ", verified);
+    if(!verified)
+        return rep.code(401).send();
+    const user= await authService.getUserById(app, verified.id);
+    console.log(" user is: ", user);
+    return rep.code(200).send(user);
+}

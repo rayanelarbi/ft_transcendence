@@ -10,7 +10,7 @@ declare module 'fastify' {
   }
 }
 
-type AuthToken = {
+export type AuthToken = {
   id: number
   username: string
   email: string
