@@ -28,6 +28,7 @@ export function isValidRep(data: unknown): data is customRep {
 		return false;
 	}
 
+	
 	const response = data as Record<string, unknown>;
 
 	if (
@@ -67,6 +68,7 @@ export async function registerApi(username: string, email: string, password: str
 
 		const response = await fetch(`${URL}/auth/register`, {
 			method: 'POST',
+			credentials: 'include',
 			headers: {'Content-Type': 'application/json',},
 			body: JSON.stringify(body),
 		});
@@ -91,6 +93,7 @@ export async function loginApi(email: string, password: string):Promise<customRe
 
 		const response = await fetch(`${URL}/auth/login`, {
 			method: 'POST',
+			credentials: 'include',
 			headers: {'Content-Type': 'application/json',},
 			body: JSON.stringify(body),
 		});

@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import FastifyAutoLoad from '@fastify/autoload'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import FastifyCors from '@fastify/cors'
+// import FastifyCors from '@fastify/cors'
 import authRoutes from "./routes/auth.ts";
 import jwt from "@fastify/jwt"
 import 'dotenv/config'
@@ -27,11 +27,11 @@ export class Server {
   }
 
   private async registerPlugins(): Promise<void> {
-    await this.server.register(FastifyCors, {
-        origin: 'http://localhost:8080',
-        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        credentials: true,
-    })
+    // await this.server.register(FastifyCors, {
+    //     origin: 'http://localhost:8080',
+    //     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    //     credentials: true,
+    // })
 
     // await this.server.register(FastifyCookie, {
     //   secret: process.env.COOKIE_SECRET,
