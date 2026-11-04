@@ -7,9 +7,8 @@ const languageLabels: Record<SupportedLanguage, string> = {
   es: "ES",
 };
 
-// LanguageSwitcher component
 function LanguageSwitcher() {
-  const { i18n, t } = useTranslation(); // Hooks into the i18n instance and t translation function for the key
+  const { i18n, t } = useTranslation();
   const activeLanguage = i18n.resolvedLanguage?.split("-")[0] ?? "en";
 
   const changeLanguage = (language: SupportedLanguage) => {
@@ -22,9 +21,9 @@ function LanguageSwitcher() {
       <select
         aria-label={t("language.selectorLabel")}
         className="select select-sm border-primary/30 bg-base-100 text-base-content focus:border-primary focus:outline-primary"
-        value={activeLanguage} // Set the value of the select to the active language
+        value={activeLanguage}
         onChange={
-          (event) => changeLanguage(event.target.value as SupportedLanguage) // Cast the value to SupportedLanguage type
+          (event) => changeLanguage(event.target.value as SupportedLanguage)
         }
       >
         {supportedLanguages.map((language) => (

@@ -21,7 +21,7 @@ const EnvSchema = Type.Object({
 
 type Env = Static<typeof EnvSchema>;
 
-// 2. TypeScript declaration merging so fastify.config is strictly typed
+// TypeScript declaration merging so fastify.config is strictly typed
 declare module 'fastify' {
   interface FastifyInstance {
     config: Env
@@ -30,8 +30,8 @@ declare module 'fastify' {
 
 const envPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(fastifyEnv, {
-    confKey: 'config', // Exposes variables via fastify.config
-    schema: EnvSchema, // TypeBox schemas are native JSON Schema objects
+    confKey: 'config',
+    schema: EnvSchema,
     dotenv: {
       path: resolve(import.meta.dirname, '../../../.env'),
     },

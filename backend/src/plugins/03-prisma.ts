@@ -28,7 +28,6 @@ import { type PostgresClient } from '@prisma/orm-postgres/runtime';
 import type { Contract } from '../../prisma/contract';
 import { db } from "../../prisma/db.ts";
 
-// TypeScript augmentation to add prisma to Fastify instance
 declare module 'fastify' {
   interface FastifyInstance {
     prisma: PostgresClient<Contract>
