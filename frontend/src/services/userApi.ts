@@ -1,4 +1,5 @@
 import Conf from '../config'
+import { refreshSession } from '../api/auth'
 
 export type CurrentUser = {
   id: number
@@ -26,12 +27,21 @@ export class UserApiError extends Error {
   }
 }
 
-export async function getCurrentUser(signal?: AbortSignal) {
-  const response = await fetch(`${Conf.BACKEND_URL}/users/me`, {
+function fetchCurrentUser(signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me`, {
     method: 'GET',
     credentials: 'include',
     signal,
   })
+}
+
+export async function getCurrentUser(signal?: AbortSignal) {
+  let response = await fetchCurrentUser(signal)
+
+  // The session JWT is short-lived: renew it once with the refresh token before giving up.
+  if (response.status === 401 && await refreshSession()) {
+    response = await fetchCurrentUser(signal)
+  }
 
   if (!response.ok) {
     throw new UserApiError(response.status)

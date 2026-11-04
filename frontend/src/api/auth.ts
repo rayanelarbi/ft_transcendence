@@ -1,6 +1,4 @@
-
-
-const URL = import.meta.env.VITE_BACKEND_URL;
+import Conf from '../config'
 
 export interface customLogBody {
 	email: string
@@ -15,11 +13,20 @@ export interface customRegBody {
 
 export interface customRep {
 	message: string
-	token: string
 	user: {
 		id: number
 		email: string
 		username: string
+	}
+}
+
+export class AuthApiError extends Error {
+	status: number
+
+	constructor(status: number) {
+		super(`Authentication request failed (${status})`)
+		this.name = 'AuthApiError'
+		this.status = status
 	}
 }
 
@@ -28,12 +35,10 @@ export function isValidRep(data: unknown): data is customRep {
 		return false;
 	}
 
-	
 	const response = data as Record<string, unknown>;
 
 	if (
 		typeof response.message !== 'string' ||
-		typeof response.token !== 'string' ||
 		typeof response.user !== 'object' ||
 		response.user === null
 	) {
@@ -49,60 +54,48 @@ export function isValidRep(data: unknown): data is customRep {
 	);
 }
 
-// export async function auth<T extends object>(path: string, method: string, body: T){
-// 	const response = await fetch(
-// 		`${import.meta.env.VITE_BACKEND_URL}/`+path, {
-// 		method,
-// 		headers: {'Content-Type': 'application/json',},
-// 		body: JSON.stringify(body),
-// 		});
-// 		return response;
-// }
-
-export async function registerApi(username: string, email: string, password: string):Promise<customRep> {
-		const body:customRegBody = {
-			username,
-			email,
-			password,
-		};
-
-		const response = await fetch(`${URL}/auth/register`, {
-			method: 'POST',
-			credentials: 'include',
-			headers: {'Content-Type': 'application/json',},
-			body: JSON.stringify(body),
-		});
-		console.log(response);
-		if (!response.ok) {
-			throw new Error('error')
-		}
-		const data:unknown = await response.json();
-		console.log(data);
-		if (!isValidRep(data)) {
-			throw new Error('error')
-		}
-		console.log(data);
-		return data;
+function post(path: string, body?: customLogBody | customRegBody) {
+	return fetch(`${Conf.BACKEND_URL}/auth/${path}`, {
+		method: 'POST',
+		credentials: 'include',
+		headers: body ? {'Content-Type': 'application/json'} : undefined,
+		body: body ? JSON.stringify(body) : undefined,
+	});
 }
 
-export async function loginApi(email: string, password: string):Promise<customRep> {
-		const body:customLogBody = {
-			email,
-			password,
-		};
+async function parseUserResponse(response: Response): Promise<customRep> {
+	if (!response.ok) {
+		throw new AuthApiError(response.status);
+	}
+	const data: unknown = await response.json();
+	if (!isValidRep(data)) {
+		throw new AuthApiError(response.status);
+	}
+	return data;
+}
 
-		const response = await fetch(`${URL}/auth/login`, {
-			method: 'POST',
-			credentials: 'include',
-			headers: {'Content-Type': 'application/json',},
-			body: JSON.stringify(body),
-		});
-		if (!response.ok) {
-			throw new Error('error')
-		}
-		const data:unknown = await response.json();
-		if (!isValidRep(data)) {
-			throw new Error('error')
-		}
-		return data;
+export async function registerApi(username: string, email: string, password: string): Promise<customRep> {
+	return parseUserResponse(await post('register', { username, email, password }));
+}
+
+export async function loginApi(email: string, password: string): Promise<customRep> {
+	return parseUserResponse(await post('login', { email, password }));
+}
+
+export async function logoutApi(): Promise<void> {
+	const response = await post('logout');
+	if (!response.ok) {
+		throw new AuthApiError(response.status);
+	}
+}
+
+let pendingRefresh: Promise<boolean> | null = null;
+
+// The backend rotates the refresh token on each use, so concurrent callers must share one request.
+export function refreshSession(): Promise<boolean> {
+	pendingRefresh ??= post('refresh')
+		.then((response) => response.ok)
+		.catch(() => false)
+		.finally(() => { pendingRefresh = null; });
+	return pendingRefresh;
 }
