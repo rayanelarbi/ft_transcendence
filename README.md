@@ -94,3 +94,12 @@ through the host URL configured by `VITE_BACKEND_URL`.
 Every push and pull request runs `.github/workflows/ci.yml`. It installs the
 locked backend and frontend dependencies, runs backend TypeScript checking,
 frontend ESLint and build validation, and verifies the Compose configuration.
+
+
+## Test for route: 
+
+For getting a cookie and veryfing integrity of token: 
+```
+curl -i http://localhost:3000/me \                                                         
+  -H "Authorization: token_value"
+```
