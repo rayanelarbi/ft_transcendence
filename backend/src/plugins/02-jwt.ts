@@ -2,7 +2,7 @@ import { type FastifyPluginAsync, type FastifyRequest, type FastifyReply } from 
 import fp from 'fastify-plugin'
 import FastifyJWT from '@fastify/jwt'
 
-const jwtSecret = process.env.JWT_SECRET ?? ''
+export const SESSION_COOKIE = 'sessionToken42'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -25,19 +25,13 @@ declare module '@fastify/jwt' {
 }
 
 const jwtPlugin: FastifyPluginAsync = async (fastify) => {
-  
-  if (!jwtSecret) {
-      throw new Error('JWT_SECRET is missing from .env')
-    }
-
   await fastify.register(FastifyJWT, {
-    secret: jwtSecret,
-    // secret: fastify.config.JWT_SECRET,
+    secret: fastify.config.JWT_SECRET,
     sign: {
       expiresIn: '15m'
     },
     cookie: {
-      cookieName: 'sessionToken42',
+      cookieName: SESSION_COOKIE,
       signed: true
     }
   })
