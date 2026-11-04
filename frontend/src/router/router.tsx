@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-router";
 import Login from '../pages/login.tsx'
 import Register from '../pages/register.tsx'
 import ForgotPassword from "../pages/forgotPassword.tsx";
@@ -10,6 +10,18 @@ import Planner from "../pages/planner.tsx";
 import Profile from "../pages/profile.tsx";
 import Settings from "../pages/settings.tsx";
 import AppLayout from "../components/AppLayout.tsx";
+import { getCurrentUser, UserApiError } from "../services/userApi.ts";
+
+// Pages under AppLayout need a session. Other errors (backend down...) are left to the pages to display.
+async function requireAuth({ request }: LoaderFunctionArgs) {
+	try {
+		await getCurrentUser(request.signal);
+	} catch (error) {
+		if (error instanceof UserApiError && error.status === 401)
+			throw redirect('/login');
+	}
+	return null;
+}
 
 export const router = createBrowserRouter([
 	{
@@ -30,6 +42,12 @@ export const router = createBrowserRouter([
 
 	{
 		element: <AppLayout/>,
+		loader: requireAuth,
+		hydrateFallbackElement: (
+			<div className="flex min-h-dvh items-center justify-center bg-base-100">
+				<span className="loading loading-spinner loading-lg text-primary" />
+			</div>
+		),
 		children: [
 			{
 				path: '/',

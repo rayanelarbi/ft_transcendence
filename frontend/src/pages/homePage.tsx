@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
-//   UserApiError,
+  UserApiError,
   type CurrentUser,
 } from "../services/userApi";
 
@@ -41,13 +41,10 @@ function HomePage() {
           return;
         }
 
-		/**
-		 * Add block again when jwt will be implemented
-		 */
-        // if (error instanceof UserApiError && error.status === 401) {
-        //   navigate("/401", { replace: true });
-        //   return;
-        // }
+        if (error instanceof UserApiError && error.status === 401) {
+          navigate("/401", { replace: true });
+          return;
+        }
 
         setHasError(true);
       })
