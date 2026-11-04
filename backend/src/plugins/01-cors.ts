@@ -4,7 +4,8 @@ import fp from 'fastify-plugin'
 
 const corsPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(cors, {
-    origin: 'http://localhost:8080',
+    // FRONTEND_URL, plus the nginx frontend served by `make up`
+    origin: [fastify.config.FRONTEND_URL, 'http://localhost:8080'],
 	methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
   })
