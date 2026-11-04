@@ -2,13 +2,15 @@ import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
   House,
+  LogOut,
   MessageCircle,
   Settings,
   UserRound,
   Users,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router";
+import { NavLink, useNavigate } from "react-router";
+import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -29,6 +31,15 @@ const navigationItems: NavigationItem[] = [
 
 function AppHeader() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logoutApi();
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-base-content/10 bg-base-200/95 backdrop-blur">
@@ -42,7 +53,13 @@ function AppHeader() {
             <img src={peerlyIcon} alt="" className="size-11 object-contain" />
             <span className="heading text-2xl">Peerly</span>
           </NavLink>
-          <LanguageSwitcher />
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <button type="button" onClick={handleLogout} className="btn btn-ghost">
+              <LogOut aria-hidden="true" className="size-5" />
+              <span>{t("home.navigation.logout")}</span>
+            </button>
+          </div>
         </div>
 
         <nav
