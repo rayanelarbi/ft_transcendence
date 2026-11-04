@@ -9,6 +9,7 @@ const en = {
     },
     validation: {
       required: 'This field is required.',
+      username: 'Username must be at least 3 characters.',
       email: 'Enter a valid email address.',
       password: 'Password must be at least 8 characters.',
       passwordMatch: 'Passwords do not match.',
@@ -27,6 +28,10 @@ const en = {
       },
     },
     auth: {
+      errors: {
+        invalidCredentials: 'Incorrect email or password.',
+        userExists: 'An account with this email or username already exists.',
+      },
       passwordVisibility: {
         show: 'Show password',
         hide: 'Hide password',
@@ -83,6 +88,7 @@ const en = {
         planner: 'Planner',
         settings: 'Settings',
         comingSoon: 'Coming soon',
+        logout: 'Sign out',
       },
       profile: {
         title: 'Your profile',

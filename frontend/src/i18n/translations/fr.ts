@@ -9,6 +9,7 @@ const fr = {
     },
     validation: {
       required: 'Ce champ est obligatoire.',
+      username: "Le nom d'utilisateur doit contenir au moins 3 caractères.",
       email: 'Saisissez une adresse e-mail valide.',
       password: 'Le mot de passe doit contenir au moins 8 caractères.',
       passwordMatch: 'Les mots de passe ne correspondent pas.',
@@ -27,6 +28,10 @@ const fr = {
       },
     },
     auth: {
+      errors: {
+        invalidCredentials: 'E-mail ou mot de passe incorrect.',
+        userExists: "Un compte avec cet e-mail ou ce nom d'utilisateur existe déjà.",
+      },
       passwordVisibility: {
         show: 'Afficher le mot de passe',
         hide: 'Masquer le mot de passe',
@@ -83,6 +88,7 @@ const fr = {
         planner: 'Planning',
         settings: 'Paramètres',
         comingSoon: 'Bientôt disponible',
+        logout: 'Se déconnecter',
       },
       profile: {
         title: 'Ton profil',
