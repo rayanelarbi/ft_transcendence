@@ -2,20 +2,12 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import FastifyAutoLoad from '@fastify/autoload'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-// import FastifyCors from '@fastify/cors'
-import authRoutes from "./routes/auth.ts";
-import jwt from "@fastify/jwt"
 import 'dotenv/config'
 
 
 // ESM filename and directory resolution
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
-// const jwtSecret = process.env.JWT_SECRET ?? ''
-
-// if (!jwtSecret) {
-//     throw new Error('JWT_SECRET is missing from .env')
-//   }
 
 export class Server {
   public server: FastifyInstance;
@@ -27,17 +19,6 @@ export class Server {
   }
 
   private async registerPlugins(): Promise<void> {
-    // await this.server.register(FastifyCors, {
-    //     origin: 'http://localhost:8080',
-    //     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    //     credentials: true,
-    // })
-
-    // await this.server.register(FastifyCookie, {
-    //   secret: process.env.COOKIE_SECRET,
-    //   hook: 'onRequest',
-    // });
-
     await this.server.register(FastifyAutoLoad, {
       dir: path.join(__dirname, 'plugins'),
     })
@@ -46,8 +27,6 @@ export class Server {
       dir: path.join(__dirname, 'routes'),
       dirNameRoutePrefix: true,
     })
-
-    await this.server.register(authRoutes,{ prefix: '/auth' },)
   }
 
   public async start(): Promise<void> {

@@ -1,5 +1,6 @@
 import { fastify, type FastifyInstance } from "fastify";
 import type { Models } from "../../prisma/contract.d";
+import type { IntraUserResponse } from "../schema/auth.ts";
 type User = Models.public_User;
 
 
@@ -22,7 +23,7 @@ export async function searcheUserInDb(app: FastifyInstance, email: string, usern
 }
 
 export async function createUser(app: FastifyInstance, username: string, email: string, password: string){
-    const user = await app.prisma.orm.public.User.create({ username, email, password: password })
+    const user = await app.prisma.orm.public.User.create({ username, email, password, registrationCompleted: true })
     return user;
 }
 
@@ -31,11 +32,31 @@ export async function changePassword(app: FastifyInstance, email: string, passwo
     return user;
 }
 
-export async function completeRegitration(app: FastifyInstance, email: string){
-    const user = await app.prisma.orm.public.User.where({ email }).update({registrationCompleted:true});
+export async function getSessionUser(app: FastifyInstance, id: number, sessionToken: string){
+    const user = await app.prisma.orm.public.User
+        .where({ id, sessionToken })
+        .select('id', 'id42', 'login42', 'email', 'avatar', 'firstName', 'lastName', 'username', 'registrationCompleted')
+        .first();
     return user;
 }
 
+export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUserResponse){
+    const profile = {
+        id42: intraUser.id,
+        email: intraUser.email,
+        avatar: intraUser.image.link,
+        firstName: intraUser.first_name,
+        lastName: intraUser.last_name,
+        username: intraUser.login,
+        registrationCompleted: true,
+    };
+    const user = await app.prisma.orm.public.User.upsert({
+        conflictOn: { login42: intraUser.login },
+        update: profile,
+        create: { ...profile, login42: intraUser.login },
+    });
+    return user;
+}
 
 export async function getUserByToken(app: FastifyInstance, token: string){
     const user = await app.prisma.orm.public.User.where({sessionToken: token }).first();
