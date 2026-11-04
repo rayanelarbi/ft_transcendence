@@ -11,10 +11,11 @@ import * as auth from "../api/auth.ts"
 
 type ValidationMessageKey =
 	| 'validation.required'
+	| 'validation.username'
 	| 'validation.email'
 	| 'validation.password'
 	| 'validation.passwordMatch'
-type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
+type StatusMessageKey = 'auth.errors.userExists' | 'status.genericError'
 
 function Register() {
 	const { t } = useTranslation()
@@ -29,7 +30,6 @@ function Register() {
 		confirmPassword?: ValidationMessageKey
 	}>({})
 	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
-	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	const navigate = useNavigate();
@@ -37,11 +37,12 @@ function Register() {
 	const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError('');
-		setSuccess('');
 
 		const nextErrors: typeof errors = {}
 		if (!username.trim())
 			nextErrors.username = 'validation.required';
+		else if (username.length < 3)
+			nextErrors.username = 'validation.username';
 		if (!email.trim())
 			nextErrors.email = 'validation.required';
 		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -62,11 +63,11 @@ function Register() {
 		setIsSubmitting(true);
 		try {
 			await auth.registerApi(username, email, password);
-			setSuccess('status.mockSuccess');
 			navigate('/');
-
-		} catch {
-			setFormError('status.genericError');
+		} catch (error) {
+			setFormError(error instanceof auth.AuthApiError && error.status === 409
+				? 'auth.errors.userExists'
+				: 'status.genericError');
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -110,7 +111,6 @@ function Register() {
 						<LabelInput label={t('auth.register.passwordLabel')} placeholder={t('auth.register.passwordPlaceholder')} name="password" autoComplete="new-password" password value={password} error={errors.password ? t(errors.password) : undefined} disabled={isSubmitting} onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined })) }} />
 						<LabelInput label={t('auth.register.confirmPasswordLabel')} placeholder={t('auth.register.confirmPasswordPlaceholder')} name="confirmPassword" autoComplete="new-password" password value={confirmPassword} error={errors.confirmPassword ? t(errors.confirmPassword) : undefined} disabled={isSubmitting} onChange={(event) => { setConfirmPassword(event.target.value); setErrors((current) => ({ ...current, confirmPassword: undefined })) }} />
 						{formError && <div role="alert" className="alert alert-error">{t(formError)}</div>}
-						{success && <div role="status" className="alert alert-success">{t(success)}</div>}
 						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
 							{isSubmitting ? t('status.loading') : t('auth.register.submit')}
@@ -121,7 +121,7 @@ function Register() {
 						<div>
 							<span>{t('auth.register.alreadyHaveAccount')} </span>
 							<Link
-								to="/"
+								to="/login"
 								onClick={(event) => isSubmitting && event.preventDefault()}
 								aria-disabled={isSubmitting}
 								className={`link link-primary ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}

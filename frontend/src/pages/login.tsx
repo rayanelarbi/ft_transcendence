@@ -9,7 +9,7 @@ import * as auth from "../api/auth.ts"
 import { useNavigate } from 'react-router'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
-type StatusMessageKey = 'status.mockSuccess' | 'status.genericError'
+type StatusMessageKey = 'auth.errors.invalidCredentials' | 'status.genericError'
 
 function Login() {
 	const { t } = useTranslation()
@@ -17,7 +17,6 @@ function Login() {
 	const [password, setPassword] = useState('')
 	const [errors, setErrors] = useState<{ email?: ValidationMessageKey; password?: ValidationMessageKey }>({})
 	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
-	const [success, setSuccess] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	const navigate = useNavigate();
@@ -25,7 +24,6 @@ function Login() {
 	const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError('');
-		setSuccess('');
 
 	const nextErrors: typeof errors = {};
 	if (!email.trim())
@@ -41,12 +39,12 @@ function Login() {
 
 	setIsSubmitting(true);
 	try {
-
 		await auth.loginApi(email, password);
-		setSuccess('status.mockSuccess');
 		navigate('/');
-	} catch {
-		setFormError('status.genericError');
+	} catch (error) {
+		setFormError(error instanceof auth.AuthApiError && error.status === 401
+			? 'auth.errors.invalidCredentials'
+			: 'status.genericError');
 	} finally {
 		setIsSubmitting(false);
 		}
@@ -97,7 +95,6 @@ function Login() {
 							}}
 						/>
 						{formError && <div role="alert" className="alert alert-error">{t(formError)}</div>}
-						{success && <div role="status" className="alert alert-success">{t(success)}</div>}
 						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
 							{isSubmitting ? t('status.loading') : t('auth.login.submit')}
