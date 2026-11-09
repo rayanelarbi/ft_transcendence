@@ -17,16 +17,24 @@ import LanguageSwitcher from "./LanguageSwitcher";
 type NavigationItem = {
   labelKey: string;
   icon: LucideIcon;
-  path?: string;
+  path: string;
 };
 
 const navigationItems: NavigationItem[] = [
   { labelKey: "home.navigation.home", icon: House, path: "/" },
   { labelKey: "home.navigation.friends", icon: Users, path: "/friends" },
   { labelKey: "home.navigation.chat", icon: MessageCircle, path: "/chat" },
-  { labelKey: "home.navigation.planner", icon: CalendarDays, path: "/planner" },
+  {
+    labelKey: "home.navigation.planner",
+    icon: CalendarDays,
+    path: "/planner",
+  },
   { labelKey: "home.navigation.profile", icon: UserRound, path: "/profile" },
-  { labelKey: "home.navigation.settings", icon: Settings, path: "/settings" },
+  {
+    labelKey: "home.navigation.settings",
+    icon: Settings,
+    path: "/settings",
+  },
 ];
 
 function AppHeader() {
@@ -42,65 +50,95 @@ function AppHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-base-content/10 bg-base-200/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <>
+      <header className="sticky top-0 z-30 border-b border-base-content/10 bg-base-200/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <NavLink
             to="/"
-            className="flex items-center gap-3"
+            className="flex min-w-0 items-center gap-3"
             aria-label="Peerly"
           >
-            <img src={peerlyIcon} alt="" className="size-11 object-contain" />
-            <span className="heading text-2xl">Peerly</span>
+            <img
+              src={peerlyIcon}
+              alt=""
+              className="size-11 shrink-0 object-contain"
+            />
+            <span className="heading truncate text-2xl">Peerly</span>
           </NavLink>
-          <div className="flex items-center gap-2">
+
+          <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher />
-            <button type="button" onClick={handleLogout} className="btn btn-ghost">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn btn-square btn-ghost sm:btn-auto"
+              aria-label={t("home.navigation.logout")}
+              title={t("home.navigation.logout")}
+            >
               <LogOut aria-hidden="true" className="size-5" />
-              <span>{t("home.navigation.logout")}</span>
+              <span className="hidden sm:inline">
+                {t("home.navigation.logout")}
+              </span>
             </button>
           </div>
         </div>
 
         <nav
           aria-label={t("home.navigation.label")}
-          className=""
-
+          className="hidden lg:block"
         >
-          <ul className="flex min-w-max items-center gap-1">
+          <ul className="flex items-center gap-1">
             {navigationItems.map(({ labelKey, icon: Icon, path }) => (
               <li key={labelKey}>
-                {path ? (
-                  <NavLink
-                    to={path}
-                    aria-current="page"
-                    className={({ isActive }) =>
-					`btn btn-ghost ${
-						isActive
-						? "bg-primary/10 text-primary hover:bg-primary/20"
-						: "text-base-content hover:bg-base-300"
-					}`}
-                  >
-                    <Icon aria-hidden="true" className="size-5" />
-                    <span>{t(labelKey)}</span>
-                  </NavLink>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    title={t("home.navigation.comingSoon")}
-                    className="btn btn-ghost disabled:text-base-content/45"
-                  >
-                    <Icon aria-hidden="true" className="size-5" />
-                    <span>{t(labelKey)}</span>
-                  </button>
-                )}
+                <NavLink
+                  to={path}
+                  className={({ isActive }) =>
+                    `btn btn-ghost ${
+                      isActive
+                        ? "bg-primary/10 text-primary hover:bg-primary/20"
+                        : "text-base-content hover:bg-base-300"
+                    }`
+                  }
+                >
+                  <Icon aria-hidden="true" className="size-5" />
+                  <span>{t(labelKey)}</span>
+                </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-      </div>
-    </header>
+        </div>
+      </header>
+
+      <nav
+        aria-label={t("home.navigation.label")}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-base-content/10 bg-base-200/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
+        <ul className="mx-auto grid max-w-2xl grid-cols-6 px-1 py-1">
+          {navigationItems.map(({ labelKey, icon: Icon, path }) => (
+            <li key={labelKey} className="min-w-0">
+              <NavLink
+                to={path}
+                title={t(labelKey)}
+                className={({ isActive }) =>
+                  `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors ${
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-base-content/60 hover:bg-base-300 hover:text-base-content"
+                  }`
+                }
+              >
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                <span className="w-full truncate text-center text-[0.625rem] leading-none">
+                  {t(labelKey)}
+                </span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
   );
 }
 
