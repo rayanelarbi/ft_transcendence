@@ -110,6 +110,7 @@ function Profile() {
 
   const displayName =
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
+  const displayedUsername = user.login42 ?? user.username;
   const notAvailable = t("profilePage.notAvailable");
 
   const intraInformation = [
@@ -323,8 +324,8 @@ function Profile() {
               <h1 className="truncate text-3xl sm:text-4xl">{displayName}</h1>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="badge badge-primary">@{user.username}</span>
-                {!isEditing && (
+                <span className="badge badge-primary">@{displayedUsername}</span>
+                {!user.login42 && !isEditing && (
                   <button
                     type="button"
                     className="btn btn-circle btn-ghost btn-xs text-primary"
