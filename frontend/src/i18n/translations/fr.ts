@@ -107,6 +107,40 @@ const fr = {
         description: 'Ces informations sont chargées de manière sécurisée depuis ton compte Peerly. D’autres statistiques 42 seront ajoutées plus tard.',
       },
     },
+    profilePage: {
+      subtitle: 'Ton identité et les informations de ton compte Peerly.',
+      loading: 'Chargement de ton profil...',
+      avatarAlt: 'Avatar du profil utilisateur',
+      notAvailable: 'Indisponible',
+      error: {
+        title: 'Impossible de charger ton profil',
+        description: 'Vérifie que le backend fonctionne, puis réessaie.',
+        retry: 'Réessayer',
+      },
+      sections: {
+        intra: 'Informations 42',
+        intraDescription: 'Informations importées de manière sécurisée depuis ton compte 42.',
+        peerly: 'Compte Peerly',
+        peerlyDescription: 'Informations utilisées pour t’identifier sur Peerly.',
+      },
+      fields: {
+        fullName: 'Nom complet',
+        login42: 'Login 42',
+        id42: 'Identifiant 42',
+        email: 'Adresse e-mail',
+        username: 'Nom d’utilisateur Peerly',
+        authentication: 'Méthode de connexion',
+        accountStatus: 'Statut du compte',
+      },
+      values: {
+        intraAuthentication: 'OAuth 42',
+        peerlyAuthentication: 'E-mail et mot de passe',
+        active: 'Actif',
+        incomplete: 'Incomplet',
+        intraAccount: 'Compte 42',
+        peerlyAccount: 'Compte Peerly',
+      },
+    },
   },
 } as const
 
