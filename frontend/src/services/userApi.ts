@@ -45,6 +45,26 @@ function patchCurrentUsername(username: string, signal?: AbortSignal) {
   })
 }
 
+function patchCurrentAvatar(file: File, signal?: AbortSignal) {
+  const body = new FormData()
+  body.append('avatar', file)
+
+  return fetch(`${Conf.BACKEND_URL}/users/me/avatar`, {
+    method: 'PATCH',
+    credentials: 'include',
+    body,
+    signal,
+  })
+}
+
+function deleteCurrentAvatar(signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me/avatar`, {
+    method: 'DELETE',
+    credentials: 'include',
+    signal,
+  })
+}
+
 async function parseCurrentUser(response: Response) {
   if (!response.ok) {
     throw new UserApiError(response.status)
@@ -70,6 +90,26 @@ export async function updateCurrentUsername(username: string, signal?: AbortSign
 
   if (response.status === 401 && await refreshSession()) {
     response = await patchCurrentUsername(username, signal)
+  }
+
+  return parseCurrentUser(response)
+}
+
+export async function updateCurrentAvatar(file: File, signal?: AbortSignal) {
+  let response = await patchCurrentAvatar(file, signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await patchCurrentAvatar(file, signal)
+  }
+
+  return parseCurrentUser(response)
+}
+
+export async function resetCurrentAvatar(signal?: AbortSignal) {
+  let response = await deleteCurrentAvatar(signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await deleteCurrentAvatar(signal)
   }
 
   return parseCurrentUser(response)

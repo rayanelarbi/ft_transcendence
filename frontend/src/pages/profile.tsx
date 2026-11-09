@@ -1,19 +1,21 @@
 import {
   AtSign,
   BadgeCheck,
-  CircleUserRound,
   Hash,
   Mail,
   Pencil,
+  RotateCcw,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
+  resetCurrentAvatar,
+  updateCurrentAvatar,
   updateCurrentUsername,
   UserApiError,
   type CurrentUser,
@@ -31,6 +33,11 @@ function Profile() {
   const [isSaving, setIsSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editSuccess, setEditSuccess] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,7 +110,6 @@ function Profile() {
 
   const displayName =
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
-  const displayedLogin = user.login42 ?? user.username;
   const notAvailable = t("profilePage.notAvailable");
 
   const intraInformation = [
@@ -130,11 +136,6 @@ function Profile() {
   ];
 
   const peerlyInformation = [
-    {
-      label: t("profilePage.fields.username"),
-      value: user.username,
-      icon: CircleUserRound,
-    },
     {
       label: t("profilePage.fields.authentication"),
       value: user.login42
@@ -196,27 +197,213 @@ function Profile() {
     }
   };
 
+  const handleAvatarSelection = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+
+    setAvatarError(null);
+    setAvatarNotice(null);
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarError(t("profilePage.avatar.errors.format"));
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarError(t("profilePage.avatar.errors.size"));
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+
+    try {
+      const updatedUser = await updateCurrentAvatar(file);
+      setUser(updatedUser);
+      setAvatarNotice(t("profilePage.avatar.uploadSuccess"));
+    } catch (error: unknown) {
+      if (error instanceof UserApiError && error.status === 413) {
+        setAvatarError(t("profilePage.avatar.errors.size"));
+      } else if (error instanceof UserApiError && error.status === 415) {
+        setAvatarError(t("profilePage.avatar.errors.format"));
+      } else if (error instanceof UserApiError && error.status === 401) {
+        navigate("/login", { replace: true });
+      } else {
+        setAvatarError(t("profilePage.avatar.errors.generic"));
+      }
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleAvatarRemoval = async () => {
+    setIsRemovingAvatar(true);
+    setAvatarError(null);
+    setAvatarNotice(null);
+
+    try {
+      const updatedUser = await resetCurrentAvatar();
+      setUser(updatedUser);
+      setAvatarNotice(t("profilePage.avatar.removeSuccess"));
+    } catch (error: unknown) {
+      if (error instanceof UserApiError && error.status === 401) {
+        navigate("/login", { replace: true });
+      } else {
+        setAvatarError(t("profilePage.avatar.errors.generic"));
+      }
+    } finally {
+      setIsRemovingAvatar(false);
+    }
+  };
+
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <section className="overflow-hidden rounded-3xl border border-primary/15 bg-base-200 shadow-xl">
         <div className="h-28 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent sm:h-36" />
         <div className="px-6 pb-8 sm:px-10">
           <div className="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end">
-            <div className="avatar">
-              <div className="size-28 overflow-hidden rounded-3xl border-4 border-base-200 bg-base-300 shadow-lg sm:size-32">
-                <UserAvatar
-                  src={user.avatar}
-                  alt={t("profilePage.avatarAlt")}
-                  className="h-full w-full object-cover"
+            <div className="relative w-fit">
+              <div className="avatar">
+                <div className="size-28 overflow-hidden rounded-3xl border-4 border-base-200 bg-base-300 shadow-lg sm:size-32">
+                  <UserAvatar
+                    src={user.avatar}
+                    alt={t("profilePage.avatarAlt")}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+
+              <div className="absolute -bottom-2 -right-2 flex gap-1">
+                {user.avatar.startsWith("/uploads/avatars/") && (
+                  <button
+                    type="button"
+                    className="btn btn-circle btn-sm border-base-200 bg-base-300 text-error shadow-md"
+                    disabled={isUploadingAvatar || isRemovingAvatar}
+                    aria-label={t("profilePage.avatar.remove")}
+                    title={t("profilePage.avatar.remove")}
+                    onClick={handleAvatarRemoval}
+                  >
+                    {isRemovingAvatar ? (
+                      <span className="loading loading-spinner loading-xs" />
+                    ) : (
+                      <RotateCcw aria-hidden="true" className="size-4" />
+                    )}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-circle btn-sm btn-primary border-base-200 shadow-md"
+                  disabled={isUploadingAvatar || isRemovingAvatar}
+                  aria-label={t("profilePage.avatar.change")}
+                  title={t("profilePage.avatar.change")}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {isUploadingAvatar ? (
+                    <span className="loading loading-spinner loading-xs" />
+                  ) : (
+                    <Pencil aria-hidden="true" className="size-4" />
+                  )}
+                </button>
+
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleAvatarSelection}
                 />
               </div>
             </div>
 
             <div className="min-w-0 flex-1 pb-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="truncate text-3xl sm:text-4xl">{displayName}</h1>
-                <span className="badge badge-primary">@{displayedLogin}</span>
+              <h1 className="truncate text-3xl sm:text-4xl">{displayName}</h1>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="badge badge-primary">@{user.username}</span>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    className="btn btn-circle btn-ghost btn-xs text-primary"
+                    aria-label={t("profilePage.edit.open")}
+                    title={t("profilePage.edit.open")}
+                    onClick={() => {
+                      setEditError(null);
+                      setEditSuccess(false);
+                      setUsernameDraft(user.username);
+                      setIsEditing(true);
+                    }}
+                  >
+                    <Pencil aria-hidden="true" className="size-3.5" />
+                  </button>
+                )}
               </div>
+
+              {isEditing && (
+                <form
+                  className="mt-3 max-w-xl space-y-2"
+                  onSubmit={handleUsernameUpdate}
+                  noValidate
+                >
+                  <label className="sr-only" htmlFor="profile-username">
+                    {t("profilePage.edit.usernameLabel")}
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      id="profile-username"
+                      type="text"
+                      className="input input-sm input-bordered min-w-52 flex-1 bg-base-300 focus:border-primary focus:outline-primary"
+                      value={usernameDraft}
+                      minLength={3}
+                      maxLength={30}
+                      pattern="[A-Za-z0-9_-]+"
+                      autoComplete="username"
+                      onChange={(event) => setUsernameDraft(event.target.value)}
+                      aria-describedby="username-help username-error"
+                    />
+                    <button
+                      type="submit"
+                      className="btn btn-sm btn-primary"
+                      disabled={isSaving}
+                    >
+                      {isSaving && (
+                        <span className="loading loading-spinner loading-xs" />
+                      )}
+                      {t("profilePage.edit.save")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      disabled={isSaving}
+                      onClick={() => {
+                        setUsernameDraft(user.username);
+                        setEditError(null);
+                        setIsEditing(false);
+                      }}
+                    >
+                      {t("profilePage.edit.cancel")}
+                    </button>
+                  </div>
+                  <p id="username-help" className="text-xs text-base-content/55">
+                    {t("profilePage.edit.usernameHint")}
+                  </p>
+                  {editError && (
+                    <p id="username-error" role="alert" className="text-xs text-error">
+                      {editError}
+                    </p>
+                  )}
+                </form>
+              )}
+
+              {editSuccess && (
+                <p role="status" className="mt-2 text-sm text-success">
+                  {t("profilePage.edit.success")}
+                </p>
+              )}
+
               <p className="mt-2 text-base-content/60">
                 {t("profilePage.subtitle")}
               </p>
@@ -229,6 +416,16 @@ function Profile() {
                 : t("profilePage.values.peerlyAccount")}
             </div>
           </div>
+
+          {(avatarError || avatarNotice) && (
+            <div
+              id="avatar-feedback"
+              role={avatarError ? "alert" : "status"}
+              className={`mt-5 text-sm ${avatarError ? "text-error" : "text-success"}`}
+            >
+              {avatarError ?? avatarNotice}
+            </div>
+          )}
         </div>
       </section>
 
@@ -245,106 +442,6 @@ function Profile() {
         />
       </div>
 
-      <section className="card mt-6 border border-base-content/10 bg-base-200">
-        <div className="card-body gap-5 p-6 sm:p-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="card-title text-2xl">
-                {t("profilePage.edit.title")}
-              </h2>
-              <p className="mt-1 text-sm text-base-content/55">
-                {t("profilePage.edit.description")}
-              </p>
-            </div>
-
-            {!isEditing && (
-              <button
-                type="button"
-                className="btn btn-outline btn-primary"
-                onClick={() => {
-                  setEditError(null);
-                  setEditSuccess(false);
-                  setUsernameDraft(user.username);
-                  setIsEditing(true);
-                }}
-              >
-                <Pencil aria-hidden="true" className="size-4" />
-                {t("profilePage.edit.open")}
-              </button>
-            )}
-          </div>
-
-          {editSuccess && (
-            <div role="status" className="alert alert-success">
-              <span>{t("profilePage.edit.success")}</span>
-            </div>
-          )}
-
-          {isEditing && (
-            <form
-              className="max-w-xl space-y-4"
-              onSubmit={handleUsernameUpdate}
-              noValidate
-            >
-              <label className="form-control w-full">
-                <span className="label-text mb-2 font-semibold">
-                  {t("profilePage.edit.usernameLabel")}
-                </span>
-                <input
-                  type="text"
-                  className="input input-bordered w-full bg-base-300 focus:border-primary focus:outline-primary"
-                  value={usernameDraft}
-                  minLength={3}
-                  maxLength={30}
-                  pattern="[A-Za-z0-9_-]+"
-                  autoComplete="username"
-                  onChange={(event) => setUsernameDraft(event.target.value)}
-                  aria-describedby="username-help username-error"
-                />
-                <span
-                  id="username-help"
-                  className="mt-2 text-sm text-base-content/55"
-                >
-                  {t("profilePage.edit.usernameHint")}
-                </span>
-              </label>
-
-              {editError && (
-                <p id="username-error" role="alert" className="text-sm text-error">
-                  {editError}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={isSaving}
-                >
-                  {isSaving && (
-                    <span className="loading loading-spinner loading-sm" />
-                  )}
-                  {isSaving
-                    ? t("profilePage.edit.saving")
-                    : t("profilePage.edit.save")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  disabled={isSaving}
-                  onClick={() => {
-                    setUsernameDraft(user.username);
-                    setEditError(null);
-                    setIsEditing(false);
-                  }}
-                >
-                  {t("profilePage.edit.cancel")}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </section>
     </main>
   );
 }

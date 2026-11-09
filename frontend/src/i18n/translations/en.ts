@@ -141,8 +141,6 @@ const en = {
         peerlyAccount: 'Peerly account',
       },
       edit: {
-        title: 'Edit your profile',
-        description: 'Choose the username other Peerly members will see.',
         open: 'Edit username',
         usernameLabel: 'Peerly username',
         usernameHint: '3 to 30 characters: letters, numbers, underscores and hyphens.',
@@ -155,6 +153,18 @@ const en = {
           format: 'Use only letters, numbers, underscores and hyphens.',
           conflict: 'This username is already in use.',
           generic: 'Unable to update your username. Please try again.',
+        },
+      },
+      avatar: {
+        change: 'Change profile picture (PNG, JPEG or WebP, maximum 2 MB)',
+        remove: 'Use default avatar',
+        removing: 'Removing...',
+        uploadSuccess: 'Your profile picture has been updated.',
+        removeSuccess: 'The default Peerly avatar has been restored.',
+        errors: {
+          format: 'Choose a PNG, JPEG or WebP image.',
+          size: 'The image must not exceed 2 MB.',
+          generic: 'Unable to update your profile picture. Please try again.',
         },
       },
     },

@@ -141,8 +141,6 @@ const fr = {
         peerlyAccount: 'Compte Peerly',
       },
       edit: {
-        title: 'Modifier ton profil',
-        description: 'Choisis le nom d’utilisateur visible par les autres membres de Peerly.',
         open: 'Modifier le username',
         usernameLabel: 'Nom d’utilisateur Peerly',
         usernameHint: '3 à 30 caractères : lettres, chiffres, tirets bas et tirets.',
@@ -155,6 +153,18 @@ const fr = {
           format: 'Utilise uniquement des lettres, chiffres, tirets bas et tirets.',
           conflict: 'Ce nom d’utilisateur est déjà utilisé.',
           generic: 'Impossible de modifier ton nom d’utilisateur. Réessaie.',
+        },
+      },
+      avatar: {
+        change: 'Modifier la photo de profil (PNG, JPEG ou WebP, 2 Mo maximum)',
+        remove: 'Utiliser l’avatar par défaut',
+        removing: 'Suppression...',
+        uploadSuccess: 'Ta photo de profil a été mise à jour.',
+        removeSuccess: 'L’avatar Peerly par défaut a été restauré.',
+        errors: {
+          format: 'Choisis une image PNG, JPEG ou WebP.',
+          size: 'L’image ne doit pas dépasser 2 Mo.',
+          generic: 'Impossible de modifier ta photo de profil. Réessaie.',
         },
       },
     },
