@@ -35,6 +35,25 @@ function fetchCurrentUser(signal?: AbortSignal) {
   })
 }
 
+function patchCurrentUsername(username: string, signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username }),
+    signal,
+  })
+}
+
+async function parseCurrentUser(response: Response) {
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
+
+  const data: CurrentUserResponse = await response.json()
+  return data.user
+}
+
 export async function getCurrentUser(signal?: AbortSignal) {
   let response = await fetchCurrentUser(signal)
 
@@ -43,10 +62,15 @@ export async function getCurrentUser(signal?: AbortSignal) {
     response = await fetchCurrentUser(signal)
   }
 
-  if (!response.ok) {
-    throw new UserApiError(response.status)
+  return parseCurrentUser(response)
+}
+
+export async function updateCurrentUsername(username: string, signal?: AbortSignal) {
+  let response = await patchCurrentUsername(username, signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await patchCurrentUsername(username, signal)
   }
 
-  const data: CurrentUserResponse = await response.json()
-  return data.user
+  return parseCurrentUser(response)
 }

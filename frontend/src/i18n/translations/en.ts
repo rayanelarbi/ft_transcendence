@@ -140,6 +140,23 @@ const en = {
         intraAccount: '42 account',
         peerlyAccount: 'Peerly account',
       },
+      edit: {
+        title: 'Edit your profile',
+        description: 'Choose the username other Peerly members will see.',
+        open: 'Edit username',
+        usernameLabel: 'Peerly username',
+        usernameHint: '3 to 30 characters: letters, numbers, underscores and hyphens.',
+        save: 'Save changes',
+        saving: 'Saving...',
+        cancel: 'Cancel',
+        success: 'Your username has been updated.',
+        errors: {
+          length: 'The username must contain between 3 and 30 characters.',
+          format: 'Use only letters, numbers, underscores and hyphens.',
+          conflict: 'This username is already in use.',
+          generic: 'Unable to update your username. Please try again.',
+        },
+      },
     },
   },
 } as const

@@ -140,6 +140,23 @@ const fr = {
         intraAccount: 'Compte 42',
         peerlyAccount: 'Compte Peerly',
       },
+      edit: {
+        title: 'Modifier ton profil',
+        description: 'Choisis le nom d’utilisateur visible par les autres membres de Peerly.',
+        open: 'Modifier le username',
+        usernameLabel: 'Nom d’utilisateur Peerly',
+        usernameHint: '3 à 30 caractères : lettres, chiffres, tirets bas et tirets.',
+        save: 'Enregistrer',
+        saving: 'Enregistrement...',
+        cancel: 'Annuler',
+        success: 'Ton nom d’utilisateur a été mis à jour.',
+        errors: {
+          length: 'Le nom d’utilisateur doit contenir entre 3 et 30 caractères.',
+          format: 'Utilise uniquement des lettres, chiffres, tirets bas et tirets.',
+          conflict: 'Ce nom d’utilisateur est déjà utilisé.',
+          generic: 'Impossible de modifier ton nom d’utilisateur. Réessaie.',
+        },
+      },
     },
   },
 } as const
