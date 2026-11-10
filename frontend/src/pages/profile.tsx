@@ -263,7 +263,7 @@ function Profile() {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <section className="overflow-hidden rounded-3xl border border-primary/15 bg-base-200 shadow-xl">
-        <div className="h-28 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent sm:h-36" />
+        <div className="h-28 bg-linear-to-r from-primary/25 via-primary/10 to-transparent sm:h-36" />
         <div className="px-6 pb-8 sm:px-10">
           <div className="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end">
             <div className="relative w-fit">
@@ -324,7 +324,9 @@ function Profile() {
               <h1 className="truncate text-3xl sm:text-4xl">{displayName}</h1>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="badge badge-primary">@{displayedUsername}</span>
+                <span className="badge badge-primary">
+                  @{displayedUsername}
+                </span>
                 {!user.login42 && !isEditing && (
                   <button
                     type="button"
@@ -388,11 +390,18 @@ function Profile() {
                       {t("profilePage.edit.cancel")}
                     </button>
                   </div>
-                  <p id="username-help" className="text-xs text-base-content/55">
+                  <p
+                    id="username-help"
+                    className="text-xs text-base-content/55"
+                  >
                     {t("profilePage.edit.usernameHint")}
                   </p>
                   {editError && (
-                    <p id="username-error" role="alert" className="text-xs text-error">
+                    <p
+                      id="username-error"
+                      role="alert"
+                      className="text-xs text-error"
+                    >
                       {editError}
                     </p>
                   )}
@@ -442,7 +451,6 @@ function Profile() {
           information={peerlyInformation}
         />
       </div>
-
     </main>
   );
 }
