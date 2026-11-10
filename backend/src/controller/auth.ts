@@ -1,17 +1,16 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import type { Models } from "../../prisma/contract.d";
 import bcrypt from "bcrypt"
 import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
-import { SESSION_COOKIE } from "../plugins/02-jwt.ts"
+import { SESSION_COOKIE, type AuthToken } from "../plugins/02-jwt.ts"
 
 
 const SALT_ROUNDS = 12;
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
-type User = Models.public_User;
+type User = Omit<AuthToken, 'sessionToken'>;
 
 const cookieOptions = {
     httpOnly: true,
