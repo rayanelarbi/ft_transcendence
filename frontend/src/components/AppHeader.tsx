@@ -72,7 +72,7 @@ function AppHeader() {
             <button
               type="button"
               onClick={handleLogout}
-              className="btn btn-square btn-ghost sm:btn-auto"
+              className="btn btn-ghost px-3 sm:px-4"
               aria-label={t("home.navigation.logout")}
               title={t("home.navigation.logout")}
             >
