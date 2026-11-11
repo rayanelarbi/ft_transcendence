@@ -1,10 +1,101 @@
 import type { FastifySchema, RouteGenericInterface } from 'fastify'
 
+export type PublicUserSummary = {
+  id: number
+  username: string
+  login42: string | null
+  avatar: string
+}
+
+export type SearchUsersResponse = {
+  users: PublicUserSummary[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}
+
+export interface SearchUsersRoute extends RouteGenericInterface {
+  Querystring: {
+    q: string
+    page?: number
+    limit?: number
+  }
+  Reply: {
+    200: SearchUsersResponse
+    401: { error: string }
+  }
+}
+
 export interface UpdateUsernameRoute extends RouteGenericInterface {
   Body: {
     username: string
   }
 }
+
+export const SearchUsersSchema = {
+  querystring: {
+    type: 'object',
+    required: ['q'],
+    additionalProperties: false,
+    properties: {
+      q: {
+        type: 'string',
+        minLength: 1,
+        maxLength: 50,
+        pattern: '\\S',
+      },
+      page: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 1000,
+        default: 1,
+      },
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 50,
+        default: 12,
+      },
+    },
+  },
+  response: {
+    200: {
+      type: 'object',
+      required: ['users', 'pagination'],
+      additionalProperties: false,
+      properties: {
+        users: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id', 'username', 'login42', 'avatar'],
+            additionalProperties: false,
+            properties: {
+              id: { type: 'integer' },
+              username: { type: 'string' },
+              login42: { type: ['string', 'null'] },
+              avatar: { type: 'string' },
+            },
+          },
+        },
+        pagination: {
+          type: 'object',
+          required: ['page', 'limit', 'total', 'totalPages'],
+          additionalProperties: false,
+          properties: {
+            page: { type: 'integer' },
+            limit: { type: 'integer' },
+            total: { type: 'integer' },
+            totalPages: { type: 'integer' },
+          },
+        },
+      },
+    },
+  },
+} satisfies FastifySchema
 
 export const UpdateUsernameSchema = {
   body: {

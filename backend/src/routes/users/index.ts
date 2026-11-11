@@ -1,7 +1,17 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
-import { findUserByUsername, updateAvatar, updateUsername } from '../../service/users.ts'
-import { UpdateUsernameSchema, type UpdateUsernameRoute } from '../../schema/users.ts'
+import {
+  findUserByUsername,
+  searchUsers,
+  updateAvatar,
+  updateUsername,
+} from '../../service/users.ts'
+import {
+  SearchUsersSchema,
+  type SearchUsersRoute,
+  UpdateUsernameSchema,
+  type UpdateUsernameRoute,
+} from '../../schema/users.ts'
 import {
   deleteCustomAvatar,
   DEFAULT_AVATAR_URL,
@@ -10,6 +20,45 @@ import {
 } from '../../service/avatar.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.get<SearchUsersRoute>(
+    '/search',
+    {
+      onRequest: [fastify.authenticate],
+      schema: SearchUsersSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const page = request.query.page ?? 1
+      const limit = request.query.limit ?? 12
+      const { users, total } = await searchUsers(
+        fastify,
+        sessionUser.id,
+        request.query.q,
+        page,
+        limit,
+      )
+
+      return {
+        users,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      }
+    },
+  )
+
   fastify.get(
     '/me',
     {
