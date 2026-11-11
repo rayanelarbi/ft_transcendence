@@ -5,9 +5,11 @@ import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
 import { SESSION_COOKIE } from "../plugins/02-jwt.ts"
+import { sendPasswordResetEmail } from "../service/mail.ts";
 
 
 const SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 min
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
@@ -144,19 +146,41 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
 
 export const forgot_password = async (app:FastifyInstance, req: FastifyRequest<forms.forgotPasswordRoute>, rep: FastifyReply<forms.forgotPasswordRoute>) => {
     try{
-        const {email} = req.body;
+        const {email, language} = req.body;
         const user = await authService.getUserByEmail(app, email)
         if(!user)
-            return rep.code(404).send({message: "User not found"})
+            return rep.code(200).send({status: 'unknown'})
+        if(!user.password)
+            return rep.code(200).send({status: 'intra'})
         
-        //response for forgot password to define: 
-        const response = "";
-        // ctrl.changePassword after verif code ???
-        if (!response)
-            return(rep.code(500).send({message:"Something went wrong"}))
-        return rep.code(200).send(response)
+        // The link carries the raw token, the database only its hash
+        const token = crypto.randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+        await authService.createResetToken(app, user.id, hashToken(token), expiresAt)
+
+        const link = `${app.config.FRONTEND_URL}/reset-password?token=${token}`;
+        await sendPasswordResetEmail(app, user.email, link, language)
+        return rep.code(200).send({status: 'sent'})
     }
     catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR,})
+    }
+};
+
+export const reset_password = async (app:FastifyInstance, req: FastifyRequest<forms.ResetPasswordRoute>, rep: FastifyReply<forms.ResetPasswordRoute>) => {
+    try{
+        const {token, password} = req.body;
+        const resetToken = await authService.consumeResetToken(app, hashToken(token))
+        if(!resetToken)
+            return rep.code(400).send({message: forms.Messages.RESET_TOKEN_INVALID})
+
+        const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+        await authService.resetPassword(app, resetToken.userId, passwordHash, crypto.randomUUID())
+        return rep.code(204).send(null)
+    }
+    catch(error: unknown){
+        console.error(error);
         return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR,})
     }
 };

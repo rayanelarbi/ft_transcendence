@@ -6,6 +6,7 @@ const authRoutes: FastifyPluginAsync = async (app) => {
   app.post<forms.RegisterRoute>('/register', { schema: forms.RegisterSchema }, (req, rep) => controller.register(app, req, rep));
   app.post<forms.LoginRoute>('/login', { schema: forms.LoginSchema }, (req, rep) => controller.login(app, req, rep));
   app.post<forms.forgotPasswordRoute>('/forgot_password', { schema: forms.passwordSchema }, (req, rep) => controller.forgot_password(app, req, rep));
+  app.post<forms.ResetPasswordRoute>('/reset_password', { schema: forms.ResetPasswordSchema }, (req, rep) => controller.reset_password(app, req, rep));
   app.post('/refresh', (req, rep) => controller.refreshToken(app, req, rep));
   app.post('/logout', (req, rep) => controller.logout(app, req, rep));
   app.get('/me', { onRequest: [app.authenticate] }, (req, rep) => controller.checkConection(app, req, rep));

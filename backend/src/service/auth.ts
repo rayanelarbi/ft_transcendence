@@ -66,3 +66,29 @@ export async function setToken(app: FastifyInstance, email: string, token: strin
     const user = await app.prisma.orm.public.User.where({ email }).update({sessionToken:token});
     return user;
 }
+
+//////// Password reset ////////
+
+export async function createResetToken(app: FastifyInstance, userId: number, tokenHash: string, expiresAt: Date){
+    // Only the latest link stays valid
+    await app.prisma.orm.public.PasswordResetToken
+        .where({ userId })
+        .where((t) => t.usedAt.isNull())
+        .updateAndCount({ usedAt: new Date() });
+    return app.prisma.orm.public.PasswordResetToken.create({ userId, tokenHash, expiresAt });
+}
+
+// Marks the token used and returns it, or null when it is unknown, used or expired
+export async function consumeResetToken(app: FastifyInstance, tokenHash: string){
+    const now = new Date();
+    return app.prisma.orm.public.PasswordResetToken
+        .where({ tokenHash })
+        .where((t) => t.usedAt.isNull())
+        .where((t) => t.expiresAt.gt(now))
+        .update({ usedAt: now });
+}
+
+// A new sessionToken signs the user out everywhere
+export async function resetPassword(app: FastifyInstance, userId: number, password: string, sessionToken: string){
+    return app.prisma.orm.public.User.where({ id: userId }).update({ password, sessionToken });
+}

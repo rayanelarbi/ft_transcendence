@@ -49,11 +49,25 @@ export interface RegisterRoute extends RouteGenericInterface {
 }
 
 export interface forgotPasswordRoute extends RouteGenericInterface {
-    Body: 
-      {email: string},
+    Body: {
+        email: string
+        language?: Language
+    },
     Reply: {
-        200: LoginResponse
-        404: errorResponse
+        // sent: reset email sent / intra: account signs in with 42 only / unknown: no account
+        200: { status: 'sent' | 'intra' | 'unknown' }
+        500: errorResponse
+    };
+}
+
+export interface ResetPasswordRoute extends RouteGenericInterface {
+    Body: {
+        token: string
+        password: string
+    },
+    Reply: {
+        204: null
+        400: errorResponse
         500: errorResponse
     };
 }
@@ -87,6 +101,7 @@ export const Messages = {
   USER_CREATION_ERROR: 'Back: Error creating user.',
   INVALID_CREDENTIALS: 'Back: Invalid email or password.',
   INTERNAL_ERROR: 'Back: Internal server error.',
+  RESET_TOKEN_INVALID: 'Back: Reset link is invalid or expired.',
 } as const
 
 
@@ -123,6 +138,20 @@ export const passwordSchema = {
     additionalProperties: false,
     properties: {
       email: { type: "string", format: "email" },
+      language: { type: "string", enum: ["en", "fr", "es"] },
+    },
+  },
+} satisfies FastifySchema;
+
+// Same password rule as RegisterSchema
+export const ResetPasswordSchema = {
+  body: {
+    type: "object",
+    required: ["token", "password"],
+    additionalProperties: false,
+    properties: {
+      token: { type: "string", minLength: 1 },
+      password: { type: "string", minLength: 8 },
     },
   },
 } satisfies FastifySchema;
