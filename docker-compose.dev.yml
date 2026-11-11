@@ -1,6 +1,22 @@
 services:
+  # Development only: catches every email the backend sends instead of delivering it.
+  # Read them at http://localhost:8025. Real emails: see docs/email.md
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+
   backend:
     command: npm run dev
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      MAIL_FROM: "Peerly <no-reply@peerly.local>"
+    depends_on:
+      mailpit:
+        condition: service_started
     develop:
       watch:
         - path: ./backend/src
