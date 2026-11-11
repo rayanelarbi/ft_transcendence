@@ -20,6 +20,7 @@ const mailPlugin: FastifyPluginAsync = async (fastify) => {
   })
 
   fastify.decorate('mailer', mailer)
+  fastify.addHook('onClose', async () => mailer.close())
 }
 
 export default fp(mailPlugin)
