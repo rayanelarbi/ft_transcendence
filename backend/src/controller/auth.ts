@@ -11,7 +11,7 @@ const SALT_ROUNDS = 12;
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
-type User = Models.public_User;
+type User = Pick<Models.public_User, 'id' | 'email' | 'username'>;
 
 const cookieOptions = {
     httpOnly: true,

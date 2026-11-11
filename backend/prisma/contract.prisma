@@ -12,4 +12,19 @@ model User {
 
   registrationCompleted Boolean @default(false)
   sessionToken          String @onCreate(uuid()) @unique
+
+  resetTokens           PasswordResetToken[]
 }
+
+// One row per "forgot password" request. Only the SHA-256 hash of the token
+// sent by email is stored, so a database does not expose usable links.
+model PasswordResetToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
