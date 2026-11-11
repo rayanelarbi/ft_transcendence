@@ -1,5 +1,13 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
+import { findUserByUsername, updateAvatar, updateUsername } from '../../service/users.ts'
+import { UpdateUsernameSchema, type UpdateUsernameRoute } from '../../schema/users.ts'
+import {
+  deleteCustomAvatar,
+  DEFAULT_AVATAR_URL,
+  detectAvatarExtension,
+  saveAvatar,
+} from '../../service/avatar.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -14,6 +22,140 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
         reply.code(401).send({ error: 'Invalid session' })
         return
       }
+
+      return { user }
+    },
+  )
+
+  fastify.patch<UpdateUsernameRoute>(
+    '/me',
+    {
+      onRequest: [fastify.authenticate],
+      schema: UpdateUsernameSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { username } = request.body
+      const existingUser = await findUserByUsername(fastify, username)
+
+      if (existingUser && existingUser.id !== sessionUser.id) {
+        return reply.code(409).send({ error: 'Username already in use' })
+      }
+
+      await updateUsername(fastify, sessionUser.id, username)
+
+      const user = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      return { user }
+    },
+  )
+
+  fastify.patch(
+    '/me/avatar',
+    {
+      onRequest: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      let avatarFile
+
+      try {
+        avatarFile = await request.file()
+      } catch (error: unknown) {
+        if (error instanceof fastify.multipartErrors.RequestFileTooLargeError) {
+          return reply.code(413).send({ error: 'Avatar exceeds the 2 MB limit' })
+        }
+        throw error
+      }
+
+      if (!avatarFile || avatarFile.fieldname !== 'avatar') {
+        return reply.code(400).send({ error: 'Missing avatar file' })
+      }
+
+      let buffer: Buffer
+
+      try {
+        buffer = await avatarFile.toBuffer()
+      } catch (error: unknown) {
+        if (error instanceof fastify.multipartErrors.RequestFileTooLargeError) {
+          return reply.code(413).send({ error: 'Avatar exceeds the 2 MB limit' })
+        }
+        throw error
+      }
+
+      const extension = detectAvatarExtension(buffer)
+
+      if (!extension) {
+        return reply.code(415).send({ error: 'Avatar must be a PNG, JPEG or WebP image' })
+      }
+
+      const avatar = await saveAvatar(sessionUser.id, buffer, extension)
+
+      try {
+        await updateAvatar(fastify, sessionUser.id, avatar)
+      } catch (error: unknown) {
+        await deleteCustomAvatar(avatar)
+        throw error
+      }
+
+      await deleteCustomAvatar(sessionUser.avatar)
+
+      const user = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      return { user }
+    },
+  )
+
+  fastify.delete(
+    '/me/avatar',
+    {
+      onRequest: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      await updateAvatar(fastify, sessionUser.id, DEFAULT_AVATAR_URL)
+      await deleteCustomAvatar(sessionUser.avatar)
+
+      const user = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
 
       return { user }
     },

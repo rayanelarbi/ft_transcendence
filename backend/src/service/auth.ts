@@ -44,7 +44,6 @@ export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUser
     const profile = {
         id42: intraUser.id,
         email: intraUser.email,
-        avatar: intraUser.image.link,
         firstName: intraUser.first_name,
         lastName: intraUser.last_name,
         username: intraUser.login,
@@ -53,7 +52,7 @@ export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUser
     const user = await app.prisma.orm.public.User.upsert({
         conflictOn: { login42: intraUser.login },
         update: profile,
-        create: { ...profile, login42: intraUser.login },
+        create: { ...profile, avatar: intraUser.image.link, login42: intraUser.login },
     });
     return user;
 }
