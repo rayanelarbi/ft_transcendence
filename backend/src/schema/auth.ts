@@ -1,5 +1,7 @@
 import type { RouteGenericInterface, FastifySchema } from "fastify"
 
+export type Language = 'en' | 'fr' | 'es'
+
 ///// Expected Request Body: //////////
 export interface RegisterBody {
   username: string
