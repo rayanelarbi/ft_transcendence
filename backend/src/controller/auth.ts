@@ -226,6 +226,20 @@ export async function verifyEmail(app: FastifyInstance, req: FastifyRequest<form
     }
 }
 
+export async function resendVerification(app: FastifyInstance, req: FastifyRequest<forms.ResendVerificationRoute>, rep: FastifyReply<forms.ResendVerificationRoute>){
+    try{
+        const {email, language} = req.body;
+        const user = await authService.getUserByEmail(app, email);
+        if(user && !user.emailVerified)
+            await sendVerificationLink(app, user, language);
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
 export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
     const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);
     if(!user)

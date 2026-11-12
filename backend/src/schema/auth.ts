@@ -86,6 +86,18 @@ export interface VerifyEmailRoute extends RouteGenericInterface {
     };
 }
 
+export interface ResendVerificationRoute extends RouteGenericInterface {
+    Body: {
+        email: string
+        language?: Language
+    },
+    Reply: {
+        // Same answer whether or not a confirmation email was sent
+        204: null
+        500: errorResponse
+    };
+}
+
 export interface IntraCallbackRoute extends RouteGenericInterface {
     Querystring: {
       code: string
@@ -180,6 +192,18 @@ export const VerifyEmailSchema = {
     additionalProperties: false,
     properties: {
       token: { type: "string", minLength: 1 },
+    },
+  },
+} satisfies FastifySchema;
+
+export const ResendVerificationSchema = {
+  body: {
+    type: "object",
+    required: ["email"],
+    additionalProperties: false,
+    properties: {
+      email: { type: "string", format: "email" },
+      language: { type: "string", enum: ["en", "fr", "es"] },
     },
   },
 } satisfies FastifySchema;
