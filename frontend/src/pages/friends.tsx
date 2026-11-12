@@ -1,8 +1,223 @@
-// import React from 'react'
+import { Search, Users } from 'lucide-react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import FriendUserCard from '../components/FriendUserCard'
+import {
+  FriendApiError,
+  searchUsers,
+  sendFriendRequest,
+  type FriendSearchUser,
+  type UserSearchResponse,
+} from '../services/friendApi'
 
 function Friends() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const searchController = useRef<AbortController | null>(null)
+  const [searchInput, setSearchInput] = useState('')
+  const [activeQuery, setActiveQuery] = useState('')
+  const [searchResult, setSearchResult] = useState<UserSearchResponse | null>(null)
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState(false)
+  const [sendingUserId, setSendingUserId] = useState<number | null>(null)
+  const [sentUserIds, setSentUserIds] = useState<Set<number>>(() => new Set())
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
+
+  useEffect(() => () => searchController.current?.abort(), [])
+
+  const runSearch = async (query: string, page: number) => {
+    searchController.current?.abort()
+    const controller = new AbortController()
+    searchController.current = controller
+    setIsSearching(true)
+    setSearchError(false)
+    setFeedback(null)
+
+    try {
+      const result = await searchUsers(query, page, 12, controller.signal)
+      setSearchResult(result)
+      setActiveQuery(query)
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') return
+
+      if (error instanceof FriendApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setSearchError(true)
+    } finally {
+      if (searchController.current === controller) {
+        setIsSearching(false)
+      }
+    }
+  }
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const query = searchInput.trim()
+
+    if (!query) return
+    void runSearch(query, 1)
+  }
+
+  const handleAddFriend = async (user: FriendSearchUser) => {
+    setSendingUserId(user.id)
+    setFeedback(null)
+
+    try {
+      await sendFriendRequest(user.id)
+      setSentUserIds((currentIds) => new Set(currentIds).add(user.id))
+      setFeedback({
+        type: 'success',
+        message: t('friendsPage.actions.success', { name: user.username }),
+      })
+    } catch (error: unknown) {
+      if (error instanceof FriendApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setFeedback({
+        type: 'error',
+        message: error instanceof FriendApiError && error.status === 409
+          ? t('friendsPage.actions.alreadyExists')
+          : t('friendsPage.actions.error'),
+      })
+    } finally {
+      setSendingUserId(null)
+    }
+  }
+
+  const totalPages = searchResult?.pagination.totalPages ?? 0
+  const currentPage = searchResult?.pagination.page ?? 1
+
   return (
-	<></>
+    <main className="mx-auto min-h-[calc(100dvh-8rem)] max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <header className="mb-8 max-w-3xl">
+        <p className="mb-1 text-sm font-semibold uppercase tracking-wider text-primary">
+          {t('friendsPage.eyebrow')}
+        </p>
+        <h1 className="text-3xl sm:text-4xl">{t('friendsPage.title')}</h1>
+        <p className="mt-2 text-base-content/60">{t('friendsPage.subtitle')}</p>
+      </header>
+
+      <section className="card border border-primary/15 bg-base-200 shadow-xl">
+        <div className="card-body gap-5 p-5 sm:p-7">
+          <div>
+            <h2 className="card-title text-2xl">{t('friendsPage.search.title')}</h2>
+            <p className="mt-1 text-sm text-base-content/60">
+              {t('friendsPage.search.description')}
+            </p>
+          </div>
+
+          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSearch}>
+            <label className="input input-lg w-full border-base-content/15 bg-base-300 focus-within:border-primary">
+              <Search aria-hidden="true" className="size-5 text-base-content/45" />
+              <span className="sr-only">{t('friendsPage.search.label')}</span>
+              <input
+                type="search"
+                value={searchInput}
+                maxLength={50}
+                autoComplete="off"
+                placeholder={t('friendsPage.search.placeholder')}
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg sm:min-w-36"
+              disabled={isSearching || !searchInput.trim()}
+            >
+              {isSearching && (
+                <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+              )}
+              {isSearching
+                ? t('friendsPage.search.searching')
+                : t('friendsPage.search.action')}
+            </button>
+          </form>
+        </div>
+      </section>
+
+      {feedback && (
+        <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          className={`alert mt-6 ${feedback.type === 'error' ? 'alert-error' : 'alert-success'}`}
+        >
+          <span>{feedback.message}</span>
+        </div>
+      )}
+
+      <section className="mt-8" aria-busy={isSearching} aria-live="polite">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl">{t('friendsPage.results.title')}</h2>
+          {searchResult && (
+            <span className="badge badge-outline">
+              {t('friendsPage.results.count', { count: searchResult.pagination.total })}
+            </span>
+          )}
+        </div>
+
+        {searchError ? (
+          <div role="alert" className="alert alert-error">
+            <span>{t('friendsPage.results.error')}</span>
+          </div>
+        ) : !searchResult ? (
+          <div className="rounded-2xl border border-dashed border-base-content/15 bg-base-200/50 px-6 py-14 text-center">
+            <Users aria-hidden="true" className="mx-auto size-10 text-primary/70" />
+            <p className="mt-4 text-base-content/60">{t('friendsPage.results.initial')}</p>
+          </div>
+        ) : searchResult.users.length === 0 ? (
+          <div className="rounded-2xl border border-base-content/10 bg-base-200 px-6 py-12 text-center">
+            <p className="text-base-content/60">{t('friendsPage.results.empty')}</p>
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {searchResult.users.map((user) => (
+              <FriendUserCard
+                key={user.id}
+                user={user}
+                isSending={sendingUserId === user.id}
+                requestSent={sentUserIds.has(user.id)}
+                onAdd={handleAddFriend}
+              />
+            ))}
+          </div>
+        )}
+
+        {searchResult && totalPages > 1 && (
+          <nav
+            className="mt-6 flex items-center justify-center gap-3"
+            aria-label={t('friendsPage.pagination.label')}
+          >
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={isSearching || currentPage <= 1}
+              onClick={() => void runSearch(activeQuery, currentPage - 1)}
+            >
+              {t('friendsPage.pagination.previous')}
+            </button>
+            <span className="text-sm text-base-content/60">
+              {t('friendsPage.pagination.page', { page: currentPage, total: totalPages })}
+            </span>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={isSearching || currentPage >= totalPages}
+              onClick={() => void runSearch(activeQuery, currentPage + 1)}
+            >
+              {t('friendsPage.pagination.next')}
+            </button>
+          </nav>
+        )}
+      </section>
+    </main>
   )
 }
 
