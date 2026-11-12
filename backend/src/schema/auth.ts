@@ -7,6 +7,7 @@ export interface RegisterBody {
   username: string
   email: string
   password: string
+  language?: Language
 }
 
 export interface LoginBody {
@@ -35,6 +36,8 @@ export interface LoginRoute extends RouteGenericInterface {
   Reply: {
     202: LoginResponse
     401: errorResponse
+    // Right password, but the email address is not confirmed yet
+    403: errorResponse
     500: errorResponse
   }
 }
@@ -72,6 +75,17 @@ export interface ResetPasswordRoute extends RouteGenericInterface {
     };
 }
 
+export interface VerifyEmailRoute extends RouteGenericInterface {
+    Body: {
+        token: string
+    },
+    Reply: {
+        200: LoginResponse
+        400: errorResponse
+        500: errorResponse
+    };
+}
+
 export interface IntraCallbackRoute extends RouteGenericInterface {
     Querystring: {
       code: string
@@ -102,6 +116,8 @@ export const Messages = {
   INVALID_CREDENTIALS: 'Back: Invalid email or password.',
   INTERNAL_ERROR: 'Back: Internal server error.',
   RESET_TOKEN_INVALID: 'Back: Reset link is invalid or expired.',
+  EMAIL_NOT_VERIFIED: 'Back: Email address not confirmed yet.',
+  VERIFICATION_TOKEN_INVALID: 'Back: Confirmation link is invalid or expired.',
 } as const
 
 
@@ -115,6 +131,7 @@ export const RegisterSchema = {
       username: { type: "string", minLength: 3 },
       email: { type: "string", format: "email" },
       password: { type: "string", minLength: 8 },
+      language: { type: "string", enum: ["en", "fr", "es"] },
     },
   },
 } satisfies FastifySchema;
@@ -152,6 +169,17 @@ export const ResetPasswordSchema = {
     properties: {
       token: { type: "string", minLength: 1 },
       password: { type: "string", minLength: 8 },
+    },
+  },
+} satisfies FastifySchema;
+
+export const VerifyEmailSchema = {
+  body: {
+    type: "object",
+    required: ["token"],
+    additionalProperties: false,
+    properties: {
+      token: { type: "string", minLength: 1 },
     },
   },
 } satisfies FastifySchema;

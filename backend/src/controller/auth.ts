@@ -5,11 +5,12 @@ import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
 import { SESSION_COOKIE } from "../plugins/02-jwt.ts"
-import { sendPasswordResetEmail } from "../service/mail.ts";
+import { sendEmailVerification, sendPasswordResetEmail } from "../service/mail.ts";
 
 
 const SALT_ROUNDS = 12;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 min
+const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
@@ -59,6 +60,17 @@ async function generateTokens(app: FastifyInstance, user: User, rep: FastifyRepl
         path: REFRESH_COOKIE_PATH,
         maxAge: 60 * 60 * 24 * 7,
     });
+}
+
+// Emails a new confirmation link; the previous ones stop working
+async function sendVerificationLink(app: FastifyInstance, user: { id: number; email: string; username: string }, language?: forms.Language)
+{
+    const token = crypto.randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+    await authService.createVerificationToken(app, user.id, hashToken(token), expiresAt);
+
+    const link = `${app.config.FRONTEND_URL}/verify-email?token=${token}`;
+    await sendEmailVerification(app, user.email, user.username, link, language);
 }
 
 function clearTokens(rep: FastifyReply)
@@ -114,7 +126,14 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
 
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
         const user = await authService.createUser(app, username, email,passwordHash)
-        await generateTokens(app, user, rep);
+        // No session yet: the user signs in by clicking the link in the confirmation email.
+        // If sending fails, the account is still saved and the "send again" button can retry.
+        try {
+            await sendVerificationLink(app, user, req.body.language);
+        }
+        catch (error: unknown) {
+            console.error('Confirmation email not sent:', error);
+        }
 
         const response=forms.userResponseAuth(user, forms.Messages.USER_REGISTERED);
         return rep.code(201).send(response)
@@ -133,6 +152,9 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
         // Accounts created through 42 have no password.
         if(!user || !user.password || !(await bcrypt.compare(password, user.password)))
             return rep.code(401).send({message: forms.Messages.INVALID_CREDENTIALS})
+        // Checked after the password, so that this answer reveals nothing to someone without it
+        if(!user.emailVerified)
+            return rep.code(403).send({message: forms.Messages.EMAIL_NOT_VERIFIED})
 
         await generateTokens(app, user, rep);
         const response=forms.userResponseAuth(user, forms.Messages.USER_LOGGED);
@@ -184,6 +206,25 @@ export const reset_password = async (app:FastifyInstance, req: FastifyRequest<fo
         return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR,})
     }
 };
+
+// Target of the link in the confirmation email: confirms the address and signs the user in
+export async function verifyEmail(app: FastifyInstance, req: FastifyRequest<forms.VerifyEmailRoute>, rep: FastifyReply<forms.VerifyEmailRoute>){
+    try{
+        const verificationToken = await authService.consumeVerificationToken(app, hashToken(req.body.token));
+        if(!verificationToken)
+            return rep.code(400).send({message: forms.Messages.VERIFICATION_TOKEN_INVALID});
+
+        const user = await authService.markEmailVerified(app, verificationToken.userId);
+        if(!user)
+            return rep.code(400).send({message: forms.Messages.VERIFICATION_TOKEN_INVALID});
+        await generateTokens(app, user, rep);
+        return rep.code(200).send(forms.userResponseAuth(user, forms.Messages.USER_LOGGED));
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
 
 export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
     const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);

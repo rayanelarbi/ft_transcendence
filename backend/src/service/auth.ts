@@ -23,7 +23,8 @@ export async function searcheUserInDb(app: FastifyInstance, email: string, usern
 }
 
 export async function createUser(app: FastifyInstance, username: string, email: string, password: string){
-    const user = await app.prisma.orm.public.User.create({ username, email, password, registrationCompleted: true })
+    // The address stays unconfirmed until the user clicks the link of the confirmation email
+    const user = await app.prisma.orm.public.User.create({ username, email, password, registrationCompleted: true, emailVerified: false })
     return user;
 }
 
@@ -88,7 +89,33 @@ export async function consumeResetToken(app: FastifyInstance, tokenHash: string)
         .update({ usedAt: now });
 }
 
-// A new sessionToken signs the user out everywhere
+// A new sessionToken signs the user out everywhere. The link was opened from the
+// mailbox, which also confirms the address.
 export async function resetPassword(app: FastifyInstance, userId: number, password: string, sessionToken: string){
-    return app.prisma.orm.public.User.where({ id: userId }).update({ password, sessionToken });
+    return app.prisma.orm.public.User.where({ id: userId }).update({ password, sessionToken, emailVerified: true });
+}
+
+//////// Email confirmation ////////
+
+export async function createVerificationToken(app: FastifyInstance, userId: number, tokenHash: string, expiresAt: Date){
+    // Only the latest link stays valid
+    await app.prisma.orm.public.EmailVerificationToken
+        .where({ userId })
+        .where((t) => t.usedAt.isNull())
+        .updateAndCount({ usedAt: new Date() });
+    return app.prisma.orm.public.EmailVerificationToken.create({ userId, tokenHash, expiresAt });
+}
+
+// Marks the token used and returns it, or null when it is unknown, used or expired
+export async function consumeVerificationToken(app: FastifyInstance, tokenHash: string){
+    const now = new Date();
+    return app.prisma.orm.public.EmailVerificationToken
+        .where({ tokenHash })
+        .where((t) => t.usedAt.isNull())
+        .where((t) => t.expiresAt.gt(now))
+        .update({ usedAt: now });
+}
+
+export async function markEmailVerified(app: FastifyInstance, userId: number){
+    return app.prisma.orm.public.User.where({ id: userId }).update({ emailVerified: true });
 }
