@@ -168,6 +168,47 @@ const en = {
         },
       },
     },
+    settingsPage: {
+      title: 'Settings',
+      subtitle: 'Manage your account, preferences and session.',
+      comingSoon: 'Coming soon',
+      loading: 'Loading your settings...',
+      error: {
+        title: 'Unable to load your settings',
+        description: 'Check that the backend is running, then try again.',
+        retry: 'Try again',
+      },
+      sections: {
+        account: 'Account',
+        accountDescription: 'Your sign-in information. Edit your username and avatar from your profile.',
+        security: 'Security',
+        securityDescription: 'Protect access to your account.',
+        preferences: 'Preferences',
+        preferencesDescription: 'Customize your Peerly experience.',
+        session: 'Session',
+        sessionDescription: 'Sign out of Peerly on this device.',
+      },
+      fields: {
+        email: 'Email address',
+        username: 'Username',
+        authentication: 'Sign-in method',
+        password: 'Password',
+        twoFactor: 'Two-factor authentication',
+        deleteAccount: 'Delete account',
+        language: 'Language',
+        theme: 'Theme',
+        notifications: 'Notifications',
+        privacy: 'Privacy',
+      },
+      values: {
+        intraAuthentication: '42 OAuth',
+        peerlyAuthentication: 'Email and password',
+      },
+      actions: {
+        editProfile: 'Edit profile',
+        signOut: 'Sign out',
+      },
+    },
   },
 } as const
 

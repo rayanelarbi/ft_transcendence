@@ -168,6 +168,47 @@ const es = {
         },
       },
     },
+    settingsPage: {
+      title: 'Ajustes',
+      subtitle: 'Gestiona tu cuenta, tus preferencias y tu sesión.',
+      comingSoon: 'Próximamente',
+      loading: 'Cargando tus ajustes...',
+      error: {
+        title: 'No se han podido cargar tus ajustes',
+        description: 'Comprueba que el backend está en marcha e inténtalo de nuevo.',
+        retry: 'Reintentar',
+      },
+      sections: {
+        account: 'Cuenta',
+        accountDescription: 'Tus datos de inicio de sesión. Edita tu nombre de usuario y tu avatar desde tu perfil.',
+        security: 'Seguridad',
+        securityDescription: 'Protege el acceso a tu cuenta.',
+        preferences: 'Preferencias',
+        preferencesDescription: 'Personaliza tu experiencia en Peerly.',
+        session: 'Sesión',
+        sessionDescription: 'Cierra sesión en Peerly en este dispositivo.',
+      },
+      fields: {
+        email: 'Correo electrónico',
+        username: 'Nombre de usuario',
+        authentication: 'Método de inicio de sesión',
+        password: 'Contraseña',
+        twoFactor: 'Autenticación en dos pasos',
+        deleteAccount: 'Eliminar cuenta',
+        language: 'Idioma',
+        theme: 'Tema',
+        notifications: 'Notificaciones',
+        privacy: 'Privacidad',
+      },
+      values: {
+        intraAuthentication: 'OAuth de 42',
+        peerlyAuthentication: 'Correo y contraseña',
+      },
+      actions: {
+        editProfile: 'Editar perfil',
+        signOut: 'Cerrar sesión',
+      },
+    },
   },
 } as const
 
