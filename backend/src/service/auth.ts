@@ -33,29 +33,66 @@ export async function changePassword(app: FastifyInstance, email: string, passwo
     return user;
 }
 
+// hasPassword tells the frontend to ask a 42 account for a password; the hash itself never leaves
 export async function getSessionUser(app: FastifyInstance, id: number, sessionToken: string){
     const user = await app.prisma.orm.public.User
         .where({ id, sessionToken })
-        .select('id', 'id42', 'login42', 'email', 'avatar', 'firstName', 'lastName', 'username', 'registrationCompleted')
+        .select('id', 'id42', 'login42', 'email', 'avatar', 'firstName', 'lastName', 'username', 'registrationCompleted', 'password')
         .first();
-    return user;
+    if (!user)
+        return null;
+    const { password, ...publicFields } = user;
+    return { ...publicFields, hasPassword: password !== null };
 }
 
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
+
+// A picture chosen in Peerly is kept; the default one or a 42 photo follows the 42 profile
+function syncedAvatar(current: string, intraAvatar: string){
+    return current === DEFAULT_AVATAR || current.startsWith('https://cdn.intra.42.fr/') ? intraAvatar : current;
+}
+
+/**
+ * Returns the account a 42 login signs into: the one already linked to this 42 login,
+ * else the Peerly account with the same email (linked now), else a new 42-only account.
+ * (An upsert on login42 failed when the email already belonged to an email/password account.)
+ * An existing account keeps its username and email: 42 only sets them at creation.
+ * It also keeps its password, unless its email was never confirmed (see below).
+ */
 export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUserResponse){
-    const profile = {
-        id42: intraUser.id,
+    const users = app.prisma.orm.public.User;
+    const intraFields = { id42: intraUser.id, firstName: intraUser.first_name, lastName: intraUser.last_name };
+
+    const linked = await users.where({ login42: intraUser.login }).first();
+    if (linked)
+        return users.where({ id: linked.id }).update({
+            ...intraFields,
+            avatar: syncedAvatar(linked.avatar, intraUser.image.link),
+            registrationCompleted: true,
+        });
+
+    const sameEmail = await users.where({ email: intraUser.email }).first();
+    if (sameEmail)
+        return users.where({ id: sameEmail.id }).update({
+            ...intraFields,
+            avatar: syncedAvatar(sameEmail.avatar, intraUser.image.link),
+            login42: intraUser.login,
+            registrationCompleted: true,
+            // 42 vouches for this address. If the account never confirmed it, its password may
+            // have been chosen by someone else who signed up with this email first: drop it,
+            // and the owner sets their own on /set-password.
+            ...(sameEmail.emailVerified ? {} : { password: null, emailVerified: true }),
+        });
+
+    // A new 42 account has no password: the frontend asks for one on /set-password
+    return users.create({
+        ...intraFields,
+        avatar: intraUser.image.link,
+        login42: intraUser.login,
         email: intraUser.email,
-        firstName: intraUser.first_name,
-        lastName: intraUser.last_name,
         username: intraUser.login,
         registrationCompleted: true,
-    };
-    const user = await app.prisma.orm.public.User.upsert({
-        conflictOn: { login42: intraUser.login },
-        update: profile,
-        create: { ...profile, avatar: intraUser.image.link, login42: intraUser.login },
     });
-    return user;
 }
 
 export async function getUserByToken(app: FastifyInstance, token: string){
@@ -66,6 +103,15 @@ export async function getUserByToken(app: FastifyInstance, token: string){
 export async function setToken(app: FastifyInstance, email: string, token: string){
     const user = await app.prisma.orm.public.User.where({ email }).update({sessionToken:token});
     return user;
+}
+
+// Sets the password of an account created through 42. Returns null when the account
+// already has one, so that this route can never overwrite a password.
+export async function setInitialPassword(app: FastifyInstance, userId: number, password: string){
+    return app.prisma.orm.public.User
+        .where({ id: userId })
+        .where((u) => u.password.isNull())
+        .update({ password });
 }
 
 //////// Password reset ////////

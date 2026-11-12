@@ -240,6 +240,22 @@ export async function resendVerification(app: FastifyInstance, req: FastifyReque
     }
 }
 
+// Accounts created through 42 have no password: they choose one before using the app,
+// so that they can still sign in with email and password if the 42 API is down
+export async function setPassword(app: FastifyInstance, req: FastifyRequest<forms.SetPasswordRoute>, rep: FastifyReply<forms.SetPasswordRoute>){
+    try{
+        const passwordHash = await bcrypt.hash(req.body.password, SALT_ROUNDS);
+        const user = await authService.setInitialPassword(app, req.user.id, passwordHash);
+        if(!user)
+            return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
 export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
     const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);
     if(!user)
@@ -282,6 +298,8 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
 
         const intraUser = await profileResponse.json() as forms.IntraUserResponse;
         const user = await authService.upsertIntraUser(app, intraUser);
+        if(!user)
+            throw new Error('42 user could not be saved');
 
         await generateTokens(app, user, rep);
         return rep.redirect(`${FRONTEND_URL}/`);

@@ -98,6 +98,18 @@ export interface ResendVerificationRoute extends RouteGenericInterface {
     };
 }
 
+export interface SetPasswordRoute extends RouteGenericInterface {
+    Body: {
+        password: string
+    },
+    Reply: {
+        204: null
+        401: errorResponse
+        409: errorResponse
+        500: errorResponse
+    };
+}
+
 export interface IntraCallbackRoute extends RouteGenericInterface {
     Querystring: {
       code: string
@@ -130,6 +142,7 @@ export const Messages = {
   RESET_TOKEN_INVALID: 'Back: Reset link is invalid or expired.',
   EMAIL_NOT_VERIFIED: 'Back: Email address not confirmed yet.',
   VERIFICATION_TOKEN_INVALID: 'Back: Confirmation link is invalid or expired.',
+  PASSWORD_ALREADY_SET: 'Back: This account already has a password.',
 } as const
 
 
@@ -204,6 +217,18 @@ export const ResendVerificationSchema = {
     properties: {
       email: { type: "string", format: "email" },
       language: { type: "string", enum: ["en", "fr", "es"] },
+    },
+  },
+} satisfies FastifySchema;
+
+// Same password rule as RegisterSchema
+export const SetPasswordSchema = {
+  body: {
+    type: "object",
+    required: ["password"],
+    additionalProperties: false,
+    properties: {
+      password: { type: "string", minLength: 8 },
     },
   },
 } satisfies FastifySchema;
