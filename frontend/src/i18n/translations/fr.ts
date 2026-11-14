@@ -64,7 +64,7 @@ const fr = {
       },
       forgot: {
         title: 'Mot de passe oublié ?',
-        description: 'Indiquez votre adresse e-mail et nous vous enverrons un lien pour réinitaliser votre mot de passe.',
+        description: 'Indiquez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.',
         emailLabel: 'Adresse e-mail',
         emailPlaceholder: 'login@student.42nice.fr',
         submit: 'Envoyer le lien',
