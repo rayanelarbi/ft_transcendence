@@ -24,6 +24,13 @@ export async function findFriendshipByPairKey(app: FastifyInstance, pairKey: str
   return app.prisma.orm.public.Friendship.where({ pairKey }).first()
 }
 
+export async function findFriendRequestById(app: FastifyInstance, requestId: number) {
+  return app.prisma.orm.public.Friendship
+    .select('id', 'requesterId', 'addresseeId', 'status')
+    .where({ id: requestId })
+    .first()
+}
+
 export async function createFriendRequest(
   app: FastifyInstance,
   requesterId: number,
@@ -36,6 +43,25 @@ export async function createFriendRequest(
       requesterId,
       addresseeId,
     })
+}
+
+export async function acceptFriendRequest(
+  app: FastifyInstance,
+  requestId: number,
+): Promise<FriendRequestSummary | null> {
+  return app.prisma.orm.public.Friendship
+    .select('id', 'requesterId', 'addresseeId', 'status')
+    .where({ id: requestId })
+    .update({ status: 'ACCEPTED' })
+}
+
+export async function deleteFriendRequest(
+  app: FastifyInstance,
+  requestId: number,
+) {
+  return app.prisma.orm.public.Friendship
+    .where({ id: requestId })
+    .delete()
 }
 
 export async function listPendingFriendRequests(

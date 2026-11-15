@@ -1,16 +1,23 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
 import {
+  acceptFriendRequest,
   createFriendRequest,
   createPairKey,
+  deleteFriendRequest,
+  findFriendRequestById,
   findFriendshipByPairKey,
   findFriendTarget,
   isUniqueConstraintViolation,
   listPendingFriendRequests,
 } from '../../service/friends.ts'
 import {
+  AcceptFriendRequestSchema,
+  type AcceptFriendRequestRoute,
   CreateFriendRequestSchema,
   type CreateFriendRequestRoute,
+  DeleteFriendRequestSchema,
+  type DeleteFriendRequestRoute,
   ListFriendRequestsSchema,
   type ListFriendRequestsRoute,
 } from '../../schema/friends.ts'
@@ -88,6 +95,133 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
 
         throw error
       }
+    },
+  )
+
+  fastify.patch<AcceptFriendRequestRoute>(
+    '/requests/:requestId/accept',
+    {
+      onRequest: [fastify.authenticate],
+      schema: AcceptFriendRequestSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const friendRequest = await findFriendRequestById(
+        fastify,
+        request.params.requestId,
+      )
+
+      if (!friendRequest) {
+        return reply.code(404).send({ error: 'Friend request not found' })
+      }
+
+      if (friendRequest.addresseeId !== sessionUser.id) {
+        return reply.code(403).send({ error: 'Only the recipient can accept this request' })
+      }
+
+      if (friendRequest.status !== 'PENDING') {
+        return reply.code(409).send({ error: 'Friend request is no longer pending' })
+      }
+
+      const acceptedRequest = await acceptFriendRequest(
+        fastify,
+        friendRequest.id,
+      )
+
+      if (!acceptedRequest) {
+        return reply.code(404).send({ error: 'Friend request not found' })
+      }
+
+      return reply.code(200).send({ request: acceptedRequest })
+    },
+  )
+
+  fastify.delete<DeleteFriendRequestRoute>(
+    '/requests/:requestId/reject',
+    {
+      onRequest: [fastify.authenticate],
+      schema: DeleteFriendRequestSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const friendRequest = await findFriendRequestById(
+        fastify,
+        request.params.requestId,
+      )
+
+      if (!friendRequest) {
+        return reply.code(404).send({ error: 'Friend request not found' })
+      }
+
+      if (friendRequest.addresseeId !== sessionUser.id) {
+        return reply.code(403).send({ error: 'Only the recipient can reject this request' })
+      }
+
+      if (friendRequest.status !== 'PENDING') {
+        return reply.code(409).send({ error: 'Friend request is no longer pending' })
+      }
+
+      await deleteFriendRequest(fastify, friendRequest.id)
+
+      return reply.code(200).send({ message: 'Friend request rejected' })
+    },
+  )
+
+  fastify.delete<DeleteFriendRequestRoute>(
+    '/requests/:requestId/cancel',
+    {
+      onRequest: [fastify.authenticate],
+      schema: DeleteFriendRequestSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const friendRequest = await findFriendRequestById(
+        fastify,
+        request.params.requestId,
+      )
+
+      if (!friendRequest) {
+        return reply.code(404).send({ error: 'Friend request not found' })
+      }
+
+      if (friendRequest.requesterId !== sessionUser.id) {
+        return reply.code(403).send({ error: 'Only the sender can cancel this request' })
+      }
+
+      if (friendRequest.status !== 'PENDING') {
+        return reply.code(409).send({ error: 'Friend request is no longer pending' })
+      }
+
+      await deleteFriendRequest(fastify, friendRequest.id)
+
+      return reply.code(200).send({ message: 'Friend request cancelled' })
     },
   )
 }

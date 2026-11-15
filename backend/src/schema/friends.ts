@@ -41,12 +41,62 @@ export interface CreateFriendRequestRoute extends RouteGenericInterface {
   }
 }
 
+type FriendRequestParams = {
+  requestId: number
+}
+
+export interface AcceptFriendRequestRoute extends RouteGenericInterface {
+  Params: FriendRequestParams
+  Reply: {
+    200: { request: FriendRequestSummary }
+    401: { error: string }
+    403: { error: string }
+    404: { error: string }
+    409: { error: string }
+  }
+}
+
+export interface DeleteFriendRequestRoute extends RouteGenericInterface {
+  Params: FriendRequestParams
+  Reply: {
+    200: { message: string }
+    401: { error: string }
+    403: { error: string }
+    404: { error: string }
+    409: { error: string }
+  }
+}
+
 const ErrorResponseSchema = {
   type: 'object',
   required: ['error'],
   additionalProperties: false,
   properties: {
     error: { type: 'string' },
+  },
+} as const
+
+const FriendRequestParamsSchema = {
+  type: 'object',
+  required: ['requestId'],
+  additionalProperties: false,
+  properties: {
+    requestId: {
+      type: 'integer',
+      minimum: 1,
+    },
+  },
+} as const
+
+const FriendRequestSummarySchema = {
+  type: 'object',
+  required: ['id', 'requesterId', 'addresseeId', 'status'],
+  additionalProperties: false,
+  properties: {
+    id: { type: 'integer' },
+    requesterId: { type: 'integer' },
+    addresseeId: { type: 'integer' },
+    status: { type: 'string', enum: ['PENDING', 'ACCEPTED'] },
   },
 } as const
 
@@ -101,21 +151,47 @@ export const CreateFriendRequestSchema = {
       required: ['request'],
       additionalProperties: false,
       properties: {
-        request: {
-          type: 'object',
-          required: ['id', 'requesterId', 'addresseeId', 'status'],
-          additionalProperties: false,
-          properties: {
-            id: { type: 'integer' },
-            requesterId: { type: 'integer' },
-            addresseeId: { type: 'integer' },
-            status: { type: 'string', enum: ['PENDING', 'ACCEPTED'] },
-          },
-        },
+        request: FriendRequestSummarySchema,
       },
     },
     400: ErrorResponseSchema,
     401: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+    409: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const AcceptFriendRequestSchema = {
+  params: FriendRequestParamsSchema,
+  response: {
+    200: {
+      type: 'object',
+      required: ['request'],
+      additionalProperties: false,
+      properties: {
+        request: FriendRequestSummarySchema,
+      },
+    },
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+    409: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const DeleteFriendRequestSchema = {
+  params: FriendRequestParamsSchema,
+  response: {
+    200: {
+      type: 'object',
+      required: ['message'],
+      additionalProperties: false,
+      properties: {
+        message: { type: 'string' },
+      },
+    },
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
     404: ErrorResponseSchema,
     409: ErrorResponseSchema,
   },
