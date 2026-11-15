@@ -59,4 +59,5 @@ body {
 .peer-auth-title {
   letter-spacing: 0;
   line-height: 1.1;
+  text-wrap: balance;
 }
