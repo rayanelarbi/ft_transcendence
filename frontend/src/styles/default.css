@@ -241,16 +241,35 @@ textarea {
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
+  /*
+   * Fog at the top and bottom: a smoothstep curve over 40% of the height that never reaches
+   * full transparency, so the edges fade instead of ending in empty bands. The text is very
+   * faint, so the fade only spans a few colour levels: a light grain dithers them to avoid banding.
+   */
+  --peer-watermark-fade: linear-gradient(to bottom,
+    rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.16) 5%, rgb(0 0 0 / 0.26) 10%, rgb(0 0 0 / 0.4) 15%,
+    rgb(0 0 0 / 0.56) 20%, rgb(0 0 0 / 0.72) 25%, rgb(0 0 0 / 0.86) 30%, rgb(0 0 0 / 0.96) 35%,
+    black 40%, black 60%,
+    rgb(0 0 0 / 0.96) 65%, rgb(0 0 0 / 0.86) 70%, rgb(0 0 0 / 0.72) 75%, rgb(0 0 0 / 0.56) 80%,
+    rgb(0 0 0 / 0.4) 85%, rgb(0 0 0 / 0.26) 90%, rgb(0 0 0 / 0.16) 95%, rgb(0 0 0 / 0.12));
+  --peer-watermark-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: var(--peer-watermark-fade), var(--peer-watermark-grain);
+  mask-size: 100% 100%, 160px 160px;
+  mask-repeat: no-repeat, repeat;
+  mask-composite: intersect;
+  -webkit-mask-image: var(--peer-watermark-fade), var(--peer-watermark-grain);
+  -webkit-mask-size: 100% 100%, 160px 160px;
+  -webkit-mask-repeat: no-repeat, repeat;
+  -webkit-mask-composite: source-in;
 }
 
 .peer-watermark span {
-  font-family: "DM Sans", sans-serif;
-  font-weight: 800;
-  font-size: 28cqw;
-  line-height: 0.94;
-  letter-spacing: 0;
+  font-family: "Titan One", sans-serif;
+  font-weight: 400;
+  font-size: 26.1cqw;
+  /* Tight lines and letters so the rows read as one block */
+  line-height: 0.73;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   color: color-mix(in oklab, var(--color-base-content) 5%, transparent);
 }
