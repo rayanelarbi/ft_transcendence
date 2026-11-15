@@ -6,13 +6,37 @@ import {
   findFriendshipByPairKey,
   findFriendTarget,
   isUniqueConstraintViolation,
+  listPendingFriendRequests,
 } from '../../service/friends.ts'
 import {
   CreateFriendRequestSchema,
   type CreateFriendRequestRoute,
+  ListFriendRequestsSchema,
+  type ListFriendRequestsRoute,
 } from '../../schema/friends.ts'
 
 const friendRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.get<ListFriendRequestsRoute>(
+    '/requests',
+    {
+      onRequest: [fastify.authenticate],
+      schema: ListFriendRequestsSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      return listPendingFriendRequests(fastify, sessionUser.id)
+    },
+  )
+
   fastify.post<CreateFriendRequestRoute>(
     '/requests',
     {

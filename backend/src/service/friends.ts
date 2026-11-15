@@ -1,5 +1,16 @@
 import type { FastifyInstance } from 'fastify'
-import type { FriendRequestSummary } from '../schema/friends.ts'
+import type {
+  FriendRequestSummary,
+  PendingFriendRequest,
+} from '../schema/friends.ts'
+
+function requireRelatedUser<User>(user: User | null, requestId: number): User {
+  if (!user) {
+    throw new Error(`Friend request ${requestId} references a missing user`)
+  }
+
+  return user
+}
 
 export function createPairKey(firstUserId: number, secondUserId: number) {
   return [firstUserId, secondUserId].sort((first, second) => first - second).join(':')
@@ -25,6 +36,45 @@ export async function createFriendRequest(
       requesterId,
       addresseeId,
     })
+}
+
+export async function listPendingFriendRequests(
+  app: FastifyInstance,
+  userId: number,
+): Promise<{ incoming: PendingFriendRequest[]; outgoing: PendingFriendRequest[] }> {
+  const [receivedRequests, sentRequests] = await Promise.all([
+    app.prisma.orm.public.Friendship
+      .where({ addresseeId: userId, status: 'PENDING' })
+      .select('id', 'createdAt')
+      .include('requester', (users) =>
+        users.select('id', 'username', 'login42', 'avatar'),
+      )
+      .orderBy((request) => request.createdAt.desc())
+      .all(),
+    app.prisma.orm.public.Friendship
+      .where({ requesterId: userId, status: 'PENDING' })
+      .select('id', 'createdAt')
+      .include('addressee', (users) =>
+        users.select('id', 'username', 'login42', 'avatar'),
+      )
+      .orderBy((request) => request.createdAt.desc())
+      .all(),
+  ])
+
+  return {
+    incoming: receivedRequests.map((request) => ({
+      id: request.id,
+      status: 'PENDING',
+      createdAt: request.createdAt.toString(),
+      user: requireRelatedUser(request.requester, request.id),
+    })),
+    outgoing: sentRequests.map((request) => ({
+      id: request.id,
+      status: 'PENDING',
+      createdAt: request.createdAt.toString(),
+      user: requireRelatedUser(request.addressee, request.id),
+    })),
+  }
 }
 
 export function isUniqueConstraintViolation(error: unknown): boolean {

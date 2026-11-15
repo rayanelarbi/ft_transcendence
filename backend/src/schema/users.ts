@@ -17,6 +17,18 @@ export type SearchUsersResponse = {
   }
 }
 
+export const PublicUserSummarySchema = {
+  type: 'object',
+  required: ['id', 'username', 'login42', 'avatar'],
+  additionalProperties: false,
+  properties: {
+    id: { type: 'integer' },
+    username: { type: 'string' },
+    login42: { type: ['string', 'null'] },
+    avatar: { type: 'string' },
+  },
+} as const
+
 export interface SearchUsersRoute extends RouteGenericInterface {
   Querystring: {
     q: string
@@ -69,17 +81,7 @@ export const SearchUsersSchema = {
       properties: {
         users: {
           type: 'array',
-          items: {
-            type: 'object',
-            required: ['id', 'username', 'login42', 'avatar'],
-            additionalProperties: false,
-            properties: {
-              id: { type: 'integer' },
-              username: { type: 'string' },
-              login42: { type: ['string', 'null'] },
-              avatar: { type: 'string' },
-            },
-          },
+          items: PublicUserSummarySchema,
         },
         pagination: {
           type: 'object',
