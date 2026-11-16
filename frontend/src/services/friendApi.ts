@@ -25,6 +25,18 @@ export type FriendRequest = {
   status: 'PENDING' | 'ACCEPTED'
 }
 
+export type PendingFriendRequest = {
+  id: number
+  status: 'PENDING'
+  createdAt: string
+  user: FriendSearchUser
+}
+
+export type FriendRequestsResponse = {
+  incoming: PendingFriendRequest[]
+  outgoing: PendingFriendRequest[]
+}
+
 export class FriendApiError extends Error {
   status: number
 
@@ -88,4 +100,49 @@ export async function sendFriendRequest(addresseeId: number, signal?: AbortSigna
 
   const data = await parseResponse<{ request: FriendRequest }>(response)
   return data.request
+}
+
+export async function getFriendRequests(signal?: AbortSignal) {
+  const response = await requestWithSession(() =>
+    fetch(`${Conf.BACKEND_URL}/friends/requests`, {
+      credentials: 'include',
+      signal,
+    }),
+  )
+
+  return parseResponse<FriendRequestsResponse>(response)
+}
+
+export async function acceptFriendRequest(requestId: number) {
+  const response = await requestWithSession(() =>
+    fetch(`${Conf.BACKEND_URL}/friends/requests/${requestId}/accept`, {
+      method: 'PATCH',
+      credentials: 'include',
+    }),
+  )
+
+  const data = await parseResponse<{ request: FriendRequest }>(response)
+  return data.request
+}
+
+export async function rejectFriendRequest(requestId: number) {
+  const response = await requestWithSession(() =>
+    fetch(`${Conf.BACKEND_URL}/friends/requests/${requestId}/reject`, {
+      method: 'DELETE',
+      credentials: 'include',
+    }),
+  )
+
+  return parseResponse<{ message: string }>(response)
+}
+
+export async function cancelFriendRequest(requestId: number) {
+  const response = await requestWithSession(() =>
+    fetch(`${Conf.BACKEND_URL}/friends/requests/${requestId}/cancel`, {
+      method: 'DELETE',
+      credentials: 'include',
+    }),
+  )
+
+  return parseResponse<{ message: string }>(response)
 }

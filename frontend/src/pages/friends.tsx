@@ -1,13 +1,20 @@
-import { Search, Users } from 'lucide-react'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { Inbox, Search, Send, Users } from 'lucide-react'
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import FriendRequestCard from '../components/FriendRequestCard'
 import FriendUserCard from '../components/FriendUserCard'
 import {
+  acceptFriendRequest,
+  cancelFriendRequest,
   FriendApiError,
+  getFriendRequests,
+  rejectFriendRequest,
   searchUsers,
   sendFriendRequest,
+  type FriendRequestsResponse,
   type FriendSearchUser,
+  type PendingFriendRequest,
   type UserSearchResponse,
 } from '../services/friendApi'
 
@@ -22,12 +29,49 @@ function Friends() {
   const [searchError, setSearchError] = useState(false)
   const [sendingUserId, setSendingUserId] = useState<number | null>(null)
   const [sentUserIds, setSentUserIds] = useState<Set<number>>(() => new Set())
+  const [friendRequests, setFriendRequests] = useState<FriendRequestsResponse | null>(null)
+  const [isLoadingRequests, setIsLoadingRequests] = useState(true)
+  const [requestsError, setRequestsError] = useState(false)
+  const [processingRequestId, setProcessingRequestId] = useState<number | null>(null)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
   } | null>(null)
 
   useEffect(() => () => searchController.current?.abort(), [])
+
+  const loadFriendRequests = useCallback(async (signal?: AbortSignal) => {
+    setIsLoadingRequests(true)
+    setRequestsError(false)
+
+    try {
+      const requests = await getFriendRequests(signal)
+      setFriendRequests(requests)
+      setSentUserIds(new Set(requests.outgoing.map((request) => request.user.id)))
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') return
+
+      if (error instanceof FriendApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setRequestsError(true)
+    } finally {
+      setIsLoadingRequests(false)
+    }
+  }, [navigate])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadRequests = Promise.resolve().then(() =>
+      loadFriendRequests(controller.signal),
+    )
+
+    void loadRequests
+
+    return () => controller.abort()
+  }, [loadFriendRequests])
 
   const runSearch = async (query: string, page: number) => {
     searchController.current?.abort()
@@ -70,8 +114,20 @@ function Friends() {
     setFeedback(null)
 
     try {
-      await sendFriendRequest(user.id)
+      const request = await sendFriendRequest(user.id)
       setSentUserIds((currentIds) => new Set(currentIds).add(user.id))
+      setFriendRequests((currentRequests) => currentRequests ? {
+        ...currentRequests,
+        outgoing: [
+          {
+            id: request.id,
+            status: 'PENDING',
+            createdAt: new Date().toISOString(),
+            user,
+          },
+          ...currentRequests.outgoing,
+        ],
+      } : currentRequests)
       setFeedback({
         type: 'success',
         message: t('friendsPage.actions.success', { name: user.username }),
@@ -93,6 +149,69 @@ function Friends() {
     }
   }
 
+  const handleRequestAction = async (
+    request: PendingFriendRequest,
+    action: 'accept' | 'reject' | 'cancel',
+  ) => {
+    setProcessingRequestId(request.id)
+    setFeedback(null)
+
+    try {
+      if (action === 'accept') {
+        await acceptFriendRequest(request.id)
+      } else if (action === 'reject') {
+        await rejectFriendRequest(request.id)
+      } else {
+        await cancelFriendRequest(request.id)
+      }
+
+      setFriendRequests((currentRequests) => {
+        if (!currentRequests) return currentRequests
+
+        return action === 'cancel'
+          ? {
+              ...currentRequests,
+              outgoing: currentRequests.outgoing.filter(
+                (currentRequest) => currentRequest.id !== request.id,
+              ),
+            }
+          : {
+              ...currentRequests,
+              incoming: currentRequests.incoming.filter(
+                (currentRequest) => currentRequest.id !== request.id,
+              ),
+            }
+      })
+
+      if (action === 'cancel') {
+        setSentUserIds((currentIds) => {
+          const updatedIds = new Set(currentIds)
+          updatedIds.delete(request.user.id)
+          return updatedIds
+        })
+      }
+
+      setFeedback({
+        type: 'success',
+        message: t(`friendsPage.requests.${action}Success`, {
+          name: request.user.username,
+        }),
+      })
+    } catch (error: unknown) {
+      if (error instanceof FriendApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setFeedback({
+        type: 'error',
+        message: t('friendsPage.requests.actionError'),
+      })
+    } finally {
+      setProcessingRequestId(null)
+    }
+  }
+
   const totalPages = searchResult?.pagination.totalPages ?? 0
   const currentPage = searchResult?.pagination.page ?? 1
 
@@ -105,6 +224,115 @@ function Friends() {
         <h1 className="text-3xl sm:text-4xl">{t('friendsPage.title')}</h1>
         <p className="mt-2 text-base-content/60">{t('friendsPage.subtitle')}</p>
       </header>
+
+      {feedback && (
+        <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          className={`alert mb-6 ${feedback.type === 'error' ? 'alert-error' : 'alert-success'}`}
+        >
+          <span>{feedback.message}</span>
+        </div>
+      )}
+
+      <section
+        className="mb-8"
+        aria-busy={isLoadingRequests}
+        aria-labelledby="friend-requests-title"
+      >
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="friend-requests-title" className="text-2xl">
+              {t('friendsPage.requests.title')}
+            </h2>
+            <p className="mt-1 text-sm text-base-content/60">
+              {t('friendsPage.requests.description')}
+            </p>
+          </div>
+        </div>
+
+        {isLoadingRequests ? (
+          <div className="flex min-h-32 items-center justify-center rounded-2xl border border-base-content/10 bg-base-200">
+            <span className="loading loading-spinner loading-lg text-primary" aria-hidden="true" />
+            <span className="sr-only">{t('friendsPage.requests.loading')}</span>
+          </div>
+        ) : requestsError ? (
+          <div role="alert" className="alert alert-error">
+            <span>{t('friendsPage.requests.error')}</span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => void loadFriendRequests()}
+            >
+              {t('friendsPage.requests.retry')}
+            </button>
+          </div>
+        ) : friendRequests && (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
+              <h3 className="flex items-center gap-2 text-xl">
+                <Inbox aria-hidden="true" className="size-5 text-primary" />
+                {t('friendsPage.requests.incoming')}
+                <span className="badge badge-primary badge-sm">
+                  {friendRequests.incoming.length}
+                </span>
+              </h3>
+
+              {friendRequests.incoming.length === 0 ? (
+                <p className="mt-5 text-sm text-base-content/55">
+                  {t('friendsPage.requests.incomingEmpty')}
+                </p>
+              ) : (
+                <div className="mt-4 grid gap-3">
+                  {friendRequests.incoming.map((request) => (
+                    <FriendRequestCard
+                      key={request.id}
+                      request={request}
+                      direction="incoming"
+                      isProcessing={processingRequestId === request.id}
+                      onAccept={(selectedRequest) => {
+                        void handleRequestAction(selectedRequest, 'accept')
+                      }}
+                      onReject={(selectedRequest) => {
+                        void handleRequestAction(selectedRequest, 'reject')
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
+              <h3 className="flex items-center gap-2 text-xl">
+                <Send aria-hidden="true" className="size-5 text-primary" />
+                {t('friendsPage.requests.outgoing')}
+                <span className="badge badge-outline badge-sm">
+                  {friendRequests.outgoing.length}
+                </span>
+              </h3>
+
+              {friendRequests.outgoing.length === 0 ? (
+                <p className="mt-5 text-sm text-base-content/55">
+                  {t('friendsPage.requests.outgoingEmpty')}
+                </p>
+              ) : (
+                <div className="mt-4 grid gap-3">
+                  {friendRequests.outgoing.map((request) => (
+                    <FriendRequestCard
+                      key={request.id}
+                      request={request}
+                      direction="outgoing"
+                      isProcessing={processingRequestId === request.id}
+                      onCancel={(selectedRequest) => {
+                        void handleRequestAction(selectedRequest, 'cancel')
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className="card border border-primary/15 bg-base-200 shadow-xl">
         <div className="card-body gap-5 p-5 sm:p-7">
@@ -143,15 +371,6 @@ function Friends() {
           </form>
         </div>
       </section>
-
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`alert mt-6 ${feedback.type === 'error' ? 'alert-error' : 'alert-success'}`}
-        >
-          <span>{feedback.message}</span>
-        </div>
-      )}
 
       <section className="mt-8" aria-busy={isSearching} aria-live="polite">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
