@@ -34,7 +34,7 @@ export interface listRoute extends RouteGenericInterface {
   Body: {title:string}
   Reply: {
     200: listResponse
-    400: listResponse
+    401: listResponse
     500: listResponse
   }
 }
@@ -42,12 +42,10 @@ export interface listRoute extends RouteGenericInterface {
 export const ListSchema = {
   body: {
     type: "object",
-    required: ["id", "title", "tasks"],
+    required: ["title"],
     additionalProperties: false,
     properties: {
-      id: { type: "number"},
       title: { type: "string", minLength: 3 },
-      tasks: { type: "array",items: {type: "number"}},
     },
   },
 } satisfies FastifySchema;
