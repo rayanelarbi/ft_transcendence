@@ -6,11 +6,12 @@ import Conf from '../config'
 
 // import LanguageSwitcher from '../components/LanguageSwitcher'
 
-// type Task = {
-//     title: string
-//     desc: string
-//     status: boolean
-// }
+type Task = {
+    id: number
+    title: string
+    desc: string
+    status: boolean
+}
 
 // type taskList = {
 //     id: number
@@ -25,12 +26,14 @@ type listResponse ={
   owner: string, 
   private: boolean,
   tasks: number[],
+  fullTasks: Task[]
 }
 
 const guardPage: listResponse={
     id: -1,
     title: "Empty List of Tasks.",
-    tasks: [], 
+    tasks: [],
+    fullTasks: [],
     owner: "",
     ownerId: -1,
     private: true,
@@ -40,7 +43,7 @@ const guardPage: listResponse={
 
 function Planner() {
     const [showNewList, setShowNewList] = useState(false)
-    const [activeList, setActiveList] = useState<string >("Empty List of Tasks.")
+    const [activeList, setActiveList] = useState<listResponse | null >(null)
     const [listName, setName]= useState("");
     const [userList, setList]= useState<listResponse[]>([guardPage]);
     const titleRef = useRef<HTMLInputElement>(null);
@@ -65,54 +68,55 @@ function Planner() {
             titleRef.current?.focus();
         }, [showNewList]);
     
-async function createList() {
-    if (!listName.trim())
-        return;
+    async function createList() {
+        if (!listName.trim())
+            return;
 
-    const newList= {
-        id: nextId.current,
-        title: listName.trim(),
-        tasks: []
-    };
-
-    try {
-        const response = await fetch(`${Conf.BACKEND_URL}/planner/planner`, {
-            method: "POST",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(newList)
-        });
-
-        if (!response.ok) {
-            throw new Error("Error creating a list !");
-        }
-        const savedList = await response.json();
-        console.log("Réponse backend :", savedList);
-        const emptyTask = {
-            ...savedList.newList,
-            tasks: [
-            {
-                title: "",
-                desc: "",
-                status: false
-            }
-            ]
+        const newList= {
+            id: nextId.current,
+            title: listName.trim(),
+            tasks: []
         };
 
-        setList(current => [...current, emptyTask]);
-        setActiveList(emptyTask.title);
-        setName("");
-        setShowNewList(false);
-        console.log("List created: ", savedList);
-        console.log(activeList);
-        nextId.current += 1; 
-        return userList
+        try {
+            const response = await fetch(`${Conf.BACKEND_URL}/planner/planner`, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newList)
+            });
 
-    } catch (error) {
-        console.error("Erreur :", error);
-    }
+            if (!response.ok) {
+                throw new Error("Error creating a list !");
+            }
+            const savedList = await response.json();
+            console.log("Réponse backend :", savedList);
+            const emptyTask = {
+                ...savedList.newList,
+                fullTasks: [
+                {
+                    id: -1, 
+                    title: "",
+                    desc: "",
+                    status: false
+                }
+                ]
+            };
+
+            setList(current => [...current, emptyTask]);
+            // setActiveList(emptyTask);
+            setName("");
+            setShowNewList(false);
+            console.log("List created: ", savedList);
+            console.log(activeList);
+            nextId.current += 1; 
+            return userList
+
+        } catch (error) {
+            console.error("Erreur :", error);
+        }
 }
 
 const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -124,11 +128,12 @@ const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
 
 function openList(list: listResponse)
 {
-    console.log(list.id," : ", list.title);
+    // console.log(list.id," : ", list.title);
+    setActiveList(list);
 }
 // function handleTaskChange(listIndex: number,taskIndex: number,value: string) {
 //     const newLists = [...userList];
-//     newLists[listIndex].tasks[taskIndex].title = value;
+//     (newLists[listIndex].tasks[taskIndex]).title = value;
 //     setList(newLists);
 // }
 
@@ -188,6 +193,7 @@ function openList(list: listResponse)
         </div>)}
         </header>
 
+    <div className="flex flex-row gap-8 ml-[80px]">
         <div className="flex flex-col gap-4 p-4 pr-6 ml-[80px] items-start border-r-2 border-gray-400 h-[500px] w-[300px] overflow-y-auto">
             {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
             : userList.slice(1).map(list => 
@@ -195,6 +201,44 @@ function openList(list: listResponse)
             className="text-2xl hover:underline cursor-pointer">
                 {list.title}</button>))}       
         </div>
+
+
+        {/* Affichage des tâches à droite */}
+        <div className="flex flex-col gap-4 p-4">
+
+        {activeList && (
+            <>
+                <h2 className="text-3xl font-bold flex-center">
+                    {activeList.title}
+                </h2>
+
+                {activeList.fullTasks.length === 0 ? (
+                    <p className="text-xl text-gray-500">
+                        Empty tasks list
+                    </p>
+                
+                ) : ( console.log(1)
+                //     activeList.fullTasks.map(task => (
+                //         <div key={task.id} className="p-3 border rounded-lg">
+                //             <h3 className="text-xl font-semibold">
+                //                 {task.title}
+                //             </h3>
+
+                //             <p>{task.desc}</p>
+
+                //             <p>
+                //                 Status: {task.status ? "Completed" : "Not completed"}
+                //             </p>
+                //         </div>
+                //     ))
+                // )} 
+                )}
+            </>
+        )}
+
+    </div>
+    </div>
+
     </div>);
 } 
 export default Planner
