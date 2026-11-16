@@ -22,7 +22,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
             private: true,
-            tasks: req.body.tasks,
+            tasks: [],
             allowedToModify:[decoded.id],
             allowedToRead:[decoded.id]
         }
@@ -34,11 +34,14 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             newList,
         });
     }
-    catch(error){
+    catch(error: any){
         console.error("ERROR WHILE CREATING LIST:", error);
+        if (error.code === "FST_JWT_AUTHORIZATION_TOKEN_EXPIRED")
+            {return rep.code(401).send({error: "Access token expired"});}
+
         return(rep.code(500).send({
           error: 'Error while creating list',
-          details: error instanceof Error ? error.message : error
+        //   details: error instanceof Error ? error.message : error
         }))
     }
 

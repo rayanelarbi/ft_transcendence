@@ -31,7 +31,7 @@ export interface listBody
 }
 
 export interface listRoute extends RouteGenericInterface {
-  Body: listBody
+  Body: {title:string}
   Reply: {
     200: listResponse
     400: listResponse

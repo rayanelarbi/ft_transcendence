@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 // import * as forms from "../../../backend/src/schema/planner.ts"
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 
 
 // import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -72,20 +73,22 @@ function Planner() {
         if (!listName.trim())
             return;
 
-        const newList= {
-            id: nextId.current,
-            title: listName.trim(),
-            tasks: []
-        };
+        // const newList= {
+        //     id: nextId.current,
+        //     title: listName.trim(),
+        //     tasks: []
+        // };
 
         try {
-            const response = await fetch(`${Conf.BACKEND_URL}/planner/planner`, {
+            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/planner`,
+            {
+            // const response = await fetch(`${Conf.BACKEND_URL}/planner/planner`, {
                 method: "POST",
                 credentials: "include",
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify(newList)
+                body: JSON.stringify({title: listName.trim()})
             });
 
             if (!response.ok) {
@@ -93,24 +96,24 @@ function Planner() {
             }
             const savedList = await response.json();
             console.log("Réponse backend :", savedList);
-            const emptyTask = {
-                ...savedList.newList,
-                fullTasks: [
-                {
-                    id: -1, 
-                    title: "",
-                    desc: "",
-                    status: false
-                }
-                ]
-            };
+            // const emptyTask = {
+            //     ...savedList.newList,
+            //     fullTasks: [
+            //     {
+            //         id: -1, 
+            //         title: "",
+            //         desc: "",
+            //         status: false
+            //     }
+            //     ]
+            // };
 
-            setList(current => [...current, emptyTask]);
-            // setActiveList(emptyTask);
+            setList(current => [...current, savedList]);
+            setActiveList(savedList);
             setName("");
             setShowNewList(false);
-            console.log("List created: ", savedList);
-            console.log(activeList);
+            // console.log("List created: ", savedList);
+            // console.log(activeList);
             nextId.current += 1; 
             return userList
 
@@ -194,7 +197,7 @@ function openList(list: listResponse)
         </header>
 
     <div className="flex flex-row gap-8 ml-[80px]">
-        <div className="flex flex-col gap-4 p-4 pr-6 ml-[80px] items-start border-r-2 border-gray-400 h-[500px] w-[300px] overflow-y-auto">
+        <div className="flex flex-col gap-4 p-4 pr-6 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
             {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
             : userList.slice(1).map(list => 
             (<button  key={list.id} type="button"  onClick={() => openList(list)} 
@@ -202,36 +205,39 @@ function openList(list: listResponse)
                 {list.title}</button>))}       
         </div>
 
-
-        {/* Affichage des tâches à droite */}
-        <div className="flex flex-col gap-4 p-4">
-
+        <div className="flex flex-col gap-4 p-4 flex-1">
         {activeList && (
             <>
-                <h2 className="text-3xl font-bold flex-center">
+            <div className="flex items-center justify-center gap-6 mb-6">
+                <h2 className="text-3xl font-bold underline underline-offset-8">
                     {activeList.title}
                 </h2>
 
+                <button className="btn btn-primary" onClick={() => console.log("Add Task")}>
+                    + Add Task
+                </button>
+            </div>
+
                 {activeList.fullTasks.length === 0 ? (
-                    <p className="text-xl text-gray-500">
+                    <p className="text-xl text-gray-500 text-center">
                         Empty tasks list
                     </p>
                 
-                ) : ( console.log(1)
-                //     activeList.fullTasks.map(task => (
-                //         <div key={task.id} className="p-3 border rounded-lg">
-                //             <h3 className="text-xl font-semibold">
-                //                 {task.title}
-                //             </h3>
-
-                //             <p>{task.desc}</p>
-
-                //             <p>
-                //                 Status: {task.status ? "Completed" : "Not completed"}
-                //             </p>
-                //         </div>
-                //     ))
-                // )} 
+                ) : ( 
+                    <div className="flex flex-col gap-3">
+                    {activeList.fullTasks.map(task => (
+                        <div key={task.id} className="p-3 border rounded-lg">
+                            <h3 className="text-xl font-semibold">
+                                {task.title}
+                            </h3>
+                            <p>{task.desc}</p>
+                            <p>
+                                Status: {task.status ? "Completed" : "Not completed"}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+               
                 )}
             </>
         )}
