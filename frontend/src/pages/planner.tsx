@@ -188,7 +188,7 @@ function openList(list: listResponse)
         </div>)}
         </header>
 
-        <div className="flex flex-col gap-4 p-4 pr-6 ml-[80px] items-start border-r-2 border-gray-400 h-[500px] w-[300px]">
+        <div className="flex flex-col gap-4 p-4 pr-6 ml-[80px] items-start border-r-2 border-gray-400 h-[500px] w-[300px] overflow-y-auto">
             {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
             : userList.slice(1).map(list => 
             (<button  key={list.id} type="button"  onClick={() => openList(list)} 
