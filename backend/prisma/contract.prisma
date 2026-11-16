@@ -13,3 +13,29 @@ model User {
   registrationCompleted Boolean @default(false)
   sessionToken          String @onCreate(uuid()) @unique
 }
+
+model TasksList {
+  id                     Int     @id @default(autoincrement())
+  title                  String
+  ownerId                Int
+  owner                  String
+  createdAt              DateTime
+  modifiedAt             DateTime
+  tasks                  Int[]?
+  allowedToRead          Int[]         
+  allowedToModify        Int[]           
+  private                Boolean
+}
+
+model Tasks{
+  id                    Int     @id @default(autoincrement())
+  plannerId             Int
+  title                 String
+  description           String?
+  status                Boolean
+  dueDate               DateTime?
+  createdAt             DateTime
+  modifiedAt            DateTime
+  completedAt           DateTime?
+  position              Int[]?
+}

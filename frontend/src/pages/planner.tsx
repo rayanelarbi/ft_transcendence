@@ -1,9 +1,200 @@
-// import React from 'react'
+import { useState } from "react"
+import { useRef, useEffect } from "react";
+import Conf from '../config'
+// import * as forms from "../../../backend/src/schema/planner.ts"
 
-function Planner() {
-  return (
-	<></>
-  )
+
+// import LanguageSwitcher from '../components/LanguageSwitcher'
+
+// type Task = {
+//     title: string
+//     desc: string
+//     status: boolean
+// }
+
+// type taskList = {
+//     id: number
+//     title: string
+//     tasks: Task[]
+// }
+
+type listResponse ={
+  id: number,
+  title: string,
+  ownerId: number,
+  owner: string, 
+  private: boolean,
+  tasks: number[],
 }
 
+const guardPage: listResponse={
+    id: -1,
+    title: "Empty List of Tasks.",
+    tasks: [], 
+    owner: "",
+    ownerId: -1,
+    private: true,
+}
+
+
+
+function Planner() {
+    const [showNewList, setShowNewList] = useState(false)
+    const [activeList, setActiveList] = useState<string >("Empty List of Tasks.")
+    const [listName, setName]= useState("");
+    const [userList, setList]= useState<listResponse[]>([guardPage]);
+    const titleRef = useRef<HTMLInputElement>(null);
+    const nextId = useRef<number>(0);
+
+    function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
+        setName(event.target.value)
+    }
+
+    function openMenu()
+    {
+        setShowNewList(current => !current)
+    }
+
+    // function addList(newList: taskList)
+    // {
+    //     setList(current => [...current, newList]);
+    // }
+
+    useEffect(() => {
+        if (showNewList)
+            titleRef.current?.focus();
+        }, [showNewList]);
+    
+async function createList() {
+    if (!listName.trim())
+        return;
+
+    const newList= {
+        id: nextId.current,
+        title: listName.trim(),
+        tasks: []
+    };
+
+    try {
+        const response = await fetch(`${Conf.BACKEND_URL}/planner/planner`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(newList)
+        });
+
+        if (!response.ok) {
+            throw new Error("Error creating a list !");
+        }
+        const savedList = await response.json();
+        console.log("Réponse backend :", savedList);
+        const emptyTask = {
+            ...savedList.newList,
+            tasks: [
+            {
+                title: "",
+                desc: "",
+                status: false
+            }
+            ]
+        };
+
+        setList(current => [...current, emptyTask]);
+        setActiveList(emptyTask.title);
+        setName("");
+        setShowNewList(false);
+        console.log("List created: ", savedList);
+        console.log(activeList);
+        nextId.current += 1; 
+        return userList
+
+    } catch (error) {
+        console.error("Erreur :", error);
+    }
+}
+
+const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            createList();
+        }
+    };
+
+function openList(list: listResponse)
+{
+    console.log(list.id," : ", list.title);
+}
+// function handleTaskChange(listIndex: number,taskIndex: number,value: string) {
+//     const newLists = [...userList];
+//     newLists[listIndex].tasks[taskIndex].title = value;
+//     setList(newLists);
+// }
+
+// function addTask(listIndex: number) {
+//     const newLists = [...userList];
+//     newLists[listIndex].tasks.push({
+//         title: "",
+//         desc: "",
+//         status: false
+//     });
+//     setList(newLists);
+// }
+
+// function completTask(listIndex: number, taskIndex: number) {
+//     const newLists = [...userList];
+//     const task = newLists[listIndex].tasks[taskIndex];
+
+//     task.status = !task.status;
+//     setList(newLists);
+// }
+
+    return(
+    <div className="planner-page">
+        <header className="navbar bg-base-200 px-4 sm:px-8 shadow-sm flex flex-col items-start gap-4 py-6">
+        <div className="flex flex-row items-center gap-4 w-full">
+            <h1 className="text-3xl font-bold whitespace-nowrap">Planner Lists:</h1>
+            <div className="flex flex-row items-center gap-5">
+                <button
+                    className="btn btn-primary"
+                    onClick={openMenu}
+                >
+                    + New
+                </button>
+
+                <button
+                    className="btn btn-outline"
+                    // onClick={}
+                    // disabled={listName.length === 0}
+                    >
+                    Import
+                </button>
+
+                <button
+                    className="btn btn-neutral"
+                    // onClick={}
+                    // disabled={listName.length === 0}
+                    >
+                    Share
+                </button> 
+            </div>
+        </div>
+
+            {showNewList && (
+        <div className="flex flex-row items-center gap-3 ml-[200px]">
+            <input ref={titleRef} type="texte" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={pressEnter}/>
+            <button className="addList" onClick={createList}>Save</button>
+        </div>)}
+        </header>
+
+        <div className="flex flex-col gap-4 p-4 pr-6 ml-[80px] items-start border-r-2 border-gray-400 h-[500px] w-fit">
+            {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
+            : userList.slice(1).map(list => 
+            (<button  key={list.id} type="button"  onClick={() => openList(list)} 
+            className="text-2xl hover:underline cursor-pointer">
+                {list.title}</button>))}       
+        </div>
+    </div>);
+} 
 export default Planner
