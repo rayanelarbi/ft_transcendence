@@ -48,7 +48,7 @@ function Planner() {
     const [listName, setName]= useState("");
     const [userList, setList]= useState<listResponse[]>([guardPage]);
     const titleRef = useRef<HTMLInputElement>(null);
-    const nextId = useRef<number>(0);
+    // const nextId = useRef<number>(0);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
@@ -95,26 +95,19 @@ function Planner() {
                 throw new Error("Error creating a list !");
             }
             const savedList = await response.json();
-            console.log("Réponse backend :", savedList);
-            // const emptyTask = {
-            //     ...savedList.newList,
-            //     fullTasks: [
-            //     {
-            //         id: -1, 
-            //         title: "",
-            //         desc: "",
-            //         status: false
-            //     }
-            //     ]
-            // };
+            // console.log("Réponse backend :", savedList);
+            const initTasks = {
+                ...savedList.newList,
+                fullTasks: []
+            };
 
-            setList(current => [...current, savedList]);
-            setActiveList(savedList);
+            setList(current => [...current, initTasks]);
+            setActiveList(initTasks);
             setName("");
             setShowNewList(false);
             // console.log("List created: ", savedList);
             // console.log(activeList);
-            nextId.current += 1; 
+            // nextId.current += 1; 
             return userList
 
         } catch (error) {
