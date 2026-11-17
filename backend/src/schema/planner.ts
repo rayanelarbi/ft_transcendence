@@ -14,6 +14,15 @@ export interface tasksList {
   allowedToRead: number[],
 }
 
+export interface task{
+  title: string, 
+  status: boolean,
+  plannerId: number, 
+  createdAt: Temporal.Instant,
+  modifiedAt: Temporal.Instant,
+  description: string
+}
+
 export interface listResponse {
   id: number,
   title: string,
@@ -21,21 +30,48 @@ export interface listResponse {
   owner: string, 
   private: boolean,
   tasks: number[],
+  createdAt: Temporal.Instant,
 }
 
-export interface listBody
+// export interface listBody
+// {
+//     id: number, 
+//     title: string, 
+//     tasks: number[],
+// }
+
+export interface taskBody
 {
-    id: number, 
-    title: string, 
-    tasks: number[],
+  title: string,
+  desc: string,
+  plannerId: number,
+  status: boolean
+}
+
+export interface taskResponse
+{
+  id: number,
+  title: string,
+  desc: string | null,
+  plannerId: number,
+  status: boolean
 }
 
 export interface listRoute extends RouteGenericInterface {
   Body: {title:string}
   Reply: {
-    200: listResponse
+    201: listResponse
     401: listResponse
     500: listResponse
+  }
+}
+
+export interface taskRoute extends RouteGenericInterface {
+  Body: taskBody
+  Reply: {
+    201: taskResponse
+    401: {message: string},
+    500: {message: string}
   }
 }
 
@@ -46,6 +82,20 @@ export const ListSchema = {
     additionalProperties: false,
     properties: {
       title: { type: "string", minLength: 3 },
+    },
+  },
+} satisfies FastifySchema;
+
+export const TaskSchema = {
+  body: {
+    type: "object",
+    required: ["title", "status", "plannerId", "desc"],
+    additionalProperties: true,
+    properties: {
+      title: { type: "string", minLength: 3 },
+      status: { type: "boolean"},
+      plannerId: { type: "number"},
+      desc: { type: "string"},
     },
   },
 } satisfies FastifySchema;

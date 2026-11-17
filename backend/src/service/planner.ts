@@ -21,3 +21,21 @@ export async function createList(app: FastifyInstance, newList: forms.tasksList)
     const list = await app.prisma.orm.public.TasksList.create(newList)
     return list;
 }
+
+export async function createTask(app: FastifyInstance, newTask: forms.task){
+    const task = await app.prisma.orm.public.Tasks.create(newTask)
+    return task;
+}
+
+export async function searcheTaskInDb(app: FastifyInstance, id: number, title: string){
+    const exist = await app.prisma.orm.public.Tasks.where({ id }).first();
+    if(exist)
+        return exist;
+    const task = await app.prisma.orm.public.Tasks.where({ title }).first();
+    return task;
+}
+
+export async function getTaskById(app: FastifyInstance, id: number){
+    const task = await app.prisma.orm.public.Tasks.where({ id }).first();
+    return task;
+}

@@ -9,6 +9,7 @@ import { authenticatedFetch } from "../utils/authenticatedFetch";
 
 type Task = {
     id: number
+    plannerId: number
     title: string
     desc: string
     status: boolean
@@ -67,7 +68,7 @@ function Planner() {
             return;
 
         try {
-            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/planner`,
+            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/createList`,
             {
                 method: "POST",
                 credentials: "include",
@@ -114,30 +115,53 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     }
 };
 
-function createTask() {
+async function createTask() {
     if (!activeList || !taskName.trim())
         return;
 
     const newTask:Task ={
         id: Date.now(),
+        plannerId: activeList.id,
         title: taskName,
         desc: "",
         status: false
     };
-    const updatedList= {
-        ...activeList,
-        fullTasks: [...activeList.fullTasks, newTask]
-    }
+    
+    try {
+        const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/createTask`,
+        {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(newTask)
+        });
 
-    setActiveList(updatedList);
+        if (!response.ok) {
+            throw new Error("Error creating a task !");
+        }
 
-    const index = userList.findIndex(list => list.id === activeList.id);
-    if (index !== -1) {
-        const newLists = [...userList];
-        newLists[index] = updatedList;
-        setList(newLists);
+        const savedTask: Task = await response.json();
+
+        const updatedList= {
+            ...activeList,
+            fullTasks: [...activeList.fullTasks, savedTask]
+        }
+
+        setActiveList(updatedList);
+        const index = userList.findIndex(list => list.id === activeList.id);
+        if (index !== -1) {
+            const newLists = [...userList];
+            newLists[index] = updatedList;
+            setList(newLists);
+        }
+        setTaskName("");
+        
+    } catch (error) {
+        console.error("Erreur :", error);
     }
-    setTaskName("");
+     
 }
 
 // function handleTaskChange(listIndex: number,taskIndex: number,value: string) {
