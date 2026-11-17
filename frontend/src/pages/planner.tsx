@@ -14,12 +14,6 @@ type Task = {
     status: boolean
 }
 
-// type taskList = {
-//     id: number
-//     title: string
-//     tasks: Task[]
-// }
-
 type listResponse ={
   id: number,
   title: string,
@@ -40,15 +34,14 @@ const guardPage: listResponse={
     private: true,
 }
 
-
-
 function Planner() {
     const [showNewList, setShowNewList] = useState(false)
+    const [showTaskInput, setShowTaskInput] = useState(false);
+    const [taskName, setTaskName] = useState("");
     const [activeList, setActiveList] = useState<listResponse | null >(null)
     const [listName, setName]= useState("");
     const [userList, setList]= useState<listResponse[]>([guardPage]);
     const titleRef = useRef<HTMLInputElement>(null);
-    // const nextId = useRef<number>(0);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
@@ -59,10 +52,10 @@ function Planner() {
         setShowNewList(current => !current)
     }
 
-    // function addList(newList: taskList)
-    // {
-    //     setList(current => [...current, newList]);
-    // }
+    function openList(list: listResponse)
+    {
+        setActiveList(list);
+    }
 
     useEffect(() => {
         if (showNewList)
@@ -73,16 +66,9 @@ function Planner() {
         if (!listName.trim())
             return;
 
-        // const newList= {
-        //     id: nextId.current,
-        //     title: listName.trim(),
-        //     tasks: []
-        // };
-
         try {
             const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/planner`,
             {
-            // const response = await fetch(`${Conf.BACKEND_URL}/planner/planner`, {
                 method: "POST",
                 credentials: "include",
                 headers: {
@@ -95,9 +81,9 @@ function Planner() {
                 throw new Error("Error creating a list !");
             }
             const savedList = await response.json();
-            // console.log("Réponse backend :", savedList);
             const initTasks = {
                 ...savedList.newList,
+                id: savedList.id,
                 fullTasks: []
             };
 
@@ -105,9 +91,6 @@ function Planner() {
             setActiveList(initTasks);
             setName("");
             setShowNewList(false);
-            // console.log("List created: ", savedList);
-            // console.log(activeList);
-            // nextId.current += 1; 
             return userList
 
         } catch (error) {
@@ -122,33 +105,112 @@ const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
         }
     };
 
-function openList(list: listResponse)
-{
-    // console.log(list.id," : ", list.title);
-    setActiveList(list);
+const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        console.log("Nouvelle tâche :", taskName);
+        createTask();
+        setTaskName("");
+    }
+};
+
+function createTask() {
+    if (!activeList || !taskName.trim())
+        return;
+
+    const newTask:Task ={
+        id: Date.now(),
+        title: taskName,
+        desc: "",
+        status: false
+    };
+    const updatedList= {
+        ...activeList,
+        fullTasks: [...activeList.fullTasks, newTask]
+    }
+
+    setActiveList(updatedList);
+
+    const index = userList.findIndex(list => list.id === activeList.id);
+    if (index !== -1) {
+        const newLists = [...userList];
+        newLists[index] = updatedList;
+        setList(newLists);
+    }
+    setTaskName("");
 }
+
 // function handleTaskChange(listIndex: number,taskIndex: number,value: string) {
 //     const newLists = [...userList];
-//     (newLists[listIndex].tasks[taskIndex]).title = value;
+//     (newLists[listIndex].fullTasks[taskIndex]).title = value;
 //     setList(newLists);
 // }
 
 // function addTask(listIndex: number) {
 //     const newLists = [...userList];
-//     newLists[listIndex].tasks.push({
+//     // newLists[listIndex].fullTasks.push({
+//     //     id: -1,
+//     //     title: "",
+//     //     desc: "",
+//     //     status: false
+//     // });
+
+//     const newTask: Task = {
+//         id: -1,
 //         title: "",
 //         desc: "",
 //         status: false
-//     });
+//     };
+//     newLists[listIndex] = {
+//         ...newLists[listIndex],
+//         fullTasks: [
+//             ...(newLists[listIndex].fullTasks ?? []),
+//             newTask
+//         ]
+//     };
 //     setList(newLists);
 // }
 
 // function completTask(listIndex: number, taskIndex: number) {
 //     const newLists = [...userList];
-//     const task = newLists[listIndex].tasks[taskIndex];
+//     const task = newLists[listIndex].fullTasks[taskIndex];
 
 //     task.status = !task.status;
 //     setList(newLists);
+// }
+
+// function createTask() {
+//     if (!activeList || !taskName.trim()) return;
+
+//     const newTask: Task = {
+//         id: Date.now(),
+//         title: taskName.trim(),
+//         desc: "",
+//         status: false
+//     };
+
+//     setList(current => {
+//         const updatedLists = current.map(list =>
+//             list.id === activeList.id
+//                 ? {
+//                     ...list,
+//                     fullTasks: [...(list.fullTasks ?? []), newTask]
+//                 }
+//                 : list
+//         );
+
+//         const updatedActiveList = updatedLists.find(
+//             list => list.id === activeList.id
+//         );
+
+//         if (updatedActiveList) {
+//             setActiveList(updatedActiveList);
+//         }
+
+//         return updatedLists;
+//     });
+
+//     setTaskName("");
 // }
 
     return(
@@ -206,10 +268,17 @@ function openList(list: listResponse)
                     {activeList.title}
                 </h2>
 
-                <button className="btn btn-primary" onClick={() => console.log("Add Task")}>
-                    + Add Task
+                <button className="btn btn-primary" onClick={() => setShowTaskInput(current => !current)}>
+                    Add Task
                 </button>
             </div>
+                {showTaskInput && (
+                <input
+                    type="text" className="input input-bordered w-full" placeholder="Write tasks" value={taskName}
+                    onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
+                    autoFocus
+                />
+            )}
 
                 {activeList.fullTasks.length === 0 ? (
                     <p className="text-xl text-gray-500 text-center">
