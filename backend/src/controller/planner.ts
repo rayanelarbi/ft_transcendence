@@ -40,6 +40,37 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
         //   details: error instanceof Error ? error.message : error
         }))
     }
+}
+
+export async function getListTasks(app: FastifyInstance, ids: number[])
+{
+    if (ids.length === 0)
+        return [];
+    const tasksList= await Service.getListTasks(app, ids);
+    if(!tasksList)
+        {throw new Error("Error while getting tasks from list");} 
+    return tasksList;
+}
+
+export async function getList(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply)
+{
+    try{
+        await req.jwtVerify();
+        const userId= req.user.id;
+        const userList= await Service.getListsByUserId(app, userId);
+
+        const listsWithTasks = await Promise.all(userList.map(async (list) => {
+                const tasks = await getListTasks(app,[...(list.tasks ?? [])]);
+            return {...list,fullTasks: tasks};
+        }));
+        console.log("Return of getList:\n", listsWithTasks);
+        return rep.code(200).send(listsWithTasks);
+    }
+    catch(error){
+        return(rep.code(500).send({
+          message: 'Error while retrievieng user lists',
+        }))
+    }
 
 }
 
@@ -55,7 +86,17 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             modifiedAt: Temporal.Now.instant(),
             description: req.body.desc
         }
+        const list = await Service.getListById(app, req.body.plannerId);
+        if (!list) {
+            return rep.code(404).send({message: "Error creating task: List not found"});}
+        
         const task= await Service.createTask(app, newTask);
+        const updatedTasks = [...(list.tasks ?? []), task.id];
+        const success = await Service.updateListTasks(app, list.id, updatedTasks)
+        if(!success){
+            await Service.deleteTask(app, task.id)
+            return(rep.code(412).send({message:"Error: could not create task"}))}
+
         return rep.code(201).send({
             id:task.id,
             title: task.title,

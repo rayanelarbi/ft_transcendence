@@ -3,7 +3,6 @@ import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 
-
 // import LanguageSwitcher from '../components/LanguageSwitcher'
 
 type Task = {
@@ -40,7 +39,8 @@ function Planner() {
     const [taskName, setTaskName] = useState("");
     const [activeList, setActiveList] = useState<listResponse | null >(null)
     const [listName, setName]= useState("");
-    const [userList, setList]= useState<listResponse[]>([guardPage]);
+    // const [userList, setList]= useState<listResponse[]>([guardPage]);
+    const [userList, setList] = useState<listResponse[]>([]);
     const titleRef = useRef<HTMLInputElement>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
@@ -58,9 +58,40 @@ function Planner() {
     }
 
     useEffect(() => {
+        getSessionDisplay();
+    }, []);
+
+    useEffect(() => {
         if (showNewList)
             titleRef.current?.focus();
         }, [showNewList]);
+    
+    async function getSessionDisplay()
+    {
+        try{
+            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({})
+            });
+
+            if (!response.ok) 
+                {throw new Error("Error getting user plannerInfos");}
+
+            let session= await response.json();
+            if(!session)
+                session = guardPage;
+            setList(session)
+            return session;
+        }
+        catch (error) {
+            console.error("Erreur :", error);
+        }
+    }
     
     async function createList() {
         if (!listName.trim())

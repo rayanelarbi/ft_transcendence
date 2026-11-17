@@ -71,6 +71,8 @@ export interface taskRoute extends RouteGenericInterface {
   Reply: {
     201: taskResponse
     401: {message: string},
+    404: {message: string},
+    412: {message: string},
     500: {message: string}
   }
 }

@@ -9,11 +9,26 @@ export async function getListById(app: FastifyInstance, id: number){
     return list;
 }
 
+export async function deleteList(app: FastifyInstance, id: number){
+    const list = await app.prisma.orm.public.TasksList.where({ id }).delete();
+    return list;
+}
+
+export async function getListsByUserId(app: FastifyInstance, userId: number) {
+    const userLists = await app.prisma.orm.public.TasksList.where({ ownerId: userId }).all();
+    return userLists;
+}
+
 export async function searcheListInDb(app: FastifyInstance, id: number, title: string){
     const exist = await app.prisma.orm.public.TasksList.where({ id }).first();
     if(exist)
         return exist;
     const list = await app.prisma.orm.public.TasksList.where({ title }).first();
+    return list;
+}
+
+export async function updateListTasks(app: FastifyInstance, listId: number, updatedTasks: number[]){
+    const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ tasks: updatedTasks })
     return list;
 }
 
@@ -37,5 +52,16 @@ export async function searcheTaskInDb(app: FastifyInstance, id: number, title: s
 
 export async function getTaskById(app: FastifyInstance, id: number){
     const task = await app.prisma.orm.public.Tasks.where({ id }).first();
+    return task;
+}
+
+export async function getListTasks(app: FastifyInstance, ids: number[]){
+   const tasks = await app.prisma.orm.public.Tasks.where((task) => task.id.in(ids)).all();
+
+    return tasks;
+}
+
+export async function deleteTask(app: FastifyInstance, id: number){
+    const task = await app.prisma.orm.public.Tasks.where({ id }).delete();
     return task;
 }
