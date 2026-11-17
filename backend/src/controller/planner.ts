@@ -3,17 +3,14 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { Models } from "../../prisma/contract.d";
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
-import { appendFile } from "fs";
 
 type TasksList = Models.public_TasksList;
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
-    // console.log("This is the planner back !")
     try{
         await req.jwtVerify();
         const decoded= req.user;
-        // console.log("DECODED is: ", decoded)
 
         const newList: forms.tasksList={
             title: req.body.title,
@@ -51,11 +48,11 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
         await req.jwtVerify();
 
         const newTask: forms.task= {
-            title: req.body.title,//
-            status: req.body.status, //
-            plannerId: req.body.plannerId,//
-            createdAt: Temporal.Now.instant(),//
-            modifiedAt: Temporal.Now.instant(),//
+            title: req.body.title,
+            status: req.body.status, 
+            plannerId: req.body.plannerId,
+            createdAt: Temporal.Now.instant(),
+            modifiedAt: Temporal.Now.instant(),
             description: req.body.desc
         }
         const task= await Service.createTask(app, newTask);

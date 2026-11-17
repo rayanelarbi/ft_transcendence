@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
-// import * as forms from "../../../backend/src/schema/planner.ts"
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 
 
@@ -170,71 +169,12 @@ async function createTask() {
 //     setList(newLists);
 // }
 
-// function addTask(listIndex: number) {
-//     const newLists = [...userList];
-//     // newLists[listIndex].fullTasks.push({
-//     //     id: -1,
-//     //     title: "",
-//     //     desc: "",
-//     //     status: false
-//     // });
-
-//     const newTask: Task = {
-//         id: -1,
-//         title: "",
-//         desc: "",
-//         status: false
-//     };
-//     newLists[listIndex] = {
-//         ...newLists[listIndex],
-//         fullTasks: [
-//             ...(newLists[listIndex].fullTasks ?? []),
-//             newTask
-//         ]
-//     };
-//     setList(newLists);
-// }
-
 // function completTask(listIndex: number, taskIndex: number) {
 //     const newLists = [...userList];
 //     const task = newLists[listIndex].fullTasks[taskIndex];
 
 //     task.status = !task.status;
 //     setList(newLists);
-// }
-
-// function createTask() {
-//     if (!activeList || !taskName.trim()) return;
-
-//     const newTask: Task = {
-//         id: Date.now(),
-//         title: taskName.trim(),
-//         desc: "",
-//         status: false
-//     };
-
-//     setList(current => {
-//         const updatedLists = current.map(list =>
-//             list.id === activeList.id
-//                 ? {
-//                     ...list,
-//                     fullTasks: [...(list.fullTasks ?? []), newTask]
-//                 }
-//                 : list
-//         );
-
-//         const updatedActiveList = updatedLists.find(
-//             list => list.id === activeList.id
-//         );
-
-//         if (updatedActiveList) {
-//             setActiveList(updatedActiveList);
-//         }
-
-//         return updatedLists;
-//     });
-
-//     setTaskName("");
 // }
 
     return(
