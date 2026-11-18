@@ -65,3 +65,11 @@ export async function deleteTask(app: FastifyInstance, id: number){
     const task = await app.prisma.orm.public.Tasks.where({ id }).delete();
     return task;
 }
+
+export async function updateTaskStatus(app: FastifyInstance, id: number){
+    const oldTask = await app.prisma.orm.public.Tasks.where({ id }).first();
+    if(!oldTask)
+        throw new Error("task not found");
+    const task = await app.prisma.orm.public.Tasks.where({ id }).update({status: !oldTask.status})
+        return task;
+}

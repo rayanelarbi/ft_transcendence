@@ -118,4 +118,17 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
     }
 }
 
+export async function completTask(app: FastifyInstance, req: FastifyRequest<{Body: {id: number}}>, rep: FastifyReply)
+{
+    try {
+        const id= req.body.id
+        const task= await Service.updateTaskStatus(app, id)
+        if(!task)
+            return(rep.code(404).send({message: "Error: Couldn't update task status. Task not found."}))
+        return(rep.code(200).send(task));
+    } catch (error) {
+        return(rep.code(500).send({message:"Error while updating task status."}))
+    }
+}
+
 export default createList;

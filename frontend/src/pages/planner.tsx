@@ -57,6 +57,13 @@ function Planner() {
         setActiveList(list);
     }
 
+    function addTaskButton()
+    {
+        createList();
+        setTaskName("");
+        setShowTaskInput(current => !current)
+    }
+
     useEffect(() => {
         getSessionDisplay();
     }, []);
@@ -139,10 +146,46 @@ const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
 const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
         event.preventDefault();
-        console.log("Nouvelle tâche :", taskName);
+        // console.log("Nouvelle tâche :", taskName);
         createTask();
         setTaskName("");
     }
+};
+
+ const toggleTaskStatus = async (taskId: number) => {
+    try {
+        const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/completTask`,
+        {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({id:taskId})
+        });
+
+        if(!response.ok)
+            throw new Error("Error while completing task.");
+
+        const updatedTask = response.json()
+        console.log(updatedTask)
+        setActiveList(prev => {
+        if (!prev) return prev;
+
+        return {
+            ...prev,
+            fullTasks: prev.fullTasks.map(task =>
+                task.id === taskId
+                    ? { ...task, status: !task.status }
+                    : task
+            )
+        };
+    });
+        
+    } catch (error) {
+        
+    }
+    
 };
 
 async function createTask() {
@@ -212,7 +255,7 @@ async function createTask() {
     <div className="planner-page">
         <header className="navbar bg-base-200 px-4 sm:px-8 shadow-sm flex flex-col items-start gap-4 py-6">
         <div className="flex flex-row items-center gap-4 w-full">
-            <h1 className="text-3xl font-bold whitespace-nowrap">Planner Lists:</h1>
+            <h1 className=" txt text-3xl font-extrabold whitespace-nowrap">Planner Lists:</h1>
             <div className="flex flex-row items-center gap-5">
                 <button
                     className="btn btn-primary"
@@ -259,49 +302,51 @@ async function createTask() {
         {activeList && (
             <>
             <div className="flex items-center justify-center gap-6 mb-6">
-                <h2 className="text-3xl font-bold underline underline-offset-8">
+                <h2 className=" txt text-3xl font-bold underline underline-offset-8">
                     {activeList.title}
                 </h2>
 
-                <button className="btn btn-primary" onClick={() => setShowTaskInput(current => !current)}>
+                <button className="btn btn-primary" onClick={addTaskButton}>
                     Add Task
                 </button>
             </div>
                 {showTaskInput && (
                 <input
-                    type="text" className="input input-bordered w-full" placeholder="Write tasks" value={taskName}
+                    type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
                     onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
                     autoFocus
                 />
             )}
-
                 {activeList.fullTasks.length === 0 ? (
                     <p className="text-xl text-gray-500 text-center">
                         Empty tasks list
                     </p>
-                
                 ) : ( 
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 w-full min-w-0">
                     {activeList.fullTasks.map(task => (
-                        <div key={task.id} className="p-3 border rounded-lg">
-                            <h3 className="text-xl font-semibold">
+                        <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0">
+                            <div className="flex-1 min-w-0">
+                                <h3 className="txt text-base sm:text-xl font-semibold break-words">
                                 {task.title}
-                            </h3>
-                            <p>{task.desc}</p>
-                            <p>
-                                Status: {task.status ? "Completed" : "Not completed"}
-                            </p>
+                                </h3>
+                                <p>{task.desc}</p>
+                            </div>
+
+                            <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-label={task.status ? "true" : "false"}
+                                aria-pressed={task.status}
+                                className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center transition-all ${
+                                task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"
+                                }`}>
+                            {task.status && (<span className="text-sm font-bold">✓</span>)}
+                            </button>
                         </div>
                     ))}
-                </div>
-               
+                    </div>
                 )}
             </>
         )}
-
+        </div>
     </div>
-    </div>
-
-    </div>);
+</div>);
 } 
 export default Planner
