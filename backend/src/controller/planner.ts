@@ -37,7 +37,6 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
 
         return(rep.code(500).send({
           error: 'Error while creating list',
-        //   details: error instanceof Error ? error.message : error
         }))
     }
 }

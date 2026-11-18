@@ -39,7 +39,6 @@ function Planner() {
     const [taskName, setTaskName] = useState("");
     const [activeList, setActiveList] = useState<listResponse | null >(null)
     const [listName, setName]= useState("");
-    // const [userList, setList]= useState<listResponse[]>([guardPage]);
     const [userList, setList] = useState<listResponse[]>([]);
     const titleRef = useRef<HTMLInputElement>(null);
 
@@ -146,7 +145,6 @@ const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
 const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
         event.preventDefault();
-        // console.log("Nouvelle tâche :", taskName);
         createTask();
         setTaskName("");
     }
@@ -173,19 +171,15 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (!prev) return prev;
 
         return {
-            ...prev,
-            fullTasks: prev.fullTasks.map(task =>
-                task.id === taskId
-                    ? { ...task, status: !task.status }
-                    : task
-            )
+            ...prev,fullTasks: prev.fullTasks.map(task =>
+            task.id === taskId
+            ? { ...task, status: !task.status } : task)
         };
     });
         
     } catch (error) {
-        
+        console.log(error)
     }
-    
 };
 
 async function createTask() {
@@ -236,21 +230,6 @@ async function createTask() {
     }
      
 }
-
-// function handleTaskChange(listIndex: number,taskIndex: number,value: string) {
-//     const newLists = [...userList];
-//     (newLists[listIndex].fullTasks[taskIndex]).title = value;
-//     setList(newLists);
-// }
-
-// function completTask(listIndex: number, taskIndex: number) {
-//     const newLists = [...userList];
-//     const task = newLists[listIndex].fullTasks[taskIndex];
-
-//     task.status = !task.status;
-//     setList(newLists);
-// }
-
     return(
     <div className="planner-page">
         <header className="navbar bg-base-200 px-4 sm:px-8 shadow-sm flex flex-col items-start gap-4 py-6">

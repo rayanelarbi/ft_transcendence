@@ -33,13 +33,6 @@ export interface listResponse {
   createdAt: Temporal.Instant,
 }
 
-// export interface listBody
-// {
-//     id: number, 
-//     title: string, 
-//     tasks: number[],
-// }
-
 export interface taskBody
 {
   title: string,
@@ -77,15 +70,6 @@ export interface taskRoute extends RouteGenericInterface {
   }
 }
 
-export interface taskStatusRoute extends RouteGenericInterface {
-  Body: {task: task, id: number}
-  Reply: {
-    201: taskResponse
-    404: {message: string},
-    500: {message: string}
-  }
-}
-
 export const ListSchema = {
   body: {
     type: "object",
@@ -101,20 +85,6 @@ export const TaskSchema = {
   body: {
     type: "object",
     required: ["title", "status", "plannerId", "desc"],
-    additionalProperties: true,
-    properties: {
-      title: { type: "string", minLength: 3 },
-      status: { type: "boolean"},
-      plannerId: { type: "number"},
-      desc: { type: "string"},
-    },
-  },
-} satisfies FastifySchema;
-
-export const TaskStatusSchema = {
-  body: {
-    type: "object",
-    required: ["title", "status", "plannerId", "description"],
     additionalProperties: true,
     properties: {
       title: { type: "string", minLength: 3 },
