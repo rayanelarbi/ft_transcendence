@@ -234,7 +234,6 @@ async function createTask() {
     <div className="planner-page">
         <header className="navbar bg-base-200 px-4 sm:px-8 shadow-sm flex flex-col items-start gap-4 py-6">
         <div className="flex flex-row items-center gap-4 w-full">
-            <h1 className=" txt text-3xl font-extrabold whitespace-nowrap">Planner Lists:</h1>
             <div className="flex flex-row items-center gap-5">
                 <button
                     className="btn btn-primary"
@@ -268,13 +267,16 @@ async function createTask() {
         </div>)}
         </header>
 
-    <div className="flex flex-row gap-8 ml-[80px]">
-        <div className="flex flex-col gap-4 p-4 pr-6 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
+    <div className="flex flex-row gap-8 ml-[50px]">
+        <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start ">
+            <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
+            <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
             {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
             : userList.slice(1).map(list => 
             (<button  key={list.id} type="button"  onClick={() => openList(list)} 
             className="text-2xl hover:underline cursor-pointer">
-                {list.title}</button>))}       
+                {list.title}</button>))}   
+            </div>
         </div>
 
         <div className="flex flex-col gap-4 p-4 flex-1">
