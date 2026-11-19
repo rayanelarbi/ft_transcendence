@@ -42,7 +42,9 @@ function Planner() {
     const [userList, setList] = useState<listResponse[]>([]);
     const [isEditing, setIsEditing] = useState(false);
     const [newTitle, setNewTitle] = useState(activeList.title);
+    const [showListMenu, setShowListMenu] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
+    const listMenuRef = useRef<HTMLDivElement>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
@@ -50,6 +52,8 @@ function Planner() {
 
     function openMenu()
     {
+        console.log(showTaskInput)
+        setShowTaskInput(showTaskInput);
         setShowNewList(current => !current)
     }
 
@@ -58,6 +62,8 @@ function Planner() {
         setNewTitle(list.title)
         setActiveList(list);
     }
+
+    const toggleListMenu = () => {setShowListMenu(!showListMenu)};
 
     async function updateListTitle(newTitle: string)
     {
@@ -92,12 +98,23 @@ function Planner() {
         }
     }
 
-    function addTaskButton()
-    {
-        createTask()
-        setTaskName("");
-        setShowTaskInput(current => !current)
-    }
+    // function addTaskButton()
+    // {
+    //     createTask()
+    //     setTaskName("");
+    //     setShowTaskInput(current => !current)
+    // }
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+        if (listMenuRef.current && !listMenuRef.current.contains(event.target as Node)) {
+            setShowListMenu(false);}
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
 
     useEffect(() => {
         getSessionDisplay();
@@ -268,31 +285,12 @@ async function createTask() {
 }
     return(
     <div className="planner-page">
-        <header className="navbar bg-base-200 px-4 sm:px-8 shadow-sm flex flex-col items-start gap-4 py-6">
-        <div className="flex flex-row items-center gap-4 w-full">
-            <div className="flex flex-row items-center gap-5">
-                <button
-                    className="btn btn-primary"
-                    onClick={openMenu}
-                >
-                    + New
-                </button>
-
-                <button
-                    className="btn btn-outline"
-                    // onClick={}
-                    // disabled={listName.length === 0}
-                    >
-                    Import
-                </button>
-
-                <button
-                    className="btn btn-neutral"
-                    // onClick={}
-                    // disabled={listName.length === 0}
-                    >
-                    Share
-                </button> 
+        <header className="navbar px-4 sm:px-8 shadow-sm flex flex-col items-center gap-4 py-6">
+        <div className="flex flex-row items-center  justify-end gap-4 w-full">
+            <div className="flex flex-row items-center justify-center gap-5">
+                <button className="btn btn-primary" onClick={openMenu} > + New </button>
+                <button className="btn btn-outline"> Import </button>
+                <button className="btn btn-neutral"> Share </button> 
             </div>
         </div>
 
@@ -318,21 +316,32 @@ async function createTask() {
         {activeList && (
             <>
            {activeList.title.trim().length > 0 && (
-            <div className="flex items-center justify-center gap-6 mb-6">
-                {activeList.id !== -1 && isEditing ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditing(false)}
-                    onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
-                    console.log("active list id: ", activeList.id)
-                }}
-                autoFocus className="text-3xl font-bold underline underline-offset-8"/>) : 
-                (
-                <button type="button" onClick={() => setIsEditing(true)} className=" txt text-3xl font-bold underline underline-offset-8">
-                    {activeList.title}
-                </button>
-                )}
+            <div className="flex items-center justify-center gap-4 mb-6">
+                    {activeList.id !== -1 && isEditing ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditing(false)}
+                        onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
+                        console.log("active list id: ", activeList.id)
+                    }}
+                    autoFocus className="text-3xl font-bold underline underline-offset-8"/>) : 
+                    (
+                    <button type="button" onClick={() => setIsEditing(true)} className=" txt text-3xl font-bold underline underline-offset-8">
+                        {activeList.title}
+                    </button>
+                    )}
 
-                <button className="btn btn-primary" onClick={addTaskButton}>
+                <div  className="relative" ref={listMenuRef}>
+                    <button className="btn btn-primary" onClick={toggleListMenu}> = </button>
+                    {showListMenu && (
+                    <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Add task </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Rename List </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Delete list </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Invite </button>
+                    </div>)}
+                </div>
+
+                {/* <button className="btn btn-primary" onClick={addTaskButton}>
                     Add Task
-                </button>
+                </button> */}
               
             </div>)}
                 {showTaskInput && (
