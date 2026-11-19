@@ -32,6 +32,11 @@ export async function updateListTasks(app: FastifyInstance, listId: number, upda
     return list;
 }
 
+export async function updateListTitle(app: FastifyInstance, listId: number, newTitle: string){
+    const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ title: newTitle })
+    return list;
+}
+
 export async function createList(app: FastifyInstance, newList: forms.tasksList){
     const list = await app.prisma.orm.public.TasksList.create(newList)
     return list;

@@ -25,7 +25,7 @@ type listResponse ={
 
 const guardPage: listResponse={
     id: -1,
-    title: "Empty List of Tasks.",
+    title: "",
     tasks: [],
     fullTasks: [],
     owner: "",
@@ -37,9 +37,11 @@ function Planner() {
     const [showNewList, setShowNewList] = useState(false)
     const [showTaskInput, setShowTaskInput] = useState(false);
     const [taskName, setTaskName] = useState("");
-    const [activeList, setActiveList] = useState<listResponse | null >(null)
+    const [activeList, setActiveList] = useState<listResponse >(guardPage)
     const [listName, setName]= useState("");
-    const [userList, setList] = useState<listResponse[]>([guardPage]);
+    const [userList, setList] = useState<listResponse[]>([]);
+    const [isEditing, setIsEditing] = useState(false);
+    const [newTitle, setNewTitle] = useState(activeList.title);
     const titleRef = useRef<HTMLInputElement>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
@@ -54,6 +56,41 @@ function Planner() {
     function openList(list: listResponse)
     {
         setActiveList(list);
+        setNewTitle(activeList.title)
+    }
+
+    async function updateListTitle(newTitle: string)
+    {
+        try {
+            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/updateListTitle`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({id: activeList.id, newTitle: newTitle})
+            });
+
+            if(!response.ok)
+                throw new Error("Could not update list title")
+            console.log("succes changing title");
+            const updatedTitle = await response.json()
+            console.log(updatedTitle);
+
+            const index = userList.findIndex(list => list.id === updatedTitle.id);
+            if (index !== -1) {
+                const newLists = [...userList];
+                newLists[index].title = updatedTitle.title;
+                setList(newLists);
+                setActiveList(newLists[index]);
+            }
+            setIsEditing(false);
+            console.log("finishjed changing title");
+            // setNewTitle("")
+        } catch (error) {
+            console.log(error)
+        }
     }
 
     function addTaskButton()
@@ -286,15 +323,26 @@ async function createTask() {
         <div className="flex flex-col gap-4 p-4 flex-1">
         {activeList && (
             <>
+           {activeList.title.trim().length > 0 && (
             <div className="flex items-center justify-center gap-6 mb-6">
-                <h2 className=" txt text-3xl font-bold underline underline-offset-8">
+                {/* <h2 className=" txt text-3xl font-bold underline underline-offset-8">
                     {activeList.title}
-                </h2>
+                </h2> */}
+                {isEditing ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditing(false)}
+                    onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
+                }}
+                autoFocus className="text-3xl font-bold underline underline-offset-8"/>) : 
+                (
+                <button type="button" onClick={() => setIsEditing(true)} className=" txt text-3xl font-bold underline underline-offset-8">
+                    {activeList.title}
+                </button>
+                )}
 
                 <button className="btn btn-primary" onClick={addTaskButton}>
                     Add Task
                 </button>
-            </div>
+              
+            </div>)}
                 {showTaskInput && (
                 <input
                     type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
@@ -302,7 +350,7 @@ async function createTask() {
                     autoFocus
                 />
             )}
-                {activeList.fullTasks.length === 0 ? (
+                {activeList.title.trim().length > 0 && activeList.fullTasks.length === 0 ? (
                     <p className="text-xl text-gray-500 text-center">
                         Empty tasks list
                     </p>

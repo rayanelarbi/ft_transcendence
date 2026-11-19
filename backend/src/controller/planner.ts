@@ -130,4 +130,18 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
     }
 }
 
+export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<{Body: {newTitle: string, id: number}}>, rep: FastifyReply)
+{
+    try {
+        const newTitle= req.body.newTitle
+        const id = req.body.id
+        const list= await Service.updateListTitle(app, id, newTitle)
+        if(!list)
+            return(rep.code(404).send({message: "Error: Couldn't update list title. List not found."}))
+        return(rep.code(200).send(list));
+    } catch (error) {
+        return(rep.code(500).send({message:"Error while updating list title."}))
+    }
+}
+
 export default createList;
