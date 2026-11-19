@@ -39,7 +39,7 @@ function Planner() {
     const [taskName, setTaskName] = useState("");
     const [activeList, setActiveList] = useState<listResponse | null >(null)
     const [listName, setName]= useState("");
-    const [userList, setList] = useState<listResponse[]>([]);
+    const [userList, setList] = useState<listResponse[]>([guardPage]);
     const titleRef = useRef<HTMLInputElement>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
@@ -271,11 +271,15 @@ async function createTask() {
         <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start ">
             <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
             <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
-            {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
+            {/* {userList.length === 1? <h2 className="text-xl">{userList[0].title}</h2>
             : userList.slice(1).map(list => 
             (<button  key={list.id} type="button"  onClick={() => openList(list)} 
             className="text-2xl hover:underline cursor-pointer">
-                {list.title}</button>))}   
+                {list.title}</button>))}    */}
+            {userList.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
+            :(<button  key={list.id} type="button"  onClick={() => openList(list)} 
+            className="text-2xl hover:underline cursor-pointer">
+                {list.title}</button>)) }
             </div>
         </div>
 
