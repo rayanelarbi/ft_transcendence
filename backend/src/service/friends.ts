@@ -1,12 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import type {
+  AcceptedFriendship,
   FriendRequestSummary,
   PendingFriendRequest,
 } from '../schema/friends.ts'
 
-function requireRelatedUser<User>(user: User | null, requestId: number): User {
+function requireRelatedUser<User>(user: User | null, friendshipId: number): User {
   if (!user) {
-    throw new Error(`Friend request ${requestId} references a missing user`)
+    throw new Error(`Friendship ${friendshipId} references a missing user`)
   }
 
   return user
@@ -24,10 +25,10 @@ export async function findFriendshipByPairKey(app: FastifyInstance, pairKey: str
   return app.prisma.orm.public.Friendship.where({ pairKey }).first()
 }
 
-export async function findFriendRequestById(app: FastifyInstance, requestId: number) {
+export async function findFriendshipById(app: FastifyInstance, friendshipId: number) {
   return app.prisma.orm.public.Friendship
     .select('id', 'requesterId', 'addresseeId', 'status')
-    .where({ id: requestId })
+    .where({ id: friendshipId })
     .first()
 }
 
@@ -55,13 +56,48 @@ export async function acceptFriendRequest(
     .update({ status: 'ACCEPTED' })
 }
 
-export async function deleteFriendRequest(
+export async function deleteFriendship(
   app: FastifyInstance,
-  requestId: number,
+  friendshipId: number,
 ) {
   return app.prisma.orm.public.Friendship
-    .where({ id: requestId })
+    .where({ id: friendshipId })
     .delete()
+}
+
+export async function listAcceptedFriends(
+  app: FastifyInstance,
+  userId: number,
+): Promise<AcceptedFriendship[]> {
+  const [requestedFriendships, receivedFriendships] = await Promise.all([
+    app.prisma.orm.public.Friendship
+      .where({ requesterId: userId, status: 'ACCEPTED' })
+      .select('id', 'updatedAt')
+      .include('addressee', (users) =>
+        users.select('id', 'username', 'login42', 'avatar'),
+      )
+      .all(),
+    app.prisma.orm.public.Friendship
+      .where({ addresseeId: userId, status: 'ACCEPTED' })
+      .select('id', 'updatedAt')
+      .include('requester', (users) =>
+        users.select('id', 'username', 'login42', 'avatar'),
+      )
+      .all(),
+  ])
+
+  return [
+    ...requestedFriendships.map((friendship) => ({
+      id: friendship.id,
+      since: friendship.updatedAt.toString(),
+      user: requireRelatedUser(friendship.addressee, friendship.id),
+    })),
+    ...receivedFriendships.map((friendship) => ({
+      id: friendship.id,
+      since: friendship.updatedAt.toString(),
+      user: requireRelatedUser(friendship.requester, friendship.id),
+    })),
+  ].sort((first, second) => second.since.localeCompare(first.since))
 }
 
 export async function listPendingFriendRequests(

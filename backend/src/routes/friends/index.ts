@@ -4,11 +4,12 @@ import {
   acceptFriendRequest,
   createFriendRequest,
   createPairKey,
-  deleteFriendRequest,
-  findFriendRequestById,
+  deleteFriendship,
+  findFriendshipById,
   findFriendshipByPairKey,
   findFriendTarget,
   isUniqueConstraintViolation,
+  listAcceptedFriends,
   listPendingFriendRequests,
 } from '../../service/friends.ts'
 import {
@@ -18,11 +19,37 @@ import {
   type CreateFriendRequestRoute,
   DeleteFriendRequestSchema,
   type DeleteFriendRequestRoute,
+  DeleteFriendshipSchema,
+  type DeleteFriendshipRoute,
+  ListFriendsSchema,
+  type ListFriendsRoute,
   ListFriendRequestsSchema,
   type ListFriendRequestsRoute,
 } from '../../schema/friends.ts'
 
 const friendRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.get<ListFriendsRoute>(
+    '/',
+    {
+      onRequest: [fastify.authenticate],
+      schema: ListFriendsSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const friends = await listAcceptedFriends(fastify, sessionUser.id)
+      return reply.code(200).send({ friends })
+    },
+  )
+
   fastify.get<ListFriendRequestsRoute>(
     '/requests',
     {
@@ -115,7 +142,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendRequest = await findFriendRequestById(
+      const friendRequest = await findFriendshipById(
         fastify,
         request.params.requestId,
       )
@@ -162,7 +189,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendRequest = await findFriendRequestById(
+      const friendRequest = await findFriendshipById(
         fastify,
         request.params.requestId,
       )
@@ -179,7 +206,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(409).send({ error: 'Friend request is no longer pending' })
       }
 
-      await deleteFriendRequest(fastify, friendRequest.id)
+      await deleteFriendship(fastify, friendRequest.id)
 
       return reply.code(200).send({ message: 'Friend request rejected' })
     },
@@ -202,7 +229,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendRequest = await findFriendRequestById(
+      const friendRequest = await findFriendshipById(
         fastify,
         request.params.requestId,
       )
@@ -219,9 +246,52 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(409).send({ error: 'Friend request is no longer pending' })
       }
 
-      await deleteFriendRequest(fastify, friendRequest.id)
+      await deleteFriendship(fastify, friendRequest.id)
 
       return reply.code(200).send({ message: 'Friend request cancelled' })
+    },
+  )
+
+  fastify.delete<DeleteFriendshipRoute>(
+    '/:friendshipId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: DeleteFriendshipSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const friendship = await findFriendshipById(
+        fastify,
+        request.params.friendshipId,
+      )
+
+      if (!friendship) {
+        return reply.code(404).send({ error: 'Friendship not found' })
+      }
+
+      const belongsToUser = friendship.requesterId === sessionUser.id
+        || friendship.addresseeId === sessionUser.id
+
+      if (!belongsToUser) {
+        return reply.code(403).send({ error: 'You cannot remove this friendship' })
+      }
+
+      if (friendship.status !== 'ACCEPTED') {
+        return reply.code(409).send({ error: 'Friendship is not accepted' })
+      }
+
+      await deleteFriendship(fastify, friendship.id)
+
+      return reply.code(200).send({ message: 'Friend removed' })
     },
   )
 }

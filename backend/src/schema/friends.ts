@@ -18,6 +18,19 @@ export type PendingFriendRequest = {
   user: PublicUserSummary
 }
 
+export type AcceptedFriendship = {
+  id: number
+  since: string
+  user: PublicUserSummary
+}
+
+export interface ListFriendsRoute extends RouteGenericInterface {
+  Reply: {
+    200: { friends: AcceptedFriendship[] }
+    401: { error: string }
+  }
+}
+
 export interface ListFriendRequestsRoute extends RouteGenericInterface {
   Reply: {
     200: {
@@ -45,6 +58,10 @@ type FriendRequestParams = {
   requestId: number
 }
 
+type FriendshipParams = {
+  friendshipId: number
+}
+
 export interface AcceptFriendRequestRoute extends RouteGenericInterface {
   Params: FriendRequestParams
   Reply: {
@@ -58,6 +75,17 @@ export interface AcceptFriendRequestRoute extends RouteGenericInterface {
 
 export interface DeleteFriendRequestRoute extends RouteGenericInterface {
   Params: FriendRequestParams
+  Reply: {
+    200: { message: string }
+    401: { error: string }
+    403: { error: string }
+    404: { error: string }
+    409: { error: string }
+  }
+}
+
+export interface DeleteFriendshipRoute extends RouteGenericInterface {
+  Params: FriendshipParams
   Reply: {
     200: { message: string }
     401: { error: string }
@@ -100,6 +128,29 @@ const FriendRequestSummarySchema = {
   },
 } as const
 
+const FriendshipParamsSchema = {
+  type: 'object',
+  required: ['friendshipId'],
+  additionalProperties: false,
+  properties: {
+    friendshipId: {
+      type: 'integer',
+      minimum: 1,
+    },
+  },
+} as const
+
+const AcceptedFriendshipSchema = {
+  type: 'object',
+  required: ['id', 'since', 'user'],
+  additionalProperties: false,
+  properties: {
+    id: { type: 'integer' },
+    since: { type: 'string' },
+    user: PublicUserSummarySchema,
+  },
+} as const
+
 const PendingFriendRequestSchema = {
   type: 'object',
   required: ['id', 'status', 'createdAt', 'user'],
@@ -126,6 +177,23 @@ export const ListFriendRequestsSchema = {
         outgoing: {
           type: 'array',
           items: PendingFriendRequestSchema,
+        },
+      },
+    },
+    401: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const ListFriendsSchema = {
+  response: {
+    200: {
+      type: 'object',
+      required: ['friends'],
+      additionalProperties: false,
+      properties: {
+        friends: {
+          type: 'array',
+          items: AcceptedFriendshipSchema,
         },
       },
     },
@@ -181,6 +249,24 @@ export const AcceptFriendRequestSchema = {
 
 export const DeleteFriendRequestSchema = {
   params: FriendRequestParamsSchema,
+  response: {
+    200: {
+      type: 'object',
+      required: ['message'],
+      additionalProperties: false,
+      properties: {
+        message: { type: 'string' },
+      },
+    },
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+    409: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const DeleteFriendshipSchema = {
+  params: FriendshipParamsSchema,
   response: {
     200: {
       type: 'object',
