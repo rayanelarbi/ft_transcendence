@@ -1,17 +1,21 @@
-import { Inbox, Search, Send, Users } from 'lucide-react'
+import { Inbox, Search, Send, UserRoundCheck, Users } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import FriendCard from '../components/FriendCard'
 import FriendRequestCard from '../components/FriendRequestCard'
 import FriendUserCard from '../components/FriendUserCard'
 import {
   acceptFriendRequest,
   cancelFriendRequest,
   FriendApiError,
+  getFriends,
   getFriendRequests,
+  removeFriend,
   rejectFriendRequest,
   searchUsers,
   sendFriendRequest,
+  type AcceptedFriendship,
   type FriendRequestsResponse,
   type FriendSearchUser,
   type PendingFriendRequest,
@@ -33,6 +37,10 @@ function Friends() {
   const [isLoadingRequests, setIsLoadingRequests] = useState(true)
   const [requestsError, setRequestsError] = useState(false)
   const [processingRequestId, setProcessingRequestId] = useState<number | null>(null)
+  const [friends, setFriends] = useState<AcceptedFriendship[] | null>(null)
+  const [isLoadingFriends, setIsLoadingFriends] = useState(true)
+  const [friendsError, setFriendsError] = useState(false)
+  const [removingFriendshipId, setRemovingFriendshipId] = useState<number | null>(null)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
@@ -72,6 +80,38 @@ function Friends() {
 
     return () => controller.abort()
   }, [loadFriendRequests])
+
+  const loadFriends = useCallback(async (signal?: AbortSignal) => {
+    setIsLoadingFriends(true)
+    setFriendsError(false)
+
+    try {
+      const response = await getFriends(signal)
+      setFriends(response.friends)
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') return
+
+      if (error instanceof FriendApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setFriendsError(true)
+    } finally {
+      setIsLoadingFriends(false)
+    }
+  }, [navigate])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadFriendList = Promise.resolve().then(() =>
+      loadFriends(controller.signal),
+    )
+
+    void loadFriendList
+
+    return () => controller.abort()
+  }, [loadFriends])
 
   const runSearch = async (query: string, page: number) => {
     searchController.current?.abort()
@@ -159,6 +199,14 @@ function Friends() {
     try {
       if (action === 'accept') {
         await acceptFriendRequest(request.id)
+        setFriends((currentFriends) => currentFriends ? [
+          {
+            id: request.id,
+            since: new Date().toISOString(),
+            user: request.user,
+          },
+          ...currentFriends,
+        ] : currentFriends)
       } else if (action === 'reject') {
         await rejectFriendRequest(request.id)
       } else {
@@ -212,8 +260,39 @@ function Friends() {
     }
   }
 
+  const handleRemoveFriend = async (friendship: AcceptedFriendship) => {
+    setRemovingFriendshipId(friendship.id)
+    setFeedback(null)
+
+    try {
+      await removeFriend(friendship.id)
+      setFriends((currentFriends) => currentFriends?.filter(
+        (currentFriendship) => currentFriendship.id !== friendship.id,
+      ) ?? currentFriends)
+      setFeedback({
+        type: 'success',
+        message: t('friendsPage.list.removeSuccess', {
+          name: friendship.user.username,
+        }),
+      })
+    } catch (error: unknown) {
+      if (error instanceof FriendApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setFeedback({
+        type: 'error',
+        message: t('friendsPage.list.removeError'),
+      })
+    } finally {
+      setRemovingFriendshipId(null)
+    }
+  }
+
   const totalPages = searchResult?.pagination.totalPages ?? 0
   const currentPage = searchResult?.pagination.page ?? 1
+  const friendUserIds = new Set(friends?.map((friendship) => friendship.user.id))
 
   return (
     <main className="mx-auto min-h-[calc(100dvh-8rem)] max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -233,6 +312,65 @@ function Friends() {
           <span>{feedback.message}</span>
         </div>
       )}
+
+      <section
+        className="mb-8"
+        aria-busy={isLoadingFriends}
+        aria-labelledby="friend-list-title"
+      >
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="friend-list-title" className="flex items-center gap-2 text-2xl">
+              <UserRoundCheck aria-hidden="true" className="size-6 text-primary" />
+              {t('friendsPage.list.title')}
+            </h2>
+            <p className="mt-1 text-sm text-base-content/60">
+              {t('friendsPage.list.description')}
+            </p>
+          </div>
+          {friends && (
+            <span className="badge badge-primary badge-outline">
+              {t('friendsPage.list.count', { count: friends.length })}
+            </span>
+          )}
+        </div>
+
+        {isLoadingFriends ? (
+          <div className="flex min-h-32 items-center justify-center rounded-2xl border border-base-content/10 bg-base-200">
+            <span className="loading loading-spinner loading-lg text-primary" aria-hidden="true" />
+            <span className="sr-only">{t('friendsPage.list.loading')}</span>
+          </div>
+        ) : friendsError ? (
+          <div role="alert" className="alert alert-error">
+            <span>{t('friendsPage.list.error')}</span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => void loadFriends()}
+            >
+              {t('friendsPage.list.retry')}
+            </button>
+          </div>
+        ) : friends?.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-base-content/15 bg-base-200/50 px-6 py-12 text-center">
+            <Users aria-hidden="true" className="mx-auto size-10 text-primary/70" />
+            <p className="mt-4 text-base-content/60">{t('friendsPage.list.empty')}</p>
+          </div>
+        ) : friends && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {friends.map((friendship) => (
+              <FriendCard
+                key={friendship.id}
+                friendship={friendship}
+                isRemoving={removingFriendshipId === friendship.id}
+                onRemove={(selectedFriendship) => {
+                  void handleRemoveFriend(selectedFriendship)
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       <section
         className="mb-8"
@@ -402,6 +540,7 @@ function Friends() {
                 key={user.id}
                 user={user}
                 isSending={sendingUserId === user.id}
+                isFriend={friendUserIds.has(user.id)}
                 requestSent={sentUserIds.has(user.id)}
                 onAdd={handleAddFriend}
               />

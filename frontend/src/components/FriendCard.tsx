@@ -1,0 +1,66 @@
+import { AtSign, UserMinus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { AcceptedFriendship } from '../services/friendApi'
+import UserAvatar from './UserAvatar'
+
+type FriendCardProps = {
+  friendship: AcceptedFriendship
+  isRemoving: boolean
+  onRemove: (friendship: AcceptedFriendship) => void
+}
+
+function FriendCard({ friendship, isRemoving, onRemove }: FriendCardProps) {
+  const { t, i18n } = useTranslation()
+  const { user } = friendship
+  const displayedLogin = user.login42 ?? user.username
+  const friendshipDate = new Intl.DateTimeFormat(
+    i18n.resolvedLanguage ?? 'en',
+    { dateStyle: 'medium' },
+  ).format(new Date(friendship.since))
+
+  return (
+    <article className="card border border-base-content/10 bg-base-200 shadow-sm">
+      <div className="card-body gap-5 p-5 sm:flex-row sm:items-center">
+        <div className="avatar shrink-0">
+          <div className="size-16 rounded-2xl bg-base-300 ring-1 ring-primary/30">
+            <UserAvatar
+              src={user.avatar}
+              alt={t('friendsPage.results.avatarAlt', { name: user.username })}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-xl">{user.username}</h3>
+          <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-base-content/60">
+            <AtSign aria-hidden="true" className="size-4 shrink-0" />
+            {displayedLogin}
+          </p>
+          <p className="mt-2 text-xs text-base-content/45">
+            {t('friendsPage.list.since', { date: friendshipDate })}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-outline btn-error w-full sm:w-auto"
+          disabled={isRemoving}
+          aria-label={t('friendsPage.list.removeAria', { name: user.username })}
+          onClick={() => onRemove(friendship)}
+        >
+          {isRemoving ? (
+            <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+          ) : (
+            <UserMinus aria-hidden="true" className="size-4" />
+          )}
+          {isRemoving
+            ? t('friendsPage.list.removing')
+            : t('friendsPage.list.remove')}
+        </button>
+      </div>
+    </article>
+  )
+}
+
+export default FriendCard

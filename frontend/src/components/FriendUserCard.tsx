@@ -6,11 +6,18 @@ import UserAvatar from './UserAvatar'
 type FriendUserCardProps = {
   user: FriendSearchUser
   isSending: boolean
+  isFriend: boolean
   requestSent: boolean
   onAdd: (user: FriendSearchUser) => void
 }
 
-function FriendUserCard({ user, isSending, requestSent, onAdd }: FriendUserCardProps) {
+function FriendUserCard({
+  user,
+  isSending,
+  isFriend,
+  requestSent,
+  onAdd,
+}: FriendUserCardProps) {
   const { t } = useTranslation()
   const displayedLogin = user.login42 ?? user.username
 
@@ -38,22 +45,24 @@ function FriendUserCard({ user, isSending, requestSent, onAdd }: FriendUserCardP
         <button
           type="button"
           className="btn btn-primary w-full sm:w-auto"
-          disabled={isSending || requestSent}
+          disabled={isSending || isFriend || requestSent}
           aria-label={t('friendsPage.actions.addAria', { name: user.username })}
           onClick={() => onAdd(user)}
         >
           {isSending ? (
             <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-          ) : requestSent ? (
+          ) : isFriend || requestSent ? (
             <Check aria-hidden="true" className="size-4" />
           ) : (
             <UserPlus aria-hidden="true" className="size-4" />
           )}
           {isSending
             ? t('friendsPage.actions.sending')
-            : requestSent
-              ? t('friendsPage.actions.sent')
-              : t('friendsPage.actions.add')}
+            : isFriend
+              ? t('friendsPage.actions.friend')
+              : requestSent
+                ? t('friendsPage.actions.sent')
+                : t('friendsPage.actions.add')}
         </button>
       </div>
     </article>
