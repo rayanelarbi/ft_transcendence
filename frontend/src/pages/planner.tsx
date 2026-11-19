@@ -58,8 +58,7 @@ function Planner() {
 
     function addTaskButton()
     {
-        createList();
-        // createTask()
+        createTask()
         setTaskName("");
         setShowTaskInput(current => !current)
     }
