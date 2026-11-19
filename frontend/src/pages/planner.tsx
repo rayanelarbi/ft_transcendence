@@ -59,6 +59,7 @@ function Planner() {
     function addTaskButton()
     {
         createList();
+        // createTask()
         setTaskName("");
         setShowTaskInput(current => !current)
     }
@@ -135,10 +136,10 @@ function Planner() {
         }
 }
 
-const pressEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
+const saveListbutton = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === "Enter") {
-            event.preventDefault();
             createList();
+            event.preventDefault();
         }
     };
 
@@ -262,7 +263,7 @@ async function createTask() {
 
             {showNewList && (
         <div className="flex flex-row items-center gap-3 ml-[200px]">
-            <input ref={titleRef} type="texte" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={pressEnter}/>
+            <input ref={titleRef} type="texte" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
             <button className="addList" onClick={createList}>Save</button>
         </div>)}
         </header>
