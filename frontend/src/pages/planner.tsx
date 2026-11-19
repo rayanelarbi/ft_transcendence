@@ -45,6 +45,8 @@ function Planner() {
     const [showListMenu, setShowListMenu] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
+    const taskInputRef = useRef<HTMLDivElement>(null);
+    
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
@@ -98,18 +100,22 @@ function Planner() {
         }
     }
 
-    // function addTaskButton()
-    // {
-    //     createTask()
-    //     setTaskName("");
-    //     setShowTaskInput(current => !current)
-    // }
+    function addTaskButton()
+    {
+        createTask()
+        setTaskName("");
+        setShowTaskInput(current => !current)
+        setShowListMenu(false)
+    }
 
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
+        let handleClickOutside = (event: MouseEvent) => {
         if (listMenuRef.current && !listMenuRef.current.contains(event.target as Node)) {
             setShowListMenu(false);}
         };
+        handleClickOutside = (event: MouseEvent) => {
+            if (taskInputRef.current && !taskInputRef.current.contains(event.target as Node))
+            {setShowTaskInput(false);}}
         document.addEventListener("mousedown", handleClickOutside);
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
@@ -301,7 +307,7 @@ async function createTask() {
         </div>)}
         </header>
 
-    <div className="flex flex-row gap-8 ml-[50px]">
+    <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
         <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start ">
             <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
             <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
@@ -332,31 +338,33 @@ async function createTask() {
                     <button className="btn btn-primary" onClick={toggleListMenu}> = </button>
                     {showListMenu && (
                     <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Add task </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Delete list </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Invite </button>
                     </div>)}
                 </div>
-
-                {/* <button className="btn btn-primary" onClick={addTaskButton}>
-                    Add Task
-                </button> */}
-              
             </div>)}
+            <div ref={taskInputRef}>
                 {showTaskInput && (
-                <input
-                    type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
-                    onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
-                    autoFocus
-                />
-            )}
+                <>
+                    <input
+                        type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
+                        onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
+                        autoFocus
+                    /> 
+                    <button className="btn btn-primary" onClick={addTaskButton}>
+                        Add Task
+                    </button>
+                </>)}
+            </div>
+
                 {activeList.title.trim().length > 0 && activeList.fullTasks.length === 0 ? (
                     <p className="text-xl text-gray-500 text-center">
                         Empty tasks list
                     </p>
                 ) : ( 
-                    <div className="flex flex-col gap-3 w-full min-w-0">
+                    <div className="flex flex-col gap-3 w-full min-w-0 ">
                     {activeList.fullTasks.map(task => (
                         <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0">
                             <div className="flex-1 min-w-0">
