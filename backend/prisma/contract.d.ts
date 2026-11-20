@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ac313f39571483ef7f59fe70f78f251c0c24ff40c7dc451c988e084805d1fce3'>;
+  StorageHashBase<'cee4b8aa1011c7e69494fcbddf4943dad2796797f0ae1b74b25f42a065e5de81'>;
 export type ExecutionHash =
   ExecutionHashBase<'a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c'>;
 export type ProfileHash =
@@ -309,6 +309,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     id42: FieldOutputTypes['public']['User']['id42'];
     lastName: FieldOutputTypes['public']['User']['lastName'];
+    lastSeenAt: FieldOutputTypes['public']['User']['lastSeenAt'];
     login42: FieldOutputTypes['public']['User']['login42'];
     password: FieldOutputTypes['public']['User']['password'];
     registrationCompleted: FieldOutputTypes['public']['User']['registrationCompleted'];
@@ -503,6 +504,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly lastSeenAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly login42: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -672,6 +679,13 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly lastSeenAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
               readonly login42: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -727,6 +741,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly id42: { readonly column: 'id42' };
                 readonly lastName: { readonly column: 'lastName' };
+                readonly lastSeenAt: { readonly column: 'lastSeenAt' };
                 readonly login42: { readonly column: 'login42' };
                 readonly password: { readonly column: 'password' };
                 readonly registrationCompleted: { readonly column: 'registrationCompleted' };

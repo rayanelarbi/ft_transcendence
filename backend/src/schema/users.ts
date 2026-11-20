@@ -5,6 +5,7 @@ export type PublicUserSummary = {
   username: string
   login42: string | null
   avatar: string
+  isOnline: boolean
 }
 
 export type SearchUsersResponse = {
@@ -19,13 +20,14 @@ export type SearchUsersResponse = {
 
 export const PublicUserSummarySchema = {
   type: 'object',
-  required: ['id', 'username', 'login42', 'avatar'],
+  required: ['id', 'username', 'login42', 'avatar', 'isOnline'],
   additionalProperties: false,
   properties: {
     id: { type: 'integer' },
     username: { type: 'string' },
     login42: { type: ['string', 'null'] },
     avatar: { type: 'string' },
+    isOnline: { type: 'boolean' },
   },
 } as const
 

@@ -1,6 +1,7 @@
 import { fastify, type FastifyInstance } from "fastify";
 import type { Models } from "../../prisma/contract.d";
 import type { IntraUserResponse } from "../schema/auth.ts";
+import { currentPresenceTime } from './presence.ts'
 type User = Models.public_User;
 
 
@@ -62,7 +63,18 @@ export async function getUserByToken(app: FastifyInstance, token: string){
     return user;
 }
 
-export async function setToken(app: FastifyInstance, email: string, token: string){
-    const user = await app.prisma.orm.public.User.where({ email }).update({sessionToken:token});
+export async function startSession(app: FastifyInstance, email: string, token: string){
+    const user = await app.prisma.orm.public.User.where({ email }).update({
+        sessionToken: token,
+        lastSeenAt: currentPresenceTime(),
+    });
+    return user;
+}
+
+export async function revokeSession(app: FastifyInstance, email: string, token: string){
+    const user = await app.prisma.orm.public.User.where({ email }).update({
+        sessionToken: token,
+        lastSeenAt: null,
+    });
     return user;
 }
