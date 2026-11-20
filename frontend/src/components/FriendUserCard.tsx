@@ -40,6 +40,15 @@ function FriendUserCard({
             <AtSign aria-hidden="true" className="size-4 shrink-0" />
             {displayedLogin}
           </p>
+          <p className="mt-2 flex items-center gap-2 text-xs text-base-content/50">
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
+            />
+            {user.isOnline
+              ? t('friendsPage.list.online')
+              : t('friendsPage.list.offline')}
+          </p>
         </div>
 
         <button

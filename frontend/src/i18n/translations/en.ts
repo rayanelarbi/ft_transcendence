@@ -120,6 +120,8 @@ const en = {
         retry: 'Try again',
         empty: 'Your friend list is empty. Search for someone to get started.',
         since: 'Friends since {{date}}',
+        online: 'Online',
+        offline: 'Offline',
         remove: 'Remove',
         removing: 'Removing...',
         removeAria: 'Remove {{name}} from your friends',

@@ -120,6 +120,8 @@ const fr = {
         retry: 'Réessayer',
         empty: 'Ta liste d’amis est vide. Recherche quelqu’un pour commencer.',
         since: 'Amis depuis le {{date}}',
+        online: 'En ligne',
+        offline: 'Hors ligne',
         remove: 'Retirer',
         removing: 'Suppression...',
         removeAria: 'Retirer {{name}} de tes amis',

@@ -120,6 +120,8 @@ const es = {
         retry: 'Intentar de nuevo',
         empty: 'Tu lista de amigos está vacía. Busca a alguien para empezar.',
         since: 'Amigos desde el {{date}}',
+        online: 'En línea',
+        offline: 'Desconectado',
         remove: 'Eliminar',
         removing: 'Eliminando...',
         removeAria: 'Eliminar a {{name}} de tus amigos',
