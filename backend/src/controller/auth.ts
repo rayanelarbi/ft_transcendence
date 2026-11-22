@@ -43,7 +43,7 @@ async function generateTokens(app: FastifyInstance, user: User, rep: FastifyRepl
 {
     const refreshToken = crypto.randomBytes(64).toString('hex');
     const tokenHashed = hashToken(refreshToken);
-    await authService.setToken(app, user.email, tokenHashed);
+    await authService.startSession(app, user.email, tokenHashed);
 
     rep.setCookie(SESSION_COOKIE, app.jwt.sign(getPayload(user, tokenHashed)), {
         ...cookieOptions,
@@ -93,7 +93,7 @@ export async function logout(app: FastifyInstance, req: FastifyRequest, rep: Fas
         const refreshToken = req.cookies[REFRESH_COOKIE];
         const user = refreshToken && await authService.getUserByToken(app, hashToken(refreshToken));
         if(user)
-            await authService.setToken(app, user.email, crypto.randomUUID());
+            await authService.revokeSession(app, user.email, crypto.randomUUID());
         return rep.code(204).send();
     }
     catch(error: unknown){

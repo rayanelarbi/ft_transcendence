@@ -6,6 +6,7 @@ export type FriendSearchUser = {
   username: string
   login42: string | null
   avatar: string
+  isOnline: boolean
 }
 
 export type UserSearchResponse = {

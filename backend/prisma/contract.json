@@ -196,6 +196,13 @@
                   "kind": "scalar"
                 }
               },
+              "lastSeenAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
               "login42": {
                 "nullable": true,
                 "type": {
@@ -283,6 +290,9 @@
                 },
                 "lastName": {
                   "column": "lastName"
+                },
+                "lastSeenAt": {
+                  "column": "lastSeenAt"
                 },
                 "login42": {
                   "column": "login42"
@@ -507,6 +517,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "lastSeenAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
                 "login42": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -582,7 +597,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ac313f39571483ef7f59fe70f78f251c0c24ff40c7dc451c988e084805d1fce3"
+    "storageHash": "cee4b8aa1011c7e69494fcbddf4943dad2796797f0ae1b74b25f42a065e5de81"
   },
   "execution": {
     "executionHash": "a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c",

@@ -81,9 +81,14 @@ function Friends() {
     return () => controller.abort()
   }, [loadFriendRequests])
 
-  const loadFriends = useCallback(async (signal?: AbortSignal) => {
-    setIsLoadingFriends(true)
-    setFriendsError(false)
+  const loadFriends = useCallback(async (
+    signal?: AbortSignal,
+    showLoading = true,
+  ) => {
+    if (showLoading) {
+      setIsLoadingFriends(true)
+      setFriendsError(false)
+    }
 
     try {
       const response = await getFriends(signal)
@@ -96,9 +101,9 @@ function Friends() {
         return
       }
 
-      setFriendsError(true)
+      if (showLoading) setFriendsError(true)
     } finally {
-      setIsLoadingFriends(false)
+      if (showLoading) setIsLoadingFriends(false)
     }
   }, [navigate])
 
@@ -107,10 +112,16 @@ function Friends() {
     const loadFriendList = Promise.resolve().then(() =>
       loadFriends(controller.signal),
     )
+    const refreshInterval = window.setInterval(() => {
+      void loadFriends(controller.signal, false)
+    }, 30_000)
 
     void loadFriendList
 
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      window.clearInterval(refreshInterval)
+    }
   }, [loadFriends])
 
   const runSearch = async (query: string, page: number) => {

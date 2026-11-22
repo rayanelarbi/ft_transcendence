@@ -40,6 +40,15 @@ function FriendCard({ friendship, isRemoving, onRemove }: FriendCardProps) {
           <p className="mt-2 text-xs text-base-content/45">
             {t('friendsPage.list.since', { date: friendshipDate })}
           </p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-base-content/60">
+            <span
+              aria-hidden="true"
+              className={`size-2.5 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
+            />
+            {user.isOnline
+              ? t('friendsPage.list.online')
+              : t('friendsPage.list.offline')}
+          </p>
         </div>
 
         <button

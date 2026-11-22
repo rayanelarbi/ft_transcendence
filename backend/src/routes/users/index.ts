@@ -18,6 +18,7 @@ import {
   detectAvatarExtension,
   saveAvatar,
 } from '../../service/avatar.ts'
+import { touchUserPresence } from '../../service/presence.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get<SearchUsersRoute>(
@@ -73,6 +74,27 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       return { user }
+    },
+  )
+
+  fastify.post(
+    '/me/presence',
+    {
+      onRequest: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      await touchUserPresence(fastify, sessionUser.id)
+      return reply.code(204).send()
     },
   )
 

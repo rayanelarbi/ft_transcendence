@@ -4,6 +4,7 @@ import type {
   FriendRequestSummary,
   PendingFriendRequest,
 } from '../schema/friends.ts'
+import { toPublicUserSummary } from './presence.ts'
 
 function requireRelatedUser<User>(user: User | null, friendshipId: number): User {
   if (!user) {
@@ -74,14 +75,14 @@ export async function listAcceptedFriends(
       .where({ requesterId: userId, status: 'ACCEPTED' })
       .select('id', 'updatedAt')
       .include('addressee', (users) =>
-        users.select('id', 'username', 'login42', 'avatar'),
+        users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
       )
       .all(),
     app.prisma.orm.public.Friendship
       .where({ addresseeId: userId, status: 'ACCEPTED' })
       .select('id', 'updatedAt')
       .include('requester', (users) =>
-        users.select('id', 'username', 'login42', 'avatar'),
+        users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
       )
       .all(),
   ])
@@ -90,12 +91,16 @@ export async function listAcceptedFriends(
     ...requestedFriendships.map((friendship) => ({
       id: friendship.id,
       since: friendship.updatedAt.toString(),
-      user: requireRelatedUser(friendship.addressee, friendship.id),
+      user: toPublicUserSummary(
+        requireRelatedUser(friendship.addressee, friendship.id),
+      ),
     })),
     ...receivedFriendships.map((friendship) => ({
       id: friendship.id,
       since: friendship.updatedAt.toString(),
-      user: requireRelatedUser(friendship.requester, friendship.id),
+      user: toPublicUserSummary(
+        requireRelatedUser(friendship.requester, friendship.id),
+      ),
     })),
   ].sort((first, second) => second.since.localeCompare(first.since))
 }
@@ -109,7 +114,7 @@ export async function listPendingFriendRequests(
       .where({ addresseeId: userId, status: 'PENDING' })
       .select('id', 'createdAt')
       .include('requester', (users) =>
-        users.select('id', 'username', 'login42', 'avatar'),
+        users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
       )
       .orderBy((request) => request.createdAt.desc())
       .all(),
@@ -117,7 +122,7 @@ export async function listPendingFriendRequests(
       .where({ requesterId: userId, status: 'PENDING' })
       .select('id', 'createdAt')
       .include('addressee', (users) =>
-        users.select('id', 'username', 'login42', 'avatar'),
+        users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
       )
       .orderBy((request) => request.createdAt.desc())
       .all(),
@@ -128,13 +133,17 @@ export async function listPendingFriendRequests(
       id: request.id,
       status: 'PENDING',
       createdAt: request.createdAt.toString(),
-      user: requireRelatedUser(request.requester, request.id),
+      user: toPublicUserSummary(
+        requireRelatedUser(request.requester, request.id),
+      ),
     })),
     outgoing: sentRequests.map((request) => ({
       id: request.id,
       status: 'PENDING',
       createdAt: request.createdAt.toString(),
-      user: requireRelatedUser(request.addressee, request.id),
+      user: toPublicUserSummary(
+        requireRelatedUser(request.addressee, request.id),
+      ),
     })),
   }
 }

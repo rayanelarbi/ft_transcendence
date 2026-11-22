@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { and, or } from '@prisma/orm-postgres/orm-client'
 import type { PublicUserSummary } from '../schema/users.ts'
+import { toPublicUserSummary } from './presence.ts'
 
 function escapeLikePattern(value: string) {
   return value.replace(/[\\%_]/g, '\\$&')
@@ -21,9 +22,9 @@ export async function searchUsers(
     ),
   )
 
-  const [users, totals] = await Promise.all([
+  const [matchingUsers, totals] = await Promise.all([
     matches
-      .select('id', 'username', 'login42', 'avatar')
+      .select('id', 'username', 'login42', 'avatar', 'lastSeenAt')
       .orderBy([(user) => user.username.asc(), (user) => user.id.asc()])
       .offset((page - 1) * limit)
       .limit(limit)
@@ -32,7 +33,7 @@ export async function searchUsers(
   ])
 
   return {
-    users,
+    users: matchingUsers.map(toPublicUserSummary),
     total: totals.total,
   }
 }
