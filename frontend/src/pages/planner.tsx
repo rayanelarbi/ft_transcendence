@@ -46,6 +46,8 @@ function Planner() {
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
+
+    const toggleListMenu = () => {setShowListMenu(!showListMenu)};
     
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
@@ -65,7 +67,12 @@ function Planner() {
         setActiveList(list);
     }
 
-    const toggleListMenu = () => {setShowListMenu(!showListMenu)};
+
+    function renameList()
+    {
+        setShowListMenu(false)
+        setIsEditing(true)
+    }
 
     async function updateListTitle(newTitle: string)
     {
@@ -291,20 +298,22 @@ async function createTask() {
 }
     return(
     <div className="planner-page">
-        <header className="navbar px-4 sm:px-8 shadow-sm flex flex-col items-center gap-4 py-6">
-        <div className="flex flex-row items-center  justify-end gap-4 w-full">
+        <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
+        <div className="flex flex-row items-start gap-3 min-w-0">
+            {showNewList && (
+                <>
+                <input ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
+                <button className="addList" onClick={createList}>Save</button>
+                </>
+        )}
+        </div>
+        <div className="flex flex-row items-center gap-5 shrink-0">
             <div className="flex flex-row items-center justify-center gap-5">
                 <button className="btn btn-primary" onClick={openMenu} > + New </button>
                 <button className="btn btn-outline"> Import </button>
                 <button className="btn btn-neutral"> Share </button> 
             </div>
         </div>
-
-            {showNewList && (
-        <div className="flex flex-row items-center gap-3 ml-[200px]">
-            <input ref={titleRef} type="texte" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
-            <button className="addList" onClick={createList}>Save</button>
-        </div>)}
         </header>
 
     <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
@@ -339,8 +348,8 @@ async function createTask() {
                     {showListMenu && (
                     <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Delete list </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Invite </button>
                     </div>)}
                 </div>
@@ -364,10 +373,10 @@ async function createTask() {
                         Empty tasks list
                     </p>
                 ) : ( 
-                    <div className="flex flex-col gap-3 w-full min-w-0 ">
+                    <div className="flex flex-col gap-3 w-full min-w-0">
                     {activeList.fullTasks.map(task => (
-                        <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0">
-                            <div className="flex-1 min-w-0">
+                        <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 ">
+                            <div className="flex-1 min-w-0 ">
                                 <h3 className="txt text-base sm:text-xl font-semibold break-words">
                                 {task.title}
                                 </h3>
