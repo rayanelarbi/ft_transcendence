@@ -138,9 +138,27 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
         const list= await Service.updateListTitle(app, id, newTitle)
         if(!list)
             return(rep.code(404).send({message: "Error: Couldn't update list title. List not found."}))
+        const newTime = Temporal.Now.instant()
+        const updatedList = await Service.updateListTime(app, id, newTime)
+        if(!updatedList)
+                throw new Error("Error while updating time")
         return(rep.code(200).send(list));
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating list title."}))
+    }
+}
+
+export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
+{
+    try {
+        const id = req.body.id
+        console.log("id received to deletion : ", id)
+        const deletedList = await Service.deleteList(app, id);
+        if(!deletedList)
+            return(rep.code(404).send({message:"Error deleting list: No list found."}))
+        return(rep.code(200).send({id, message:"List has been deleted."}))
+    } catch (error) {
+        return(rep.code(500).send({message:"Error while updating list title."}))  
     }
 }
 

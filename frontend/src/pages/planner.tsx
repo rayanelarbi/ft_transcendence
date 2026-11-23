@@ -107,6 +107,35 @@ function Planner() {
         }
     }
 
+    async function deleteList()
+    {
+        setShowListMenu(false)
+        const activeId= activeList.id
+        try {
+            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/deleteList`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({id:activeId})
+            });
+
+            if(!response.ok)
+                throw new Error("Could not delete list.")
+
+            console.log("list id have been deleted:",activeId)
+            const updatedList = userList.filter(item => item.id !== activeId);
+            setActiveList(guardPage)
+            setList(updatedList)
+        }
+        catch(error)
+        {
+            console.log(error)
+        }
+    }
+
     function addTaskButton()
     {
         createTask()
@@ -117,16 +146,14 @@ function Planner() {
 
     useEffect(() => {
         let handleClickOutside = (event: MouseEvent) => {
-        if (listMenuRef.current && !listMenuRef.current.contains(event.target as Node)) {
-            setShowListMenu(false);}
-        };
-        handleClickOutside = (event: MouseEvent) => {
-            if (taskInputRef.current && !taskInputRef.current.contains(event.target as Node))
-            {setShowTaskInput(false);}}
+        if ( listMenuRef.current && !listMenuRef.current.contains(event.target as Node))
+            {setShowListMenu(false);}
+        if (taskInputRef.current && !taskInputRef.current.contains(event.target as Node))
+            {setShowTaskInput(false);}
+          };
+
         document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
+        return () => {document.removeEventListener("mousedown", handleClickOutside);};
     }, []);
 
     useEffect(() => {
@@ -297,7 +324,7 @@ async function createTask() {
      
 }
     return(
-    <div className="planner-page">
+    <div className="planner-page min-h-screen flex flex-col">
         <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
         <div className="flex flex-row items-start gap-3 min-w-0">
             {showNewList && (
@@ -348,7 +375,7 @@ async function createTask() {
                     {showListMenu && (
                     <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Delete list </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Invite </button>
                     </div>)}
@@ -373,9 +400,9 @@ async function createTask() {
                         Empty tasks list
                     </p>
                 ) : ( 
-                    <div className="flex flex-col gap-3 w-full min-w-0">
+                    <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3">
                     {activeList.fullTasks.map(task => (
-                        <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 ">
+                        <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0">
                             <div className="flex-1 min-w-0 ">
                                 <h3 className="txt text-base sm:text-xl font-semibold break-words">
                                 {task.title}
@@ -398,6 +425,9 @@ async function createTask() {
         )}
         </div>
     </div>
+    
+
+    
 </div>);
 } 
 export default Planner

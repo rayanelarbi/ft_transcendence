@@ -1,6 +1,8 @@
 import { fastify, type FastifyInstance } from "fastify";
 import type { Models } from "../../prisma/contract.d";
 import * as  forms from "../schema/planner.ts";
+import { Temporal } from '@js-temporal/polyfill';
+
 
 type TasksList = Models.public_TasksList;
 
@@ -15,7 +17,7 @@ export async function deleteList(app: FastifyInstance, id: number){
 }
 
 export async function getListsByUserId(app: FastifyInstance, userId: number) {
-    const userLists = await app.prisma.orm.public.TasksList.where({ ownerId: userId }).all();
+    const userLists = await app.prisma.orm.public.TasksList.where({ ownerId: userId }).orderBy((list) => list.modifiedAt.desc()).all();
     return userLists;
 }
 
@@ -34,6 +36,11 @@ export async function updateListTasks(app: FastifyInstance, listId: number, upda
 
 export async function updateListTitle(app: FastifyInstance, listId: number, newTitle: string){
     const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ title: newTitle })
+    return list;
+}
+
+export async function updateListTime(app: FastifyInstance, listId: number, newTime: Temporal.Instant){
+    const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ modifiedAt: newTime })
     return list;
 }
 
