@@ -426,7 +426,19 @@ async function createTask() {
         </div>
     </div>
     
+    <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-sm text-gray-400">
+                    © 2026 Peerly - All rights reserved
+                </p>
 
+                <div className="flex gap-5 text-sm">
+                    <a href="#" className="hover:text-primary">Privacy</a>
+                    <a href="#" className="hover:text-primary">Contact</a>
+                    <a href="#" className="hover:text-primary">About</a>
+                </div>
+            </div>
+    </footer>
     
 </div>);
 } 
