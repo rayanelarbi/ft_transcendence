@@ -43,15 +43,22 @@ function Planner() {
     const [isEditing, setIsEditing] = useState(false);
     const [newTitle, setNewTitle] = useState(activeList.title);
     const [showListMenu, setShowListMenu] = useState(false);
+    const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
+    const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
+
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
     
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
+    }
+
+    function handleDragStart(taskId: number) {
+        setDraggedTaskId(taskId);
     }
 
     function openMenu()
@@ -192,6 +199,28 @@ function Planner() {
         }
     }
     
+
+    function handleDrop(targetTaskId: number) {
+        if (draggedTaskId === null || draggedTaskId === targetTaskId)
+            return;
+
+        setActiveList(prev => {
+            const tasks = [...prev.fullTasks];
+            const fromIndex = tasks.findIndex(t => t.id === draggedTaskId);
+            const toIndex = tasks.findIndex(t => t.id === targetTaskId);
+
+            if (fromIndex === -1 || toIndex === -1) return prev;
+
+            const [movedTask] = tasks.splice(fromIndex, 1);
+            tasks.splice(toIndex, 0, movedTask);
+
+            return { ...prev, fullTasks: tasks };
+        });
+
+        setDraggedTaskId(null);
+        setHoveredTaskId(null);
+    }
+
     async function createList() {
         if (!listName.trim())
             return;
@@ -402,9 +431,12 @@ async function createTask() {
                 ) : ( 
                     <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3">
                     {activeList.fullTasks.map(task => (
-                        <div key={task.id} className="flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0">
+                        <div key={task.id} draggable onDragStart={() => handleDragStart(task.id)} onDragOver={(e) => {e.preventDefault();setHoveredTaskId(task.id);}}
+                            onDragLeave={() => setHoveredTaskId(null)} onDrop={() => handleDrop(task.id)} onDragEnd={() => {setDraggedTaskId(null);setHoveredTaskId(null);}}
+                            className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200
+                                ${draggedTaskId === task.id ? "opacity-40" : "opacity-100"} ${hoveredTaskId === task.id && draggedTaskId !== task.id ? "border-green-500 bg-green-500/20 scale-[1.01]": ""}`}>
                             <div className="flex-1 min-w-0 ">
-                                <h3 className="txt text-base sm:text-xl font-semibold break-words">
+                                <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
                                 {task.title}
                                 </h3>
                                 <p>{task.desc}</p>
