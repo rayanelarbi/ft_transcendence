@@ -152,13 +152,25 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
 {
     try {
         const id = req.body.id
-        console.log("id received to deletion : ", id)
         const deletedList = await Service.deleteList(app, id);
         if(!deletedList)
             return(rep.code(404).send({message:"Error deleting list: No list found."}))
         return(rep.code(200).send({id, message:"List has been deleted."}))
     } catch (error) {
-        return(rep.code(500).send({message:"Error while updating list title."}))  
+        return(rep.code(500).send({message:"Error while deleting list."}))  
+    }
+}
+
+export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
+{
+    try {
+        const id = req.body.id
+        const deletedTask = await Service.deleteTask(app, id);
+        if(!deletedTask)
+            return(rep.code(404).send({message:"Error deleting task: No task found."}))
+        return(rep.code(200).send({id, message:"Task has been deleted."}))
+    } catch (error) {
+        return(rep.code(500).send({message:"Error while deleting task."}))  
     }
 }
 

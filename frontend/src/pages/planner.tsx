@@ -143,6 +143,40 @@ function Planner() {
         }
     }
 
+    async function deleteTask(taskId: number)
+    {
+        try {
+            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/deleteTask`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({id:taskId})
+            });
+
+            if(!response.ok)
+                throw new Error("Could not delete task.")
+
+            const updatedListTask = activeList.fullTasks.filter(item => item.id !== taskId);
+
+            const updatedActiveList = {...activeList,fullTasks: updatedListTask};
+            setActiveList(updatedActiveList);
+            const newLists = [...userList];
+            const index = newLists.findIndex(list => list.id === activeList.id);
+
+            if (index !== -1) {
+                newLists[index] = updatedActiveList;
+                setList(newLists);
+            }
+        }
+        catch(error)
+        {
+            console.log(error)
+        }
+    }
+
     function addTaskButton()
     {
         createTask()
@@ -429,8 +463,9 @@ async function createTask() {
                         Empty tasks list
                     </p>
                 ) : ( 
-                    <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3">
+                    <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3 items-center w-4/5">
                     {activeList.fullTasks.map(task => (
+                     <div key={task.id} className="flex flex-row items-center gap-3 w-4/5 min-w-0">
                         <div key={task.id} draggable onDragStart={() => handleDragStart(task.id)} onDragOver={(e) => {e.preventDefault();setHoveredTaskId(task.id);}}
                             onDragLeave={() => setHoveredTaskId(null)} onDrop={() => handleDrop(task.id)} onDragEnd={() => {setDraggedTaskId(null);setHoveredTaskId(null);}}
                             className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200
@@ -449,6 +484,12 @@ async function createTask() {
                                 }`}>
                             {task.status && (<span className="text-sm font-bold">✓</span>)}
                             </button>
+                        </div>
+                        <div>
+                            <button type="button" draggable={false} onClick={() => deleteTask(task.id)} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-500/20 transition-colors text-xl" title="Delete task">
+                                🗑️
+                            </button>
+                        </div>
                         </div>
                     ))}
                     </div>
