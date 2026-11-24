@@ -18,6 +18,35 @@ export type SearchUsersResponse = {
   }
 }
 
+export type PublicUserProfile = PublicUserSummary & {
+  firstName: string | null
+  lastName: string | null
+}
+
+export type UserRelationshipStatus =
+  | 'SELF'
+  | 'NONE'
+  | 'OUTGOING_PENDING'
+  | 'INCOMING_PENDING'
+  | 'FRIENDS'
+
+export interface GetPublicUserProfileRoute extends RouteGenericInterface {
+  Params: {
+    userId: number
+  }
+  Reply: {
+    200: {
+      user: PublicUserProfile
+      relationship: {
+        status: UserRelationshipStatus
+        friendshipId: number | null
+      }
+    }
+    401: { error: string }
+    404: { error: string }
+  }
+}
+
 export const PublicUserSummarySchema = {
   type: 'object',
   required: ['id', 'username', 'login42', 'avatar', 'isOnline'],
@@ -30,6 +59,76 @@ export const PublicUserSummarySchema = {
     isOnline: { type: 'boolean' },
   },
 } as const
+
+const ErrorResponseSchema = {
+  type: 'object',
+  required: ['error'],
+  additionalProperties: false,
+  properties: {
+    error: { type: 'string' },
+  },
+} as const
+
+export const GetPublicUserProfileSchema = {
+  params: {
+    type: 'object',
+    required: ['userId'],
+    additionalProperties: false,
+    properties: {
+      userId: {
+        type: 'integer',
+        minimum: 1,
+      },
+    },
+  },
+  response: {
+    200: {
+      type: 'object',
+      required: ['user', 'relationship'],
+      additionalProperties: false,
+      properties: {
+        user: {
+          type: 'object',
+          required: [
+            'id',
+            'username',
+            'login42',
+            'avatar',
+            'isOnline',
+            'firstName',
+            'lastName',
+          ],
+          additionalProperties: false,
+          properties: {
+            ...PublicUserSummarySchema.properties,
+            firstName: { type: ['string', 'null'] },
+            lastName: { type: ['string', 'null'] },
+          },
+        },
+        relationship: {
+          type: 'object',
+          required: ['status', 'friendshipId'],
+          additionalProperties: false,
+          properties: {
+            status: {
+              type: 'string',
+              enum: [
+                'SELF',
+                'NONE',
+                'OUTGOING_PENDING',
+                'INCOMING_PENDING',
+                'FRIENDS',
+              ],
+            },
+            friendshipId: { type: ['integer', 'null'] },
+          },
+        },
+      },
+    },
+    401: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
 
 export interface SearchUsersRoute extends RouteGenericInterface {
   Querystring: {

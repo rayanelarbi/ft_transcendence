@@ -2,11 +2,14 @@ import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
 import {
   findUserByUsername,
+  getPublicUserProfile,
   searchUsers,
   updateAvatar,
   updateUsername,
 } from '../../service/users.ts'
 import {
+  GetPublicUserProfileSchema,
+  type GetPublicUserProfileRoute,
   SearchUsersSchema,
   type SearchUsersRoute,
   UpdateUsernameSchema,
@@ -19,6 +22,10 @@ import {
   saveAvatar,
 } from '../../service/avatar.ts'
 import { touchUserPresence } from '../../service/presence.ts'
+import {
+  createPairKey,
+  findFriendshipByPairKey,
+} from '../../service/friends.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get<SearchUsersRoute>(
@@ -95,6 +102,70 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
 
       await touchUserPresence(fastify, sessionUser.id)
       return reply.code(204).send()
+    },
+  )
+
+  fastify.get<GetPublicUserProfileRoute>(
+    '/:userId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: GetPublicUserProfileSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const user = await getPublicUserProfile(fastify, request.params.userId)
+
+      if (!user) {
+        return reply.code(404).send({ error: 'User not found' })
+      }
+
+      if (user.id === sessionUser.id) {
+        return {
+          user,
+          relationship: {
+            status: 'SELF',
+            friendshipId: null,
+          },
+        }
+      }
+
+      const friendship = await findFriendshipByPairKey(
+        fastify,
+        createPairKey(sessionUser.id, user.id),
+      )
+
+      if (!friendship) {
+        return {
+          user,
+          relationship: {
+            status: 'NONE',
+            friendshipId: null,
+          },
+        }
+      }
+
+      const status = friendship.status === 'ACCEPTED'
+        ? 'FRIENDS'
+        : friendship.requesterId === sessionUser.id
+          ? 'OUTGOING_PENDING'
+          : 'INCOMING_PENDING'
+
+      return {
+        user,
+        relationship: {
+          status,
+          friendshipId: friendship.id,
+        },
+      }
     },
   )
 
