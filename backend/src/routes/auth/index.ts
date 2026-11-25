@@ -3,9 +3,10 @@ import * as controller from '../../controller/auth.ts'
 import * as forms from '../../schema/auth.ts'
 
 const authRoutes: FastifyPluginAsync = async (app) => {
-  app.post<forms.RegisterRoute>('/register', { schema: forms.RegisterSchema }, (req, rep) => controller.register(app, req, rep));
-  app.post<forms.LoginRoute>('/login', { schema: forms.LoginSchema }, (req, rep) => controller.login(app, req, rep));
+  // Every route that sends an email
   const emailRateLimit = { rateLimit: { max: 5, timeWindow: '15 minutes' } };
+  app.post<forms.RegisterRoute>('/register', { schema: forms.RegisterSchema, config: emailRateLimit }, (req, rep) => controller.register(app, req, rep));
+  app.post<forms.LoginRoute>('/login', { schema: forms.LoginSchema }, (req, rep) => controller.login(app, req, rep));
   app.post<forms.forgotPasswordRoute>('/forgot_password', { schema: forms.passwordSchema, config: emailRateLimit }, (req, rep) => controller.forgot_password(app, req, rep));
   app.post<forms.ResetPasswordRoute>('/reset_password', { schema: forms.ResetPasswordSchema, config: emailRateLimit }, (req, rep) => controller.reset_password(app, req, rep));
   app.post<forms.VerifyEmailRoute>('/verify_email', { schema: forms.VerifyEmailSchema }, (req, rep) => controller.verifyEmail(app, req, rep));
