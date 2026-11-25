@@ -45,10 +45,20 @@ export function getPayload(user: User, sessionToken: string)
  */
 async function generateTokens(app: FastifyInstance, user: User, rep: FastifyReply)
 {
-    const refreshToken = crypto.randomBytes(64).toString('hex');
-    const tokenHashed = hashToken(refreshToken);
-    await authService.setToken(app, user.email, tokenHashed);
+    const session = newSession();
+    await authService.setToken(app, user.email, session.tokenHashed);
+    setSessionCookies(app, user, session, rep);
+}
 
+function newSession()
+{
+    const refreshToken = crypto.randomBytes(64).toString('hex');
+    return { refreshToken, tokenHashed: hashToken(refreshToken) };
+}
+
+// Sends the cookies of a session already saved in the database
+function setSessionCookies(app: FastifyInstance, user: User, { refreshToken, tokenHashed }: ReturnType<typeof newSession>, rep: FastifyReply)
+{
     rep.setCookie(SESSION_COOKIE, app.jwt.sign(getPayload(user, tokenHashed)), {
         ...cookieOptions,
         path: '/',
@@ -193,12 +203,11 @@ export const forgot_password = async (app:FastifyInstance, req: FastifyRequest<f
 export const reset_password = async (app:FastifyInstance, req: FastifyRequest<forms.ResetPasswordRoute>, rep: FastifyReply<forms.ResetPasswordRoute>) => {
     try{
         const {token, password} = req.body;
-        const resetToken = await authService.consumeResetToken(app, hashToken(token))
-        if(!resetToken)
-            return rep.code(400).send({message: forms.Messages.RESET_TOKEN_INVALID})
-
+        // Hashed before the token is used, so that nothing can fail between the two writes
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-        await authService.resetPassword(app, resetToken.userId, passwordHash, crypto.randomUUID())
+        const done = await authService.resetPasswordWithToken(app, hashToken(token), passwordHash, crypto.randomUUID())
+        if(!done)
+            return rep.code(400).send({message: forms.Messages.RESET_TOKEN_INVALID})
         return rep.code(204).send(null)
     }
     catch(error: unknown){
@@ -210,14 +219,12 @@ export const reset_password = async (app:FastifyInstance, req: FastifyRequest<fo
 // Target of the link in the confirmation email: confirms the address and signs the user in
 export async function verifyEmail(app: FastifyInstance, req: FastifyRequest<forms.VerifyEmailRoute>, rep: FastifyReply<forms.VerifyEmailRoute>){
     try{
-        const verificationToken = await authService.consumeVerificationToken(app, hashToken(req.body.token));
-        if(!verificationToken)
-            return rep.code(400).send({message: forms.Messages.VERIFICATION_TOKEN_INVALID});
-
-        const user = await authService.markEmailVerified(app, verificationToken.userId);
+        // The session is saved with the confirmation; its cookies are sent once both are committed
+        const session = newSession();
+        const user = await authService.verifyEmailWithToken(app, hashToken(req.body.token), session.tokenHashed);
         if(!user)
             return rep.code(400).send({message: forms.Messages.VERIFICATION_TOKEN_INVALID});
-        await generateTokens(app, user, rep);
+        setSessionCookies(app, user, session, rep);
         return rep.code(200).send(forms.userResponseAuth(user, forms.Messages.USER_LOGGED));
     }
     catch(error: unknown){

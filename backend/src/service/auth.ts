@@ -116,52 +116,73 @@ export async function setInitialPassword(app: FastifyInstance, userId: number, p
 
 //////// Password reset ////////
 
+// Only the latest link stays valid. The user row stays locked until the new link is saved,
+// so that two requests at the same time cannot both leave a valid link.
 export async function createResetToken(app: FastifyInstance, userId: number, tokenHash: string, expiresAt: Date){
-    // Only the latest link stays valid
-    await app.prisma.orm.public.PasswordResetToken
-        .where({ userId })
-        .where((t) => t.usedAt.isNull())
-        .updateAndCount({ usedAt: new Date() });
-    return app.prisma.orm.public.PasswordResetToken.create({ userId, tokenHash, expiresAt });
+    return app.prisma.transaction(async (tx) => {
+        await tx.orm.public.User.where({ id: userId }).forNoKeyUpdate().first();
+        await tx.orm.public.PasswordResetToken
+            .where({ userId })
+            .where((t) => t.usedAt.isNull())
+            .updateAndCount({ usedAt: new Date() });
+        return tx.orm.public.PasswordResetToken.create({ userId, tokenHash, expiresAt });
+    });
 }
 
-// Marks the token used and returns it, or null when it is unknown, used or expired
-export async function consumeResetToken(app: FastifyInstance, tokenHash: string){
-    const now = new Date();
-    return app.prisma.orm.public.PasswordResetToken
-        .where({ tokenHash })
-        .where((t) => t.usedAt.isNull())
-        .where((t) => t.expiresAt.gt(now))
-        .update({ usedAt: now });
-}
-
-// A new sessionToken signs the user out everywhere. The link was opened from the
-// mailbox, which also confirms the address.
-export async function resetPassword(app: FastifyInstance, userId: number, password: string, sessionToken: string){
-    return app.prisma.orm.public.User.where({ id: userId }).update({ password, sessionToken, emailVerified: true });
+/**
+ * Uses a reset link: marks the token used and saves the new password in one transaction,
+ * so that a failed write leaves the link usable. Returns false when the token is unknown,
+ * used or expired.
+ * A new sessionToken signs the user out everywhere. The link was opened from the mailbox,
+ * which also confirms the address.
+ */
+export async function resetPasswordWithToken(app: FastifyInstance, tokenHash: string, password: string, sessionToken: string){
+    return app.prisma.transaction(async (tx) => {
+        const now = new Date();
+        const token = await tx.orm.public.PasswordResetToken
+            .where({ tokenHash })
+            .where((t) => t.usedAt.isNull())
+            .where((t) => t.expiresAt.gt(now))
+            .update({ usedAt: now });
+        if (!token)
+            return false;
+        await tx.orm.public.User.where({ id: token.userId }).update({ password, sessionToken, emailVerified: true });
+        return true;
+    });
 }
 
 //////// Email confirmation ////////
 
+// Only the latest link stays valid (same lock as createResetToken)
 export async function createVerificationToken(app: FastifyInstance, userId: number, tokenHash: string, expiresAt: Date){
-    // Only the latest link stays valid
-    await app.prisma.orm.public.EmailVerificationToken
-        .where({ userId })
-        .where((t) => t.usedAt.isNull())
-        .updateAndCount({ usedAt: new Date() });
-    return app.prisma.orm.public.EmailVerificationToken.create({ userId, tokenHash, expiresAt });
+    return app.prisma.transaction(async (tx) => {
+        await tx.orm.public.User.where({ id: userId }).forNoKeyUpdate().first();
+        await tx.orm.public.EmailVerificationToken
+            .where({ userId })
+            .where((t) => t.usedAt.isNull())
+            .updateAndCount({ usedAt: new Date() });
+        return tx.orm.public.EmailVerificationToken.create({ userId, tokenHash, expiresAt });
+    });
 }
 
-// Marks the token used and returns it, or null when it is unknown, used or expired
-export async function consumeVerificationToken(app: FastifyInstance, tokenHash: string){
-    const now = new Date();
-    return app.prisma.orm.public.EmailVerificationToken
-        .where({ tokenHash })
-        .where((t) => t.usedAt.isNull())
-        .where((t) => t.expiresAt.gt(now))
-        .update({ usedAt: now });
-}
-
-export async function markEmailVerified(app: FastifyInstance, userId: number){
-    return app.prisma.orm.public.User.where({ id: userId }).update({ emailVerified: true });
+/**
+ * Uses a confirmation link: marks the token used, confirms the address and saves the new
+ * session in one transaction. Returns the user, or null when the token is unknown, used or
+ * expired, or when the address is already confirmed: a password reset or a 42 login may have
+ * confirmed it since, and the old link must not sign anyone in.
+ */
+export async function verifyEmailWithToken(app: FastifyInstance, tokenHash: string, sessionToken: string){
+    return app.prisma.transaction(async (tx) => {
+        const now = new Date();
+        const token = await tx.orm.public.EmailVerificationToken
+            .where({ tokenHash })
+            .where((t) => t.usedAt.isNull())
+            .where((t) => t.expiresAt.gt(now))
+            .update({ usedAt: now });
+        if (!token)
+            return null;
+        return tx.orm.public.User
+            .where({ id: token.userId, emailVerified: false })
+            .update({ emailVerified: true, sessionToken });
+    });
 }
