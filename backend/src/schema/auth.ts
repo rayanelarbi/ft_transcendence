@@ -143,6 +143,7 @@ export const Messages = {
   EMAIL_NOT_VERIFIED: 'Back: Email address not confirmed yet.',
   VERIFICATION_TOKEN_INVALID: 'Back: Confirmation link is invalid or expired.',
   PASSWORD_ALREADY_SET: 'Back: This account already has a password.',
+  PASSWORD_REQUIRED: 'Back: Choose a password first.',
 } as const
 
 

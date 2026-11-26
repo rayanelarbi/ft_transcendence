@@ -251,8 +251,16 @@ export async function resendVerification(app: FastifyInstance, req: FastifyReque
 // so that they can still sign in with email and password if the 42 API is down
 export async function setPassword(app: FastifyInstance, req: FastifyRequest<forms.SetPasswordRoute>, rep: FastifyReply<forms.SetPasswordRoute>){
     try{
+        // The JWT alone is not enough: it stays valid after a logout until it expires
+        const { id, sessionToken } = req.user;
+        const sessionUser = await authService.getSessionUser(app, id, sessionToken);
+        if(!sessionUser)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(sessionUser.hasPassword)
+            return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
+
         const passwordHash = await bcrypt.hash(req.body.password, SALT_ROUNDS);
-        const user = await authService.setInitialPassword(app, req.user.id, passwordHash);
+        const user = await authService.setInitialPassword(app, id, sessionToken, passwordHash);
         if(!user)
             return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
         return rep.code(204).send(null);

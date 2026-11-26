@@ -133,10 +133,11 @@ export async function setToken(app: FastifyInstance, email: string, token: strin
 }
 
 // Sets the password of an account created through 42. Returns null when the account
-// already has one, so that this route can never overwrite a password.
-export async function setInitialPassword(app: FastifyInstance, userId: number, password: string){
+// already has one, so that this route can never overwrite a password, or when the session
+// was closed meanwhile.
+export async function setInitialPassword(app: FastifyInstance, userId: number, sessionToken: string, password: string){
     return app.prisma.orm.public.User
-        .where({ id: userId })
+        .where({ id: userId, sessionToken })
         .where((u) => u.password.isNull())
         .update({ password });
 }
