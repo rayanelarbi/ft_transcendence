@@ -5,6 +5,13 @@ import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
 import { SESSION_COOKIE } from "../plugins/02-jwt.ts"
+import {
+    deleteIntraAvatar,
+    detectAvatarExtension,
+    isCustomAvatar,
+    saveIntraAvatar,
+} from '../service/avatar.ts'
+import { updateAvatar } from '../service/users.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -203,6 +210,35 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
 
         const intraUser = await profileResponse.json() as forms.IntraUserResponse;
         const user = await authService.upsertIntraUser(app, intraUser);
+
+        if (!isCustomAvatar(user.avatar)) {
+            try {
+                const avatarResponse = await fetch(intraUser.image.link, {
+                    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+                });
+                if (!avatarResponse.ok)
+                    throw new Error(`42 avatar request failed (${avatarResponse.status})`);
+
+                const avatarBuffer = Buffer.from(await avatarResponse.arrayBuffer());
+                const extension = detectAvatarExtension(avatarBuffer);
+                if (!extension)
+                    throw new Error('42 avatar response is not a supported image');
+
+                const avatar = await saveIntraAvatar(user.id, avatarBuffer, extension);
+                try {
+                    await updateAvatar(app, user.id, avatar);
+                }
+                catch(error: unknown) {
+                    await deleteIntraAvatar(avatar);
+                    throw error;
+                }
+                await deleteIntraAvatar(user.avatar);
+            }
+            catch(error: unknown) {
+                // A profile picture failure must not prevent the user from signing in.
+                console.warn('Unable to synchronize the 42 avatar:', error);
+            }
+        }
 
         await generateTokens(app, user, rep);
         return rep.redirect(`${FRONTEND_URL}/`);
