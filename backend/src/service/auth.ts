@@ -60,6 +60,41 @@ function syncedAvatar(current: string, intraAvatar: string){
  * It also keeps its password, unless its email was never confirmed (see below).
  */
 export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUserResponse){
+    const existing = await linkIntraUser(app, intraUser);
+    if (existing)
+        return existing;
+
+    // A new 42 account has no password: the frontend asks for one on /set-password
+    try {
+        return await app.prisma.orm.public.User.create({
+            id42: intraUser.id,
+            firstName: intraUser.first_name,
+            lastName: intraUser.last_name,
+            avatar: intraUser.image.link,
+            login42: intraUser.login,
+            email: intraUser.email,
+            username: intraUser.login,
+            registrationCompleted: true,
+        });
+    }
+    catch (error: unknown) {
+        // Two first logins at the same time (double click): the other one created the account
+        if (!isUniqueViolation(error))
+            throw error;
+        return linkIntraUser(app, intraUser);
+    }
+}
+
+// Postgres unique violation (SQLSTATE 23505), possibly wrapped by the ORM
+function isUniqueViolation(error: unknown){
+    for (let e: unknown = error; e instanceof Error; e = e.cause)
+        if ((e as { sqlState?: string }).sqlState === '23505')
+            return true;
+    return false;
+}
+
+// Updates and returns the existing account of this 42 user, or null when there is none
+async function linkIntraUser(app: FastifyInstance, intraUser: IntraUserResponse){
     const users = app.prisma.orm.public.User;
     const intraFields = { id42: intraUser.id, firstName: intraUser.first_name, lastName: intraUser.last_name };
 
@@ -84,15 +119,7 @@ export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUser
             ...(sameEmail.emailVerified ? {} : { password: null, emailVerified: true }),
         });
 
-    // A new 42 account has no password: the frontend asks for one on /set-password
-    return users.create({
-        ...intraFields,
-        avatar: intraUser.image.link,
-        login42: intraUser.login,
-        email: intraUser.email,
-        username: intraUser.login,
-        registrationCompleted: true,
-    });
+    return null;
 }
 
 export async function getUserByToken(app: FastifyInstance, token: string){
