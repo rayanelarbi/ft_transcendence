@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import AuthFormPane from '../components/authFormPane'
 import BrandPane from '../components/brandPane'
 import { AuthApiError, verifyEmailApi } from '../api/auth'
+import { linkToken } from '../utils/linkToken'
 
 type State = 'checking' | 'confirmed' | 'invalid' | 'error'
 
@@ -11,8 +12,8 @@ type State = 'checking' | 'confirmed' | 'invalid' | 'error'
 function VerifyEmail() {
 	const { t } = useTranslation()
 	const navigate = useNavigate()
-	const [searchParams] = useSearchParams()
-	const token = searchParams.get('token') ?? ''
+	const { hash } = useLocation()
+	const token = linkToken(hash)
 	const [state, setState] = useState<State>(token ? 'checking' : 'invalid')
 	// A link works once: React's StrictMode runs effects twice in development,
 	// so the request must only be sent the first time

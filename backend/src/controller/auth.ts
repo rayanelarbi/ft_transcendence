@@ -79,7 +79,7 @@ async function sendVerificationLink(app: FastifyInstance, user: { id: number; em
     const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
     await authService.createVerificationToken(app, user.id, hashToken(token), expiresAt);
 
-    const link = `${app.config.FRONTEND_URL}/verify-email?token=${token}`;
+    const link = `${app.config.FRONTEND_URL}/verify-email#token=${token}`;
     await sendEmailVerification(app, user.email, user.username, link, language);
 }
 
@@ -190,7 +190,7 @@ export const forgot_password = async (app:FastifyInstance, req: FastifyRequest<f
         const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
         await authService.createResetToken(app, user.id, hashToken(token), expiresAt)
 
-        const link = `${app.config.FRONTEND_URL}/reset-password?token=${token}`;
+        const link = `${app.config.FRONTEND_URL}/reset-password#token=${token}`;
         await sendPasswordResetEmail(app, user.email, link, language)
         return rep.code(200).send({status: 'sent'})
     }

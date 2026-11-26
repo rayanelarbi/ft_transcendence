@@ -1,18 +1,19 @@
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import AuthFormPane from '../components/authFormPane'
 import BrandPane from '../components/brandPane'
 import LabelInput from '../components/labelInput'
 import { resetPasswordApi, ResetApiError } from '../api/auth'
 import { validateNewPassword, type NewPasswordErrors } from '../utils/passwordRules'
+import { linkToken } from '../utils/linkToken'
 
 type StatusMessageKey = 'status.genericError' | 'status.tooManyRequests'
 
 function ResetPassword() {
 	const { t } = useTranslation()
-	const [searchParams] = useSearchParams()
-	const token = searchParams.get('token') ?? ''
+	const { hash } = useLocation()
+	const token = linkToken(hash)
 	const [password, setPassword] = useState('')
 	const [confirmPassword, setConfirmPassword] = useState('')
 	const [errors, setErrors] = useState<NewPasswordErrors>({})
