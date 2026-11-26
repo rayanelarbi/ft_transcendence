@@ -119,7 +119,11 @@ export async function resendVerificationApi(email: string): Promise<void> {
 
 // First password of an account created through 42 (needs a session)
 export async function setPasswordApi(password: string): Promise<void> {
-	const response = await post('set_password', { password });
+	let response = await post('set_password', { password });
+	// The session cookie lasts 15 minutes: renew it once if the page stayed open longer
+	if (response.status === 401 && await refreshSession()) {
+		response = await post('set_password', { password });
+	}
 	if (!response.ok) {
 		throw new AuthApiError(response.status);
 	}
