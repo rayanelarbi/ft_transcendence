@@ -14,7 +14,8 @@ export function validateNewPassword(password: string, confirmPassword: string): 
 	const errors: NewPasswordErrors = {}
 	if (!password)
 		errors.password = 'validation.required'
-	else if (password.length < PASSWORD_MIN_LENGTH)
+	// Counted in characters like the backend: .length would count an emoji as two
+	else if ([...password].length < PASSWORD_MIN_LENGTH)
 		errors.password = 'validation.password'
 	if (!confirmPassword)
 		errors.confirmPassword = 'validation.required'
