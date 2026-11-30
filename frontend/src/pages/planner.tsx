@@ -240,6 +240,8 @@ function Planner() {
             {setShowTaskInput(false);}
         if (listSearchRef.current && !listSearchRef.current.contains(event.target as Node))
             {setshowListResearch(false);}
+        if (typeOfListRef.current && !typeOfListRef.current.contains(event.target as Node))
+            {setShowTypeOfList(false);}
           };
 
         document.addEventListener("mousedown", handleClickOutside);
@@ -473,10 +475,22 @@ const displayedLists = userList.filter(list =>
         )}
         </div>
         <div className="flex flex-row items-center gap-5 shrink-0">
-            <div className="flex flex-row items-center justify-center gap-5" ref={typeOfListRef}>
-                <button className="btn btn-primary" onClick={openMenu} > + New </button>
-                <button className="btn btn-outline"> Import </button>
-                <button className="btn btn-neutral"> Share </button> 
+            <div className="relative" ref={typeOfListRef}>
+                <div className="flex flex-row items-center justify-center gap-5" >
+                    <button className="btn btn-primary" onClick={openMenu} > + New </button>
+                    <button className="btn btn-outline"> Import </button>
+                    <button className="btn btn-neutral"> Share </button> 
+                </div>
+                    {showTypeOfList && (
+                    
+                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> To-do List </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Kanban </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Weekly Planner </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Monthly Planner </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Personalized </button>
+                </div>
+            )}
             </div>
         </div>
         </header>
