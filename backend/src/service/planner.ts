@@ -2,6 +2,7 @@ import { fastify, type FastifyInstance } from "fastify";
 import type { Models } from "../../prisma/contract.d";
 import * as  forms from "../schema/planner.ts";
 import { Temporal } from '@js-temporal/polyfill';
+import { title } from "node:process";
 
 
 type TasksList = Models.public_TasksList;
@@ -75,6 +76,11 @@ export async function getListTasks(app: FastifyInstance, ids: number[]){
 
 export async function deleteTask(app: FastifyInstance, id: number){
     const task = await app.prisma.orm.public.Tasks.where({ id }).delete();
+    return task;
+}
+
+export async function updateTasktitle(app: FastifyInstance, id: number, newTitle: string){
+    const task = await app.prisma.orm.public.Tasks.where({ id }).update({title: newTitle});
     return task;
 }
 

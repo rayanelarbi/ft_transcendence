@@ -10,6 +10,11 @@ const plannerRoutes: FastifyPluginAsync = async (app) => {
   app.post<{Body: { id: number }}>('/deleteList', (req, rep)=> controller.deleteList(app, req, rep));
   app.post<{Body: { id: number }}>('/deleteTask', (req, rep)=> controller.deleteTask(app, req, rep));
   app.post<forms.taskRoute>('/createTask', {schema: forms.TaskSchema}, (req, rep)=> controller.createTask(app, req, rep));
+  app.post<{Body:{id:number, newTitle:string}}>('/updateTaskTitle', {schema: { body: {type: 'object',required: ['id', 'newTitle'],properties: {
+            id: { type: 'number' },
+            newTitle: { type: 'string' }
+            }}
+        }}, (req, rep)=> controller.updateTaskTitle(app, req, rep));
 }
 
 

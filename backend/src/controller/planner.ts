@@ -174,4 +174,19 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
     }
 }
 
+export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, newTitle: string}}>, rep: FastifyReply)
+{
+    try {
+        const id = req.body.id
+        const newTitle= req.body.newTitle
+        const updatedTask = await Service.updateTasktitle(app, id, newTitle);
+        if(!updatedTask)
+            return(rep.code(404).send({message:"Error updating task: No task found."}))
+        return(rep.code(200).send(updatedTask))
+    } catch (error) {
+        return(rep.code(500).send({message:"Error while updating task."}))  
+    }
+}
+
+
 export default createList;
