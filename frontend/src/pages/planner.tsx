@@ -47,14 +47,17 @@ function Planner() {
     const [newTitle, setNewTitle] = useState(activeList.title);
     const [newTitleTask, setNewTitleTask] = useState("");
     const [showListMenu, setShowListMenu] = useState(false);
+    const [showTypeOfList, setShowTypeOfList] = useState(false);
     const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
     const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null);
     const [showListResearch, setshowListResearch] = useState(false);
     const [searchListInput, setSearchListInput] = useState("");
-    const [sortType, setSortType] = useState("AZ");
+    const [sortType, setSortType] = useState("NULL");
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
+    const listSearchRef = useRef<HTMLDivElement>(null);
+    const typeOfListRef = useRef<HTMLDivElement>(null);
 
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
@@ -70,9 +73,10 @@ function Planner() {
 
     function openMenu()
     {
-        console.log(showTaskInput)
-        setShowTaskInput(showTaskInput);
-        setShowNewList(current => !current)
+        // console.log(showTaskInput)
+        // setShowTaskInput(showTaskInput);
+        // setShowNewList(current => !current)
+        setShowTypeOfList(!showTypeOfList);
     }
 
     function openList(list: listResponse)
@@ -234,6 +238,8 @@ function Planner() {
             {setShowListMenu(false);}
         if (taskInputRef.current && !taskInputRef.current.contains(event.target as Node))
             {setShowTaskInput(false);}
+        if (listSearchRef.current && !listSearchRef.current.contains(event.target as Node))
+            {setshowListResearch(false);}
           };
 
         document.addEventListener("mousedown", handleClickOutside);
@@ -450,6 +456,9 @@ const displayedLists = userList.filter(list =>
         if (sortType === "ZA")
             return b.title.localeCompare(a.title);
 
+        if (sortType === "NULL")
+            return 0;
+
         return 0;
     });
     return(
@@ -464,7 +473,7 @@ const displayedLists = userList.filter(list =>
         )}
         </div>
         <div className="flex flex-row items-center gap-5 shrink-0">
-            <div className="flex flex-row items-center justify-center gap-5">
+            <div className="flex flex-row items-center justify-center gap-5" ref={typeOfListRef}>
                 <button className="btn btn-primary" onClick={openMenu} > + New </button>
                 <button className="btn btn-outline"> Import </button>
                 <button className="btn btn-neutral"> Share </button> 
@@ -473,25 +482,26 @@ const displayedLists = userList.filter(list =>
         </header>
 
     <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
-        <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0">
-            <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
-            <button type="button" onClick={() => setshowListResearch(!showListResearch)} className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors" title="Search lists">
-            <Search size={20} /> </button>
+        <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0" ref={listSearchRef}>
+            <div className="flex flex-row items-center gap-2" >
+                <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
+                <button type="button" onClick={() => setshowListResearch(!showListResearch)} className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors" title="Search lists">
+                <Search size={20} /> </button>
+            </div>
 
-    {/* Search menu 
-         <div className="absolute top-full left-0 mt-2 z-50 flex items-center gap-2 p-2 rounded-lg shadow-lg border bg-white dark:bg-gray-800">
-    */}
-    {showListResearch && (
+  
+        {showListResearch && (
         <div className="flex items-center gap-1 w-full">
-            {/* Search input */}
             <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
                 className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
-            {/* Sort A-Z */}
             <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
                     <ArrowDownAZ size={18} />
                 </button>
             <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
                     <ArrowUpZA size={18} />
+                </button>
+            <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
+                    ∅
                 </button>
         </div>
     )}
