@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
+import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
 
 // import LanguageSwitcher from '../components/LanguageSwitcher'
 
@@ -48,6 +49,9 @@ function Planner() {
     const [showListMenu, setShowListMenu] = useState(false);
     const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
     const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null);
+    const [showListResearch, setshowListResearch] = useState(false);
+    const [searchListInput, setSearchListInput] = useState("");
+    const [sortType, setSortType] = useState("AZ");
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
@@ -435,6 +439,19 @@ async function createTask() {
     }
      
 }
+
+const displayedLists = userList.filter(list =>
+        list.title.toLowerCase().includes(searchListInput.toLowerCase())
+    )
+    .sort((a, b) => {
+        if (sortType === "AZ")
+            return a.title.localeCompare(b.title);
+
+        if (sortType === "ZA")
+            return b.title.localeCompare(a.title);
+
+        return 0;
+    });
     return(
     <div className="planner-page min-h-screen flex flex-col">
         <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
@@ -456,13 +473,34 @@ async function createTask() {
         </header>
 
     <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
-        <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start ">
+        <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0">
             <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
+            <button type="button" onClick={() => setshowListResearch(!showListResearch)} className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors" title="Search lists">
+            <Search size={20} /> </button>
+
+    {/* Search menu 
+         <div className="absolute top-full left-0 mt-2 z-50 flex items-center gap-2 p-2 rounded-lg shadow-lg border bg-white dark:bg-gray-800">
+    */}
+    {showListResearch && (
+        <div className="flex items-center gap-1 w-full">
+            {/* Search input */}
+            <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
+                className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
+            {/* Sort A-Z */}
+            <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
+                    <ArrowDownAZ size={18} />
+                </button>
+            <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
+                    <ArrowUpZA size={18} />
+                </button>
+        </div>
+    )}
+        
             <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
-            {userList.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
-            :(<button  key={list.id} type="button"  onClick={() => openList(list)} 
-            className="text-2xl hover:underline cursor-pointer">
-                {list.title}</button>)) }
+                {displayedLists.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
+                :(<button  key={list.id} type="button"  onClick={() => openList(list)} 
+                className="text-2xl hover:underline cursor-pointer">
+                    {list.title}</button>)) }
             </div>
         </div>
 
