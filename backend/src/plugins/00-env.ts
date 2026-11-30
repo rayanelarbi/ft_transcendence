@@ -17,6 +17,12 @@ const EnvSchema = Type.Object({
   POSTGRES_PORT: Type.String({ minLength: 1 }),
   POSTGRES_DB: Type.String({ minLength: 1 }),
   FRONTEND_URL: Type.String({ minLength: 1 }),
+  // Outgoing mail. In dev, Mailpit accepts anything on port 1025.
+  SMTP_HOST: Type.String({ minLength: 1 }),
+  SMTP_PORT: Type.String({ minLength: 1 }),
+  SMTP_USER: Type.String({ default: '' }),
+  SMTP_PASS: Type.String({ default: '' }),
+  MAIL_FROM: Type.String({ minLength: 1 }),
 });
 
 type Env = Static<typeof EnvSchema>;

@@ -1,13 +1,12 @@
-import { useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { useNavigate } from 'react-router'
-import { peerlyRegisterMascot, peerlyIcon } from '../assets/index.ts'
+import { useState, type SyntheticEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useLocation, useNavigate } from 'react-router'
+import AuthFormPane from '../components/authFormPane'
+import BrandPane from '../components/brandPane'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
-import LanguageSwitcher from '../components/LanguageSwitcher'
-import * as auth from "../api/auth.ts"
-
+import { AuthApiError, registerApi } from '../api/auth'
+import { validateNewPassword } from '../utils/passwordRules'
 
 type ValidationMessageKey =
 	| 'validation.required'
@@ -17,55 +16,56 @@ type ValidationMessageKey =
 	| 'validation.passwordMatch'
 type StatusMessageKey = 'auth.errors.userExists' | 'status.genericError'
 
+type FieldErrors = {
+	username?: ValidationMessageKey
+	email?: ValidationMessageKey
+	password?: ValidationMessageKey
+	confirmPassword?: ValidationMessageKey
+}
+
+function validate(username: string, email: string, password: string, confirmPassword: string): FieldErrors {
+	const errors: FieldErrors = {}
+	if (!username.trim())
+		errors.username = 'validation.required'
+	else if (username.trim().length < 3)
+		errors.username = 'validation.username'
+	if (!email.trim())
+		errors.email = 'validation.required'
+	else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+		errors.email = 'validation.email'
+	return { ...errors, ...validateNewPassword(password, confirmPassword) }
+}
+
 function Register() {
 	const { t } = useTranslation()
+	const navigate = useNavigate();
+	// The forgot password page passes the address it did not find
+	const prefilledEmail = (useLocation().state as { email?: string } | null)?.email ?? ''
+
 	const [username, setUsername] = useState('')
-	const [email, setEmail] = useState('')
+	const [email, setEmail] = useState(prefilledEmail)
 	const [password, setPassword] = useState('')
 	const [confirmPassword, setConfirmPassword] = useState('')
-	const [errors, setErrors] = useState<{
-		username?: ValidationMessageKey
-		email?: ValidationMessageKey
-		password?: ValidationMessageKey
-		confirmPassword?: ValidationMessageKey
-	}>({})
+	const [errors, setErrors] = useState<FieldErrors>({})
 	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
-	const navigate = useNavigate();
-
-	const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+	const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError('');
 
-		const nextErrors: typeof errors = {}
-		if (!username.trim())
-			nextErrors.username = 'validation.required';
-		else if (username.length < 3)
-			nextErrors.username = 'validation.username';
-		if (!email.trim())
-			nextErrors.email = 'validation.required';
-		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-			nextErrors.email = 'validation.email';
-		if (!password)
-			nextErrors.password = 'validation.required';
-		else if (password.length < 8)
-			nextErrors.password = 'validation.password';
-		if (!confirmPassword)
-			nextErrors.confirmPassword = 'validation.required';
-		else if (password !== confirmPassword)
-			nextErrors.confirmPassword = 'validation.passwordMatch';
-
+		const nextErrors = validate(username, email, password, confirmPassword)
 		setErrors(nextErrors)
 		if (Object.keys(nextErrors).length > 0)
-			return ;
+			return
 
 		setIsSubmitting(true);
 		try {
-			await auth.registerApi(username, email, password);
-			navigate('/');
+			await registerApi(username.trim(), email.trim(), password)
+			// No session yet: the account is activated from the confirmation email
+			navigate('/check-email', { state: { email: email.trim() } })
 		} catch (error) {
-			setFormError(error instanceof auth.AuthApiError && error.status === 409
+			setFormError(error instanceof AuthApiError && error.status === 409
 				? 'auth.errors.userExists'
 				: 'status.genericError');
 		} finally {
@@ -73,65 +73,89 @@ function Register() {
 		}
 	}
 
-	return <>
-		<div className="relative flex h-dvh flex-col overflow-hidden lg:flex-row">
-			<div className="absolute right-4 top-4 z-20">
-				<LanguageSwitcher />
-			</div>
-
-			<div id="bgLeft" className="hidden min-h-0 w-full flex-1 flex-col overflow-hidden bg-base-200 px-12 py-8 lg:flex lg:w-1/2">
-				<div className="min-h-0 flex-1">
-					<img id="pear" src={peerlyRegisterMascot} alt={t('brand.illustrationAlt')} className="h-full w-full object-contain" />
-				</div>
-				<div className="shrink-0 pb-4">
-					<h2 className="text-4xl xl:text-6xl" id="slogan1">{t('auth.login.sloganLine1')}</h2>
-					<h2 className="text-4xl xl:text-6xl" id="slogan2">{t('auth.login.sloganLine2')}</h2>
-					<h2 className="text-5xl xl:text-8xl" id="slogan3">
-						<Trans
-							i18nKey="auth.login.sloganLine3"
-							components={{ accent: <span className="text-primary" /> }}
+	return (
+		<div className="h-dvh overflow-hidden lg:grid lg:grid-cols-[minmax(480px,1fr)_2fr]">
+			<AuthFormPane>
+				<div className="peer-card p-6 sm:p-8">
+					<h1 id="sign-up-title" className="peer-auth-title text-center text-[28px]">{t('auth.register.title')}</h1>
+					<form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+						<IntraAuthButton disabled={isSubmitting} />
+						<div className="peer-divider" aria-hidden="true">{t('auth.login.or')}</div>
+						<LabelInput
+							label={t('auth.register.usernameLabel')}
+							placeholder={t('auth.register.usernamePlaceholder')}
+							name="username"
+							autoComplete="username"
+							value={username}
+							error={errors.username ? t(errors.username) : undefined}
+							disabled={isSubmitting}
+							onChange={(event) => {
+								setUsername(event.target.value)
+								setErrors((current) => ({ ...current, username: undefined }))
+							}}
 						/>
-					</h2>
-					<p id="Description">{t('auth.login.description')}</p>
-				</div>
-			</div>
-			<div id="bgRight" className="flex min-h-0 w-full flex-1 items-center justify-center overflow-y-auto overscroll-contain bg-base-100 px-4 py-8 sm:px-8 lg:w-1/2 lg:px-12 lg:py-8">
-				<div id="loginCard" className="card my-auto flex w-full max-w-xl shrink-0 flex-col rounded-lg bg-base-200 text-base-content shadow-xl">
-					<div className="card-body items-center p-6 sm:p-8">
-						<img id="logo"
-							src={peerlyIcon}
-							alt={t('brand.iconAlt')}
-							className="h-20 w-20 object-contain sm:h-24 sm:w-24" />
-						<h1 className="text-center text-4xl sm:text-5xl" id="sign-up-title">{t('auth.register.title')}</h1>
-						<p id="Message" className="text-base-content/60">{t('auth.register.welcome')}</p>
-					</div>
-					<form className="flex flex-col gap-y-4 px-6 pb-6 sm:px-10 sm:pb-10" onSubmit={handleSubmit} noValidate>
-						<LabelInput label={t('auth.register.usernameLabel')} placeholder={t('auth.register.usernamePlaceholder')} name="username" autoComplete="username" value={username} error={errors.username ? t(errors.username) : undefined} disabled={isSubmitting} onChange={(event) => { setUsername(event.target.value); setErrors((current) => ({ ...current, username: undefined })) }} />
-						<LabelInput label={t('auth.register.emailLabel')} placeholder={t('auth.register.emailPlaceholder')} type="email" name="email" autoComplete="email" value={email} error={errors.email ? t(errors.email) : undefined} disabled={isSubmitting} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: undefined })) }} />
-						<LabelInput label={t('auth.register.passwordLabel')} placeholder={t('auth.register.passwordPlaceholder')} name="password" autoComplete="new-password" password value={password} error={errors.password ? t(errors.password) : undefined} disabled={isSubmitting} onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined })) }} />
-						<LabelInput label={t('auth.register.confirmPasswordLabel')} placeholder={t('auth.register.confirmPasswordPlaceholder')} name="confirmPassword" autoComplete="new-password" password value={confirmPassword} error={errors.confirmPassword ? t(errors.confirmPassword) : undefined} disabled={isSubmitting} onChange={(event) => { setConfirmPassword(event.target.value); setErrors((current) => ({ ...current, confirmPassword: undefined })) }} />
-						{formError && <div role="alert" className="alert alert-error">{t(formError)}</div>}
-						<button id="connect" type="submit" disabled={isSubmitting} className="btn btn-primary">
-							{isSubmitting && <span className="loading loading-spinner" aria-hidden="true" />}
+						<LabelInput
+							label={t('auth.register.emailLabel')}
+							placeholder={t('auth.register.emailPlaceholder')}
+							type="email"
+							name="email"
+							autoComplete="email"
+							value={email}
+							error={errors.email ? t(errors.email) : undefined}
+							disabled={isSubmitting}
+							onChange={(event) => {
+								setEmail(event.target.value)
+								setErrors((current) => ({ ...current, email: undefined }))
+							}}
+						/>
+						<LabelInput
+							label={t('auth.register.passwordLabel')}
+							placeholder={t('auth.register.passwordPlaceholder')}
+							name="password"
+							autoComplete="new-password"
+							password
+							value={password}
+							error={errors.password ? t(errors.password) : undefined}
+							disabled={isSubmitting}
+							onChange={(event) => {
+								setPassword(event.target.value)
+								setErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined }))
+							}}
+						/>
+						<LabelInput
+							label={t('auth.register.confirmPasswordLabel')}
+							placeholder={t('auth.register.confirmPasswordPlaceholder')}
+							name="confirmPassword"
+							autoComplete="new-password"
+							password
+							value={confirmPassword}
+							error={errors.confirmPassword ? t(errors.confirmPassword) : undefined}
+							disabled={isSubmitting}
+							onChange={(event) => {
+								setConfirmPassword(event.target.value)
+								setErrors((current) => ({ ...current, confirmPassword: undefined }))
+							}}
+						/>
+						{formError && <div role="alert" className="peer-alert peer-alert-error">{t(formError)}</div>}
+						<button id="connect" type="submit" disabled={isSubmitting} className="peer-btn peer-btn-primary mt-2 w-full">
+							{isSubmitting && <span className="peer-loading" aria-hidden="true" />}
 							{isSubmitting ? t('status.loading') : t('auth.register.submit')}
 						</button>
-						<IntraAuthButton disabled={isSubmitting} />
 					</form>
-					<div className="flex flex-col items-center pb-8 text-center">
-						<div>
-							<span>{t('auth.register.alreadyHaveAccount')} </span>
-							<Link
-								to="/login"
-								onClick={(event) => isSubmitting && event.preventDefault()}
-								aria-disabled={isSubmitting}
-								className={`link link-primary ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
-							>{t('auth.register.backToLogin')}</Link>
-						</div>
-					</div>
+					<p className="mt-6 text-center text-[15px] text-base-content/80">
+						{t('auth.register.alreadyHaveAccount')}{' '}
+						<Link
+							to="/login"
+							onClick={(event) => isSubmitting && event.preventDefault()}
+							aria-disabled={isSubmitting}
+							className={`peer-link-strong align-middle ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
+						>{t('auth.register.backToLogin')}</Link>
+					</p>
 				</div>
-			</div>
+			</AuthFormPane>
+			<BrandPane variant="register" />
 		</div>
-	</>
+	)
 }
 
 export default Register

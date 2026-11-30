@@ -11,6 +11,8 @@ export type CurrentUser = {
   lastName: string | null
   username: string
   registrationCompleted: boolean
+  // False for an account created through 42 that has not chosen a password yet
+  hasPassword: boolean
 }
 
 type CurrentUserResponse = {

@@ -16,6 +16,13 @@ model User {
 
   sentFriendRequests     Friendship[] @relation("SentFriendRequests")
   receivedFriendRequests Friendship[] @relation("ReceivedFriendRequests")
+
+  // True by default so that 42 accounts count as verified.
+  //  Only sign-up with email and password creates an unverified account.
+  emailVerified         Boolean @default(true)
+
+  resetTokens           PasswordResetToken[]
+  verificationTokens    EmailVerificationToken[]
 }
 
 enum FriendshipStatus {
@@ -37,4 +44,27 @@ model Friendship {
 
   @@index([requesterId, status])
   @@index([addresseeId, status])
+}
+
+// One row per "forgot password" request. Only the SHA-256 hash of the token
+// sent by email is stored, so a database does not expose usable links.
+model PasswordResetToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
+// One row per confirmation email sent after sign-up.
+model EmailVerificationToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
 }
