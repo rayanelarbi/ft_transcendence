@@ -40,8 +40,11 @@ function Planner() {
     const [activeList, setActiveList] = useState<listResponse>(guardPage)
     const [listName, setName]= useState("");
     const [userList, setList] = useState<listResponse[]>([]);
-    const [isEditing, setIsEditing] = useState(false);
+    const [isEditingTitle, setIsEditingTitle] = useState(false);
+    // const [isEditingTask, setIsEditingTask] = useState(false);
+    const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
     const [newTitle, setNewTitle] = useState(activeList.title);
+    const [newTitleTask, setNewTitleTask] = useState("");
     const [showListMenu, setShowListMenu] = useState(false);
     const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
     const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null);
@@ -78,7 +81,7 @@ function Planner() {
     function renameList()
     {
         setShowListMenu(false)
-        setIsEditing(true)
+        setIsEditingTitle(true)
     }
 
     async function updateListTitle(newTitle: string)
@@ -107,7 +110,7 @@ function Planner() {
                 setList(newLists);
                 setActiveList(newLists[index]);
             }
-            setIsEditing(false);
+            setIsEditingTitle(false);
             console.log("finishjed changing title");
         } catch (error) {
             console.log(error)
@@ -175,6 +178,15 @@ function Planner() {
         {
             console.log(error)
         }
+    }
+
+    function updateTask(task: Task )
+    {
+        setNewTitleTask(task.title);
+        if(!editingTaskId)
+            setEditingTaskId(task.id);
+        else
+            setEditingTaskId(null);
     }
 
     function addTaskButton()
@@ -306,6 +318,16 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     }
 };
 
+const pressEnterTaskUpdate = (event: React.KeyboardEvent<HTMLInputElement>) => {
+   if (event.key === "Enter") {
+        setActiveList(prev => ({...prev,fullTasks: prev.fullTasks.map(task =>
+                task.id === editingTaskId? { ...task, title: newTitleTask }: task)
+        }));
+
+        setEditingTaskId(null);
+    }
+};
+
  const toggleTaskStatus = async (taskId: number) => {
     try {
         const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/completTask`,
@@ -422,19 +444,19 @@ async function createTask() {
             <>
            {activeList.title.trim().length > 0 && (
             <div className="flex items-center justify-center gap-4 mb-6">
-                    {activeList.id !== -1 && isEditing ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditing(false)}
+                    {activeList.id !== -1 && isEditingTitle ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditingTitle(false)}
                         onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
                         console.log("active list id: ", activeList.id)
                     }}
                     autoFocus className="text-3xl font-bold underline underline-offset-8"/>) : 
                     (
-                    <button type="button" onClick={() => setIsEditing(true)} className=" txt text-3xl font-bold underline underline-offset-8">
+                    <button type="button" onClick={() => setIsEditingTitle(true)} className=" txt text-3xl font-bold underline underline-offset-8">
                         {activeList.title}
                     </button>
                     )}
 
                 <div  className="relative" ref={listMenuRef}>
-                    <button className="btn btn-primary" onClick={toggleListMenu}> = </button>
+                    <button className="btn btn-primary text-2xl" onClick={toggleListMenu}> = </button>
                     {showListMenu && (
                     <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
@@ -471,10 +493,16 @@ async function createTask() {
                             className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200
                                 ${draggedTaskId === task.id ? "opacity-40" : "opacity-100"} ${hoveredTaskId === task.id && draggedTaskId !== task.id ? "border-green-500 bg-green-500/20 scale-[1.01]": ""}`}>
                             <div className="flex-1 min-w-0 ">
-                                <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
-                                {task.title}
-                                </h3>
-                                <p>{task.desc}</p>
+                                {editingTaskId === task.id ? (
+                                    <input type="text" value={newTitleTask} className="w-full min-w-0 h-auto min-h-0 px-0 py-1 text-base sm:text-xl font-semibold leading-normal
+                                        bg-transparent border-0 border-b border-blue-500 rounded-none outline-none focus:outline-none focus:border-blue-600"
+                                        onChange={(event) => setNewTitleTask(event.target.value)} onKeyDown={pressEnterTaskUpdate} autoFocus
+                                        /> 
+                                    ):
+                                    ( <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
+                                            {task.title}
+                                     </h3>)}
+                                <p>{task.desc}</p>                              
                             </div>
 
                             <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-label={task.status ? "true" : "false"}
@@ -485,10 +513,17 @@ async function createTask() {
                             {task.status && (<span className="text-sm font-bold">✓</span>)}
                             </button>
                         </div>
-                        <div>
+                        <div className="text-xs">
                             <button type="button" draggable={false} onClick={() => deleteTask(task.id)} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-500/20 transition-colors text-xl" title="Delete task">
                                 🗑️
                             </button>
+                            delete
+                        </div>
+                        <div className="text-xs">
+                            <button type="button" draggable={false} onClick={() =>updateTask(task)}  className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-red-500 hover:bg-blue-500/20 transition-colors text-xl" title="Update task">
+                                ✏️ 
+                            </button>
+                            update
                         </div>
                         </div>
                     ))}
