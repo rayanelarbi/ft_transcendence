@@ -1,10 +1,9 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import type { Models } from "../../prisma/contract.d";
 import bcrypt from "bcrypt"
 import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
-import { SESSION_COOKIE } from "../plugins/02-jwt.ts"
+import { SESSION_COOKIE, type AuthToken } from "../plugins/02-jwt.ts"
 import {
     deleteIntraAvatar,
     detectAvatarExtension,
@@ -18,7 +17,7 @@ const SALT_ROUNDS = 12;
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
-type User = Models.public_User;
+type User = Omit<AuthToken, 'sessionToken'>;
 
 const cookieOptions = {
     httpOnly: true,
@@ -51,7 +50,7 @@ async function generateTokens(app: FastifyInstance, user: User, rep: FastifyRepl
 {
     const refreshToken = crypto.randomBytes(64).toString('hex');
     const tokenHashed = hashToken(refreshToken);
-    await authService.setToken(app, user.email, tokenHashed);
+    await authService.startSession(app, user.email, tokenHashed);
 
     rep.setCookie(SESSION_COOKIE, app.jwt.sign(getPayload(user, tokenHashed)), {
         ...cookieOptions,
@@ -101,7 +100,7 @@ export async function logout(app: FastifyInstance, req: FastifyRequest, rep: Fas
         const refreshToken = req.cookies[REFRESH_COOKIE];
         const user = refreshToken && await authService.getUserByToken(app, hashToken(refreshToken));
         if(user)
-            await authService.setToken(app, user.email, crypto.randomUUID());
+            await authService.revokeSession(app, user.email, crypto.randomUUID());
         return rep.code(204).send();
     }
     catch(error: unknown){

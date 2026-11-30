@@ -1,3 +1,4 @@
+import 'temporal-polyfill/full/global';
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
 import postgres from '@prisma/orm-postgres/runtime';

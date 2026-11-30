@@ -8,38 +8,25 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
+import { getFriendRequests } from "../services/friendApi";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 type NavigationItem = {
   labelKey: string;
   icon: LucideIcon;
   path: string;
+  badgeCount?: number;
 };
-
-const navigationItems: NavigationItem[] = [
-  { labelKey: "home.navigation.home", icon: House, path: "/" },
-  { labelKey: "home.navigation.friends", icon: Users, path: "/friends" },
-  { labelKey: "home.navigation.chat", icon: MessageCircle, path: "/chat" },
-  {
-    labelKey: "home.navigation.planner",
-    icon: CalendarDays,
-    path: "/planner",
-  },
-  { labelKey: "home.navigation.profile", icon: UserRound, path: "/profile" },
-  {
-    labelKey: "home.navigation.settings",
-    icon: Settings,
-    path: "/settings",
-  },
-];
 
 function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [incomingRequestCount, setIncomingRequestCount] = useState<number>(0);
 
   const handleLogout = async () => {
     try {
@@ -49,65 +36,115 @@ function AppHeader() {
     }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchIncomingRequests = async () => {
+      try {
+        const res = await getFriendRequests();
+        if (!cancelled) {
+          setIncomingRequestCount(res.incoming.length);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Failed to fetch friend requests:", error);
+        }
+      }
+    };
+
+    fetchIncomingRequests();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const navigationItems: NavigationItem[] = [
+    { labelKey: "home.navigation.home", icon: House, path: "/" },
+    {
+      labelKey: "home.navigation.friends",
+      icon: Users,
+      path: "/friends",
+      badgeCount: incomingRequestCount,
+    },
+    { labelKey: "home.navigation.chat", icon: MessageCircle, path: "/chat" },
+    {
+      labelKey: "home.navigation.planner",
+      icon: CalendarDays,
+      path: "/planner",
+    },
+    { labelKey: "home.navigation.profile", icon: UserRound, path: "/profile" },
+    {
+      labelKey: "home.navigation.settings",
+      icon: Settings,
+      path: "/settings",
+    },
+  ];
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-base-content/10 bg-base-200/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4">
-          <NavLink
-            to="/"
-            className="flex min-w-0 items-center gap-3"
-            aria-label="Peerly"
-          >
-            <img
-              src={peerlyIcon}
-              alt=""
-              className="size-11 shrink-0 object-contain"
-            />
-            <span className="heading truncate text-2xl">Peerly</span>
-          </NavLink>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <LanguageSwitcher />
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="btn btn-ghost px-3 sm:px-4"
-              aria-label={t("home.navigation.logout")}
-              title={t("home.navigation.logout")}
+          <div className="flex items-center justify-between gap-4">
+            <NavLink
+              to="/"
+              className="flex min-w-0 items-center gap-3"
+              aria-label="Peerly"
             >
-              <LogOut aria-hidden="true" className="size-5" />
-              <span className="hidden sm:inline">
-                {t("home.navigation.logout")}
-              </span>
-            </button>
-          </div>
-        </div>
+              <img
+                src={peerlyIcon}
+                alt=""
+                className="size-11 shrink-0 object-contain"
+              />
+              <span className="heading truncate text-2xl">Peerly</span>
+            </NavLink>
 
-        <nav
-          aria-label={t("home.navigation.label")}
-          className="hidden lg:block"
-        >
-          <ul className="flex items-center gap-1">
-            {navigationItems.map(({ labelKey, icon: Icon, path }) => (
-              <li key={labelKey}>
-                <NavLink
-                  to={path}
-                  className={({ isActive }) =>
-                    `btn btn-ghost ${
-                      isActive
-                        ? "bg-primary/10 text-primary hover:bg-primary/20"
-                        : "text-base-content hover:bg-base-300"
-                    }`
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-5" />
-                  <span>{t(labelKey)}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+            <div className="flex shrink-0 items-center gap-2">
+              <LanguageSwitcher />
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="btn btn-ghost px-3 sm:px-4"
+                aria-label={t("home.navigation.logout")}
+                title={t("home.navigation.logout")}
+              >
+                <LogOut aria-hidden="true" className="size-5" />
+                <span className="hidden sm:inline">
+                  {t("home.navigation.logout")}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <nav
+            aria-label={t("home.navigation.label")}
+            className="hidden lg:block"
+          >
+            <ul className="flex items-center gap-1">
+              {navigationItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
+                <li key={labelKey}>
+                  <NavLink
+                    to={path}
+                    className={({ isActive }) =>
+                      `btn btn-ghost ${
+                        isActive
+                          ? "bg-primary/10 text-primary hover:bg-primary/20"
+                          : "text-base-content hover:bg-base-300"
+                      }`
+                    }
+                  >
+                    <Icon aria-hidden="true" className="size-5" />
+                    <span>{t(labelKey)}</span>
+                    {typeof badgeCount === "number" && badgeCount > 0 && (
+                      <span className="badge badge-primary badge-outline">
+                        {badgeCount}
+                      </span>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </header>
 
@@ -116,20 +153,27 @@ function AppHeader() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-base-content/10 bg-base-200/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto grid max-w-2xl grid-cols-6 px-1 py-1">
-          {navigationItems.map(({ labelKey, icon: Icon, path }) => (
+          {navigationItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
             <li key={labelKey} className="min-w-0">
               <NavLink
                 to={path}
                 title={t(labelKey)}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors ${
+                  `relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors ${
                     isActive
                       ? "bg-primary/10 text-primary"
                       : "text-base-content/60 hover:bg-base-300 hover:text-base-content"
                   }`
                 }
               >
-                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                <span className="relative">
+                  <Icon aria-hidden="true" className="size-5 shrink-0" />
+                  {typeof badgeCount === "number" && badgeCount > 0 && (
+                    <span className="badge badge-primary badge-xs absolute -top-1.5 -right-2.5">
+                      {badgeCount}
+                    </span>
+                  )}
+                </span>
                 <span className="w-full truncate text-center text-[0.625rem] leading-none">
                   {t(labelKey)}
                 </span>
