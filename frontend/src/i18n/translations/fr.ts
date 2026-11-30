@@ -168,6 +168,47 @@ const fr = {
         },
       },
     },
+    settingsPage: {
+      title: 'Paramètres',
+      subtitle: 'Gère ton compte, tes préférences et ta session.',
+      comingSoon: 'Bientôt disponible',
+      loading: 'Chargement de tes paramètres...',
+      error: {
+        title: 'Impossible de charger tes paramètres',
+        description: 'Vérifie que le backend est lancé, puis réessaie.',
+        retry: 'Réessayer',
+      },
+      sections: {
+        account: 'Compte',
+        accountDescription: 'Tes informations de connexion. Modifie ton pseudo et ton avatar depuis ton profil.',
+        security: 'Sécurité',
+        securityDescription: "Protège l'accès à ton compte.",
+        preferences: 'Préférences',
+        preferencesDescription: 'Personnalise ton expérience Peerly.',
+        session: 'Session',
+        sessionDescription: 'Te déconnecter de Peerly sur cet appareil.',
+      },
+      fields: {
+        email: 'Adresse e-mail',
+        username: "Nom d'utilisateur",
+        authentication: 'Méthode de connexion',
+        password: 'Mot de passe',
+        twoFactor: 'Authentification à deux facteurs',
+        deleteAccount: 'Supprimer le compte',
+        language: 'Langue',
+        theme: 'Thème',
+        notifications: 'Notifications',
+        privacy: 'Confidentialité',
+      },
+      values: {
+        intraAuthentication: 'OAuth 42',
+        peerlyAuthentication: 'E-mail et mot de passe',
+      },
+      actions: {
+        editProfile: 'Modifier le profil',
+        signOut: 'Se déconnecter',
+      },
+    },
   },
 } as const
 
