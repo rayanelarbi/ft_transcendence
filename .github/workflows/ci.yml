@@ -26,11 +26,19 @@ jobs:
       - name: Check backend
         run: npm run typecheck
         working-directory: backend
+      - name: Test backend
+        run: npm test
+        working-directory: backend
       - name: Check frontend
         run: npm run lint
+        working-directory: frontend
+      - name: Test frontend
+        run: npm test
         working-directory: frontend
       - name: Build frontend
         run: npm run build
         working-directory: frontend
       - name: Validate Compose configuration
-        run: docker compose config
+        run: |
+          cp .env.example .env
+          docker compose config

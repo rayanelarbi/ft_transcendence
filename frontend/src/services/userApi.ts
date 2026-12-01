@@ -11,6 +11,8 @@ export type CurrentUser = {
   lastName: string | null
   username: string
   registrationCompleted: boolean
+  // False for an account created through 42 that has not chosen a password yet
+  hasPassword: boolean
 }
 
 type CurrentUserResponse = {
@@ -113,4 +115,24 @@ export async function resetCurrentAvatar(signal?: AbortSignal) {
   }
 
   return parseCurrentUser(response)
+}
+
+function postPresence(signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me/presence`, {
+    method: 'POST',
+    credentials: 'include',
+    signal,
+  })
+}
+
+export async function updatePresence(signal?: AbortSignal) {
+  let response = await postPresence(signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await postPresence(signal)
+  }
+
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
 }

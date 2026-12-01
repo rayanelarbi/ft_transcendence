@@ -32,7 +32,7 @@ DEV_COMPOSE_FILE ?= docker-compose.dev.yml
 DEV_COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE) -f $(DEV_COMPOSE_FILE)
 
 .PHONY: help install dev build config up up-dev watch-dev down down-dev restart logs ps clean \
-	check backend-check frontend-check doctor
+	check test backend-test frontend-test backend-check frontend-check doctor
 
 help:
 	@printf "\n$(BOLD)$(JADE)ft_transcendence$(RESET) $(DIM)development commands$(RESET)\n\n"
@@ -53,6 +53,7 @@ help:
 	@printf "$(BOLD)Local development$(RESET)\n"
 	@printf "  $(CYAN)make install$(RESET)                  Install locked frontend/backend dependencies\n"
 	@printf "  $(CYAN)make check$(RESET)                    Run all local checks\n"
+	@printf "  $(CYAN)make test$(RESET)                     Run backend and frontend unit tests\n"
 	@printf "  $(CYAN)make backend-check$(RESET)            Type-check the backend\n"
 	@printf "  $(CYAN)make frontend-check$(RESET)           Lint and build the frontend\n"
 	@printf "  $(CYAN)make doctor$(RESET)                   Check required local tools\n\n"
@@ -133,13 +134,25 @@ clean: config
 	@$(COMPOSE_CMD) down --volumes --remove-orphans
 	@printf "$(CHECK) Docker resources cleaned.\n"
 
-check: backend-check frontend-check
+check: backend-check frontend-check test
 	@printf "\n$(CHECK) $(BOLD)All checks passed.$(RESET)\n"
 
 backend-check:
 	@printf "$(ARROW) Checking backend types...\n"
 	@$(NPM) --prefix backend run typecheck
 	@printf "$(CHECK) Backend check passed.\n"
+
+test: backend-test frontend-test
+
+backend-test:
+	@printf "$(ARROW) Running backend unit tests...\n"
+	@$(NPM) --prefix backend test
+	@printf "$(CHECK) Backend tests passed.\n"
+
+frontend-test:
+	@printf "$(ARROW) Running frontend unit tests...\n"
+	@$(NPM) --prefix frontend test
+	@printf "$(CHECK) Frontend tests passed.\n"
 
 frontend-check:
 	@printf "$(ARROW) Linting frontend...\n"

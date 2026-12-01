@@ -12,12 +12,26 @@ const languageStorageKey = 'peerly-language'
 const isSupportedLanguage = (language: string): language is SupportedLanguage =>
   supportedLanguages.includes(language as SupportedLanguage)
 
+// fr-FR -> fr | es-419 -> es ---- Makes it simpler, avoid the regional part
+const normalizeLanguage = (language: string): string => language.split('-')[0]
+
 const savedLanguage = localStorage.getItem(languageStorageKey)
-const initialLanguage =
-  savedLanguage && isSupportedLanguage(savedLanguage) ? savedLanguage : 'en'
+// Language selection : 1 localStorage (was set by user) | 2 Browser language | 3 English
+const browserLanguage = normalizeLanguage(
+  navigator.languages?.[0] ?? navigator.language,
+)
+const initialLanguage = savedLanguage && isSupportedLanguage(savedLanguage)
+  ? savedLanguage
+  : isSupportedLanguage(browserLanguage) ? browserLanguage : 'en'
+
+// The language the emails will use
+export function currentLanguage(): SupportedLanguage {
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? 'en')
+  return isSupportedLanguage(language) ? language : 'en'
+}
 
 i18n.on('languageChanged', (language) => {
-  const normalizedLanguage = language.split('-')[0]
+  const normalizedLanguage = normalizeLanguage(language)
 
   if (!isSupportedLanguage(normalizedLanguage)) {
     return

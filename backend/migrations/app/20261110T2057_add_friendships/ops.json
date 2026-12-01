@@ -1,0 +1,359 @@
+[
+  {
+    "id": "table.Friendship",
+    "label": "Create table \"Friendship\"",
+    "summary": "Creates table \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Friendship\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Friendship\"",
+        "sql": "CREATE TABLE \"public\".\"Friendship\" (\n  \"addresseeId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"pairKey\" text NOT NULL,\n  \"requesterId\" int4 NOT NULL,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Friendship_status_check_f0e5c74c\" CHECK (\"status\" IN ('PENDING', 'ACCEPTED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Friendship\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Friendship.Friendship_pairKey_key",
+    "label": "Add unique constraint on \"Friendship\" (pairKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Friendship_pairKey_key",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Friendship_pairKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Friendship_pairKey_key",
+          "public",
+          "\"public\".\"Friendship\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Friendship_pairKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"Friendship\" ADD CONSTRAINT \"Friendship_pairKey_key\" UNIQUE (\"pairKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Friendship_pairKey_key\" exists on (pairKey)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Friendship_pairKey_key",
+          "public",
+          "\"public\".\"Friendship\"",
+          "u",
+          "[\"pairKey\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Friendship.Friendship_addresseeId_idx_d745efab",
+    "label": "Create index \"Friendship_addresseeId_idx_d745efab\" on \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Friendship_addresseeId_idx_d745efab",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Friendship_addresseeId_idx_d745efab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_addresseeId_idx_d745efab\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Friendship_addresseeId_idx_d745efab\"",
+        "sql": "CREATE INDEX \"Friendship_addresseeId_idx_d745efab\" ON \"public\".\"Friendship\" (\"addresseeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Friendship_addresseeId_idx_d745efab\" exists on \"Friendship\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_addresseeId_idx_d745efab\"",
+          "i",
+          "I",
+          "\"public\".\"Friendship\"",
+          "btree",
+          "[\"addresseeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Friendship.Friendship_addresseeId_status_idx_d22a50cb",
+    "label": "Create index \"Friendship_addresseeId_status_idx_d22a50cb\" on \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Friendship_addresseeId_status_idx_d22a50cb",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Friendship_addresseeId_status_idx_d22a50cb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_addresseeId_status_idx_d22a50cb\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Friendship_addresseeId_status_idx_d22a50cb\"",
+        "sql": "CREATE INDEX \"Friendship_addresseeId_status_idx_d22a50cb\" ON \"public\".\"Friendship\" (\"addresseeId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Friendship_addresseeId_status_idx_d22a50cb\" exists on \"Friendship\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_addresseeId_status_idx_d22a50cb\"",
+          "i",
+          "I",
+          "\"public\".\"Friendship\"",
+          "btree",
+          "[\"addresseeId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Friendship.Friendship_requesterId_idx_a5f4af92",
+    "label": "Create index \"Friendship_requesterId_idx_a5f4af92\" on \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Friendship_requesterId_idx_a5f4af92",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Friendship_requesterId_idx_a5f4af92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_requesterId_idx_a5f4af92\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Friendship_requesterId_idx_a5f4af92\"",
+        "sql": "CREATE INDEX \"Friendship_requesterId_idx_a5f4af92\" ON \"public\".\"Friendship\" (\"requesterId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Friendship_requesterId_idx_a5f4af92\" exists on \"Friendship\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_requesterId_idx_a5f4af92\"",
+          "i",
+          "I",
+          "\"public\".\"Friendship\"",
+          "btree",
+          "[\"requesterId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Friendship.Friendship_requesterId_status_idx_d3ddea37",
+    "label": "Create index \"Friendship_requesterId_status_idx_d3ddea37\" on \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Friendship_requesterId_status_idx_d3ddea37",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Friendship_requesterId_status_idx_d3ddea37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_requesterId_status_idx_d3ddea37\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Friendship_requesterId_status_idx_d3ddea37\"",
+        "sql": "CREATE INDEX \"Friendship_requesterId_status_idx_d3ddea37\" ON \"public\".\"Friendship\" (\"requesterId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Friendship_requesterId_status_idx_d3ddea37\" exists on \"Friendship\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Friendship_requesterId_status_idx_d3ddea37\"",
+          "i",
+          "I",
+          "\"public\".\"Friendship\"",
+          "btree",
+          "[\"requesterId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Friendship.Friendship_requesterId_fkey",
+    "label": "Add foreign key \"Friendship_requesterId_fkey\" on \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Friendship_requesterId_fkey",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Friendship_requesterId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Friendship_requesterId_fkey",
+          "public",
+          "\"public\".\"Friendship\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Friendship_requesterId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Friendship\"\nADD CONSTRAINT \"Friendship_requesterId_fkey\"\nFOREIGN KEY (\"requesterId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Friendship_requesterId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Friendship_requesterId_fkey",
+          "public",
+          "\"public\".\"Friendship\"",
+          "f",
+          "[\"requesterId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Friendship.Friendship_addresseeId_fkey",
+    "label": "Add foreign key \"Friendship_addresseeId_fkey\" on \"Friendship\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Friendship_addresseeId_fkey",
+        "table": "Friendship"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Friendship_addresseeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Friendship_addresseeId_fkey",
+          "public",
+          "\"public\".\"Friendship\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Friendship_addresseeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Friendship\"\nADD CONSTRAINT \"Friendship_addresseeId_fkey\"\nFOREIGN KEY (\"addresseeId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Friendship_addresseeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Friendship_addresseeId_fkey",
+          "public",
+          "\"public\".\"Friendship\"",
+          "f",
+          "[\"addresseeId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

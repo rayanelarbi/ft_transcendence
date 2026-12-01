@@ -40,8 +40,13 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
     'authenticate',
     async function (request: FastifyRequest, reply: FastifyReply) {
       try {
+         console.log("AUTH REQUEST:", request.method, request.url);
+          console.log("COOKIE NAMES:", Object.keys(request.cookies ?? {}));
         await request.jwtVerify()
-      } catch {
+      } catch(error: any) {
+        console.error("AUTH ERROR :", error);
+        console.error("AUTH ERROR CODE :", error.code);
+        console.error("AUTH ERROR MESSAGE :", error.message);
         reply.code(401).send({
           error: 'Unauthorized',
         })

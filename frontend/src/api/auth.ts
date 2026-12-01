@@ -1,4 +1,5 @@
 import Conf from '../config'
+import { currentLanguage } from '../i18n/config'
 
 export interface customLogBody {
 	email: string
@@ -54,7 +55,7 @@ export function isValidRep(data: unknown): data is customRep {
 	);
 }
 
-function post(path: string, body?: customLogBody | customRegBody) {
+function post(path: string, body?: object) {
 	return fetch(`${Conf.BACKEND_URL}/auth/${path}`, {
 		method: 'POST',
 		credentials: 'include',
@@ -74,8 +75,9 @@ async function parseUserResponse(response: Response): Promise<customRep> {
 	return data;
 }
 
+// Creates the account and emails a confirmation link; there is no session until it is clicked
 export async function registerApi(username: string, email: string, password: string): Promise<customRep> {
-	return parseUserResponse(await post('register', { username, email, password }));
+	return parseUserResponse(await post('register', { username, email, password, language: currentLanguage() }));
 }
 
 export async function loginApi(email: string, password: string): Promise<customRep> {
@@ -98,4 +100,74 @@ export function refreshSession(): Promise<boolean> {
 		.catch(() => false)
 		.finally(() => { pendingRefresh = null; });
 	return pendingRefresh;
+}
+
+// -- Email confirmation and 42 password --
+
+// Confirms the email with the token of the link, and signs the user in
+export async function verifyEmailApi(token: string): Promise<customRep> {
+	return parseUserResponse(await post('verify_email', { token }));
+}
+
+// Sends a new confirmation link. The backend answers the same whether or not one was sent.
+export async function resendVerificationApi(email: string): Promise<void> {
+	const response = await post('resend_verification', { email, language: currentLanguage() });
+	if (!response.ok) {
+		throw new AuthApiError(response.status);
+	}
+}
+
+// First password of an account created through 42 (needs a session)
+export async function setPasswordApi(password: string): Promise<void> {
+	let response = await post('set_password', { password });
+	// The session cookie lasts 15 minutes: renew it once if the page stayed open longer
+	if (response.status === 401 && await refreshSession()) {
+		response = await post('set_password', { password });
+	}
+	if (!response.ok) {
+		throw new AuthApiError(response.status);
+	}
+}
+
+// -- Password reset --
+
+// sent: reset link emailed / intra: account signs in with 42 only / unknown: no account
+export type ForgotPasswordStatus = 'sent' | 'intra' | 'unknown'
+
+// Thrown with the reason the page shows
+export class ResetApiError extends Error {
+	reason: 'tooManyRequests' | 'invalidToken' | 'generic'
+
+	constructor(reason: ResetApiError['reason']) {
+		super(reason)
+		this.name = 'ResetApiError'
+		this.reason = reason
+	}
+}
+
+function resetError(response: Response) {
+	if (response.status === 429)
+		return new ResetApiError('tooManyRequests')
+	if (response.status === 400)
+		return new ResetApiError('invalidToken')
+	return new ResetApiError('generic')
+}
+
+export async function forgotPasswordApi(email: string, language: string): Promise<ForgotPasswordStatus> {
+	const response = await post('forgot_password', { email, language });
+	if (!response.ok) {
+		throw resetError(response);
+	}
+	const data: { status?: unknown } = await response.json();
+	if (data.status !== 'sent' && data.status !== 'intra' && data.status !== 'unknown') {
+		throw new ResetApiError('generic');
+	}
+	return data.status;
+}
+
+export async function resetPasswordApi(token: string, password: string): Promise<void> {
+	const response = await post('reset_password', { token, password });
+	if (!response.ok) {
+		throw resetError(response);
+	}
 }

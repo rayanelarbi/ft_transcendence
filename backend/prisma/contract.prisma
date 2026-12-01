@@ -12,4 +12,85 @@ model User {
 
   registrationCompleted Boolean @default(false)
   sessionToken          String @onCreate(uuid()) @unique
+  lastSeenAt            DateTime?
+
+  sentFriendRequests     Friendship[] @relation("SentFriendRequests")
+  receivedFriendRequests Friendship[] @relation("ReceivedFriendRequests")
+
+  // True by default so that 42 accounts count as verified.
+  //  Only sign-up with email and password creates an unverified account.
+  emailVerified         Boolean @default(true)
+
+  resetTokens           PasswordResetToken[]
+  verificationTokens    EmailVerificationToken[]
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+model Friendship {
+  id          Int              @id @default(autoincrement())
+  pairKey     String           @unique
+  requesterId Int
+  addresseeId Int
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @onCreate(now()) @onUpdate(now())
+
+  requester User @relation("SentFriendRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("ReceivedFriendRequests", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@index([requesterId, status])
+  @@index([addresseeId, status])
+}
+
+// One row per "forgot password" request. Only the SHA-256 hash of the token
+// sent by email is stored, so a database does not expose usable links.
+model PasswordResetToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
+// One row per confirmation email sent after sign-up.
+model EmailVerificationToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
+model TasksList {
+  id                     Int     @id @default(autoincrement())
+  title                  String
+  ownerId                Int
+  owner                  String
+  createdAt              DateTime
+  modifiedAt             DateTime
+  tasks                  Int[]?
+  allowedToRead          Int[]         
+  allowedToModify        Int[]           
+  private                Boolean
+}
+
+model Tasks{
+  id                    Int     @id @default(autoincrement())
+  plannerId             Int
+  title                 String
+  description           String?
+  status                Boolean
+  dueDate               DateTime?
+  createdAt             DateTime
+  modifiedAt            DateTime
+  completedAt           DateTime?
+  position              Int[]?
 }

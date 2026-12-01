@@ -1,15 +1,72 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
-import { findUserByUsername, updateAvatar, updateUsername } from '../../service/users.ts'
-import { UpdateUsernameSchema, type UpdateUsernameRoute } from '../../schema/users.ts'
+import {
+  findUserByUsername,
+  getPublicUserProfile,
+  searchUsers,
+  updateAvatar,
+  updateUsername,
+} from '../../service/users.ts'
+import {
+  GetPublicUserProfileSchema,
+  type GetPublicUserProfileRoute,
+  SearchUsersSchema,
+  type SearchUsersRoute,
+  UpdateUsernameSchema,
+  type UpdateUsernameRoute,
+} from '../../schema/users.ts'
 import {
   deleteCustomAvatar,
   DEFAULT_AVATAR_URL,
   detectAvatarExtension,
   saveAvatar,
 } from '../../service/avatar.ts'
+import { touchUserPresence } from '../../service/presence.ts'
+import {
+  createPairKey,
+  findFriendshipByPairKey,
+} from '../../service/friends.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.get<SearchUsersRoute>(
+    '/search',
+    {
+      onRequest: [fastify.authenticate],
+      schema: SearchUsersSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const page = request.query.page ?? 1
+      const limit = request.query.limit ?? 12
+      const { users, total } = await searchUsers(
+        fastify,
+        sessionUser.id,
+        request.query.q,
+        page,
+        limit,
+      )
+
+      return {
+        users,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      }
+    },
+  )
+
   fastify.get(
     '/me',
     {
@@ -24,6 +81,91 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       return { user }
+    },
+  )
+
+  fastify.post(
+    '/me/presence',
+    {
+      onRequest: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      await touchUserPresence(fastify, sessionUser.id)
+      return reply.code(204).send()
+    },
+  )
+
+  fastify.get<GetPublicUserProfileRoute>(
+    '/:userId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: GetPublicUserProfileSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const user = await getPublicUserProfile(fastify, request.params.userId)
+
+      if (!user) {
+        return reply.code(404).send({ error: 'User not found' })
+      }
+
+      if (user.id === sessionUser.id) {
+        return {
+          user,
+          relationship: {
+            status: 'SELF',
+            friendshipId: null,
+          },
+        }
+      }
+
+      const friendship = await findFriendshipByPairKey(
+        fastify,
+        createPairKey(sessionUser.id, user.id),
+      )
+
+      if (!friendship) {
+        return {
+          user,
+          relationship: {
+            status: 'NONE',
+            friendshipId: null,
+          },
+        }
+      }
+
+      const status = friendship.status === 'ACCEPTED'
+        ? 'FRIENDS'
+        : friendship.requesterId === sessionUser.id
+          ? 'OUTGOING_PENDING'
+          : 'INCOMING_PENDING'
+
+      return {
+        user,
+        relationship: {
+          status,
+          friendshipId: friendship.id,
+        },
+      }
     },
   )
 
