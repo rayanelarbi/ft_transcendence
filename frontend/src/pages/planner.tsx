@@ -186,7 +186,7 @@ function Planner() {
     }
 
     useEffect(() => {
-        let handleClickOutside = (event: MouseEvent) => {
+        const handleClickOutside = (event: MouseEvent) => {
         if ( listMenuRef.current && !listMenuRef.current.contains(event.target as Node))
             {setShowListMenu(false);}
         if (taskInputRef.current && !taskInputRef.current.contains(event.target as Node))
@@ -198,7 +198,32 @@ function Planner() {
     }, []);
 
     useEffect(() => {
-        getSessionDisplay();
+        const getSessionDisplay = async () => {
+            try{
+                const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({})
+                });
+
+                if (!response.ok)
+                    {throw new Error("Error getting user plannerInfos");}
+
+                let session= await response.json();
+                if(!session)
+                    session = guardPage;
+                setList(session)
+            }
+            catch (error) {
+                console.error("Erreur :", error);
+            }
+        }
+
+        void getSessionDisplay();
     }, []);
 
     useEffect(() => {
@@ -206,34 +231,6 @@ function Planner() {
             titleRef.current?.focus();
         }, [showNewList]);
     
-    async function getSessionDisplay()
-    {
-        try{
-            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({})
-            });
-
-            if (!response.ok) 
-                {throw new Error("Error getting user plannerInfos");}
-
-            let session= await response.json();
-            if(!session)
-                session = guardPage;
-            setList(session)
-            return session;
-        }
-        catch (error) {
-            console.error("Erreur :", error);
-        }
-    }
-    
-
     function handleDrop(targetTaskId: number) {
         if (draggedTaskId === null || draggedTaskId === targetTaskId)
             return;

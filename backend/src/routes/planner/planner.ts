@@ -3,6 +3,8 @@ import * as controller from '../../controller/planner.ts'
 import * as forms from '../../schema/planner.ts'
 
 const plannerRoutes: FastifyPluginAsync = async (app) => {
+  app.addHook('onRequest', app.authenticate)
+
   app.post<forms.listRoute>('/createList', {schema: forms.ListSchema}, (req, rep)=> controller.createList(app, req, rep));
   app.post('/getList', (req, rep)=> controller.getList(app, req, rep));
   app.post<{Body: { id: number }}>('/completTask', (req, rep)=> controller.completTask(app, req, rep));
