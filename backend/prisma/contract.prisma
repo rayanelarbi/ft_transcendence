@@ -23,6 +23,55 @@ model User {
 
   resetTokens           PasswordResetToken[]
   verificationTokens    EmailVerificationToken[]
+
+  intraProfile          IntraProfile?
+  intraSkills           IntraSkill[]
+  intraProjects         IntraProject[]
+}
+
+// Snapshot of the useful public data returned by the 42 API. It is refreshed
+// after every successful 42 OAuth login, so the frontend never needs a 42 token.
+model IntraProfile {
+  userId           Int      @id
+  campus           String?
+  cursus           String?
+  level            Float?
+  wallet           Int?
+  correctionPoints Int?
+  poolMonth        String?
+  poolYear         String?
+  updatedAt        DateTime @onCreate(now()) @onUpdate(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model IntraSkill {
+  id     Int    @id @default(autoincrement())
+  userId Int
+  name   String
+  level  Float
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model IntraProject {
+  id         Int     @id @default(autoincrement())
+  userId     Int
+  projectId  Int
+  name       String
+  slug       String
+  status     String
+  finalMark  Int?
+  validated  Boolean?
+  markedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([userId])
 }
 
 enum FriendshipStatus {

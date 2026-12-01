@@ -26,6 +26,7 @@ import {
   createPairKey,
   findFriendshipByPairKey,
 } from '../../service/friends.ts'
+import { getIntraStats } from '../../service/intraStats.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get<SearchUsersRoute>(
@@ -81,6 +82,26 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       return { user }
+    },
+  )
+
+  fastify.get(
+    '/me/42-stats',
+    {
+      onRequest: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const sessionUser = await getSessionUser(
+        fastify,
+        request.user.id,
+        request.user.sessionToken,
+      )
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      return { stats: await getIntraStats(fastify, sessionUser.id) }
     },
   )
 
