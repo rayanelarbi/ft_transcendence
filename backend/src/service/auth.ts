@@ -49,7 +49,7 @@ export async function getSessionUser(app: FastifyInstance, id: number, sessionTo
 const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
 
 // A picture chosen in Peerly is kept; the default one or a 42 photo follows the 42 profile
-function syncedAvatar(current: string, intraAvatar: string){
+export function syncedAvatar(current: string, intraAvatar: string){
     return current === DEFAULT_AVATAR || current.startsWith('https://cdn.intra.42.fr/') ? intraAvatar : current;
 }
 
@@ -87,7 +87,7 @@ export async function upsertIntraUser(app: FastifyInstance, intraUser: IntraUser
 }
 
 // Postgres unique violation (SQLSTATE 23505), possibly wrapped by the ORM
-function isUniqueViolation(error: unknown){
+export function isUniqueViolation(error: unknown){
     for (let e: unknown = error; e instanceof Error; e = e.cause)
         if ((e as { sqlState?: string }).sqlState === '23505')
             return true;

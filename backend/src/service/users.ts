@@ -3,7 +3,7 @@ import { and, or } from '@prisma/orm-postgres/orm-client'
 import type { PublicUserProfile, PublicUserSummary } from '../schema/users.ts'
 import { toPublicUserSummary } from './presence.ts'
 
-function escapeLikePattern(value: string) {
+export function escapeLikePattern(value: string) {
   return value.replace(/[\\%_]/g, '\\$&')
 }
 

@@ -12,6 +12,7 @@ import {
 } from '../service/avatar.ts'
 import { updateAvatar } from '../service/users.ts'
 import { sendEmailVerification, sendPasswordResetEmail } from "../service/mail.ts";
+import { hashToken } from "../service/token.ts";
 
 
 const SALT_ROUNDS = 12;
@@ -27,11 +28,6 @@ const cookieOptions = {
     secure: 'auto',
     sameSite: 'lax',
 } as const;
-
-function hashToken(token: string)
-{
-    return crypto.createHash('sha256').update(token).digest('hex');
-}
 
 export function getPayload(user: User, sessionToken: string)
 {

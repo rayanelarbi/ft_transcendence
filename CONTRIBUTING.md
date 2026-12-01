@@ -309,6 +309,9 @@ git switch -c feat/chat
 # Check your changes
 git status
 
+# Run the checks: typecheck, lint, build and unit tests (make test runs only the tests)
+make check
+
 # Add changes
 git add .
 
