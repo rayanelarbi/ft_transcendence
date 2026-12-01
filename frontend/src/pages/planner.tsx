@@ -306,7 +306,7 @@ function Planner() {
         setHoveredTaskId(null);
     }
 
-    async function createList() {
+    async function createList(typeOfList: string) {
         if (!listName.trim())
             return;
 
@@ -318,7 +318,7 @@ function Planner() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({title: listName.trim()})
+                body: JSON.stringify({title: listName.trim(), typeOfList:typeOfList})
             });
 
             if (!response.ok) {
@@ -344,7 +344,7 @@ function Planner() {
 
 const saveListbutton = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === "Enter") {
-            createList();
+            createList("//TMP");
             event.preventDefault();
         }
     };
@@ -470,7 +470,7 @@ const displayedLists = userList.filter(list =>
             {showNewList && (
                 <>
                 <input ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
-                <button className="addList" onClick={createList}>Save</button>
+                <button className="addList" onClick={()=>createList("//TMP")}>Save</button>
                 </>
         )}
         </div>
@@ -504,7 +504,7 @@ const displayedLists = userList.filter(list =>
             </div>
 
   
-        {showListResearch && (
+        {/* {showListResearch && (
         <div className="flex items-center gap-1 w-full">
             <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
                 className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
@@ -518,9 +518,24 @@ const displayedLists = userList.filter(list =>
                     ∅
                 </button>
         </div>
-    )}
+    )} */}
         
             <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
+                 {showListResearch && (
+                    <div className="flex items-center gap-1 w-full">
+                        <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
+                            className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
+                        <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
+                                <ArrowDownAZ size={18} />
+                            </button>
+                        <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
+                                <ArrowUpZA size={18} />
+                            </button>
+                        <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
+                                ∅
+                            </button>
+                    </div>
+                )}
                 {displayedLists.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
                 :(<button  key={list.id} type="button"  onClick={() => openList(list)} 
                 className="text-2xl hover:underline cursor-pointer">

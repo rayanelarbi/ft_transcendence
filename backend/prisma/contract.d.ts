@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3455e036d94948c49c39c45ba3b2f8d342d39916d59e9b1631ede96181cc13a5'>;
+  StorageHashBase<'e0e929b561a00b172e49fbb645e79eddb32db107dcad2c687a881eadbb4d061d'>;
 export type ExecutionHash =
   ExecutionHashBase<'69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1'>;
 export type ProfileHash =
@@ -279,6 +279,7 @@ export namespace Models {
     modifiedAt: FieldOutputTypes['public']['Tasks']['modifiedAt'];
     plannerId: FieldOutputTypes['public']['Tasks']['plannerId'];
     position: FieldOutputTypes['public']['Tasks']['position'];
+    private: FieldOutputTypes['public']['Tasks']['private'];
     status: FieldOutputTypes['public']['Tasks']['status'];
     title: FieldOutputTypes['public']['Tasks']['title'];
     readonly [RelationKeys]?: never;
@@ -294,6 +295,7 @@ export namespace Models {
     private: FieldOutputTypes['public']['TasksList']['private'];
     tasks: FieldOutputTypes['public']['TasksList']['tasks'];
     title: FieldOutputTypes['public']['TasksList']['title'];
+    type: FieldOutputTypes['public']['TasksList']['type'];
     readonly [RelationKeys]?: never;
   };
   export type public_User = {
@@ -392,6 +394,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: { readonly elementNullable: false };
                 };
+                readonly private: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly status: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
@@ -471,6 +479,12 @@ type ContractBase = Omit<
                   readonly many: { readonly elementNullable: false };
                 };
                 readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly type: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
@@ -642,6 +656,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
                 readonly many: { readonly elementNullable: false };
               };
+              readonly private: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -664,6 +682,7 @@ type ContractBase = Omit<
                 readonly modifiedAt: { readonly column: 'modifiedAt' };
                 readonly plannerId: { readonly column: 'plannerId' };
                 readonly position: { readonly column: 'position' };
+                readonly private: { readonly column: 'private' };
                 readonly status: { readonly column: 'status' };
                 readonly title: { readonly column: 'title' };
               };
@@ -720,6 +739,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -736,6 +759,7 @@ type ContractBase = Omit<
                 readonly private: { readonly column: 'private' };
                 readonly tasks: { readonly column: 'tasks' };
                 readonly title: { readonly column: 'title' };
+                readonly type: { readonly column: 'type' };
               };
             };
           };

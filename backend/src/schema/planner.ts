@@ -4,6 +4,7 @@ import { Temporal } from '@js-temporal/polyfill';
 
 export interface tasksList {
   title: string,
+  type: string,
   ownerId: number,
   owner: string, 
   createdAt: Temporal.Instant,
@@ -20,7 +21,8 @@ export interface task{
   plannerId: number, 
   createdAt: Temporal.Instant,
   modifiedAt: Temporal.Instant,
-  description: string
+  description: string, 
+  private: boolean
 }
 
 export interface listResponse {
@@ -51,7 +53,7 @@ export interface taskResponse
 }
 
 export interface listRoute extends RouteGenericInterface {
-  Body: {title:string}
+  Body: {title:string, typeOfList: string}
   Reply: {
     201: listResponse
     401: listResponse

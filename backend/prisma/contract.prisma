@@ -17,6 +17,7 @@ model User {
 model TasksList {
   id                     Int     @id @default(autoincrement())
   title                  String
+  type                   String
   ownerId                Int
   owner                  String
   createdAt              DateTime
@@ -38,4 +39,5 @@ model Tasks{
   modifiedAt            DateTime
   completedAt           DateTime?
   position              Int[]?
+  private               Boolean
 }

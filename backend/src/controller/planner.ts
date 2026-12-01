@@ -14,6 +14,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
 
         const newList: forms.tasksList={
             title: req.body.title,
+            type: req.body.typeOfList,
             ownerId: decoded.id,
             owner: decoded.username,
             createdAt: Temporal.Now.instant(),
@@ -83,7 +84,8 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             plannerId: req.body.plannerId,
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
-            description: req.body.desc
+            description: req.body.desc,
+            private: true
         }
         const list = await Service.getListById(app, req.body.plannerId);
         if (!list) {
