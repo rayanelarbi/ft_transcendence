@@ -52,9 +52,9 @@ At minimum, configure:
 For the Docker stack, the usual local URLs are:
 
 ```env
-CALLBACK_URL=http://localhost:3000/auth/intra/callback
-FRONTEND_URL=http://localhost:8080
-VITE_BACKEND_URL=http://localhost:3000
+CALLBACK_URL=https://localhost:8443/api/auth/intra/callback
+FRONTEND_URL=https://localhost:8443
+VITE_BACKEND_URL=/api
 ```
 
 Never commit `.env` or real credentials. Only `.env.example` belongs in the repository.
@@ -69,9 +69,17 @@ make up
 
 The services are then available at:
 
-- frontend: <http://localhost:8080>;
-- backend health endpoint: <http://localhost:3000/health>;
+- secured application: <https://localhost:8443>;
+- HTTP redirect to HTTPS: <http://localhost:8080>;
+- local email inbox: <http://localhost:8025>;
 - PostgreSQL: `localhost:5432`.
+
+The frontend container creates a local self-signed certificate on first start and
+stores it in the `tls_certificates` Docker volume. The browser may display a
+certificate warning the first time; accept it only for this local `localhost`
+environment. Register
+`https://localhost:8443/api/auth/intra/callback` as the Redirect URI of the 42
+OAuth application.
 
 Database migrations are applied automatically when the backend starts.
 

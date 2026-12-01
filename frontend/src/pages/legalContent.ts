@@ -63,7 +63,7 @@ const en: LegalContent = {
 			},
 			{
 				heading: 'Security',
-				body: 'Passwords are hashed with bcrypt, sensitive email tokens are stored as hashes, cookies are httpOnly and sessions can be revoked. Access to the database and deployment environment is restricted to the project team and evaluators. Local development may use HTTP; production-like deployment must enable HTTPS.',
+				body: 'Passwords are hashed with bcrypt, sensitive email tokens are stored as hashes, cookies are httpOnly and sessions can be revoked. The containerized application uses HTTPS; the optional Vite hot-reload server may use HTTP for local development only. Access to the database and deployment environment is restricted to the project team and evaluators.',
 			},
 			{
 				heading: 'Your rights',
@@ -179,7 +179,7 @@ const fr: LegalContent = {
 			},
 			{
 				heading: 'Sécurité',
-				body: 'Les mots de passe sont hachés avec bcrypt, les jetons sensibles envoyés par e-mail sont stockés sous forme d’empreintes, les cookies sont httpOnly et les sessions peuvent être révoquées. L’accès à la base et au déploiement est limité à l’équipe et aux évaluateurs. Le développement local peut utiliser HTTP ; un déploiement de type production doit activer HTTPS.',
+				body: 'Les mots de passe sont hachés avec bcrypt, les jetons sensibles envoyés par e-mail sont stockés sous forme d’empreintes, les cookies sont httpOnly et les sessions peuvent être révoquées. L’application conteneurisée utilise HTTPS ; seul le serveur Vite optionnel avec rechargement à chaud peut utiliser HTTP en développement local. L’accès à la base et au déploiement est limité à l’équipe et aux évaluateurs.',
 			},
 			{
 				heading: 'Vos droits',
@@ -295,7 +295,7 @@ const es: LegalContent = {
 			},
 			{
 				heading: 'Seguridad',
-				body: 'Las contraseñas se procesan con bcrypt, los tokens sensibles enviados por correo se almacenan como hashes, las cookies son httpOnly y las sesiones pueden revocarse. El acceso a la base y al despliegue se limita al equipo y a los evaluadores. El desarrollo local puede usar HTTP; un despliegue similar a producción debe activar HTTPS.',
+				body: 'Las contraseñas se procesan con bcrypt, los tokens sensibles enviados por correo se almacenan como hashes, las cookies son httpOnly y las sesiones pueden revocarse. La aplicación en contenedores usa HTTPS; solo el servidor Vite opcional con recarga en caliente puede usar HTTP durante el desarrollo local. El acceso a la base y al despliegue se limita al equipo y a los evaluadores.',
 			},
 			{
 				heading: 'Tus derechos',
