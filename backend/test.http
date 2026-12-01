@@ -19,3 +19,17 @@ Content-Type: application/json
   "email": 123,
   "password": "123So"
 }
+
+### Blocks: list (log in first so the session cookie is set)
+GET http://localhost:3000/blocks
+
+### Blocks: block a user
+POST http://localhost:3000/blocks
+Content-Type: application/json
+
+{
+  "userId": 2
+}
+
+### Blocks: unblock a user
+DELETE http://localhost:3000/blocks/2
