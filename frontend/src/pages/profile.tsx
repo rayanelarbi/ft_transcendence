@@ -1,6 +1,10 @@
 import {
   AtSign,
   BadgeCheck,
+  Building2,
+  Coins,
+  Gauge,
+  GraduationCap,
   Hash,
   Mail,
   Pencil,
@@ -14,17 +18,20 @@ import { useNavigate } from "react-router";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
+  getCurrentUser42Stats,
   resetCurrentAvatar,
   updateCurrentAvatar,
   updateCurrentUsername,
   UserApiError,
   type CurrentUser,
+  type IntraStats,
 } from "../services/userApi";
 
 function Profile() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [intraStats, setIntraStats] = useState<IntraStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -43,13 +50,18 @@ function Profile() {
     const controller = new AbortController();
     let ignoreResult = false;
 
-    getCurrentUser(controller.signal)
-      .then((currentUser) => {
-        if (!ignoreResult) {
-          setUser(currentUser);
-          setUsernameDraft(currentUser.username);
-        }
-      })
+    const loadProfile = async () => {
+      const currentUser = await getCurrentUser(controller.signal);
+      const stats = await getCurrentUser42Stats(controller.signal);
+
+      if (!ignoreResult) {
+        setUser(currentUser);
+        setIntraStats(stats);
+        setUsernameDraft(currentUser.username);
+      }
+    };
+
+    void loadProfile()
       .catch((error: unknown) => {
         if (
           ignoreResult ||
@@ -134,6 +146,45 @@ function Profile() {
       value: user.email,
       icon: Mail,
     },
+    ...(user.login42
+      ? [
+          {
+            label: t("profilePage.fields.campus"),
+            value: intraStats?.campus ?? notAvailable,
+            icon: Building2,
+          },
+          {
+            label: t("profilePage.fields.cursus"),
+            value: intraStats?.cursus ?? notAvailable,
+            icon: GraduationCap,
+          },
+          {
+            label: t("profilePage.fields.level"),
+            value:
+              intraStats?.level !== null && intraStats?.level !== undefined
+                ? intraStats.level.toFixed(2)
+                : notAvailable,
+            icon: Gauge,
+          },
+          {
+            label: t("profilePage.fields.wallet"),
+            value:
+              intraStats?.wallet !== null && intraStats?.wallet !== undefined
+                ? intraStats.wallet.toString()
+                : notAvailable,
+            icon: Coins,
+          },
+          {
+            label: t("profilePage.fields.correctionPoints"),
+            value:
+              intraStats?.correctionPoints !== null &&
+              intraStats?.correctionPoints !== undefined
+                ? intraStats.correctionPoints.toString()
+                : notAvailable,
+            icon: BadgeCheck,
+          },
+        ]
+      : []),
   ];
 
   const peerlyInformation = [
