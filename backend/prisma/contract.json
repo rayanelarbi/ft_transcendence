@@ -180,13 +180,6 @@
                   "kind": "scalar"
                 }
               },
-              "createdById": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
               "dmKey": {
                 "nullable": true,
                 "type": {
@@ -224,22 +217,6 @@
               }
             },
             "relations": {
-              "createdBy": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "createdById"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "User",
-                  "namespace": "public"
-                }
-              },
               "members": {
                 "cardinality": "1:N",
                 "on": {
@@ -275,9 +252,6 @@
               "fields": {
                 "createdAt": {
                   "column": "createdAt"
-                },
-                "createdById": {
-                  "column": "createdById"
                 },
                 "dmKey": {
                   "column": "dmKey"
@@ -1183,21 +1157,6 @@
                   "namespace": "public"
                 }
               },
-              "createdConversations": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "createdById"
-                  ]
-                },
-                "to": {
-                  "model": "Conversation",
-                  "namespace": "public"
-                }
-              },
               "receivedFriendRequests": {
                 "cardinality": "1:N",
                 "on": {
@@ -1449,11 +1408,6 @@
                   },
                   "nullable": false
                 },
-                "createdById": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "nullable": false
-                },
                 "dmKey": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1488,38 +1442,8 @@
                   "nullable": true
                 }
               },
-              "foreignKeys": [
-                {
-                  "index": {
-                    "name": "Conversation_createdById_idx_8bf640ed"
-                  },
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "createdById"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Conversation"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "User"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "createdById"
-                  ],
-                  "name": "Conversation_createdById_idx_8bf640ed",
-                  "prefix": "Conversation_createdById_idx",
-                  "unique": false
-                }
-              ],
+              "foreignKeys": [],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -2411,7 +2335,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "030c7f8fd50b4a0f2c241b087c6241b82dd917dc0c184ddfa6807c3b32d8ebb1"
+    "storageHash": "27ffdfb4c83c9659b357488d22814fa99384ac4cdd61ef122a8cd0b73dde2c4f"
   },
   "execution": {
     "executionHash": "a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c",

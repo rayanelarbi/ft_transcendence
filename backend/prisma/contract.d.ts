@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'030c7f8fd50b4a0f2c241b087c6241b82dd917dc0c184ddfa6807c3b32d8ebb1'>;
+  StorageHashBase<'27ffdfb4c83c9659b357488d22814fa99384ac4cdd61ef122a8cd0b73dde2c4f'>;
 export type ExecutionHash =
   ExecutionHashBase<'a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c'>;
 export type ProfileHash =
@@ -308,16 +308,14 @@ export namespace Models {
   };
   export type public_Conversation = {
     createdAt: FieldOutputTypes['public']['Conversation']['createdAt'];
-    createdById: FieldOutputTypes['public']['Conversation']['createdById'];
     dmKey: FieldOutputTypes['public']['Conversation']['dmKey'];
     id: FieldOutputTypes['public']['Conversation']['id'];
     isGroup: FieldOutputTypes['public']['Conversation']['isGroup'];
     lastMessageAt: FieldOutputTypes['public']['Conversation']['lastMessageAt'];
     name: FieldOutputTypes['public']['Conversation']['name'];
-    createdBy: public_User;
     members: public_ConversationMember[];
     messages: public_Message[];
-    readonly [RelationKeys]?: 'createdBy' | 'members' | 'messages';
+    readonly [RelationKeys]?: 'members' | 'messages';
   };
   export type public_ConversationMember = {
     conversationId: FieldOutputTypes['public']['ConversationMember']['conversationId'];
@@ -416,7 +414,6 @@ export namespace Models {
     blocksGiven: public_Block[];
     blocksReceived: public_Block[];
     conversationMembers: public_ConversationMember[];
-    createdConversations: public_Conversation[];
     receivedFriendRequests: public_Friendship[];
     resetTokens: public_PasswordResetToken[];
     sentFriendRequests: public_Friendship[];
@@ -426,7 +423,6 @@ export namespace Models {
       | 'blocksGiven'
       | 'blocksReceived'
       | 'conversationMembers'
-      | 'createdConversations'
       | 'receivedFriendRequests'
       | 'resetTokens'
       | 'sentFriendRequests'
@@ -558,12 +554,6 @@ type ContractBase = Omit<
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly many: false;
                 };
-                readonly createdById: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
                 readonly dmKey: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -605,28 +595,8 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['dmKey'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'Conversation_createdById_idx_8bf640ed';
-                  readonly prefix: 'Conversation_createdById_idx';
-                  readonly columns: readonly ['createdById'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Conversation';
-                    readonly columns: readonly ['createdById'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
             readonly ConversationMember: {
               columns: {
@@ -1431,10 +1401,6 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
-              readonly createdById: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
               readonly dmKey: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1460,15 +1426,6 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly createdBy: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['createdById'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
               readonly members: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1497,7 +1454,6 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
-                readonly createdById: { readonly column: 'createdById' };
                 readonly dmKey: { readonly column: 'dmKey' };
                 readonly id: { readonly column: 'id' };
                 readonly isGroup: { readonly column: 'isGroup' };
@@ -2066,17 +2022,6 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
-                };
-              };
-              readonly createdConversations: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Conversation';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['createdById'];
                 };
               };
               readonly receivedFriendRequests: {

@@ -24,7 +24,6 @@ model User {
   resetTokens           PasswordResetToken[]
   verificationTokens    EmailVerificationToken[]
 
-  createdConversations   Conversation[]       @relation("CreatedConversations")
   conversationMembers    ConversationMember[]
   sentMessages           Message[]
   blocksGiven            Block[]              @relation("BlocksGiven")
@@ -103,16 +102,16 @@ model Tasks{
 
 // A chat conversation: either a direct message between two users (dmKey set,
 // built with createPairKey so the pair is unique) or a group (dmKey null).
+// Group ownership is stored on ConversationMember.role, not here, so deleting
+// a user never deletes a conversation the others still use.
 model Conversation {
   id            Int       @id @default(autoincrement())
   isGroup       Boolean   @default(false)
   name          String?
   dmKey         String?   @unique
-  createdById   Int
   createdAt     DateTime  @default(now())
   lastMessageAt DateTime?
 
-  createdBy User                 @relation("CreatedConversations", fields: [createdById], references: [id], onDelete: Cascade)
   members   ConversationMember[]
   messages  Message[]
 }
