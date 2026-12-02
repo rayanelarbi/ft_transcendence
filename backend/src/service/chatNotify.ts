@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { ChatMessage } from '../schema/chat.ts'
 import { blockerIdsOf } from './blocks.ts'
-import { listMemberIds } from './chat.ts'
+import { findDmId, listMemberIds } from './chat.ts'
 
 // Pushes over /chat/ws never fail the REST request that caused them: the change
 // is saved, and clients catch up with the REST routes when they reconnect.
@@ -44,6 +44,24 @@ export async function notifyConversationUpdated(
   await safely(app, async () => {
     const recipients = userIds ?? await listMemberIds(app, conversationId)
     app.chatHub.send(recipients, { type: 'conversation:updated', conversationId })
+  })
+}
+
+// After `blockerId` blocked or unblocked `blockedId`: every tab of the blocker
+// reloads its blocks and messages, and both users fetch their direct message
+// again (it opens or closes for sending)
+export async function notifyBlockChanged(
+  app: FastifyInstance,
+  blockerId: number,
+  blockedId: number,
+) {
+  await safely(app, async () => {
+    app.chatHub.send([blockerId], { type: 'blocks:updated' })
+
+    const dmId = await findDmId(app, blockerId, blockedId)
+    if (dmId !== null) {
+      app.chatHub.send([blockedId], { type: 'conversation:updated', conversationId: dmId })
+    }
   })
 }
 

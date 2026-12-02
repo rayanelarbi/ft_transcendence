@@ -4,6 +4,7 @@ import {
   compareConversations,
   createMemberKey,
   findBlockConflicts,
+  isDmBlocked,
   pickNextOwner,
   planConversation,
   toChatMessage,
@@ -68,6 +69,26 @@ describe('pickNextOwner', () => {
 
   it('returns null when nobody is left', () => {
     expect(pickNextOwner([])).toBeNull()
+  })
+})
+
+describe('isDmBlocked', () => {
+  const none = new Set<number>()
+
+  it('is blocked when the viewer blocked the other user', () => {
+    expect(isDmBlocked(false, [1, 2], 1, new Set([2]), none)).toBe(true)
+  })
+
+  it('is blocked when the other user blocked the viewer', () => {
+    expect(isDmBlocked(false, [1, 2], 1, none, new Set([2]))).toBe(true)
+  })
+
+  it('is open without a block between the two', () => {
+    expect(isDmBlocked(false, [1, 2], 1, new Set([3]), new Set([4]))).toBe(false)
+  })
+
+  it('is never blocked for a group', () => {
+    expect(isDmBlocked(true, [1, 2, 3], 1, new Set([2]), new Set([3]))).toBe(false)
   })
 })
 

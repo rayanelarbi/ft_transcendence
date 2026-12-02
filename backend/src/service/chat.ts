@@ -66,6 +66,21 @@ export function findBlockConflicts(
   return userIds.filter((id) => blockedByMe.has(id) || blockingMe.has(id))
 }
 
+// Whether a block, in either direction, stands between the viewer and the other
+// user of a direct message. A group is never blocked as a whole.
+export function isDmBlocked(
+  isGroup: boolean,
+  memberIds: number[],
+  viewerId: number,
+  blockedByViewer: Set<number>,
+  blockingViewer: Set<number>,
+) {
+  if (isGroup) return false
+
+  return memberIds.some((id) =>
+    id !== viewerId && (blockedByViewer.has(id) || blockingViewer.has(id)))
+}
+
 // Newest first, for conversation lists.
 export function compareConversations(
   first: Pick<ConversationSummary, 'id' | 'createdAt' | 'lastMessageAt'>,
@@ -129,6 +144,16 @@ export async function listMemberIds(app: FastifyInstance, conversationId: number
   return members.map((member) => member.userId)
 }
 
+// The direct message between the two users, if they have one.
+export async function findDmId(app: FastifyInstance, firstUserId: number, secondUserId: number) {
+  const conversation = await app.prisma.orm.public.Conversation
+    .select('id')
+    .where({ dmKey: createPairKey(firstUserId, secondUserId) })
+    .first()
+
+  return conversation?.id ?? null
+}
+
 // The other user of a direct message, or null for a group.
 export async function findDmPartnerId(
   app: FastifyInstance,
@@ -168,7 +193,11 @@ async function buildSummaries(
 ): Promise<ConversationSummary[]> {
   if (conversationIds.length === 0) return []
 
-  const hidden = hiddenSenders(await blockedIdsOf(app, viewerId))
+  const [blockedByViewer, blockingViewer] = await Promise.all([
+    blockedIdsOf(app, viewerId),
+    blockerIdsOf(app, viewerId),
+  ])
+  const hidden = hiddenSenders(blockedByViewer)
 
   const conversations = await app.prisma.orm.public.Conversation
     .where((conversation) => conversation.id.in(conversationIds))
@@ -212,6 +241,13 @@ async function buildSummaries(
         viewerId,
         viewer?.lastReadAt ?? null,
         hidden,
+      ),
+      isBlocked: isDmBlocked(
+        conversation.isGroup,
+        conversation.members.map((member) => member.userId),
+        viewerId,
+        blockedByViewer,
+        blockingViewer,
       ),
     }
   }))

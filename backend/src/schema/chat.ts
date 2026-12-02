@@ -33,6 +33,9 @@ export type ConversationSummary = {
   members: ConversationMemberSummary[]
   lastMessage: ChatMessage | null
   unreadCount: number
+  // A direct message where one of the two users blocked the other: nobody can
+  // send in it. Always false for a group.
+  isBlocked: boolean
 }
 
 type ErrorReply = { error: string }
@@ -223,6 +226,7 @@ const ConversationSummarySchema = {
     'members',
     'lastMessage',
     'unreadCount',
+    'isBlocked',
   ],
   additionalProperties: false,
   properties: {
@@ -234,6 +238,7 @@ const ConversationSummarySchema = {
     members: { type: 'array', items: ConversationMemberSchema },
     lastMessage: { anyOf: [ChatMessageSchema, { type: 'null' }] },
     unreadCount: { type: 'integer' },
+    isBlocked: { type: 'boolean' },
   },
 } as const
 

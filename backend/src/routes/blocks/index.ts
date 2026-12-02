@@ -7,6 +7,7 @@ import {
   listBlockedUsers,
   unblockUser,
 } from '../../service/blocks.ts'
+import { notifyBlockChanged } from '../../service/chatNotify.ts'
 import {
   CreateBlockSchema,
   type CreateBlockRoute,
@@ -80,6 +81,7 @@ const blockRoutes: FastifyPluginAsync = async (fastify) => {
         throw error
       }
 
+      await notifyBlockChanged(fastify, sessionUser.id, userId)
       return reply.code(201).send({ message: 'User blocked' })
     },
   )
@@ -101,12 +103,14 @@ const blockRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const removed = await unblockUser(fastify, sessionUser.id, request.params.userId)
+      const { userId } = request.params
+      const removed = await unblockUser(fastify, sessionUser.id, userId)
 
       if (!removed) {
         return reply.code(404).send({ error: 'User is not blocked' })
       }
 
+      await notifyBlockChanged(fastify, sessionUser.id, userId)
       return reply.code(200).send({ message: 'User unblocked' })
     },
   )
