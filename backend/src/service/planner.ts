@@ -92,7 +92,7 @@ export async function updateTaskStatus(app: FastifyInstance, id: number){
         return task;
 }
 
-export async function updateTaskPosition(app: FastifyInstance, id: number, newPosition: number){
-    const task = await app.prisma.orm.public.Tasks.where({ id }).update({position:newPosition});
+export async function updateTaskPosition(app: FastifyInstance, id: number, newPosition: number, newColumn: string){
+    const task = await app.prisma.orm.public.Tasks.where({ id }).update({position:newPosition, column:newColumn});
         return task;
 }

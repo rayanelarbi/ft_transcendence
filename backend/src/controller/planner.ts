@@ -206,7 +206,7 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
         for (const task of tasks) {
             console.log("///ID :", task.id);
             console.log("////Position :", task.position);
-            const update= await Service.updateTaskPosition(app, task.id, task.position)
+            const update= await Service.updateTaskPosition(app, task.id, task.position, task.column)
             if(!update)
                 return(rep.code(404).send({message: "Tasks not found"}));
             console.log("updated task !!!!: ", update)

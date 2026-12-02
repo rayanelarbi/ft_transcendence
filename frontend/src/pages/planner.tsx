@@ -346,6 +346,111 @@ function Planner() {
         setHoveredTaskId(null);
     }
 
+
+async function handleKanbanDrop(
+    targetColumn: Task["column"],
+    targetTaskId?: number
+) {
+    if (draggedTaskId === null) return;
+
+    const tasks = [...activeList.fullTasks];
+
+    // Tâche déplacée
+    const draggedTask = tasks.find(
+        task => task.id === draggedTaskId
+    );
+
+    if (!draggedTask) return;
+
+    // Tâches de destination sans la tâche déplacée
+    const destinationTasks = tasks
+        .filter(task =>
+            task.column === targetColumn &&
+            task.id !== draggedTaskId
+        )
+        .sort((a, b) => a.position - b.position);
+
+    // Position d'insertion
+    const targetIndex = targetTaskId !== undefined
+        ? destinationTasks.findIndex(t => t.id === targetTaskId)
+        : destinationTasks.length;
+
+    const insertIndex = targetIndex === -1
+        ? destinationTasks.length
+        : targetIndex;
+
+    // Mise à jour des positions et de la colonne
+    destinationTasks.splice(insertIndex, 0, draggedTask);
+
+    const updatedTasks = tasks.map(task => {
+        if (task.id === draggedTaskId) {
+            return {
+                ...task,
+                column: targetColumn,
+                position: insertIndex
+            };
+        }
+
+        if (task.column === targetColumn) {
+            const newPosition = destinationTasks.findIndex(
+                t => t.id === task.id
+            );
+
+            return {
+                ...task,
+                position: newPosition
+            };
+        }
+
+        return task;
+    });
+
+    // Frontend
+    setActiveList(prev => ({
+        ...prev,
+        fullTasks: updatedTasks
+    }));
+
+    setList(prev => prev.map(list =>
+        list.id === activeList.id
+            ? { ...list, fullTasks: updatedTasks }
+            : list
+    ));
+
+    setDraggedTaskId(null);
+    setHoveredColumn(null);
+    setHoveredTaskId(null);
+
+    // Backend
+    try {
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/updateTasksPositions`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    tasks: updatedTasks.map(task => ({
+                        id: task.id,
+                        position: task.position,
+                        column: task.column
+                    }))
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Error updating Kanban positions.");
+        }
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+
     async function createList() {
         if (!listName.trim())
             return;
@@ -573,7 +678,7 @@ const displayedLists = userList.filter(list =>
         {activeList && (
             <>
            {activeList.title.trim().length > 0 && (
-            <div className="flex items-center justify-center gap-4 mb-6">
+            <div className="flex items-center justify-center gap-4 mb-0">
                     {activeList.id !== -1 && isEditingTitle ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditingTitle(false)}
                         onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
                         console.log("active list id: ", activeList.id)
@@ -617,15 +722,68 @@ const displayedLists = userList.filter(list =>
             { id: "progress", title: "In Progress" },
             { id: "done", title: "Done" }
         ].map(column => (
-            <div key={column.id} className="bg-base-200 rounded-xl p-4 min-h-[400px]">
-                <h2 className="text-xl font-bold mb-4">{column.title}</h2>
-                <div className="flex flex-col gap-3">
-                    {activeList.fullTasks.filter(task => task.column === column.id).map(task => (
-                        <div key={task.id} className="bg-base-100 p-3 rounded-lg shadow">
-                            <h3 className="font-semibold">{task.title}</h3>
-                            <p className="text-sm text-gray-500">{task.desc}</p>
-                        </div>
-                    ))}
+            <div
+                key={column.id}
+                onDragOver={(e) => {
+                    e.preventDefault();
+                    setHoveredColumn(column.id);
+                }}
+                onDragLeave={() => setHoveredColumn(null)}
+                onDrop={() => handleKanbanDrop(column.id as Task["column"])}
+                className={`rounded-xl p-4 h-[500px] overflow-y-auto transition-colors ${
+    hoveredColumn === column.id
+        ? "bg-green-500/20 border-2 border-green-500"
+        : "bg-base-200"
+}`}
+            >
+                <h2 className="text-xl font-bold mb-4">
+                    {column.title}
+                </h2>
+
+                <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto">
+                    {activeList.fullTasks
+                        .filter(task => task.column === column.id)
+                        .sort((a, b) => a.position - b.position)
+                        .map(task => (
+                            <div
+                                key={task.id}
+                                draggable
+                                onDragStart={() => handleDragStart(task.id)}
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setHoveredTaskId(task.id);
+                                }}
+                                onDragLeave={() => setHoveredTaskId(null)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleKanbanDrop(column.id as Task["column"], task.id);
+                                }}
+                                onDragEnd={() => {
+                                    setDraggedTaskId(null);
+                                    setHoveredTaskId(null);
+                                    setHoveredColumn(null);
+                                }}
+                                className={`bg-base-100 p-3 rounded-lg shadow cursor-grab transition-all ${
+                                    draggedTaskId === task.id
+                                        ? "opacity-40"
+                                        : "opacity-100"
+                                } ${
+                                    hoveredTaskId === task.id
+                                        ? "border-2 border-green-500"
+                                        : ""
+                                }`}
+                            >
+                                <h3 className="font-semibold">
+                                    {task.title}
+                                </h3>
+
+                                <p className="text-sm text-gray-500">
+                                    {task.desc}
+                                </p>
+                            </div>
+                        ))}
                 </div>
             </div>
         ))}
