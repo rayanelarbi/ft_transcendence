@@ -22,6 +22,11 @@ import {
   renameConversation,
 } from '../../service/chat.ts'
 import {
+  notifyConversationRemoved,
+  notifyConversationUpdated,
+  notifyNewMessage,
+} from '../../service/chatNotify.ts'
+import {
   AddMembersSchema,
   type AddMembersRoute,
   CreateConversationSchema,
@@ -42,12 +47,17 @@ import {
   SendMessageSchema,
   type SendMessageRoute,
 } from '../../schema/chat.ts'
+// Autoload only loads index.ts in a folder that has one: the socket route is
+// registered here
+import chatSocketRoutes from './ws.ts'
 
 const MESSAGES_PAGE_DEFAULT = 50
 const NOT_FOUND = 'Conversation not found'
 const BLOCKED = 'You cannot message this user'
 
 const chatRoutes: FastifyPluginAsync = async (fastify) => {
+  await fastify.register(chatSocketRoutes)
+
   const sessionUserOf = (request: FastifyRequest) => getSessionUser(
     fastify,
     request.user.id,
@@ -115,6 +125,10 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
           return reply.code(404).send({ error: NOT_FOUND })
         }
 
+        if (created) {
+          await notifyConversationUpdated(fastify, conversationId)
+        }
+
         return reply.code(created ? 201 : 200).send({ conversation })
       }
 
@@ -130,6 +144,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
+      await notifyConversationUpdated(fastify, conversationId)
       return reply.code(201).send({ conversation })
     },
   )
@@ -196,6 +211,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await renameConversation(fastify, conversationId, request.body.name.trim())
+      await notifyConversationUpdated(fastify, conversationId)
 
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 
@@ -273,6 +289,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         request.body.content.trim(),
       )
 
+      await notifyNewMessage(fastify, message)
       return reply.code(201).send({ message })
     },
   )
@@ -297,6 +314,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await markConversationRead(fastify, conversationId, sessionUser.id)
+      await notifyConversationUpdated(fastify, conversationId, [sessionUser.id])
       return reply.code(200).send({ message: 'Conversation marked as read' })
     },
   )
@@ -356,6 +374,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await addMembers(fastify, conversationId, userIds)
+      await notifyConversationUpdated(fastify, conversationId)
 
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 
@@ -392,7 +411,13 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(400).send({ error: 'You cannot leave a direct message' })
       }
 
-      await leaveConversation(fastify, conversationId, sessionUser.id)
+      const { deleted } = await leaveConversation(fastify, conversationId, sessionUser.id)
+
+      await notifyConversationRemoved(fastify, conversationId, sessionUser.id)
+      if (!deleted) {
+        await notifyConversationUpdated(fastify, conversationId)
+      }
+
       return reply.code(200).send({ message: 'You left the group' })
     },
   )
