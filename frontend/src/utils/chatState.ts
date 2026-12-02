@@ -16,13 +16,16 @@ export type ChatAction =
   | { type: 'conversationUpserted'; conversation: ConversationSummary }
   | { type: 'conversationRemoved'; conversationId: number }
   | { type: 'conversationRead'; conversationId: number }
+  // Forgets loaded messages (after a reconnection, they may be incomplete)
+  | { type: 'threadsCleared' }
   | {
       type: 'messagesLoaded'
       conversationId: number
       messages: ChatMessage[]
       hasMore: boolean
-      // 'older': a page loaded with ?before, which says nothing about newer messages
-      page: 'latest' | 'older'
+      // 'older': a page loaded with ?before, which says nothing about newer messages.
+      // 'replace': the latest page, dropping what was loaded before (it may have gaps)
+      page: 'latest' | 'older' | 'replace'
     }
   | {
       type: 'messageReceived'
@@ -87,7 +90,20 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           item.id === action.conversationId ? { ...item, unreadCount: 0 } : item) ?? null,
       }
 
+    case 'threadsCleared':
+      return { ...state, threads: {} }
+
     case 'messagesLoaded': {
+      if (action.page === 'replace') {
+        return {
+          ...state,
+          threads: {
+            ...state.threads,
+            [action.conversationId]: { items: mergeMessages([], action.messages), hasMore: action.hasMore },
+          },
+        }
+      }
+
       const current = state.threads[action.conversationId]
       const items = mergeMessages(current?.items ?? [], action.messages)
       // Only a page of older messages tells whether even older ones exist; a fresh

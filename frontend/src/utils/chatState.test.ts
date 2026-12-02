@@ -121,6 +121,25 @@ describe('chatReducer', () => {
     expect(state.threads[10].hasMore).toBe(true)
   })
 
+  it('replaces a thread with a fresh latest page', () => {
+    let state = chatReducer(initialChatState, {
+      type: 'messagesLoaded', conversationId: 10, messages: [message(1), message(2)], hasMore: false, page: 'latest',
+    })
+    state = chatReducer(state, {
+      type: 'messagesLoaded', conversationId: 10, messages: [message(8), message(9)], hasMore: true, page: 'replace',
+    })
+    expect(state.threads[10]).toEqual({ items: [message(8), message(9)], hasMore: true })
+  })
+
+  it('clears every thread', () => {
+    const state = chatReducer(
+      stateWith([conversation({ id: 10 })], { 10: { items: [message(1)], hasMore: false } }),
+      { type: 'threadsCleared' },
+    )
+    expect(state.threads).toEqual({})
+    expect(state.conversations).toHaveLength(1)
+  })
+
   describe('messageReceived', () => {
     const base = stateWith(
       [conversation({ id: 10, unreadCount: 1 }), conversation({ id: 20, lastMessageAt: '2026-12-02T09:00:00Z' })],
