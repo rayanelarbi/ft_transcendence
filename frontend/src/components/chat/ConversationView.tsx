@@ -17,6 +17,11 @@ type ConversationViewProps = {
   onRetry: () => void
   onLoadOlder: () => void
   onSend: (content: string) => Promise<boolean>
+  onTyping: () => void
+  // Other members typing right now
+  typingNames: string[]
+  // The live connection is down: new messages show up after it comes back
+  isOffline: boolean
   onOpenDetails: () => void
 }
 
@@ -30,6 +35,9 @@ function ConversationView({
   onRetry,
   onLoadOlder,
   onSend,
+  onTyping,
+  typingNames,
+  isOffline,
   onOpenDetails,
 }: ConversationViewProps) {
   const { t } = useTranslation()
@@ -83,7 +91,22 @@ function ConversationView({
         />
       )}
 
-      <MessageInput onSend={onSend} error={sendError} />
+      <p className="min-h-5 px-5 text-xs text-base-content/55" aria-live="polite">
+        {typingNames.length === 1
+          ? t('chatPage.typing.one', { name: typingNames[0] })
+          : typingNames.length > 1
+            ? t('chatPage.typing.many', { names: typingNames.join(', ') })
+            : null}
+      </p>
+
+      {isOffline && (
+        <p role="status" className="flex items-center gap-2 bg-warning/15 px-5 py-1.5 text-xs text-warning">
+          <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+          {t('chatPage.reconnecting')}
+        </p>
+      )}
+
+      <MessageInput onSend={onSend} onTyping={onTyping} error={sendError} />
     </section>
   )
 }

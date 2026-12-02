@@ -319,6 +319,11 @@ const en = {
       online: 'Online',
       offline: 'Offline',
       avatarAlt: '{{name}}’s avatar',
+      typing: {
+        one: '{{name}} is typing…',
+        many: '{{names}} are typing…',
+      },
+      reconnecting: 'Connection lost. Reconnecting…',
       messages: {
         loading: 'Loading messages...',
         error: 'Unable to load the messages. Try again.',

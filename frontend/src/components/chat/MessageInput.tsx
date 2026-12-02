@@ -6,13 +6,15 @@ import { MESSAGE_MAX_LENGTH } from '../../services/chatApi'
 type MessageInputProps = {
   // Resolves to true when the message was saved
   onSend: (content: string) => Promise<boolean>
+  // Called while the user writes (the socket throttles what it sends)
+  onTyping?: () => void
   error: string | null
 }
 
 // The counter appears this close to the limit
 const COUNTER_FROM = MESSAGE_MAX_LENGTH - 200
 
-function MessageInput({ onSend, error }: MessageInputProps) {
+function MessageInput({ onSend, onTyping, error }: MessageInputProps) {
   const { t } = useTranslation()
   const [content, setContent] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -53,7 +55,10 @@ function MessageInput({ onSend, error }: MessageInputProps) {
           placeholder={t('chatPage.input.placeholder')}
           aria-describedby="chat-message-hint"
           aria-invalid={overLimit > 0}
-          onChange={(event) => setContent(event.target.value)}
+          onChange={(event) => {
+            setContent(event.target.value)
+            if (event.target.value.trim()) onTyping?.()
+          }}
           onKeyDown={handleKeyDown}
         />
         <button

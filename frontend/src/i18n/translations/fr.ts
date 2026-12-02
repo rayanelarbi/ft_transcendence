@@ -319,6 +319,11 @@ const fr = {
       online: 'En ligne',
       offline: 'Hors ligne',
       avatarAlt: 'Avatar de {{name}}',
+      typing: {
+        one: '{{name}} est en train d’écrire…',
+        many: '{{names}} sont en train d’écrire…',
+      },
+      reconnecting: 'Connexion perdue. Reconnexion…',
       messages: {
         loading: 'Chargement des messages...',
         error: 'Impossible de charger les messages. Réessaie.',

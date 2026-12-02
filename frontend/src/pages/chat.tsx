@@ -1,22 +1,20 @@
 import { MessageCircle, MessageSquarePlus, RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
+import { useChat } from '../components/chat/chatContext'
 import ConversationList from '../components/chat/ConversationList'
 import ConversationView from '../components/chat/ConversationView'
 import GroupDetailsDialog from '../components/chat/GroupDetailsDialog'
 import NewConversationDialog from '../components/chat/NewConversationDialog'
 import {
   getConversation,
-  listConversations,
   listMessages,
   markConversationRead,
   sendMessage,
   type ConversationSummary,
 } from '../services/chatApi'
 import { ApiError, isAbortError } from '../services/http'
-import { getCurrentUser } from '../services/userApi'
-import { chatReducer, initialChatState } from '../utils/chatState'
 
 const PAGE_SIZE = 50
 
@@ -27,10 +25,18 @@ function Chat() {
   const parsedId = Number(params.conversationId)
   const activeId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null
 
-  const [state, dispatch] = useReducer(chatReducer, initialChatState)
-  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
-  const [listError, setListError] = useState(false)
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const {
+    state,
+    dispatch,
+    currentUserId,
+    listError,
+    isRefreshing,
+    reloadConversations,
+    socketStatus,
+    typing,
+    sendTyping,
+    setActiveConversation,
+  } = useChat()
   const [threadErrors, setThreadErrors] = useState<Set<number>>(() => new Set())
   const [loadingOlderId, setLoadingOlderId] = useState<number | null>(null)
   const [sendError, setSendError] = useState<string | null>(null)
@@ -48,30 +54,11 @@ function Chat() {
     return false
   }, [navigate])
 
-  const loadConversations = useCallback(async (signal?: AbortSignal) => {
-    setIsRefreshing(true)
-    setListError(false)
-
-    try {
-      const [user, conversations] = await Promise.all([
-        getCurrentUser(signal),
-        listConversations(signal),
-      ])
-      setCurrentUserId(user.id)
-      dispatch({ type: 'conversationsLoaded', conversations })
-    } catch (error: unknown) {
-      if (isAbortError(error) || handleSessionError(error)) return
-      setListError(true)
-    } finally {
-      if (!signal?.aborted) setIsRefreshing(false)
-    }
-  }, [handleSessionError])
-
+  // New messages of the conversation on screen are read at once
   useEffect(() => {
-    const controller = new AbortController()
-    void Promise.resolve().then(() => loadConversations(controller.signal))
-    return () => controller.abort()
-  }, [loadConversations])
+    setActiveConversation(activeId)
+    return () => setActiveConversation(null)
+  }, [activeId, setActiveConversation])
 
   // A conversation opened by URL that is not in the list yet (created elsewhere)
   useEffect(() => {
@@ -87,7 +74,7 @@ function Chat() {
       })
 
     return () => controller.abort()
-  }, [activeId, activeConversation, state.conversations, handleSessionError, navigate])
+  }, [activeId, activeConversation, state.conversations, handleSessionError, navigate, dispatch])
 
   const loadLatestMessages = useCallback(async (conversationId: number, signal?: AbortSignal) => {
     setThreadErrors((errors) => {
@@ -103,7 +90,7 @@ function Chat() {
       if (isAbortError(error) || handleSessionError(error)) return
       setThreadErrors((errors) => new Set(errors).add(conversationId))
     }
-  }, [handleSessionError])
+  }, [handleSessionError, dispatch])
 
   // Opening a conversation: load its messages and mark it read
   const activeIsKnown = activeConversation !== null
@@ -117,7 +104,7 @@ function Chat() {
       .catch(() => undefined)
 
     return () => controller.abort()
-  }, [activeId, activeIsKnown, loadLatestMessages])
+  }, [activeId, activeIsKnown, loadLatestMessages, dispatch])
 
   const loadOlderMessages = async () => {
     if (activeId === null || !activeThread?.hasMore || loadingOlderId !== null) return
@@ -143,6 +130,7 @@ function Chat() {
     setSendError(null)
     try {
       const message = await sendMessage(activeId, content)
+      // The socket may have delivered it already: the reducer ignores duplicates
       dispatch({ type: 'messageReceived', message, currentUserId, activeConversationId: activeId })
       return true
     } catch (error: unknown) {
@@ -190,7 +178,7 @@ function Chat() {
               className="btn btn-ghost btn-circle btn-sm"
               aria-label={t('chatPage.refresh')}
               disabled={isRefreshing}
-              onClick={() => void loadConversations()}
+              onClick={() => void reloadConversations()}
             >
               <RefreshCw aria-hidden="true" className={`size-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
@@ -210,7 +198,7 @@ function Chat() {
           {listError && state.conversations === null ? (
             <div role="alert" className="flex flex-col items-center gap-3 p-6 text-center">
               <p className="text-base-content/70">{t('chatPage.error')}</p>
-              <button type="button" className="btn btn-sm" onClick={() => void loadConversations()}>
+              <button type="button" className="btn btn-sm" onClick={() => void reloadConversations()}>
                 {t('chatPage.retry')}
               </button>
             </div>
@@ -242,6 +230,11 @@ function Chat() {
             onRetry={() => void loadLatestMessages(activeConversation.id)}
             onLoadOlder={() => void loadOlderMessages()}
             onSend={handleSend}
+            onTyping={() => sendTyping(activeConversation.id)}
+            typingNames={(typing[activeConversation.id] ?? [])
+              .map((id) => activeConversation.members.find((member) => member.id === id)?.username)
+              .filter((name): name is string => name !== undefined)}
+            isOffline={socketStatus === 'reconnecting'}
             onOpenDetails={() => setDetailsOpen(true)}
           />
         ) : activeId !== null ? (
