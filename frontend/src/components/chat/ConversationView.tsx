@@ -1,0 +1,91 @@
+import { ArrowLeft, Info } from 'lucide-react'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import type { ConversationSummary } from '../../services/chatApi'
+import { conversationPartner, conversationTitle, type MessageThread } from '../../utils/chatState'
+import ConversationAvatar from './ConversationAvatar'
+import MessageInput from './MessageInput'
+import MessageList from './MessageList'
+
+type ConversationViewProps = {
+  conversation: ConversationSummary
+  currentUserId: number
+  thread: MessageThread | undefined
+  loadError: boolean
+  isLoadingOlder: boolean
+  sendError: string | null
+  onRetry: () => void
+  onLoadOlder: () => void
+  onSend: (content: string) => Promise<boolean>
+  onOpenDetails: () => void
+}
+
+function ConversationView({
+  conversation,
+  currentUserId,
+  thread,
+  loadError,
+  isLoadingOlder,
+  sendError,
+  onRetry,
+  onLoadOlder,
+  onSend,
+  onOpenDetails,
+}: ConversationViewProps) {
+  const { t } = useTranslation()
+  const partner = conversationPartner(conversation, currentUserId)
+  const subtitle = partner
+    ? (partner.isOnline ? t('chatPage.online') : t('chatPage.offline'))
+    : t('chatPage.membersCount', { count: conversation.members.length })
+
+  return (
+    <section className="flex h-full min-h-0 flex-col" aria-label={conversationTitle(conversation, currentUserId)}>
+      <header className="flex items-center gap-3 border-b border-base-content/10 px-3 py-3 sm:px-5">
+        <Link to="/chat" className="btn btn-ghost btn-circle btn-sm lg:hidden" aria-label={t('chatPage.back')}>
+          <ArrowLeft aria-hidden="true" className="size-5" />
+        </Link>
+        <ConversationAvatar conversation={conversation} currentUserId={currentUserId} size="sm" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-xl">{conversationTitle(conversation, currentUserId)}</h2>
+          <p className="text-xs text-base-content/55">{subtitle}</p>
+        </div>
+        {conversation.isGroup && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-circle"
+            aria-label={t('chatPage.details.open')}
+            onClick={onOpenDetails}
+          >
+            <Info aria-hidden="true" className="size-5" />
+          </button>
+        )}
+      </header>
+
+      {loadError && !thread ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <p className="text-base-content/70">{t('chatPage.messages.error')}</p>
+          <button type="button" className="btn btn-sm" onClick={onRetry}>{t('chatPage.retry')}</button>
+        </div>
+      ) : !thread ? (
+        <div className="flex flex-1 items-center justify-center">
+          <span className="loading loading-spinner loading-lg text-primary" aria-hidden="true" />
+          <span className="sr-only">{t('chatPage.messages.loading')}</span>
+        </div>
+      ) : (
+        <MessageList
+          messages={thread.items}
+          members={conversation.members}
+          currentUserId={currentUserId}
+          isGroup={conversation.isGroup}
+          hasMore={thread.hasMore}
+          isLoadingOlder={isLoadingOlder}
+          onLoadOlder={onLoadOlder}
+        />
+      )}
+
+      <MessageInput onSend={onSend} error={sendError} />
+    </section>
+  )
+}
+
+export default ConversationView

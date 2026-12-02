@@ -1,0 +1,189 @@
+import { Crown, LogOut } from 'lucide-react'
+import { type FormEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  addMembers,
+  CONVERSATION_NAME_MAX_LENGTH,
+  GROUP_MAX_INVITES,
+  leaveConversation,
+  renameConversation,
+  type ChatUser,
+  type ConversationSummary,
+} from '../../services/chatApi'
+import { ApiError } from '../../services/http'
+import UserAvatar from '../UserAvatar'
+import ChatDialog from './ChatDialog'
+import UserPicker from './UserPicker'
+
+type GroupDetailsDialogProps = {
+  open: boolean
+  conversation: ConversationSummary
+  currentUserId: number
+  onClose: () => void
+  onUpdated: (conversation: ConversationSummary) => void
+  onLeft: (conversationId: number) => void
+}
+
+function GroupDetailsDialog({
+  open,
+  conversation,
+  currentUserId,
+  onClose,
+  onUpdated,
+  onLeft,
+}: GroupDetailsDialogProps) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(conversation.name ?? '')
+  const [toAdd, setToAdd] = useState<ChatUser[]>([])
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const isOwner = conversation.members.some((member) =>
+    member.id === currentUserId && member.role === 'OWNER')
+  const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
+
+  const run = async (action: 'rename' | 'add' | 'leave', task: () => Promise<void>) => {
+    setBusy(action)
+    setError(null)
+    try {
+      await task()
+    } catch (caught: unknown) {
+      setError(caught instanceof ApiError && caught.status === 403 && action === 'add'
+        ? t('chatPage.newDialog.blocked')
+        : t('chatPage.details.error'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const rename = (event: FormEvent) => {
+    event.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed || trimmed === conversation.name) return
+
+    void run('rename', async () => {
+      onUpdated(await renameConversation(conversation.id, trimmed))
+    })
+  }
+
+  const add = () => {
+    if (toAdd.length === 0) return
+
+    void run('add', async () => {
+      onUpdated(await addMembers(conversation.id, toAdd.map((user) => user.id)))
+      setToAdd([])
+    })
+  }
+
+  const leave = () => {
+    void run('leave', async () => {
+      await leaveConversation(conversation.id)
+      onLeft(conversation.id)
+    })
+  }
+
+  return (
+    <ChatDialog open={open} title={t('chatPage.details.title')} onClose={onClose}>
+      <div className="flex flex-col gap-6">
+        {isOwner && (
+          <form onSubmit={rename} className="flex items-end gap-2">
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-sm">{t('chatPage.details.renameLabel')}</span>
+              <input
+                className="input w-full"
+                value={name}
+                maxLength={CONVERSATION_NAME_MAX_LENGTH}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={busy !== null || !name.trim() || name.trim() === conversation.name}
+            >
+              {busy === 'rename' && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
+              {t('chatPage.details.save')}
+            </button>
+          </form>
+        )}
+
+        <section>
+          <h3 className="mb-2 text-lg">
+            {t('chatPage.details.members')}
+            <span className="ml-2 text-sm text-base-content/50">
+              {t('chatPage.membersCount', { count: conversation.members.length })}
+            </span>
+          </h3>
+          <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
+            {conversation.members.map((member) => (
+              <li key={member.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
+                <UserAvatar src={member.avatar} alt="" className="size-9 rounded-xl bg-base-300 object-cover" />
+                <span className="min-w-0 flex-1 truncate">
+                  {member.username}
+                  {member.id === currentUserId && (
+                    <span className="ml-1 text-sm text-base-content/50">({t('chatPage.details.you')})</span>
+                  )}
+                </span>
+                {member.role === 'OWNER' && (
+                  <span className="badge badge-primary badge-outline badge-sm gap-1">
+                    <Crown aria-hidden="true" className="size-3" />
+                    {t('chatPage.details.owner')}
+                  </span>
+                )}
+                <span
+                  className={`size-2.5 rounded-full ${member.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
+                  title={member.isOnline ? t('chatPage.online') : t('chatPage.offline')}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {isOwner && freeSlots > 0 && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-lg">{t('chatPage.details.addMembers')}</h3>
+            <UserPicker
+              selected={toAdd}
+              onChange={setToAdd}
+              excludedIds={conversation.members.map((member) => member.id)}
+              max={freeSlots}
+            />
+            {toAdd.length > 0 && (
+              <button type="button" className="btn btn-primary self-end" disabled={busy !== null} onClick={add}>
+                {busy === 'add' && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
+                {t('chatPage.details.add')}
+              </button>
+            )}
+          </section>
+        )}
+
+        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+
+        <div className="modal-action mt-0 flex-wrap items-center justify-between">
+          {confirmLeave ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">{t('chatPage.details.leaveConfirm')}</span>
+              <button type="button" className="btn btn-error btn-sm" disabled={busy !== null} onClick={leave}>
+                {busy === 'leave' && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+                {t('chatPage.details.leave')}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmLeave(false)}>
+                {t('chatPage.newDialog.cancel')}
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-outline btn-error" onClick={() => setConfirmLeave(true)}>
+              <LogOut aria-hidden="true" className="size-4" />
+              {t('chatPage.details.leave')}
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            {t('chatPage.details.close')}
+          </button>
+        </div>
+      </div>
+    </ChatDialog>
+  )
+}
+
+export default GroupDetailsDialog
