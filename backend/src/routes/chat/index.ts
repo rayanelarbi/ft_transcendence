@@ -1,0 +1,401 @@
+import { type FastifyPluginAsync, type FastifyRequest } from 'fastify'
+import { getSessionUser } from '../../service/auth.ts'
+import { isBlockedEitherWay } from '../../service/blocks.ts'
+import {
+  addMembers,
+  createGroup,
+  createMessage,
+  ensureGroupOwner,
+  findBlockedAmong,
+  findConversation,
+  findDmPartnerId,
+  findExistingUserIds,
+  findMembership,
+  getConversationSummary,
+  getOrCreateDm,
+  leaveConversation,
+  listConversations,
+  listMemberIds,
+  listMessages,
+  markConversationRead,
+  planConversation,
+  renameConversation,
+} from '../../service/chat.ts'
+import {
+  AddMembersSchema,
+  type AddMembersRoute,
+  CreateConversationSchema,
+  type CreateConversationRoute,
+  GetConversationSchema,
+  type GetConversationRoute,
+  GROUP_MAX_INVITES,
+  LeaveConversationSchema,
+  type LeaveConversationRoute,
+  ListConversationsSchema,
+  type ListConversationsRoute,
+  ListMessagesSchema,
+  type ListMessagesRoute,
+  MarkReadSchema,
+  type MarkReadRoute,
+  RenameConversationSchema,
+  type RenameConversationRoute,
+  SendMessageSchema,
+  type SendMessageRoute,
+} from '../../schema/chat.ts'
+
+const MESSAGES_PAGE_DEFAULT = 50
+const NOT_FOUND = 'Conversation not found'
+const BLOCKED = 'You cannot message this user'
+
+const chatRoutes: FastifyPluginAsync = async (fastify) => {
+  const sessionUserOf = (request: FastifyRequest) => getSessionUser(
+    fastify,
+    request.user.id,
+    request.user.sessionToken,
+  )
+
+  fastify.get<ListConversationsRoute>(
+    '/conversations',
+    {
+      onRequest: [fastify.authenticate],
+      schema: ListConversationsSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const conversations = await listConversations(fastify, sessionUser.id)
+      return reply.code(200).send({ conversations })
+    },
+  )
+
+  fastify.post<CreateConversationRoute>(
+    '/conversations',
+    {
+      onRequest: [fastify.authenticate],
+      schema: CreateConversationSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const name = request.body.name?.trim()
+      const plan = planConversation(sessionUser.id, request.body.userIds, name)
+
+      if (plan.kind === 'invalid') {
+        return reply.code(400).send({ error: 'You cannot start a conversation with yourself' })
+      }
+
+      const userIds = plan.kind === 'dm' ? [plan.otherUserId] : plan.memberIds
+      const existing = await findExistingUserIds(fastify, userIds)
+
+      if (existing.length !== userIds.length) {
+        return reply.code(404).send({ error: 'User not found' })
+      }
+
+      if ((await findBlockedAmong(fastify, sessionUser.id, userIds)).length > 0) {
+        return reply.code(403).send({ error: BLOCKED })
+      }
+
+      if (plan.kind === 'dm') {
+        const { conversationId, created } = await getOrCreateDm(
+          fastify,
+          sessionUser.id,
+          plan.otherUserId,
+        )
+        const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
+
+        if (!conversation) {
+          return reply.code(404).send({ error: NOT_FOUND })
+        }
+
+        return reply.code(created ? 201 : 200).send({ conversation })
+      }
+
+      const conversationId = await createGroup(
+        fastify,
+        sessionUser.id,
+        plan.memberIds,
+        name ?? null,
+      )
+      const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
+
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      return reply.code(201).send({ conversation })
+    },
+  )
+
+  fastify.get<GetConversationRoute>(
+    '/conversations/:conversationId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: GetConversationSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+
+      if (!await findMembership(fastify, conversationId, sessionUser.id)) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
+
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      return reply.code(200).send({ conversation })
+    },
+  )
+
+  fastify.patch<RenameConversationRoute>(
+    '/conversations/:conversationId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: RenameConversationSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+      const target = await findMembership(fastify, conversationId, sessionUser.id)
+        && await findConversation(fastify, conversationId)
+
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      if (!target.isGroup) {
+        return reply.code(400).send({ error: 'Only a group can be renamed' })
+      }
+
+      await ensureGroupOwner(fastify, conversationId)
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
+
+      if (membership?.role !== 'OWNER') {
+        return reply.code(403).send({ error: 'Only the owner can rename this group' })
+      }
+
+      await renameConversation(fastify, conversationId, request.body.name.trim())
+
+      const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
+
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      return reply.code(200).send({ conversation })
+    },
+  )
+
+  fastify.get<ListMessagesRoute>(
+    '/conversations/:conversationId/messages',
+    {
+      onRequest: [fastify.authenticate],
+      schema: ListMessagesSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+
+      if (!await findMembership(fastify, conversationId, sessionUser.id)) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      const page = await listMessages(fastify, conversationId, sessionUser.id, {
+        before: request.query.before,
+        limit: request.query.limit ?? MESSAGES_PAGE_DEFAULT,
+      })
+
+      return reply.code(200).send(page)
+    },
+  )
+
+  fastify.post<SendMessageRoute>(
+    '/conversations/:conversationId/messages',
+    {
+      onRequest: [fastify.authenticate],
+      schema: SendMessageSchema,
+      config: { rateLimit: { max: 30, timeWindow: '10 seconds' } },
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
+      const conversation = membership && await findConversation(fastify, conversationId)
+
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      // A block in either direction closes a direct message
+      if (!conversation.isGroup) {
+        const partnerId = await findDmPartnerId(fastify, conversationId, sessionUser.id)
+
+        if (partnerId !== null && await isBlockedEitherWay(fastify, sessionUser.id, partnerId)) {
+          return reply.code(403).send({ error: BLOCKED })
+        }
+      }
+
+      const message = await createMessage(
+        fastify,
+        conversationId,
+        sessionUser.id,
+        request.body.content.trim(),
+      )
+
+      return reply.code(201).send({ message })
+    },
+  )
+
+  fastify.patch<MarkReadRoute>(
+    '/conversations/:conversationId/read',
+    {
+      onRequest: [fastify.authenticate],
+      schema: MarkReadSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+
+      if (!await findMembership(fastify, conversationId, sessionUser.id)) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      await markConversationRead(fastify, conversationId, sessionUser.id)
+      return reply.code(200).send({ message: 'Conversation marked as read' })
+    },
+  )
+
+  fastify.post<AddMembersRoute>(
+    '/conversations/:conversationId/members',
+    {
+      onRequest: [fastify.authenticate],
+      schema: AddMembersSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+      const target = await findMembership(fastify, conversationId, sessionUser.id)
+        && await findConversation(fastify, conversationId)
+
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      if (!target.isGroup) {
+        return reply.code(400).send({ error: 'Members can only be added to a group' })
+      }
+
+      await ensureGroupOwner(fastify, conversationId)
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
+
+      if (membership?.role !== 'OWNER') {
+        return reply.code(403).send({ error: 'Only the owner can add members' })
+      }
+
+      const { userIds } = request.body
+
+      if (userIds.includes(sessionUser.id)) {
+        return reply.code(400).send({ error: 'You are already a member' })
+      }
+
+      const existing = await findExistingUserIds(fastify, userIds)
+
+      if (existing.length !== userIds.length) {
+        return reply.code(404).send({ error: 'User not found' })
+      }
+
+      if ((await findBlockedAmong(fastify, sessionUser.id, userIds)).length > 0) {
+        return reply.code(403).send({ error: BLOCKED })
+      }
+
+      const memberCount = (await listMemberIds(fastify, conversationId)).length
+      // The group may hold the owner plus GROUP_MAX_INVITES members
+      if (memberCount + userIds.length > GROUP_MAX_INVITES + 1) {
+        return reply.code(400).send({ error: 'This group is full' })
+      }
+
+      await addMembers(fastify, conversationId, userIds)
+
+      const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
+
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      return reply.code(200).send({ conversation })
+    },
+  )
+
+  fastify.delete<LeaveConversationRoute>(
+    '/conversations/:conversationId/members/me',
+    {
+      onRequest: [fastify.authenticate],
+      schema: LeaveConversationSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId } = request.params
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
+      const target = membership && await findConversation(fastify, conversationId)
+
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      if (!target.isGroup) {
+        return reply.code(400).send({ error: 'You cannot leave a direct message' })
+      }
+
+      await leaveConversation(fastify, conversationId, sessionUser.id)
+      return reply.code(200).send({ message: 'You left the group' })
+    },
+  )
+}
+
+export default chatRoutes
