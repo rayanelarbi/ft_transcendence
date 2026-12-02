@@ -21,6 +21,8 @@ import {
   type PendingFriendRequest,
   type UserSearchResponse,
 } from '../services/friendApi'
+import { createConversation } from '../services/chatApi'
+import { ApiError } from '../services/http'
 
 function Friends() {
   const { t } = useTranslation()
@@ -41,6 +43,7 @@ function Friends() {
   const [isLoadingFriends, setIsLoadingFriends] = useState(true)
   const [friendsError, setFriendsError] = useState(false)
   const [removingFriendshipId, setRemovingFriendshipId] = useState<number | null>(null)
+  const [openingChatUserId, setOpeningChatUserId] = useState<number | null>(null)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
@@ -271,6 +274,31 @@ function Friends() {
     }
   }
 
+  // Opens the direct message with this user, creating it the first time
+  const handleMessage = async (userId: number) => {
+    setOpeningChatUserId(userId)
+    setFeedback(null)
+
+    try {
+      const conversation = await createConversation([userId])
+      navigate(`/chat/${conversation.id}`)
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+
+      setFeedback({
+        type: 'error',
+        message: error instanceof ApiError && error.status === 403
+          ? t('friendsPage.actions.messageBlocked')
+          : t('friendsPage.actions.messageError'),
+      })
+    } finally {
+      setOpeningChatUserId(null)
+    }
+  }
+
   const handleRemoveFriend = async (friendship: AcceptedFriendship) => {
     setRemovingFriendshipId(friendship.id)
     setFeedback(null)
@@ -377,6 +405,8 @@ function Friends() {
                 onRemove={(selectedFriendship) => {
                   void handleRemoveFriend(selectedFriendship)
                 }}
+                isOpeningChat={openingChatUserId === friendship.user.id}
+                onMessage={(userId) => void handleMessage(userId)}
               />
             ))}
           </div>
@@ -554,6 +584,8 @@ function Friends() {
                 isFriend={friendUserIds.has(user.id)}
                 requestSent={sentUserIds.has(user.id)}
                 onAdd={handleAddFriend}
+                isOpeningChat={openingChatUserId === user.id}
+                onMessage={(userId) => void handleMessage(userId)}
               />
             ))}
           </div>

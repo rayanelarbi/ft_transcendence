@@ -1,4 +1,4 @@
-import { AtSign, Check, UserPlus } from 'lucide-react'
+import { AtSign, MessageCircle, Check, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { FriendSearchUser } from '../services/friendApi'
 import UserAvatar from './UserAvatar'
@@ -9,6 +9,8 @@ type FriendUserCardProps = {
   isFriend: boolean
   requestSent: boolean
   onAdd: (user: FriendSearchUser) => void
+  isOpeningChat: boolean
+  onMessage: (userId: number) => void
 }
 
 function FriendUserCard({
@@ -17,6 +19,8 @@ function FriendUserCard({
   isFriend,
   requestSent,
   onAdd,
+  isOpeningChat,
+  onMessage,
 }: FriendUserCardProps) {
   const { t } = useTranslation()
   const displayedLogin = user.login42 ?? user.username
@@ -51,28 +55,44 @@ function FriendUserCard({
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary w-full sm:w-auto"
-          disabled={isSending || isFriend || requestSent}
-          aria-label={t('friendsPage.actions.addAria', { name: user.username })}
-          onClick={() => onAdd(user)}
-        >
-          {isSending ? (
-            <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-          ) : isFriend || requestSent ? (
-            <Check aria-hidden="true" className="size-4" />
-          ) : (
-            <UserPlus aria-hidden="true" className="size-4" />
-          )}
-          {isSending
-            ? t('friendsPage.actions.sending')
-            : isFriend
-              ? t('friendsPage.actions.friend')
-              : requestSent
-                ? t('friendsPage.actions.sent')
-                : t('friendsPage.actions.add')}
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <button
+            type="button"
+            className="btn btn-outline btn-primary w-full sm:w-auto"
+            disabled={isOpeningChat}
+            aria-label={t('friendsPage.actions.messageAria', { name: user.username })}
+            onClick={() => onMessage(user.id)}
+          >
+            {isOpeningChat ? (
+              <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+            ) : (
+              <MessageCircle aria-hidden="true" className="size-4" />
+            )}
+            {t('friendsPage.actions.message')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary w-full sm:w-auto"
+            disabled={isSending || isFriend || requestSent}
+            aria-label={t('friendsPage.actions.addAria', { name: user.username })}
+            onClick={() => onAdd(user)}
+          >
+            {isSending ? (
+              <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+            ) : isFriend || requestSent ? (
+              <Check aria-hidden="true" className="size-4" />
+            ) : (
+              <UserPlus aria-hidden="true" className="size-4" />
+            )}
+            {isSending
+              ? t('friendsPage.actions.sending')
+              : isFriend
+                ? t('friendsPage.actions.friend')
+                : requestSent
+                  ? t('friendsPage.actions.sent')
+                  : t('friendsPage.actions.add')}
+          </button>
+        </div>
       </div>
     </article>
   )
