@@ -1,4 +1,6 @@
 import { createContext, useContext, type Dispatch } from 'react'
+import type { BlockedUser } from '../../services/blockApi'
+import type { ChatUser } from '../../services/chatApi'
 import type { SocketStatus } from '../../services/chatSocket'
 import type { ChatAction, ChatState } from '../../utils/chatState'
 
@@ -16,6 +18,12 @@ export type ChatContextValue = {
   // The conversation on screen: its new messages are read at once
   setActiveConversation: (conversationId: number | null) => void
   unreadTotal: number
+  // Users I blocked (null until loaded)
+  blockedUsers: BlockedUser[] | null
+  blockedIds: Set<number>
+  // Both reload conversations and the open thread; they throw when the request fails
+  block: (user: ChatUser) => Promise<void>
+  unblock: (userId: number) => Promise<void>
 }
 
 export const ChatContext = createContext<ChatContextValue | null>(null)

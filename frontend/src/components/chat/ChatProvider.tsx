@@ -2,7 +2,9 @@ import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, us
 import { useNavigate } from 'react-router'
 import { refreshSession } from '../../api/auth'
 import Conf from '../../config'
+import { blockUser, listBlocks, unblockUser, type BlockedUser } from '../../services/blockApi'
 import {
+  type ChatUser,
   getConversation,
   listConversations,
   listMessages,
@@ -30,6 +32,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [socketStatus, setSocketStatus] = useState<SocketStatus>('stopped')
   const [typingExpiries, setTypingExpiries] = useState<TypingExpiries>({})
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null)
   const [socket] = useState(() => new ChatSocket({
     url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/chat/ws`,
     refreshSession,
@@ -73,6 +76,57 @@ function ChatProvider({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [reloadConversations])
 
+  const reloadBlocks = useCallback(async (signal?: AbortSignal) => {
+    try {
+      setBlockedUsers(await listBlocks(signal))
+    } catch {
+      // Kept as it was: the next change or reconnection loads it again
+    }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.resolve().then(() => reloadBlocks(controller.signal))
+    return () => controller.abort()
+  }, [reloadBlocks])
+
+  // Loads conversations and the open thread again: blocking changes which
+  // messages and unread counts the backend returns
+  const resync = useCallback(() => {
+    void reloadConversations()
+    dispatch({ type: 'threadsCleared' })
+    const activeId = activeIdRef.current
+    if (activeId !== null) {
+      listMessages(activeId, { limit: PAGE_SIZE })
+        .then((page) => dispatch({ type: 'messagesLoaded', conversationId: activeId, ...page, page: 'replace' }))
+        .catch(() => undefined)
+    }
+  }, [reloadConversations])
+
+  const block = useCallback(async (user: ChatUser) => {
+    try {
+      await blockUser(user.id)
+    } catch (error: unknown) {
+      // Already blocked: nothing to change
+      if (!(error instanceof ApiError && error.status === 409)) throw error
+    }
+    setBlockedUsers((current) => current?.some((item) => item.user.id === user.id)
+      ? current
+      : [{ blockedAt: new Date().toISOString(), user }, ...(current ?? [])])
+    resync()
+  }, [resync])
+
+  const unblock = useCallback(async (userId: number) => {
+    try {
+      await unblockUser(userId)
+    } catch (error: unknown) {
+      // Not blocked anymore: nothing to change
+      if (!(error instanceof ApiError && error.status === 404)) throw error
+    }
+    setBlockedUsers((current) => current?.filter((item) => item.user.id !== userId) ?? current)
+    resync()
+  }, [resync])
+
   // Fetches a conversation again after a change; drops it when no longer a member
   const refreshConversation = useCallback(async (conversationId: number) => {
     try {
@@ -103,18 +157,11 @@ function ChatProvider({ children }: { children: ReactNode }) {
           setSocketStatus(event.status)
           return
 
-        case 'reconnected': {
+        case 'reconnected':
           // Events were missed while the socket was down: load everything again
-          void reloadConversations()
-          dispatch({ type: 'threadsCleared' })
-          const activeId = activeIdRef.current
-          if (activeId !== null) {
-            listMessages(activeId, { limit: PAGE_SIZE })
-              .then((page) => dispatch({ type: 'messagesLoaded', conversationId: activeId, ...page, page: 'replace' }))
-              .catch(() => undefined)
-          }
+          resync()
+          void reloadBlocks()
           return
-        }
 
         case 'message:new': {
           const { message } = event
@@ -193,7 +240,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [socket, reloadConversations, refreshConversation])
+  }, [socket, resync, reloadBlocks, refreshConversation])
 
   const typing = useMemo(() => {
     const result: Record<number, number[]> = {}
@@ -203,6 +250,11 @@ function ChatProvider({ children }: { children: ReactNode }) {
     }
     return result
   }, [typingExpiries])
+
+  const blockedIds = useMemo(
+    () => new Set((blockedUsers ?? []).map((item) => item.user.id)),
+    [blockedUsers],
+  )
 
   const value = useMemo<ChatContextValue>(() => ({
     state,
@@ -218,7 +270,14 @@ function ChatProvider({ children }: { children: ReactNode }) {
       activeIdRef.current = conversationId
     },
     unreadTotal: totalUnread(state.conversations),
-  }), [state, currentUserId, listError, isRefreshing, reloadConversations, socketStatus, typing, socket])
+    blockedUsers,
+    blockedIds,
+    block,
+    unblock,
+  }), [
+    state, currentUserId, listError, isRefreshing, reloadConversations, socketStatus, typing, socket,
+    blockedUsers, blockedIds, block, unblock,
+  ])
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>
 }

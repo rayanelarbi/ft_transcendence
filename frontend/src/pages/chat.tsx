@@ -1,7 +1,8 @@
-import { MessageCircle, MessageSquarePlus, RefreshCw } from 'lucide-react'
+import { MessageCircle, MessageSquarePlus, RefreshCw, UserX } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
+import BlockedUsersDialog from '../components/chat/BlockedUsersDialog'
 import { useChat } from '../components/chat/chatContext'
 import ConversationList from '../components/chat/ConversationList'
 import ConversationView from '../components/chat/ConversationView'
@@ -42,6 +43,7 @@ function Chat() {
   const [sendError, setSendError] = useState<string | null>(null)
   const [newDialogOpen, setNewDialogOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [blockedDialogOpen, setBlockedDialogOpen] = useState(false)
 
   const activeConversation = state.conversations?.find((item) => item.id === activeId) ?? null
   const activeThread = activeId !== null ? state.threads[activeId] : undefined
@@ -184,6 +186,15 @@ function Chat() {
             </button>
             <button
               type="button"
+              className="btn btn-ghost btn-circle btn-sm"
+              aria-label={t('chatPage.blocked.open')}
+              title={t('chatPage.blocked.open')}
+              onClick={() => setBlockedDialogOpen(true)}
+            >
+              <UserX aria-hidden="true" className="size-4" />
+            </button>
+            <button
+              type="button"
               className="btn btn-primary btn-circle btn-sm"
               aria-label={t('chatPage.newConversation')}
               title={t('chatPage.newConversation')}
@@ -258,6 +269,8 @@ function Chat() {
         onClose={() => setNewDialogOpen(false)}
         onCreated={handleCreated}
       />
+
+      <BlockedUsersDialog open={blockedDialogOpen} onClose={() => setBlockedDialogOpen(false)} />
 
       {detailsOpen && activeConversation?.isGroup && currentUserId !== null && (
         <GroupDetailsDialog

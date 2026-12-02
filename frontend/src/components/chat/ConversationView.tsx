@@ -1,8 +1,11 @@
-import { ArrowLeft, Info } from 'lucide-react'
+import { ArrowLeft, Ban, Info } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { ConversationSummary } from '../../services/chatApi'
 import { conversationPartner, conversationTitle, type MessageThread } from '../../utils/chatState'
+import BlockUserDialog from './BlockUserDialog'
+import { useChat } from './chatContext'
 import ConversationAvatar from './ConversationAvatar'
 import MessageInput from './MessageInput'
 import MessageList from './MessageList'
@@ -41,7 +44,25 @@ function ConversationView({
   onOpenDetails,
 }: ConversationViewProps) {
   const { t } = useTranslation()
+  const { blockedIds, unblock } = useChat()
+  const [blockDialogOpen, setBlockDialogOpen] = useState(false)
+  const [isUnblocking, setIsUnblocking] = useState(false)
+  const [unblockError, setUnblockError] = useState(false)
   const partner = conversationPartner(conversation, currentUserId)
+  const partnerBlocked = partner !== null && blockedIds.has(partner.id)
+
+  const handleUnblock = async () => {
+    if (!partner) return
+    setIsUnblocking(true)
+    setUnblockError(false)
+    try {
+      await unblock(partner.id)
+    } catch {
+      setUnblockError(true)
+    } finally {
+      setIsUnblocking(false)
+    }
+  }
   const subtitle = partner
     ? (partner.isOnline ? t('chatPage.online') : t('chatPage.offline'))
     : t('chatPage.membersCount', { count: conversation.members.length })
@@ -57,6 +78,17 @@ function ConversationView({
           <h2 className="truncate text-xl">{conversationTitle(conversation, currentUserId)}</h2>
           <p className="text-xs text-base-content/55">{subtitle}</p>
         </div>
+        {partner && !partnerBlocked && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-circle"
+            aria-label={t('chatPage.block.blockAria', { name: partner.username })}
+            title={t('chatPage.block.blockAria', { name: partner.username })}
+            onClick={() => setBlockDialogOpen(true)}
+          >
+            <Ban aria-hidden="true" className="size-5" />
+          </button>
+        )}
         {conversation.isGroup && (
           <button
             type="button"
@@ -106,7 +138,24 @@ function ConversationView({
         </p>
       )}
 
-      <MessageInput onSend={onSend} onTyping={onTyping} error={sendError} />
+      {partner && partnerBlocked ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-t border-base-content/10 px-5 py-4">
+          <p className="text-sm text-base-content/70">{t('chatPage.block.banner', { name: partner.username })}</p>
+          <div className="flex items-center gap-3">
+            {unblockError && <span role="alert" className="text-sm text-error">{t('chatPage.block.error')}</span>}
+            <button type="button" className="btn btn-outline btn-sm" disabled={isUnblocking} onClick={() => void handleUnblock()}>
+              {isUnblocking && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+              {t('chatPage.block.unblock')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <MessageInput onSend={onSend} onTyping={onTyping} error={sendError} />
+      )}
+
+      {partner && (
+        <BlockUserDialog open={blockDialogOpen} user={partner} onClose={() => setBlockDialogOpen(false)} />
+      )}
     </section>
   )
 }

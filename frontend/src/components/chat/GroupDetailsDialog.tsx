@@ -13,6 +13,7 @@ import {
 import { ApiError } from '../../services/http'
 import UserAvatar from '../UserAvatar'
 import ChatDialog from './ChatDialog'
+import { useChat } from './chatContext'
 import UserPicker from './UserPicker'
 
 type GroupDetailsDialogProps = {
@@ -33,16 +34,20 @@ function GroupDetailsDialog({
   onLeft,
 }: GroupDetailsDialogProps) {
   const { t } = useTranslation()
+  const { blockedIds, block, unblock } = useChat()
+  // Member waiting for the block confirmation
+  const [confirmBlockId, setConfirmBlockId] = useState<number | null>(null)
   const [name, setName] = useState(conversation.name ?? '')
   const [toAdd, setToAdd] = useState<ChatUser[]>([])
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | null>(null)
+  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | null>(null)
+  const [busyMemberId, setBusyMemberId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const isOwner = conversation.members.some((member) =>
     member.id === currentUserId && member.role === 'OWNER')
   const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
 
-  const run = async (action: 'rename' | 'add' | 'leave', task: () => Promise<void>) => {
+  const run = async (action: 'rename' | 'add' | 'leave' | 'block', task: () => Promise<void>) => {
     setBusy(action)
     setError(null)
     try {
@@ -50,7 +55,7 @@ function GroupDetailsDialog({
     } catch (caught: unknown) {
       setError(caught instanceof ApiError && caught.status === 403 && action === 'add'
         ? t('chatPage.newDialog.blocked')
-        : t('chatPage.details.error'))
+        : action === 'block' ? t('chatPage.block.error') : t('chatPage.details.error'))
     } finally {
       setBusy(null)
     }
@@ -73,6 +78,15 @@ function GroupDetailsDialog({
       onUpdated(await addMembers(conversation.id, toAdd.map((user) => user.id)))
       setToAdd([])
     })
+  }
+
+  const toggleBlock = (member: ChatUser) => {
+    setBusyMemberId(member.id)
+    void run('block', async () => {
+      if (blockedIds.has(member.id)) await unblock(member.id)
+      else await block(member)
+      setConfirmBlockId(null)
+    }).finally(() => setBusyMemberId(null))
   }
 
   const leave = () => {
@@ -134,9 +148,39 @@ function GroupDetailsDialog({
                   className={`size-2.5 rounded-full ${member.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
                   title={member.isOnline ? t('chatPage.online') : t('chatPage.offline')}
                 />
+                {member.id !== currentUserId && (blockedIds.has(member.id) || confirmBlockId !== member.id ? (
+                  <button
+                    type="button"
+                    className={`btn btn-xs ${blockedIds.has(member.id) ? 'btn-outline' : 'btn-ghost text-error'}`}
+                    disabled={busy !== null}
+                    aria-label={t(blockedIds.has(member.id) ? 'chatPage.block.unblockAria' : 'chatPage.block.blockAria', { name: member.username })}
+                    onClick={() => blockedIds.has(member.id) ? toggleBlock(member) : setConfirmBlockId(member.id)}
+                  >
+                    {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+                    {blockedIds.has(member.id) ? t('chatPage.block.unblock') : t('chatPage.block.block')}
+                  </button>
+                ) : (
+                  <span className="flex gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-error btn-xs"
+                      disabled={busy !== null}
+                      onClick={() => toggleBlock(member)}
+                    >
+                      {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+                      {t('chatPage.block.confirm')}
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-xs" onClick={() => setConfirmBlockId(null)}>
+                      {t('chatPage.newDialog.cancel')}
+                    </button>
+                  </span>
+                ))}
               </li>
             ))}
           </ul>
+          {confirmBlockId !== null && (
+            <p className="mt-2 text-xs text-base-content/60">{t('chatPage.block.description')}</p>
+          )}
         </section>
 
         {isOwner && freeSlots > 0 && (
