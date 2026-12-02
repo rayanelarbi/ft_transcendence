@@ -1,0 +1,84 @@
+[
+  {
+    "id": "table.Tasks",
+    "label": "Create table \"Tasks\"",
+    "summary": "Creates table \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Tasks\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Tasks\"",
+        "sql": "CREATE TABLE \"public\".\"Tasks\" (\n  \"column\" text,\n  \"completedAt\" timestamptz,\n  \"createdAt\" timestamptz NOT NULL,\n  \"description\" text,\n  \"dueDate\" timestamptz,\n  \"id\" SERIAL NOT NULL,\n  \"modifiedAt\" timestamptz NOT NULL,\n  \"plannerId\" int4 NOT NULL,\n  \"position\" int4,\n  \"private\" bool NOT NULL,\n  \"status\" bool NOT NULL,\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Tasks\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.TasksList",
+    "label": "Create table \"TasksList\"",
+    "summary": "Creates table \"TasksList\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"TasksList\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"TasksList\"",
+        "sql": "CREATE TABLE \"public\".\"TasksList\" (\n  \"allowedToModify\" int4[] NOT NULL,\n  \"allowedToRead\" int4[] NOT NULL,\n  \"createdAt\" timestamptz NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"modifiedAt\" timestamptz NOT NULL,\n  \"owner\" text NOT NULL,\n  \"ownerId\" int4 NOT NULL,\n  \"private\" bool NOT NULL,\n  \"tasks\" int4[],\n  \"title\" text NOT NULL,\n  \"type\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"TasksList_allowedToModify_elem_not_null_5e243bc6\" CHECK (array_position(\"allowedToModify\", NULL) IS NULL),\n  CONSTRAINT \"TasksList_allowedToRead_elem_not_null_f89fc8bc\" CHECK (array_position(\"allowedToRead\", NULL) IS NULL),\n  CONSTRAINT \"TasksList_tasks_elem_not_null_eca96c8e\" CHECK (array_position(\"tasks\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"TasksList\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"TasksList\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  }
+]

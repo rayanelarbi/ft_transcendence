@@ -22,7 +22,22 @@ export interface task{
   createdAt: Temporal.Instant,
   modifiedAt: Temporal.Instant,
   description: string, 
-  private: boolean
+  private:boolean, 
+  position: number, 
+  column: string
+}
+
+export interface taskWithIds{ 
+  id: number,
+  title: string, 
+  status: boolean,
+  plannerId: number, 
+  createdAt: Temporal.Instant,
+  modifiedAt: Temporal.Instant,
+  description: string, 
+  private:boolean, 
+  position: number, 
+  column: string
 }
 
 export interface listResponse {
@@ -40,7 +55,9 @@ export interface taskBody
   title: string,
   desc: string,
   plannerId: number,
-  status: boolean
+  status: boolean,
+  position: number, 
+  column: string
 }
 
 export interface taskResponse
@@ -49,7 +66,9 @@ export interface taskResponse
   title: string,
   desc: string | null,
   plannerId: number,
-  status: boolean
+  status: boolean,
+  position: number,
+  column: string
 }
 
 export interface listRoute extends RouteGenericInterface {
@@ -75,10 +94,11 @@ export interface taskRoute extends RouteGenericInterface {
 export const ListSchema = {
   body: {
     type: "object",
-    required: ["title"],
+    required: ["title", "typeOfList"],
     additionalProperties: false,
     properties: {
       title: { type: "string", minLength: 3 },
+      typeOfList: { type: "string"},
     },
   },
 } satisfies FastifySchema;
@@ -86,13 +106,14 @@ export const ListSchema = {
 export const TaskSchema = {
   body: {
     type: "object",
-    required: ["title", "status", "plannerId", "desc"],
+    required: ["title", "status", "plannerId", "desc", "position"],
     additionalProperties: true,
     properties: {
       title: { type: "string", minLength: 3 },
       status: { type: "boolean"},
       plannerId: { type: "number"},
       desc: { type: "string"},
+      position: { type: "number"}
     },
   },
 } satisfies FastifySchema;

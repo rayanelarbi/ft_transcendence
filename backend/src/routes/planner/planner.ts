@@ -15,6 +15,7 @@ const plannerRoutes: FastifyPluginAsync = async (app) => {
             newTitle: { type: 'string' }
             }}
         }}, (req, rep)=> controller.updateTaskTitle(app, req, rep));
+  app.post<{Body: {tasks:forms.taskWithIds[]}}>('/updateTasksPositions', (req, rep)=> controller.updateTasksPositions(app, req, rep));
 }
 
 

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e0e929b561a00b172e49fbb645e79eddb32db107dcad2c687a881eadbb4d061d'>;
+  StorageHashBase<'356f1770e0f9286bd334e17a645f4253dbe754532032f7f94378d8187eee733d'>;
 export type ExecutionHash =
   ExecutionHashBase<'69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1'>;
 export type ProfileHash =
@@ -271,6 +271,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Tasks = {
+    column: FieldOutputTypes['public']['Tasks']['column'];
     completedAt: FieldOutputTypes['public']['Tasks']['completedAt'];
     createdAt: FieldOutputTypes['public']['Tasks']['createdAt'];
     description: FieldOutputTypes['public']['Tasks']['description'];
@@ -342,6 +343,12 @@ type ContractBase = Omit<
           readonly table: {
             readonly Tasks: {
               columns: {
+                readonly column: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly completedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -392,7 +399,7 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
-                  readonly many: { readonly elementNullable: false };
+                  readonly many: false;
                 };
                 readonly private: {
                   readonly dataType: 'pg/bool';
@@ -611,6 +618,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Tasks: {
             readonly fields: {
+              readonly column: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly completedAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -654,7 +665,6 @@ type ContractBase = Omit<
               readonly position: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-                readonly many: { readonly elementNullable: false };
               };
               readonly private: {
                 readonly nullable: false;
@@ -674,6 +684,7 @@ type ContractBase = Omit<
               readonly table: 'Tasks';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly column: { readonly column: 'column' };
                 readonly completedAt: { readonly column: 'completedAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly description: { readonly column: 'description' };

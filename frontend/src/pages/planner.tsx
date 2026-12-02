@@ -12,6 +12,8 @@ type Task = {
     title: string
     desc: string
     status: boolean
+    position: number
+    column: "todo" | "progress" | "done" | "none"
 }
 
 type listResponse ={
@@ -21,7 +23,8 @@ type listResponse ={
   owner: string, 
   private: boolean,
   tasks: number[],
-  fullTasks: Task[]
+  fullTasks: Task[],
+  type: string
 }
 
 const guardPage: listResponse={
@@ -32,6 +35,7 @@ const guardPage: listResponse={
     owner: "",
     ownerId: -1,
     private: true,
+    type: "NULL", 
 }
 
 function Planner() {
@@ -48,8 +52,10 @@ function Planner() {
     const [newTitleTask, setNewTitleTask] = useState("");
     const [showListMenu, setShowListMenu] = useState(false);
     const [showTypeOfList, setShowTypeOfList] = useState(false);
+    const [typeOfListVar, setTypeOfListVar] = useState("");
     const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
     const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null);
+    const [hoveredColumn, setHoveredColumn] = useState<string | null>(null);
     const [showListResearch, setshowListResearch] = useState(false);
     const [searchListInput, setSearchListInput] = useState("");
     const [sortType, setSortType] = useState("NULL");
@@ -73,10 +79,19 @@ function Planner() {
 
     function openMenu()
     {
-        // console.log(showTaskInput)
-        // setShowTaskInput(showTaskInput);
-        // setShowNewList(current => !current)
         setShowTypeOfList(!showTypeOfList);
+        setShowTaskInput(false);
+        setShowNewList(false)
+    }
+
+    function inputNewList(typeList: string)
+    {
+        // console.log(showTaskInput)
+        setTypeOfListVar(typeList)
+        setShowTypeOfList(false);
+        setShowTaskInput(showTaskInput);
+        setShowNewList(current => !current)
+        console.log("///////////variable type of list is: ", typeOfListVar);
     }
 
     function openList(list: listResponse)
@@ -285,31 +300,56 @@ function Planner() {
     }
     
 
-    function handleDrop(targetTaskId: number) {
+    async function handleDrop(targetTaskId: number) {
         if (draggedTaskId === null || draggedTaskId === targetTaskId)
             return;
 
-        setActiveList(prev => {
-            const tasks = [...prev.fullTasks];
-            const fromIndex = tasks.findIndex(t => t.id === draggedTaskId);
-            const toIndex = tasks.findIndex(t => t.id === targetTaskId);
+        const tasks = [...activeList.fullTasks].sort((a, b) => a.position - b.position);
 
-            if (fromIndex === -1 || toIndex === -1) return prev;
+        const fromIndex = tasks.findIndex(t => t.id === draggedTaskId);
+        const toIndex = tasks.findIndex(t => t.id === targetTaskId);
 
-            const [movedTask] = tasks.splice(fromIndex, 1);
-            tasks.splice(toIndex, 0, movedTask);
+        if (fromIndex === -1 || toIndex === -1)
+            return;
 
-            return { ...prev, fullTasks: tasks };
-        });
+        const [movedTask] = tasks.splice(fromIndex, 1);
+        tasks.splice(toIndex, 0, movedTask);
 
+        const updatedTasks = tasks.map((task, index) => ({
+            ...task,
+            position: index
+        }));
+
+        setActiveList(prev => ({...prev,fullTasks: updatedTasks}));
+        setList(prev => prev.map(list => list.id === activeList.id ? { ...list, fullTasks: updatedTasks } : list));
+
+        try {
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/updateTasksPositions`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ tasks: updatedTasks })
+                }
+            );
+
+            if (!response.ok)
+                throw new Error("Error updating task positions.");
+
+    } catch (error) {
+        console.error(error);
+    }
         setDraggedTaskId(null);
         setHoveredTaskId(null);
     }
 
-    async function createList(typeOfList: string) {
+    async function createList() {
         if (!listName.trim())
             return;
-
+        const newType= typeOfListVar;
         try {
             const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/createList`,
             {
@@ -318,7 +358,7 @@ function Planner() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({title: listName.trim(), typeOfList:typeOfList})
+                body: JSON.stringify({title: listName.trim(), typeOfList:newType})
             });
 
             if (!response.ok) {
@@ -335,6 +375,7 @@ function Planner() {
             setActiveList(initTasks);
             setName("");
             setShowNewList(false);
+            setTypeOfListVar("TMP");
             return userList
 
         } catch (error) {
@@ -344,7 +385,7 @@ function Planner() {
 
 const saveListbutton = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === "Enter") {
-            createList("//TMP");
+            createList();
             event.preventDefault();
         }
     };
@@ -408,7 +449,9 @@ async function createTask() {
         plannerId: activeList.id,
         title: taskName,
         desc: "",
-        status: false
+        status: false, 
+        column: "todo",
+        position: activeList.fullTasks.length
     };
     
     try {
@@ -470,7 +513,7 @@ const displayedLists = userList.filter(list =>
             {showNewList && (
                 <>
                 <input ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
-                <button className="addList" onClick={()=>createList("//TMP")}>Save</button>
+                <button className="addList" onClick={createList}>Save</button>
                 </>
         )}
         </div>
@@ -484,11 +527,11 @@ const displayedLists = userList.filter(list =>
                     {showTypeOfList && (
                     
                 <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> To-do List </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Kanban </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Weekly Planner </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Monthly Planner </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Personalized </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("To-Do")}> To-do List </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Kanban")}> Kanban </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Weekly")}> Weekly Planner </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Monthly")}> Monthly Planner </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Personal")}> Personalized </button>
                 </div>
             )}
             </div>
@@ -503,23 +546,6 @@ const displayedLists = userList.filter(list =>
                 <Search size={20} /> </button>
             </div>
 
-  
-        {/* {showListResearch && (
-        <div className="flex items-center gap-1 w-full">
-            <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
-                className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
-            <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
-                    <ArrowDownAZ size={18} />
-                </button>
-            <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
-                    <ArrowUpZA size={18} />
-                </button>
-            <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
-                    ∅
-                </button>
-        </div>
-    )} */}
-        
             <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
                  {showListResearch && (
                     <div className="flex items-center gap-1 w-full">
@@ -584,55 +610,66 @@ const displayedLists = userList.filter(list =>
                 </>)}
             </div>
 
-                {activeList.title.trim().length > 0 && activeList.fullTasks.length === 0 ? (
-                    <p className="text-xl text-gray-500 text-center">
-                        Empty tasks list
-                    </p>
-                ) : ( 
-                    <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3 items-center w-4/5">
-                    {activeList.fullTasks.map(task => (
-                     <div key={task.id} className="flex flex-row items-center gap-3 w-4/5 min-w-0">
-                        <div key={task.id} draggable onDragStart={() => handleDragStart(task.id)} onDragOver={(e) => {e.preventDefault();setHoveredTaskId(task.id);}}
-                            onDragLeave={() => setHoveredTaskId(null)} onDrop={() => handleDrop(task.id)} onDragEnd={() => {setDraggedTaskId(null);setHoveredTaskId(null);}}
-                            className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200
-                                ${draggedTaskId === task.id ? "opacity-40" : "opacity-100"} ${hoveredTaskId === task.id && draggedTaskId !== task.id ? "border-green-500 bg-green-500/20 scale-[1.01]": ""}`}>
-                            <div className="flex-1 min-w-0 ">
-                                {editingTaskId === task.id ? (
-                                    <input type="text" value={newTitleTask} className="w-full min-w-0 h-auto min-h-0 px-0 py-1 text-base sm:text-xl font-semibold leading-normal
-                                        bg-transparent border-0 border-b border-blue-500 rounded-none outline-none focus:outline-none focus:border-blue-600"
-                                        onChange={(event) => setNewTitleTask(event.target.value)} onKeyDown={pressEnterTaskUpdate} autoFocus
-                                        /> 
-                                    ):
-                                    ( <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
-                                            {task.title}
-                                     </h3>)}
-                                <p>{task.desc}</p>                              
-                            </div>
-
-                            <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-label={task.status ? "true" : "false"}
-                                aria-pressed={task.status}
-                                className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center transition-all ${
-                                task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"
-                                }`}>
-                            {task.status && (<span className="text-sm font-bold">✓</span>)}
-                            </button>
-                        </div>
-                        <div className="text-xs">
-                            <button type="button" draggable={false} onClick={() => deleteTask(task.id)} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-500/20 transition-colors text-xl" title="Delete task">
-                                🗑️
-                            </button>
-                            delete
-                        </div>
-                        <div className="text-xs">
-                            <button type="button" draggable={false} onClick={() =>updateTask(task)}  className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-red-500 hover:bg-blue-500/20 transition-colors text-xl" title="Update task">
-                                ✏️ 
-                            </button>
-                            update
-                        </div>
+                {activeList.type === "Kanban" ? (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-[90%] mx-auto">
+        {[
+            { id: "todo", title: "To Do" },
+            { id: "progress", title: "In Progress" },
+            { id: "done", title: "Done" }
+        ].map(column => (
+            <div key={column.id} className="bg-base-200 rounded-xl p-4 min-h-[400px]">
+                <h2 className="text-xl font-bold mb-4">{column.title}</h2>
+                <div className="flex flex-col gap-3">
+                    {activeList.fullTasks.filter(task => task.column === column.id).map(task => (
+                        <div key={task.id} className="bg-base-100 p-3 rounded-lg shadow">
+                            <h3 className="font-semibold">{task.title}</h3>
+                            <p className="text-sm text-gray-500">{task.desc}</p>
                         </div>
                     ))}
+                </div>
+            </div>
+        ))}
+    </div>
+) : activeList.fullTasks.length === 0 ? (
+    <p className="text-xl text-gray-500 text-center">Empty tasks list</p>
+) : (
+    <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3 items-center">
+        {[...activeList.fullTasks].sort((a, b) => a.position - b.position).map(task => (
+            <div key={task.id} className="flex flex-row items-center gap-3 w-4/5 min-w-0">
+                <div draggable onDragStart={() => handleDragStart(task.id)}
+                    onDragOver={(e) => { e.preventDefault(); setHoveredTaskId(task.id); }}
+                    onDragLeave={() => setHoveredTaskId(null)}
+                    onDrop={() => handleDrop(task.id)}
+                    onDragEnd={() => { setDraggedTaskId(null); setHoveredTaskId(null); }}
+                    className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200 ${draggedTaskId === task.id ? "opacity-40" : "opacity-100"} ${hoveredTaskId === task.id && draggedTaskId !== task.id ? "border-green-500 bg-green-500/20 scale-[1.01]" : ""}`}>
+                    <div className="flex-1 min-w-0">
+                        {editingTaskId === task.id ? (
+                            <input type="text" value={newTitleTask} className="w-full min-w-0 px-0 py-1 text-base sm:text-xl font-semibold bg-transparent border-0 border-b border-blue-500 outline-none"
+                                onChange={(event) => setNewTitleTask(event.target.value)} onKeyDown={pressEnterTaskUpdate} autoFocus />
+                        ) : (
+                            <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
+                                {task.title}
+                            </h3>
+                        )}
+                        <p>{task.desc}</p>
                     </div>
-                )}
+                    <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-pressed={task.status}
+                        className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"}`}>
+                        {task.status && <span className="text-sm font-bold">✓</span>}
+                    </button>
+                </div>
+                <div className="text-xs">
+                    <button type="button" onClick={() => deleteTask(task.id)} className="w-10 h-10 text-red-500 text-xl">🗑️</button>
+                    delete
+                </div>
+                <div className="text-xs">
+                    <button type="button" onClick={() => updateTask(task)} className="w-10 h-10 text-red-500 text-xl">✏️</button>
+                    update
+                </div>
+            </div>
+        ))}
+    </div>
+)}
             </>
         )}
         </div>

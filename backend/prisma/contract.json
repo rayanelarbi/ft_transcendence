@@ -23,6 +23,13 @@
         "models": {
           "Tasks": {
             "fields": {
+              "column": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "completedAt": {
                 "nullable": true,
                 "type": {
@@ -73,9 +80,6 @@
                 }
               },
               "position": {
-                "many": {
-                  "elementNullable": false
-                },
                 "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
@@ -107,6 +111,9 @@
             "relations": {},
             "storage": {
               "fields": {
+                "column": {
+                  "column": "column"
+                },
                 "completedAt": {
                   "column": "completedAt"
                 },
@@ -406,14 +413,12 @@
         "entries": {
           "table": {
             "Tasks": {
-              "checks": [
-                {
-                  "expression": "array_position(\"position\", NULL) IS NULL",
-                  "name": "Tasks_position_elem_not_null_320c0075",
-                  "prefix": "Tasks_position_elem_not_null"
-                }
-              ],
               "columns": {
+                "column": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "completedAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
@@ -456,9 +461,6 @@
                 "position": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "many": {
-                    "elementNullable": false
-                  },
                   "nullable": true
                 },
                 "private": {
@@ -689,7 +691,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e0e929b561a00b172e49fbb645e79eddb32db107dcad2c687a881eadbb4d061d"
+    "storageHash": "356f1770e0f9286bd334e17a645f4253dbe754532032f7f94378d8187eee733d"
   },
   "execution": {
     "executionHash": "69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1",

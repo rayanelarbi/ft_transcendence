@@ -38,6 +38,7 @@ model Tasks{
   createdAt             DateTime
   modifiedAt            DateTime
   completedAt           DateTime?
-  position              Int[]?
+  position              Int?
   private               Boolean
+  column                String?
 }

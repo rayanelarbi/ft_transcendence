@@ -8,6 +8,8 @@ type TasksList = Models.public_TasksList;
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
+    console.log("////////// BODY RECEIVED:", req.body);
+    console.log("////////// TYPE RECEIVED:", req.body.typeOfList);
     try{
         await req.jwtVerify();
         const decoded= req.user;
@@ -24,6 +26,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             allowedToModify:[decoded.id],
             allowedToRead:[decoded.id]
         }
+        console.log("///////// input for type is: ", newList.type);
         const list= await Service.createList(app, newList);
         return rep.code(201).send({
             message: "List created successfully",
@@ -85,7 +88,9 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
             description: req.body.desc,
-            private: true
+            position: req.body.position,
+            private: true, 
+            column: req.body.column
         }
         const list = await Service.getListById(app, req.body.plannerId);
         if (!list) {
@@ -97,13 +102,17 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
         if(!success){
             await Service.deleteTask(app, task.id)
             return(rep.code(412).send({message:"Error: could not create task"}))}
+        // if(!task.position || !task.column)
+        //         return (rep.code(201).send(task))
 
         return rep.code(201).send({
             id:task.id,
             title: task.title,
             status: task.status,
             desc: task.description,
-            plannerId: task.plannerId
+            plannerId: task.plannerId, 
+            position: task.position ? task.position :-1, 
+            column: task.column ? task.column : "none" 
         });
 
      }
@@ -187,6 +196,24 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
         return(rep.code(200).send(updatedTask))
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task."}))  
+    }
+}
+
+export async function updateTasksPositions(app: FastifyInstance, req: FastifyRequest<{Body: {tasks:forms.taskWithIds[]}}>, rep: FastifyReply)
+{
+    try {
+        const tasks = req.body.tasks
+        for (const task of tasks) {
+            console.log("///ID :", task.id);
+            console.log("////Position :", task.position);
+            const update= await Service.updateTaskPosition(app, task.id, task.position)
+            if(!update)
+                return(rep.code(404).send({message: "Tasks not found"}));
+            console.log("updated task !!!!: ", update)
+        }
+        return(rep.code(200).send({message: "tasks positions updated."}))
+    } catch (error) {
+        return(rep.code(500).send({message:"Error while updating tasks positions."}))  
     }
 }
 
