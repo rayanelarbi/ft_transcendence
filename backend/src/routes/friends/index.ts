@@ -1,5 +1,6 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
+import { isBlockedEitherWay } from '../../service/blocks.ts'
 import {
   acceptFriendRequest,
   createFriendRequest,
@@ -98,6 +99,10 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
 
       if (!addressee) {
         return reply.code(404).send({ error: 'User not found' })
+      }
+
+      if (await isBlockedEitherWay(fastify, sessionUser.id, addresseeId)) {
+        return reply.code(403).send({ error: 'You cannot send a friend request to this user' })
       }
 
       const pairKey = createPairKey(sessionUser.id, addresseeId)

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { BlockedUser } from '../schema/blocks.ts'
+import { createPairKey } from './friends.ts'
 import { toPublicUserSummary } from './presence.ts'
 
 // Unlike createPairKey, the order matters: "A blocks B" and "B blocks A"
@@ -19,18 +20,28 @@ export async function findBlock(
     .first()
 }
 
+// Blocking also ends the friendship between the two users, or the pending
+// request in either direction.
 export async function blockUser(
   app: FastifyInstance,
   blockerId: number,
   blockedId: number,
 ) {
-  return app.prisma.orm.public.Block
-    .select('id')
-    .create({
-      blockKey: createBlockKey(blockerId, blockedId),
-      blockerId,
-      blockedId,
-    })
+  return app.prisma.transaction(async (tx) => {
+    const block = await tx.orm.public.Block
+      .select('id')
+      .create({
+        blockKey: createBlockKey(blockerId, blockedId),
+        blockerId,
+        blockedId,
+      })
+
+    await tx.orm.public.Friendship
+      .where({ pairKey: createPairKey(blockerId, blockedId) })
+      .delete()
+
+    return block
+  })
 }
 
 // Returns true when a block was removed.
