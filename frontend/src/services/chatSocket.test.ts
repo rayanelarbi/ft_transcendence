@@ -62,6 +62,7 @@ describe('parseServerEvent', () => {
     expect(parseServerEvent('{"type":"conversation:updated","conversationId":4}')).toEqual({ type: 'conversation:updated', conversationId: 4 })
     expect(parseServerEvent('{"type":"conversation:removed","conversationId":4}')).toEqual({ type: 'conversation:removed', conversationId: 4 })
     expect(parseServerEvent('{"type":"typing","conversationId":4,"userId":5}')).toEqual({ type: 'typing', conversationId: 4, userId: 5 })
+    expect(parseServerEvent('{"type":"blocks:updated"}')).toEqual({ type: 'blocks:updated' })
   })
 
   it('refuses malformed or unknown events', () => {

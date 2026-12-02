@@ -31,6 +31,8 @@ export type ConversationSummary = {
   members: ConversationMember[]
   lastMessage: ChatMessage | null
   unreadCount: number
+  // A direct message where one of the two users blocked the other: nobody can send
+  isBlocked: boolean
 }
 
 export type MessagePage = {

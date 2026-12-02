@@ -196,7 +196,9 @@ function Friends() {
         type: 'error',
         message: error instanceof FriendApiError && error.status === 409
           ? t('friendsPage.actions.alreadyExists')
-          : t('friendsPage.actions.error'),
+          : error instanceof FriendApiError && error.status === 403
+            ? t('friendsPage.actions.addBlocked')
+            : t('friendsPage.actions.error'),
       })
     } finally {
       setSendingUserId(null)

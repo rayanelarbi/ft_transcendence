@@ -149,6 +149,11 @@ function ConversationView({
             </button>
           </div>
         </div>
+      ) : conversation.isBlocked ? (
+        // The other user blocked me: the reason is not shown
+        <p role="status" className="border-t border-base-content/10 px-5 py-4 text-sm text-base-content/70">
+          {t('chatPage.block.closed')}
+        </p>
       ) : (
         <MessageInput onSend={onSend} onTyping={onTyping} error={sendError} />
       )}

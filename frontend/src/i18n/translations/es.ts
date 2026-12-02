@@ -230,6 +230,7 @@ const es = {
         sent: 'Solicitud enviada',
         success: 'Solicitud de amistad enviada a {{name}}.',
         alreadyExists: 'Ya existe una solicitud o amistad con este usuario.',
+        addBlocked: 'No puedes enviar una solicitud de amistad a este usuario.',
         message: 'Mensaje',
         messageAria: 'Enviar un mensaje a {{name}}',
         messageBlocked: 'No puedes enviar mensajes a este usuario.',
@@ -380,13 +381,14 @@ const es = {
       },
       block: {
         title: '¿Bloquear a {{name}}?',
-        description: 'Ya no verás sus mensajes, y no podréis escribiros ni añadiros a grupos.',
+        description: 'Ya no verás sus mensajes, no podréis escribiros ni añadiros a grupos, y se eliminará vuestra amistad o solicitud pendiente.',
         confirm: 'Bloquear',
         block: 'Bloquear',
         unblock: 'Desbloquear',
         blockAria: 'Bloquear a {{name}}',
         unblockAria: 'Desbloquear a {{name}}',
         banner: 'Has bloqueado a {{name}}. Desbloquéalo para volver a escribirle.',
+        closed: 'Ya no puedes enviar mensajes en esta conversación.',
         error: 'No se pudo guardar el cambio. Inténtalo de nuevo.',
       },
       blocked: {

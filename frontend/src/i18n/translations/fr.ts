@@ -230,6 +230,7 @@ const fr = {
         sent: 'Demande envoyée',
         success: 'Demande d’ami envoyée à {{name}}.',
         alreadyExists: 'Une demande ou une amitié existe déjà avec cet utilisateur.',
+        addBlocked: 'Tu ne peux pas envoyer de demande d’ami à cet utilisateur.',
         message: 'Message',
         messageAria: 'Envoyer un message à {{name}}',
         messageBlocked: 'Tu ne peux pas envoyer de message à cet utilisateur.',
@@ -380,13 +381,14 @@ const fr = {
       },
       block: {
         title: 'Bloquer {{name}} ?',
-        description: 'Tu ne verras plus ses messages, et vous ne pourrez plus vous écrire ni vous ajouter à des groupes.',
+        description: 'Tu ne verras plus ses messages, vous ne pourrez plus vous écrire ni vous ajouter à des groupes, et votre amitié ou demande en attente sera supprimée.',
         confirm: 'Bloquer',
         block: 'Bloquer',
         unblock: 'Débloquer',
         blockAria: 'Bloquer {{name}}',
         unblockAria: 'Débloquer {{name}}',
         banner: 'Tu as bloqué {{name}}. Débloque cet utilisateur pour lui écrire à nouveau.',
+        closed: 'Tu ne peux plus envoyer de messages dans cette conversation.',
         error: 'La modification n’a pas pu être enregistrée. Réessaie.',
       },
       blocked: {

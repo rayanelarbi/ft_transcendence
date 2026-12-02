@@ -6,6 +6,7 @@ export type ServerChatEvent =
   | { type: 'conversation:updated'; conversationId: number }
   | { type: 'conversation:removed'; conversationId: number }
   | { type: 'typing'; conversationId: number; userId: number }
+  | { type: 'blocks:updated' }
 
 export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped'
 
@@ -58,6 +59,8 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
       return isId(event.conversationId) && isId(event.userId)
         ? { type: 'typing', conversationId: event.conversationId, userId: event.userId }
         : null
+    case 'blocks:updated':
+      return { type: 'blocks:updated' }
     default:
       return null
   }

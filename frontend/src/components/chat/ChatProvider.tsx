@@ -94,8 +94,10 @@ function ChatProvider({ children }: { children: ReactNode }) {
   // messages and unread counts the backend returns
   const resync = useCallback(() => {
     void reloadConversations()
-    dispatch({ type: 'threadsCleared' })
     const activeId = activeIdRef.current
+    // The conversation on screen keeps its messages until the fresh page replaces
+    // them: no spinner in between, and nothing stuck if the request fails
+    dispatch({ type: 'threadsCleared', keep: activeId })
     if (activeId !== null) {
       listMessages(activeId, { limit: PAGE_SIZE })
         .then((page) => dispatch({ type: 'messagesLoaded', conversationId: activeId, ...page, page: 'replace' }))
@@ -161,6 +163,12 @@ function ChatProvider({ children }: { children: ReactNode }) {
           // Events were missed while the socket was down: load everything again
           resync()
           void reloadBlocks()
+          return
+
+        // A block changed, maybe from another tab: which messages I see changes too
+        case 'blocks:updated':
+          void reloadBlocks()
+          resync()
           return
 
         case 'message:new': {

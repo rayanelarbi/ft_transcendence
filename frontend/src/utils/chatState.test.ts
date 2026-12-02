@@ -27,6 +27,7 @@ function conversation(overrides: Partial<ConversationSummary> & { id: number }):
     members: [member(ME, 'me'), member(2, 'bob')],
     lastMessage: null,
     unreadCount: 0,
+    isBlocked: false,
     ...overrides,
   }
 }
@@ -138,6 +139,26 @@ describe('chatReducer', () => {
     )
     expect(state.threads).toEqual({})
     expect(state.conversations).toHaveLength(1)
+  })
+
+  it('keeps the thread on screen when clearing the others', () => {
+    const onScreen = { items: [message(1)], hasMore: false }
+    const state = chatReducer(
+      stateWith([conversation({ id: 10 }), conversation({ id: 20 })], {
+        10: onScreen,
+        20: { items: [message(2, { conversationId: 20 })], hasMore: false },
+      }),
+      { type: 'threadsCleared', keep: 10 },
+    )
+    expect(state.threads).toEqual({ 10: onScreen })
+  })
+
+  it('clears every thread when the kept one was never loaded', () => {
+    const state = chatReducer(
+      stateWith([conversation({ id: 10 })], { 10: { items: [message(1)], hasMore: false } }),
+      { type: 'threadsCleared', keep: 99 },
+    )
+    expect(state.threads).toEqual({})
   })
 
   describe('messageReceived', () => {

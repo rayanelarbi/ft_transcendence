@@ -230,6 +230,7 @@ const en = {
         sent: 'Request sent',
         success: 'Friend request sent to {{name}}.',
         alreadyExists: 'A friend request or friendship already exists with this user.',
+        addBlocked: 'You cannot send a friend request to this user.',
         message: 'Message',
         messageAria: 'Send a message to {{name}}',
         messageBlocked: 'You cannot message this user.',
@@ -380,13 +381,14 @@ const en = {
       },
       block: {
         title: 'Block {{name}}?',
-        description: 'You will no longer see their messages, and you will not be able to message each other or add each other to groups.',
+        description: 'You will no longer see their messages, you will not be able to message each other or add each other to groups, and your friendship or pending request will be removed.',
         confirm: 'Block',
         block: 'Block',
         unblock: 'Unblock',
         blockAria: 'Block {{name}}',
         unblockAria: 'Unblock {{name}}',
         banner: 'You blocked {{name}}. Unblock them to send messages again.',
+        closed: 'You can no longer send messages in this conversation.',
         error: 'The change could not be saved. Try again.',
       },
       blocked: {

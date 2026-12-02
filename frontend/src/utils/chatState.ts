@@ -16,8 +16,9 @@ export type ChatAction =
   | { type: 'conversationUpserted'; conversation: ConversationSummary }
   | { type: 'conversationRemoved'; conversationId: number }
   | { type: 'conversationRead'; conversationId: number }
-  // Forgets loaded messages (after a reconnection, they may be incomplete)
-  | { type: 'threadsCleared' }
+  // Forgets loaded messages (after a reconnection, they may be incomplete).
+  // `keep` stays on screen until its fresh page replaces it.
+  | { type: 'threadsCleared'; keep?: number | null }
   | {
       type: 'messagesLoaded'
       conversationId: number
@@ -90,8 +91,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           item.id === action.conversationId ? { ...item, unreadCount: 0 } : item) ?? null,
       }
 
-    case 'threadsCleared':
-      return { ...state, threads: {} }
+    case 'threadsCleared': {
+      const kept = action.keep != null ? state.threads[action.keep] : undefined
+      return { ...state, threads: kept && action.keep != null ? { [action.keep]: kept } : {} }
+    }
 
     case 'messagesLoaded': {
       if (action.page === 'replace') {

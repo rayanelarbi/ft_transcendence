@@ -170,7 +170,12 @@ function GroupDetailsDialog({
                       {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
                       {t('chatPage.block.confirm')}
                     </button>
-                    <button type="button" className="btn btn-ghost btn-xs" onClick={() => setConfirmBlockId(null)}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs"
+                      disabled={busy !== null}
+                      onClick={() => setConfirmBlockId(null)}
+                    >
                       {t('chatPage.newDialog.cancel')}
                     </button>
                   </span>

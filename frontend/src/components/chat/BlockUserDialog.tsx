@@ -18,12 +18,18 @@ function BlockUserDialog({ open, user, onClose }: BlockUserDialogProps) {
   const [isBlocking, setIsBlocking] = useState(false)
   const [error, setError] = useState(false)
 
+  // The dialog stays mounted: an old error must not show when it opens again
+  const close = () => {
+    setError(false)
+    onClose()
+  }
+
   const confirm = async () => {
     setIsBlocking(true)
     setError(false)
     try {
       await block(user)
-      onClose()
+      close()
     } catch {
       setError(true)
     } finally {
@@ -32,11 +38,11 @@ function BlockUserDialog({ open, user, onClose }: BlockUserDialogProps) {
   }
 
   return (
-    <ChatDialog open={open} title={t('chatPage.block.title', { name: user.username })} onClose={onClose}>
+    <ChatDialog open={open} title={t('chatPage.block.title', { name: user.username })} onClose={close}>
       <p className="text-base-content/75">{t('chatPage.block.description')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-error">{t('chatPage.block.error')}</p>}
       <div className="modal-action">
-        <button type="button" className="btn btn-ghost" onClick={onClose}>
+        <button type="button" className="btn btn-ghost" onClick={close}>
           {t('chatPage.newDialog.cancel')}
         </button>
         <button type="button" className="btn btn-error" disabled={isBlocking} onClick={() => void confirm()}>
