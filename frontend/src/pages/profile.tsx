@@ -362,6 +362,8 @@ function Profile() {
                 </button>
 
                 <input
+                  id="profile-avatar"
+                  name="avatar"
                   ref={avatarInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -408,6 +410,7 @@ function Profile() {
                   <div className="flex flex-wrap gap-2">
                     <input
                       id="profile-username"
+                      name="username"
                       type="text"
                       className="input input-sm input-bordered min-w-52 flex-1 bg-base-300 focus:border-primary focus:outline-primary"
                       value={usernameDraft}

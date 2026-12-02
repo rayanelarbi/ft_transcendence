@@ -389,7 +389,7 @@ async function createTask() {
         <div className="flex flex-row items-start gap-3 min-w-0">
             {showNewList && (
                 <>
-                <input ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
+                <input id="planner-new-list" name="listName" ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
                 <button className="addList" onClick={createList}>Save</button>
                 </>
         )}
@@ -419,7 +419,7 @@ async function createTask() {
             <>
            {activeList.title.trim().length > 0 && (
             <div className="flex items-center justify-center gap-4 mb-6">
-                    {activeList.id !== -1 && isEditing ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditing(false)}
+                    {activeList.id !== -1 && isEditing ? (<input id="planner-list-title" name="listTitle" type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditing(false)}
                         onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
                         console.log("active list id: ", activeList.id)
                     }}
@@ -445,7 +445,7 @@ async function createTask() {
                 {showTaskInput && (
                 <>
                     <input
-                        type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
+                        id="planner-task-title" name="taskTitle" type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
                         onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
                         autoFocus
                     /> 
