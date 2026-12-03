@@ -117,16 +117,34 @@ export async function resendVerificationApi(email: string): Promise<void> {
 	}
 }
 
-// First password of an account created through 42 (needs a session)
-export async function setPasswordApi(password: string): Promise<void> {
-	let response = await post('set_password', { password });
-	// The session cookie lasts 15 minutes: renew it once if the page stayed open longer
+// POST to a route that needs a session. The session cookie lasts 15 minutes:
+// renew it once if the page stayed open longer.
+async function postWithSession(path: string, body?: object): Promise<void> {
+	let response = await post(path, body);
 	if (response.status === 401 && await refreshSession()) {
-		response = await post('set_password', { password });
+		response = await post(path, body);
 	}
 	if (!response.ok) {
 		throw new AuthApiError(response.status);
 	}
+}
+
+// First password of an account created through 42 (needs a session)
+export async function setPasswordApi(password: string): Promise<void> {
+	await postWithSession('set_password', { password });
+}
+
+// -- Settings --
+
+// Signs every other device out; this one keeps its session.
+// 403: wrong current password / 429: too many attempts
+export async function changePasswordApi(currentPassword: string, newPassword: string): Promise<void> {
+	await postWithSession('change_password', { currentPassword, newPassword, language: currentLanguage() });
+}
+
+// Signs every other device out; this one keeps its session
+export async function logoutOtherSessionsApi(): Promise<void> {
+	await postWithSession('logout_others');
 }
 
 // -- Password reset --

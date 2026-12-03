@@ -119,3 +119,51 @@ export async function sendPasswordResetEmail(app: FastifyInstance, to: string, l
         notes: [t.expiry, t.ignore],
     });
 }
+
+// Password changed from the settings page
+
+const passwordChangedTexts: Record<Language, {
+    subject: string; preheader: string; title: string; intro: string; sessions: string; button: string; ignore: string;
+}> = {
+    en: {
+        subject: 'Your Peerly password was changed',
+        preheader: 'The password of your Peerly account was just changed.',
+        title: 'Password changed',
+        intro: 'The password of your Peerly account was just changed from the settings page.',
+        sessions: 'Your other devices were signed out.',
+        button: 'Reset my password',
+        ignore: "If this was you, there is nothing else to do. If it wasn't, reset your password right away.",
+    },
+    fr: {
+        subject: 'Votre mot de passe Peerly a été modifié',
+        preheader: 'Le mot de passe de votre compte Peerly vient d’être modifié.',
+        title: 'Mot de passe modifié',
+        intro: 'Le mot de passe de votre compte Peerly vient d’être modifié depuis la page des paramètres.',
+        sessions: 'Vos autres appareils ont été déconnectés.',
+        button: 'Réinitialiser mon mot de passe',
+        ignore: "Si c'était vous, vous n'avez rien d'autre à faire. Sinon, réinitialisez votre mot de passe tout de suite.",
+    },
+    es: {
+        subject: 'Se ha cambiado tu contraseña de Peerly',
+        preheader: 'Se acaba de cambiar la contraseña de tu cuenta de Peerly.',
+        title: 'Contraseña cambiada',
+        intro: 'Se acaba de cambiar la contraseña de tu cuenta de Peerly desde la página de ajustes.',
+        sessions: 'Se ha cerrado la sesión en tus otros dispositivos.',
+        button: 'Restablecer mi contraseña',
+        ignore: 'Si fuiste tú, no tienes que hacer nada más. Si no, restablece tu contraseña ahora mismo.',
+    },
+};
+
+// The button leads to the forgot-password page, in case someone else changed it
+export async function sendPasswordChangedEmail(app: FastifyInstance, to: string, link: string, language: Language = 'en') {
+    const t = passwordChangedTexts[language] ?? passwordChangedTexts.en;
+    await send(app, to, {
+        language,
+        subject: t.subject,
+        preheader: t.preheader,
+        title: t.title,
+        paragraphs: [t.intro, t.sessions],
+        button: { label: t.button, url: link },
+        notes: [t.ignore],
+    });
+}

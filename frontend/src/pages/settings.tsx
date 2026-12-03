@@ -1,19 +1,22 @@
 import {
   AtSign,
   Eye,
+  KeyRound,
   Languages,
   LogOut,
   Mail,
+  MonitorSmartphone,
   Pencil,
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { logoutApi } from "../api/auth";
+import { AuthApiError, logoutApi, logoutOtherSessionsApi } from "../api/auth";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import UserAvatar from "../components/UserAvatar";
 import BlockedUsersList from "../components/settings/BlockedUsersList";
+import ChangePasswordDialog from "../components/settings/ChangePasswordDialog";
 import {
   getCurrentUser,
   UserApiError,
@@ -28,6 +31,10 @@ function Settings() {
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [otherSessions, setOtherSessions] = useState<
+    "idle" | "pending" | "done" | "error"
+  >("idle");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,6 +75,20 @@ function Settings() {
       await logoutApi();
     } finally {
       navigate("/login", { replace: true });
+    }
+  };
+
+  const handleSignOutOthers = async () => {
+    setOtherSessions("pending");
+    try {
+      await logoutOtherSessionsApi();
+      setOtherSessions("done");
+    } catch (error: unknown) {
+      if (error instanceof AuthApiError && error.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      setOtherSessions("error");
     }
   };
 
@@ -167,6 +188,60 @@ function Settings() {
           title={t("settingsPage.sections.security")}
           description={t("settingsPage.sections.securityDescription")}
         >
+          <SettingsRow
+            icon={KeyRound}
+            label={t("settingsPage.fields.password")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setIsPasswordDialogOpen(true)}
+              >
+                {t("settingsPage.actions.change")}
+              </button>
+            }
+          >
+            <span className="text-sm text-base-content/70">
+              {t("settingsPage.values.passwordHint")}
+            </span>
+          </SettingsRow>
+          <SettingsRow
+            icon={MonitorSmartphone}
+            label={t("settingsPage.fields.otherSessions")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                disabled={otherSessions === "pending"}
+                onClick={() => void handleSignOutOthers()}
+              >
+                {otherSessions === "pending" && (
+                  <span
+                    className="loading loading-spinner loading-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                {t("settingsPage.actions.signOutOthers")}
+              </button>
+            }
+          >
+            <span
+              role={otherSessions === "idle" ? undefined : "status"}
+              className={`text-sm ${
+                otherSessions === "error"
+                  ? "text-error"
+                  : otherSessions === "done"
+                    ? "text-primary"
+                    : "text-base-content/70"
+              }`}
+            >
+              {otherSessions === "done"
+                ? t("settingsPage.values.otherSessionsDone")
+                : otherSessions === "error"
+                  ? t("settingsPage.values.otherSessionsError")
+                  : t("settingsPage.values.otherSessionsHint")}
+            </span>
+          </SettingsRow>
           <BlockedUsersList />
         </SettingsSection>
 
@@ -202,6 +277,11 @@ function Settings() {
           </div>
         </SettingsSection>
       </div>
+
+      <ChangePasswordDialog
+        open={isPasswordDialogOpen}
+        onClose={() => setIsPasswordDialogOpen(false)}
+      />
     </main>
   );
 }

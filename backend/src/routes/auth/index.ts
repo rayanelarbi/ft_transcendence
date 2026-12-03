@@ -12,6 +12,9 @@ const authRoutes: FastifyPluginAsync = async (app) => {
   app.post<forms.VerifyEmailRoute>('/verify_email', { schema: forms.VerifyEmailSchema }, (req, rep) => controller.verifyEmail(app, req, rep));
   app.post<forms.ResendVerificationRoute>('/resend_verification', { schema: forms.ResendVerificationSchema, config: emailRateLimit }, (req, rep) => controller.resendVerification(app, req, rep));
   app.post<forms.SetPasswordRoute>('/set_password', { schema: forms.SetPasswordSchema, onRequest: [app.authenticate] }, (req, rep) => controller.setPassword(app, req, rep));
+  // Limits guesses of the current password
+  app.post<forms.ChangePasswordRoute>('/change_password', { schema: forms.ChangePasswordSchema, onRequest: [app.authenticate], config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, (req, rep) => controller.changePassword(app, req, rep));
+  app.post('/logout_others', { onRequest: [app.authenticate] }, (req, rep) => controller.logoutOtherSessions(app, req, rep));
   app.post('/refresh', (req, rep) => controller.refreshToken(app, req, rep));
   app.post('/logout', (req, rep) => controller.logout(app, req, rep));
   app.get('/me', { onRequest: [app.authenticate] }, (req, rep) => controller.checkConection(app, req, rep));
