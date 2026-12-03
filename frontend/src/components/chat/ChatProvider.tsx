@@ -105,29 +105,43 @@ function ChatProvider({ children }: { children: ReactNode }) {
     }
   }, [reloadConversations])
 
+  // After a block change: the server pushes blocks:updated to every open tab,
+  // this one included, which reloads everything once. Without an open socket,
+  // this tab reloads by itself.
+  const afterBlockChange = useCallback(() => {
+    if (socket.status !== 'open') resync()
+  }, [socket, resync])
+
+  // A session that ended goes to /401; any other error is the caller's to show
+  const handleBlockError = useCallback((error: unknown, harmlessStatus: number) => {
+    if (error instanceof ApiError && error.status === harmlessStatus) return
+    if (error instanceof ApiError && error.status === 401) navigate('/401', { replace: true })
+    throw error
+  }, [navigate])
+
   const block = useCallback(async (user: ChatUser) => {
     try {
       await blockUser(user.id)
     } catch (error: unknown) {
-      // Already blocked: nothing to change
-      if (!(error instanceof ApiError && error.status === 409)) throw error
+      // 409: already blocked, nothing to change
+      handleBlockError(error, 409)
     }
     setBlockedUsers((current) => current?.some((item) => item.user.id === user.id)
       ? current
       : [{ blockedAt: new Date().toISOString(), user }, ...(current ?? [])])
-    resync()
-  }, [resync])
+    afterBlockChange()
+  }, [afterBlockChange, handleBlockError])
 
   const unblock = useCallback(async (userId: number) => {
     try {
       await unblockUser(userId)
     } catch (error: unknown) {
-      // Not blocked anymore: nothing to change
-      if (!(error instanceof ApiError && error.status === 404)) throw error
+      // 404: not blocked anymore, nothing to change
+      handleBlockError(error, 404)
     }
     setBlockedUsers((current) => current?.filter((item) => item.user.id !== userId) ?? current)
-    resync()
-  }, [resync])
+    afterBlockChange()
+  }, [afterBlockChange, handleBlockError])
 
   // Fetches a conversation again after a change; drops it when no longer a member
   const refreshConversation = useCallback(async (conversationId: number) => {
