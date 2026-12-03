@@ -1,0 +1,40 @@
+import { type ReactNode, useEffect, useRef } from 'react'
+
+type ChatDialogProps = {
+  open: boolean
+  title: string
+  onClose: () => void
+  children: ReactNode
+}
+
+// A modal on the native <dialog>: focus trap and Escape come with it
+function ChatDialog({ open, title, onClose, children }: ChatDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (open && !dialog.open) dialog.showModal()
+    if (!open && dialog.open) dialog.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="modal modal-bottom sm:modal-middle"
+      aria-label={title}
+      onClose={onClose}
+    >
+      <div className="modal-box max-h-[85dvh] bg-base-200">
+        <h2 className="mb-4 text-2xl">{title}</h2>
+        {open && children}
+      </div>
+      <form method="dialog" className="modal-backdrop">
+        <button type="submit" aria-label="close">close</button>
+      </form>
+    </dialog>
+  )
+}
+
+export default ChatDialog

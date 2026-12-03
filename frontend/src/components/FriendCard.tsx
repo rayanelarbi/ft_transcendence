@@ -1,4 +1,4 @@
-import { AtSign, UserMinus, UserRound } from 'lucide-react'
+import { AtSign, MessageCircle, UserMinus, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { AcceptedFriendship } from '../services/friendApi'
@@ -8,9 +8,11 @@ type FriendCardProps = {
   friendship: AcceptedFriendship
   isRemoving: boolean
   onRemove: (friendship: AcceptedFriendship) => void
+  isOpeningChat: boolean
+  onMessage: (userId: number) => void
 }
 
-function FriendCard({ friendship, isRemoving, onRemove }: FriendCardProps) {
+function FriendCard({ friendship, isRemoving, onRemove, isOpeningChat, onMessage }: FriendCardProps) {
   const { t, i18n } = useTranslation()
   const { user } = friendship
   const displayedLogin = user.login42 ?? user.username
@@ -59,30 +61,45 @@ function FriendCard({ friendship, isRemoving, onRemove }: FriendCardProps) {
           </p>
         </div>
 
-        <Link
-          to={`/users/${user.id}`}
-          className="btn btn-ghost w-full sm:w-auto"
-        >
-          <UserRound aria-hidden="true" className="size-4" />
-          {t('friendsPage.actions.viewProfile')}
-        </Link>
-
-        <button
-          type="button"
-          className="btn btn-outline btn-error w-full sm:w-auto"
-          disabled={isRemoving}
-          aria-label={t('friendsPage.list.removeAria', { name: user.username })}
-          onClick={() => onRemove(friendship)}
-        >
-          {isRemoving ? (
-            <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-          ) : (
-            <UserMinus aria-hidden="true" className="size-4" />
-          )}
-          {isRemoving
-            ? t('friendsPage.list.removing')
-            : t('friendsPage.list.remove')}
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <Link
+            to={`/users/${user.id}`}
+            className="btn btn-ghost w-full sm:w-auto"
+          >
+            <UserRound aria-hidden="true" className="size-4" />
+            {t('friendsPage.actions.viewProfile')}
+          </Link>
+          <button
+            type="button"
+            className="btn btn-outline btn-primary w-full sm:w-auto"
+            disabled={isOpeningChat}
+            aria-label={t('friendsPage.actions.messageAria', { name: user.username })}
+            onClick={() => onMessage(user.id)}
+          >
+            {isOpeningChat ? (
+              <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+            ) : (
+              <MessageCircle aria-hidden="true" className="size-4" />
+            )}
+            {t('friendsPage.actions.message')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-error w-full sm:w-auto"
+            disabled={isRemoving}
+            aria-label={t('friendsPage.list.removeAria', { name: user.username })}
+            onClick={() => onRemove(friendship)}
+          >
+            {isRemoving ? (
+              <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+            ) : (
+              <UserMinus aria-hidden="true" className="size-4" />
+            )}
+            {isRemoving
+              ? t('friendsPage.list.removing')
+              : t('friendsPage.list.remove')}
+          </button>
+        </div>
       </div>
     </article>
   )

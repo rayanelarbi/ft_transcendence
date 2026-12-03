@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   AtSign,
   GraduationCap,
+  MessageCircle,
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
@@ -9,6 +10,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import UserAvatar from '../components/UserAvatar'
+import { createConversation } from '../services/chatApi'
+import { ApiError } from '../services/http'
 import {
   getPublicUserProfile,
   type PublicUserProfileResponse,
@@ -24,6 +27,8 @@ function PublicProfile() {
   const [profile, setProfile] = useState<PublicUserProfileResponse | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
+  const [isOpeningChat, setIsOpeningChat] = useState(false)
+  const [chatError, setChatError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!hasValidUserId) return
@@ -59,6 +64,25 @@ function PublicProfile() {
       controller.abort()
     }
   }, [hasValidUserId, navigate, userId])
+
+  const openChat = async () => {
+    setIsOpeningChat(true)
+    setChatError(null)
+    try {
+      const conversation = await createConversation([userId])
+      navigate(`/chat/${conversation.id}`)
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/login', { replace: true })
+        return
+      }
+      setChatError(error instanceof ApiError && error.status === 403
+        ? t('publicProfilePage.messageBlocked')
+        : t('publicProfilePage.messageError'))
+    } finally {
+      setIsOpeningChat(false)
+    }
+  }
 
   if (hasValidUserId && isLoading) {
     return (
@@ -132,14 +156,28 @@ function PublicProfile() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-full border border-base-content/10 bg-base-300 px-4 py-2 text-sm">
-              <span
-                aria-hidden="true"
-                className={`size-2.5 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
-              />
-              {user.isOnline
-                ? t('publicProfilePage.online')
-                : t('publicProfilePage.offline')}
+            <div className="flex flex-col items-start gap-3 sm:items-end sm:pb-2">
+              <div className="flex items-center gap-2 rounded-full border border-base-content/10 bg-base-300 px-4 py-2 text-sm">
+                <span
+                  aria-hidden="true"
+                  className={`size-2.5 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
+                />
+                {user.isOnline
+                  ? t('publicProfilePage.online')
+                  : t('publicProfilePage.offline')}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={isOpeningChat}
+                onClick={() => void openChat()}
+              >
+                {isOpeningChat
+                  ? <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+                  : <MessageCircle aria-hidden="true" className="size-4" />}
+                {t('publicProfilePage.message')}
+              </button>
+              {chatError && <p role="alert" className="text-sm text-error">{chatError}</p>}
             </div>
           </div>
 
