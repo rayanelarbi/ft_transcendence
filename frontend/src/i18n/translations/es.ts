@@ -453,6 +453,8 @@ const es = {
       sections: {
         account: 'Cuenta',
         accountDescription: 'Tu cuenta. Edita tu nombre de usuario y tu avatar desde tu perfil.',
+        security: 'Seguridad y privacidad',
+        securityDescription: 'Protege el acceso a tu cuenta y elige quién puede contactarte.',
         preferences: 'Preferencias',
         preferencesDescription: 'Personaliza tu experiencia en Peerly.',
         session: 'Sesión',
@@ -466,6 +468,18 @@ const es = {
       values: {
         intraAuthentication: 'OAuth de 42',
         peerlyAuthentication: 'Correo y contraseña',
+      },
+      blocked: {
+        label: 'Usuarios bloqueados',
+        count_one: '{{count}} usuario bloqueado',
+        count_other: '{{count}} usuarios bloqueados',
+        empty: 'No has bloqueado a nadie. Los usuarios bloqueados no pueden escribirte ni enviarte solicitudes de amistad.',
+        loading: 'Cargando usuarios bloqueados...',
+        loadError: 'No se pudieron cargar los usuarios bloqueados.',
+        since: 'Bloqueado el {{date}}',
+        unblock: 'Desbloquear',
+        unblockAria: 'Desbloquear a {{name}}',
+        unblockError: 'No se pudo desbloquear a este usuario. Inténtalo de nuevo.',
       },
       actions: {
         viewPublicProfile: 'Ver perfil público',

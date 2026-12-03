@@ -13,6 +13,7 @@ import { Link, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import UserAvatar from "../components/UserAvatar";
+import BlockedUsersList from "../components/settings/BlockedUsersList";
 import {
   getCurrentUser,
   UserApiError,
@@ -160,6 +161,13 @@ function Settings() {
                 : t("settingsPage.values.peerlyAuthentication")}
             </span>
           </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection
+          title={t("settingsPage.sections.security")}
+          description={t("settingsPage.sections.securityDescription")}
+        >
+          <BlockedUsersList />
         </SettingsSection>
 
         <SettingsSection

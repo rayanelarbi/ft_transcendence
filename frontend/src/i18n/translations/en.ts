@@ -453,6 +453,8 @@ const en = {
       sections: {
         account: 'Account',
         accountDescription: 'Your account. Edit your username and avatar from your profile.',
+        security: 'Security and privacy',
+        securityDescription: 'Protect access to your account and choose who can reach you.',
         preferences: 'Preferences',
         preferencesDescription: 'Customize your Peerly experience.',
         session: 'Session',
@@ -466,6 +468,18 @@ const en = {
       values: {
         intraAuthentication: '42 OAuth',
         peerlyAuthentication: 'Email and password',
+      },
+      blocked: {
+        label: 'Blocked users',
+        count_one: '{{count}} blocked user',
+        count_other: '{{count}} blocked users',
+        empty: 'You have not blocked anyone. Blocked users cannot message you or send you friend requests.',
+        loading: 'Loading blocked users...',
+        loadError: 'The blocked users could not be loaded.',
+        since: 'Blocked on {{date}}',
+        unblock: 'Unblock',
+        unblockAria: 'Unblock {{name}}',
+        unblockError: 'This user could not be unblocked. Try again.',
       },
       actions: {
         viewPublicProfile: 'View public profile',
