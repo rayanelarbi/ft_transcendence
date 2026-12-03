@@ -6,6 +6,8 @@ import {
   conversationTitle,
   initialChatState,
   mergeMessages,
+  readersOf,
+  senderNameOf,
   sortConversations,
   startsMessageBlock,
   totalUnread,
@@ -14,8 +16,8 @@ import {
 
 const ME = 1
 
-function member(id: number, username: string) {
-  return { id, username, login42: null, avatar: '', isOnline: false, role: 'MEMBER' as const }
+function member(id: number, username: string, lastReadAt: string | null = null) {
+  return { id, username, login42: null, avatar: '', isOnline: false, role: 'MEMBER' as const, lastReadAt }
 }
 
 function conversation(overrides: Partial<ConversationSummary> & { id: number }): ConversationSummary {
@@ -37,6 +39,7 @@ function message(id: number, overrides: Partial<ChatMessage> = {}): ChatMessage 
     id,
     conversationId: 10,
     senderId: 2,
+    senderName: 'bob',
     content: `message ${id}`,
     createdAt: `2026-12-02T10:0${id % 10}:00Z`,
     ...overrides,
@@ -55,6 +58,14 @@ describe('sortConversations', () => {
       conversation({ id: 3, createdAt: '2026-12-01T12:00:00Z' }),
     ])
     expect(sorted.map((item) => item.id)).toEqual([2, 3, 1])
+  })
+
+  it('compares dates, not text, when fractions of a second differ', () => {
+    const sorted = sortConversations([
+      conversation({ id: 1, lastMessageAt: '2026-12-01T10:00:00Z' }),
+      conversation({ id: 2, lastMessageAt: '2026-12-01T10:00:00.5Z' }),
+    ])
+    expect(sorted.map((item) => item.id)).toEqual([2, 1])
   })
 })
 
@@ -207,6 +218,43 @@ describe('chatReducer', () => {
       expect(state.threads[20]).toBeUndefined()
       expect(state.conversations?.find((item) => item.id === 20)?.lastMessage?.id).toBe(5)
     })
+
+    it('counts the message as read by its sender', () => {
+      const state = chatReducer(base, {
+        type: 'messageReceived', message: message(2), currentUserId: ME, activeConversationId: null,
+      })
+      const bob = state.conversations?.find((item) => item.id === 10)?.members.find((item) => item.id === 2)
+      expect(bob?.lastReadAt).toBe(message(2).createdAt)
+    })
+  })
+
+  describe('memberRead', () => {
+    const base = stateWith([conversation({
+      id: 10,
+      unreadCount: 3,
+      members: [member(ME, 'me'), member(2, 'bob', '2026-12-02T10:05:00Z')],
+    })])
+    const read = (userId: number, lastReadAt: string) => chatReducer(base, {
+      type: 'memberRead', conversationId: 10, userId, lastReadAt, currentUserId: ME,
+    })
+    const bobOf = (state: ChatState) =>
+      state.conversations?.[0].members.find((item) => item.id === 2)
+
+    it("moves the member's read time forward", () => {
+      expect(bobOf(read(2, '2026-12-02T10:09:00Z'))?.lastReadAt).toBe('2026-12-02T10:09:00Z')
+    })
+
+    it('never moves it back', () => {
+      expect(bobOf(read(2, '2026-12-02T10:01:00Z'))?.lastReadAt).toBe('2026-12-02T10:05:00Z')
+    })
+
+    it('leaves my unread count alone when someone else reads', () => {
+      expect(read(2, '2026-12-02T10:09:00Z').conversations?.[0].unreadCount).toBe(3)
+    })
+
+    it('clears my unread count when I read from another tab', () => {
+      expect(read(ME, '2026-12-02T10:09:00Z').conversations?.[0].unreadCount).toBe(0)
+    })
   })
 })
 
@@ -239,5 +287,25 @@ describe('display helpers', () => {
     expect(startsMessageBlock(first, message(2, { createdAt: '2026-12-02T10:02:00Z' }))).toBe(false)
     expect(startsMessageBlock(first, message(2, { senderId: 3, createdAt: '2026-12-02T10:02:00Z' }))).toBe(true)
     expect(startsMessageBlock(first, message(2, { createdAt: '2026-12-02T10:30:00Z' }))).toBe(true)
+  })
+
+  it('lists the other members who read a message', () => {
+    const mine = message(1, { senderId: ME, createdAt: '2026-12-02T10:00:00Z' })
+    const readGroup = conversation({
+      id: 3,
+      isGroup: true,
+      members: [
+        member(ME, 'me', '2026-12-02T10:00:00Z'),
+        member(2, 'bob', '2026-12-02T10:00:00Z'),
+        member(3, 'carol', '2026-12-02T09:59:00Z'),
+        member(4, 'dan'),
+      ],
+    })
+    expect(readersOf(readGroup, mine, ME).map((item) => item.username)).toEqual(['bob'])
+  })
+
+  it("names a sender who left the group after the message's own name", () => {
+    expect(senderNameOf(group, message(1, { senderId: 2, senderName: 'old bob' }))).toBe('bob')
+    expect(senderNameOf(group, message(1, { senderId: 9, senderName: 'gone' }))).toBe('gone')
   })
 })

@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { ConversationSummary } from '../../services/chatApi'
-import { conversationTitle } from '../../utils/chatState'
+import { conversationTitle, senderNameOf } from '../../utils/chatState'
 import ConversationAvatar from './ConversationAvatar'
 
 type ConversationListProps = {
@@ -28,13 +28,11 @@ function ConversationList({ conversations, currentUserId }: ConversationListProp
       {conversations.map((conversation) => {
         const title = conversationTitle(conversation, currentUserId)
         const { lastMessage } = conversation
-        const sender = lastMessage
-          && conversation.members.find((member) => member.id === lastMessage.senderId)
         const prefix = !lastMessage
           ? ''
           : lastMessage.senderId === currentUserId
             ? t('chatPage.youPrefix')
-            : conversation.isGroup && sender ? `${sender.username}: ` : ''
+            : conversation.isGroup ? `${senderNameOf(conversation, lastMessage)}: ` : ''
         const hasUnread = conversation.unreadCount > 0
 
         return (

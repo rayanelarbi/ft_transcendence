@@ -41,7 +41,7 @@ function setup(refreshResult = true) {
   return { socket, events, refreshSession }
 }
 
-const message = { id: 1, conversationId: 2, senderId: 3, content: 'hi', createdAt: '2026-12-02T10:00:00Z' }
+const message = { id: 1, conversationId: 2, senderId: 3, senderName: 'bob', content: 'hi', createdAt: '2026-12-02T10:00:00Z' }
 
 describe('reconnectDelay', () => {
   it('doubles up to 30 s', () => {
@@ -63,6 +63,14 @@ describe('parseServerEvent', () => {
     expect(parseServerEvent('{"type":"conversation:removed","conversationId":4}')).toEqual({ type: 'conversation:removed', conversationId: 4 })
     expect(parseServerEvent('{"type":"typing","conversationId":4,"userId":5}')).toEqual({ type: 'typing', conversationId: 4, userId: 5 })
     expect(parseServerEvent('{"type":"blocks:updated"}')).toEqual({ type: 'blocks:updated' })
+    expect(parseServerEvent('{"type":"conversation:read","conversationId":4,"userId":5,"lastReadAt":"2026-12-02T10:00:00Z"}'))
+      .toEqual({ type: 'conversation:read', conversationId: 4, userId: 5, lastReadAt: '2026-12-02T10:00:00Z' })
+  })
+
+  it('refuses a message without its sender name or a read event without its time', () => {
+    const withoutName = { ...message, senderName: undefined }
+    expect(parseServerEvent(JSON.stringify({ type: 'message:new', message: withoutName }))).toBeNull()
+    expect(parseServerEvent('{"type":"conversation:read","conversationId":4,"userId":5}')).toBeNull()
   })
 
   it('refuses malformed or unknown events', () => {

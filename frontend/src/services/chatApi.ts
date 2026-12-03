@@ -12,12 +12,16 @@ export type ConversationRole = 'OWNER' | 'MEMBER'
 
 export type ConversationMember = ChatUser & {
   role: ConversationRole
+  // When the member last read the conversation, for read receipts
+  lastReadAt: string | null
 }
 
 export type ChatMessage = {
   id: number
   conversationId: number
   senderId: number
+  // Also known once the sender left the group
+  senderName: string
   content: string
   createdAt: string
 }

@@ -198,6 +198,13 @@ function ChatProvider({ children }: { children: ReactNode }) {
           void refreshConversation(event.conversationId)
           return
 
+        case 'conversation:read': {
+          const userId = currentUserIdRef.current
+          if (userId === null) return
+          dispatch({ ...event, type: 'memberRead', currentUserId: userId })
+          return
+        }
+
         case 'conversation:removed':
           dispatch({ type: 'conversationRemoved', conversationId: event.conversationId })
           return

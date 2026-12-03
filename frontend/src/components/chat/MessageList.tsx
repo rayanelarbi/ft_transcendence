@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ChatMessage, ConversationMember } from '../../services/chatApi'
-import { isSameDay, startsMessageBlock } from '../../utils/chatState'
+import { Link } from 'react-router'
+import type { ChatMessage, ConversationSummary } from '../../services/chatApi'
+import { isSameDay, readersOf, senderNameOf, startsMessageBlock } from '../../utils/chatState'
 
 type MessageListProps = {
   messages: ChatMessage[]
-  members: ConversationMember[]
+  conversation: ConversationSummary
   currentUserId: number
-  isGroup: boolean
   hasMore: boolean
   isLoadingOlder: boolean
   onLoadOlder: () => void
@@ -18,9 +18,8 @@ const FOLLOW_THRESHOLD_PX = 120
 
 function MessageList({
   messages,
-  members,
+  conversation,
   currentUserId,
-  isGroup,
   hasMore,
   isLoadingOlder,
   onLoadOlder,
@@ -33,6 +32,16 @@ function MessageList({
     scrollHeight: 0,
     nearBottom: true,
   })
+
+  const { isGroup } = conversation
+  // Read receipts go under my latest message only
+  const lastMine = messages.findLast((message) => message.senderId === currentUserId)
+  const readers = lastMine ? readersOf(conversation, lastMine, currentUserId) : []
+  const receipt = readers.length === 0
+    ? null
+    : isGroup
+      ? t('chatPage.messages.seenBy', { count: readers.length })
+      : t('chatPage.messages.seen')
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
@@ -49,6 +58,9 @@ function MessageList({
     } else if (first?.id !== previous.firstId) {
       // Older messages added on top: keep the same messages on screen
       scroller.scrollTop += scroller.scrollHeight - previous.scrollHeight
+    } else if (previous.nearBottom) {
+      // Something grew at the end (a read receipt): stay at the bottom
+      scroller.scrollTop = scroller.scrollHeight
     }
 
     snapshot.current = {
@@ -57,7 +69,7 @@ function MessageList({
       scrollHeight: scroller.scrollHeight,
       nearBottom: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < FOLLOW_THRESHOLD_PX,
     }
-  }, [messages, currentUserId])
+  }, [messages, currentUserId, receipt])
 
   const handleScroll = () => {
     const scroller = scrollerRef.current
@@ -115,7 +127,6 @@ function MessageList({
           const mine = message.senderId === currentUserId
           const newDay = !previous || !isSameDay(previous.createdAt, message.createdAt)
           const newBlock = startsMessageBlock(previous, message)
-          const sender = members.find((member) => member.id === message.senderId)
 
           return (
             <li key={message.id} className={newBlock ? 'mt-3' : 'mt-0.5'}>
@@ -131,7 +142,12 @@ function MessageList({
                 {newBlock && (
                   <p className="mb-1 px-1 text-xs text-base-content/50">
                     {!mine && isGroup && (
-                      <span className="mr-2 font-semibold text-base-content/80">{sender?.username ?? '?'}</span>
+                      <Link
+                        to={`/users/${message.senderId}`}
+                        className="mr-2 font-semibold text-base-content/80 hover:underline"
+                      >
+                        {senderNameOf(conversation, message)}
+                      </Link>
                     )}
                     <time dateTime={message.createdAt}>{timeOf(message.createdAt)}</time>
                   </p>
@@ -141,6 +157,14 @@ function MessageList({
                 >
                   {message.content}
                 </p>
+                {message === lastMine && receipt && (
+                  <p
+                    className="mt-0.5 px-1 text-xs text-base-content/50"
+                    title={isGroup ? readers.map((reader) => reader.username).join(', ') : undefined}
+                  >
+                    {receipt}
+                  </p>
+                )}
               </div>
             </li>
           )

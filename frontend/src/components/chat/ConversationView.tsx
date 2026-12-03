@@ -73,11 +73,28 @@ function ConversationView({
         <Link to="/chat" className="btn btn-ghost btn-circle btn-sm lg:hidden" aria-label={t('chatPage.back')}>
           <ArrowLeft aria-hidden="true" className="size-5" />
         </Link>
-        <ConversationAvatar conversation={conversation} currentUserId={currentUserId} size="sm" />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xl">{conversationTitle(conversation, currentUserId)}</h2>
-          <p className="text-xs text-base-content/55">{subtitle}</p>
-        </div>
+        {partner ? (
+          // A direct message: the header opens the other user's profile
+          <Link
+            to={`/users/${partner.id}`}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl hover:opacity-80"
+            aria-label={t('chatPage.viewProfile', { name: partner.username })}
+          >
+            <ConversationAvatar conversation={conversation} currentUserId={currentUserId} size="sm" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-xl">{conversationTitle(conversation, currentUserId)}</h2>
+              <p className="text-xs text-base-content/55">{subtitle}</p>
+            </div>
+          </Link>
+        ) : (
+          <>
+            <ConversationAvatar conversation={conversation} currentUserId={currentUserId} size="sm" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-xl">{conversationTitle(conversation, currentUserId)}</h2>
+              <p className="text-xs text-base-content/55">{subtitle}</p>
+            </div>
+          </>
+        )}
         {partner && !partnerBlocked && (
           <button
             type="button"
@@ -114,9 +131,8 @@ function ConversationView({
       ) : (
         <MessageList
           messages={thread.items}
-          members={conversation.members}
+          conversation={conversation}
           currentUserId={currentUserId}
-          isGroup={conversation.isGroup}
           hasMore={thread.hasMore}
           isLoadingOlder={isLoadingOlder}
           onLoadOlder={onLoadOlder}

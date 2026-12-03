@@ -1,6 +1,7 @@
 import { Crown, LogOut } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import {
   addMembers,
   CONVERSATION_NAME_MAX_LENGTH,
@@ -131,13 +132,18 @@ function GroupDetailsDialog({
           <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
             {conversation.members.map((member) => (
               <li key={member.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
-                <UserAvatar src={member.avatar} alt="" className="size-9 rounded-xl bg-base-300 object-cover" />
-                <span className="min-w-0 flex-1 truncate">
-                  {member.username}
-                  {member.id === currentUserId && (
-                    <span className="ml-1 text-sm text-base-content/50">({t('chatPage.details.you')})</span>
-                  )}
-                </span>
+                <Link
+                  to={member.id === currentUserId ? '/profile' : `/users/${member.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+                >
+                  <UserAvatar src={member.avatar} alt="" className="size-9 rounded-xl bg-base-300 object-cover" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {member.username}
+                    {member.id === currentUserId && (
+                      <span className="ml-1 text-sm text-base-content/50">({t('chatPage.details.you')})</span>
+                    )}
+                  </span>
+                </Link>
                 {member.role === 'OWNER' && (
                   <span className="badge badge-primary badge-outline badge-sm gap-1">
                     <Crown aria-hidden="true" className="size-3" />

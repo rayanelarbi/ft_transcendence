@@ -6,6 +6,7 @@ export type ServerChatEvent =
   | { type: 'conversation:updated'; conversationId: number }
   | { type: 'conversation:removed'; conversationId: number }
   | { type: 'typing'; conversationId: number; userId: number }
+  | { type: 'conversation:read'; conversationId: number; userId: number; lastReadAt: string }
   | { type: 'blocks:updated' }
 
 export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped'
@@ -35,6 +36,7 @@ function isMessage(value: unknown): value is ChatMessage {
   if (!value || typeof value !== 'object') return false
   const message = value as Record<string, unknown>
   return isId(message.id) && isId(message.conversationId) && isId(message.senderId)
+    && typeof message.senderName === 'string'
     && typeof message.content === 'string' && typeof message.createdAt === 'string'
 }
 
@@ -58,6 +60,15 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
     case 'typing':
       return isId(event.conversationId) && isId(event.userId)
         ? { type: 'typing', conversationId: event.conversationId, userId: event.userId }
+        : null
+    case 'conversation:read':
+      return isId(event.conversationId) && isId(event.userId) && typeof event.lastReadAt === 'string'
+        ? {
+            type: 'conversation:read',
+            conversationId: event.conversationId,
+            userId: event.userId,
+            lastReadAt: event.lastReadAt,
+          }
         : null
     case 'blocks:updated':
       return { type: 'blocks:updated' }
