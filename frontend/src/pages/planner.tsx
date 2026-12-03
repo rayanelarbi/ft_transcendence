@@ -42,6 +42,7 @@ function Planner() {
     const [showNewList, setShowNewList] = useState(false)
     const [showTaskInput, setShowTaskInput] = useState(false);
     const [taskName, setTaskName] = useState("");
+    const [invitUsername, setInvitUsername] = useState("");
     const [activeList, setActiveList] = useState<listResponse>(guardPage)
     const [listName, setName]= useState("");
     const [userList, setList] = useState<listResponse[]>([]);
@@ -59,11 +60,13 @@ function Planner() {
     const [showListResearch, setshowListResearch] = useState(false);
     const [searchListInput, setSearchListInput] = useState("");
     const [sortType, setSortType] = useState("NULL");
+    const [showInviteInput, setShowInviteInput] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
     const listSearchRef = useRef<HTMLDivElement>(null);
     const typeOfListRef = useRef<HTMLDivElement>(null);
+    const inviteInputRef =  useRef<HTMLDivElement>(null);
 
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
@@ -107,6 +110,45 @@ function Planner() {
         setIsEditingTitle(true)
     }
 
+    function inviteList()
+    {
+        setShowListMenu(false)
+        setShowInviteInput(true);
+    }
+
+    async function inviteToList()
+    {
+        console.log(invitUsername);
+        const idList= activeList.id;
+        const username= invitUsername;
+        try{
+            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/invite`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({id: idList, invited: username})
+            });
+
+            if(!response.ok)
+                throw new Error("Could not invite user")
+
+            const updatedList = await response.json()
+            const index = userList.findIndex(list => list.id === updatedList.id);
+            if (index !== -1) {
+                const newLists = [...userList];
+                newLists[index] = updatedList;
+                setList(newLists);
+                setActiveList(updatedList)
+            }
+
+        }
+        catch(error)
+        {console.log(error)}
+    }
+
     async function updateListTitle(newTitle: string)
     {
         try {
@@ -122,9 +164,7 @@ function Planner() {
 
             if(!response.ok)
                 throw new Error("Could not update list title")
-            console.log("succes changing title");
             const updatedTitle = await response.json()
-            console.log(updatedTitle);
 
             const index = userList.findIndex(list => list.id === updatedTitle.id);
             if (index !== -1) {
@@ -257,6 +297,8 @@ function Planner() {
             {setshowListResearch(false);}
         if (typeOfListRef.current && !typeOfListRef.current.contains(event.target as Node))
             {setShowTypeOfList(false);}
+        if (inviteInputRef.current && !inviteInputRef.current.contains(event.target as Node))
+            {setShowInviteInput(false);}
           };
 
         document.addEventListener("mousedown", handleClickOutside);
@@ -503,6 +545,15 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     }
 };
 
+const pressEnterInvite = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+        console.log(invitUsername);
+        event.preventDefault();
+        inviteToList();
+        setInvitUsername("");
+    }
+};
+
 const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>) => {
    if (event.key === "Enter") {
     const task = activeList.fullTasks.find(t => t.id === editingTaskId);
@@ -697,10 +748,18 @@ const displayedLists = userList.filter(list =>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"> Invite </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}> Invite </button>
                     </div>)}
                 </div>
             </div>)}
+            <div ref={inviteInputRef}>
+                {showInviteInput &&(
+                    <>
+                    <input type="text" className="input input-bordered w-4/5" placeholder="Username..." value={invitUsername}
+                        onChange={(event) => setInvitUsername(event.target.value)} onKeyDown={pressEnterInvite} autoFocus /> 
+                    <button className="btn btn-primary" onClick={inviteToList}>  Invite </button>
+                </>)}
+            </div>
             <div ref={taskInputRef}>
                 {showTaskInput && (
                 <>

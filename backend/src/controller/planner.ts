@@ -3,6 +3,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { Models } from "../../prisma/contract.d";
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
+// import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
 type TasksList = Models.public_TasksList;
 
@@ -60,13 +61,17 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
     try{
         await req.jwtVerify();
         const userId= req.user.id;
-        const userList= await Service.getListsByUserId(app, userId);
+        const userList=  await Service.getListsAllowed(app, userId);
+        // const userList= await Service.getListsByUserId(app, userId);
+
+        // const test = await Service.getListsAllowed(app, userId);
+        // console.log("/////// test query is: ", test);
 
         const listsWithTasks = await Promise.all(userList.map(async (list) => {
                 const tasks = await getListTasks(app,[...(list.tasks ?? [])]);
             return {...list,fullTasks: tasks};
         }));
-        console.log("Return of getList:\n", listsWithTasks);
+        // console.log("Return of getList:\n", listsWithTasks);
         return rep.code(200).send(listsWithTasks);
     }
     catch(error){
@@ -214,6 +219,28 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
         return(rep.code(200).send({message: "tasks positions updated."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating tasks positions."}))  
+    }
+}
+
+export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Body: {id:number, invited: string}}>, rep: FastifyReply)
+{
+    try {
+        const username = req.body.invited;
+        const listId = req.body.id;
+        console.log("username and listId is: ", username, listId);
+        const user = await Service.searcheUserByUsername(app, username);
+
+        if(!user)
+            return(rep.code(404).send("Error invite: User not fount."));
+        const isAllowedToRead = await Service.isAllowedToRead(app, listId, user.id);
+        const isAllowedToModify = await Service.isAllowedToModify(app, listId, user.id);
+        if(!isAllowedToRead )
+            await Service.addUserToReadList(app, listId, user.id);
+        if(!isAllowedToModify)
+            await Service.addUserToModifyList(app, listId, user.id);
+        return(rep.code(200).send());
+    } catch (error) {
+        return(rep.code(500).send());
     }
 }
 
