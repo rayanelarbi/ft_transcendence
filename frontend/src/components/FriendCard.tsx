@@ -1,5 +1,6 @@
-import { AtSign, UserMinus } from 'lucide-react'
+import { AtSign, UserMinus, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import type { AcceptedFriendship } from '../services/friendApi'
 import UserAvatar from './UserAvatar'
 
@@ -32,7 +33,14 @@ function FriendCard({ friendship, isRemoving, onRemove }: FriendCardProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-xl">{user.username}</h3>
+          <h3 className="truncate text-xl">
+            <Link
+              to={`/users/${user.id}`}
+              className="transition-colors hover:text-primary focus-visible:text-primary"
+            >
+              {user.username}
+            </Link>
+          </h3>
           <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-base-content/60">
             <AtSign aria-hidden="true" className="size-4 shrink-0" />
             {displayedLogin}
@@ -50,6 +58,14 @@ function FriendCard({ friendship, isRemoving, onRemove }: FriendCardProps) {
               : t('friendsPage.list.offline')}
           </p>
         </div>
+
+        <Link
+          to={`/users/${user.id}`}
+          className="btn btn-ghost w-full sm:w-auto"
+        >
+          <UserRound aria-hidden="true" className="size-4" />
+          {t('friendsPage.actions.viewProfile')}
+        </Link>
 
         <button
           type="button"

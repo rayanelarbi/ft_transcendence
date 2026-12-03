@@ -13,6 +13,7 @@ import Chat from '../pages/chat.tsx'
 import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
 import Profile from "../pages/profile.tsx";
+import PublicProfile from "../pages/publicProfile.tsx";
 import Settings from "../pages/settings.tsx";
 import AppLayout from "../components/AppLayout.tsx";
 import { getCurrentUser, UserApiError } from "../services/userApi.ts";
@@ -132,6 +133,11 @@ export const router = createBrowserRouter([
 			{
 				path: '/profile',
 				element: <Profile/>
+			},
+
+			{
+				path: '/users/:userId',
+				element: <PublicProfile/>
 			},
 
 			{

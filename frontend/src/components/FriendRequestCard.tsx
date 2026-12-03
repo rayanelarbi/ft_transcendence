@@ -1,5 +1,6 @@
-import { AtSign, Check, Undo2, X } from 'lucide-react'
+import { AtSign, Check, Undo2, UserRound, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import type { PendingFriendRequest } from '../services/friendApi'
 import UserAvatar from './UserAvatar'
 
@@ -61,6 +62,13 @@ function FriendRequestCard(props: FriendRequestCardProps) {
       </div>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <Link
+          to={`/users/${user.id}`}
+          className="btn btn-ghost btn-sm flex-1"
+        >
+          <UserRound aria-hidden="true" className="size-4" />
+          {t('friendsPage.actions.viewProfile')}
+        </Link>
         {direction === 'incoming' ? (
           <>
             <button

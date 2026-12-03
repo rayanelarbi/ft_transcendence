@@ -225,6 +225,7 @@ const en = {
       actions: {
         add: 'Add friend',
         friend: 'Friend',
+        viewProfile: 'View profile',
         addAria: 'Send a friend request to {{name}}',
         sending: 'Sending...',
         sent: 'Request sent',
@@ -237,6 +238,37 @@ const en = {
         previous: 'Previous',
         next: 'Next',
         page: 'Page {{page}} of {{total}}',
+      },
+    },
+    publicProfilePage: {
+      loading: 'Loading profile...',
+      back: 'Back to friends',
+      avatarAlt: 'Avatar of {{name}}',
+      online: 'Online',
+      offline: 'Offline',
+      description: 'Public information shared by this Peerly member.',
+      fields: {
+        username: 'Peerly username',
+        login42: '42 login',
+        accountType: 'Account type',
+        relationship: 'Connection',
+      },
+      accountType: {
+        intra: '42 account',
+        peerly: 'Peerly account',
+      },
+      relationship: {
+        SELF: 'This is you',
+        NONE: 'Not connected',
+        OUTGOING_PENDING: 'Friend request sent',
+        INCOMING_PENDING: 'Friend request received',
+        FRIENDS: 'Friends',
+      },
+      error: {
+        title: 'Unable to load this profile',
+        description: 'Please try again later.',
+        notFoundTitle: 'Profile not found',
+        notFoundDescription: 'This user does not exist or is no longer available.',
       },
     },
     profilePage: {

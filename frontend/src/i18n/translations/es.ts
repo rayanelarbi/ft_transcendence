@@ -225,6 +225,7 @@ const es = {
       actions: {
         add: 'Añadir',
         friend: 'Amigo',
+        viewProfile: 'Ver perfil',
         addAria: 'Enviar una solicitud de amistad a {{name}}',
         sending: 'Enviando...',
         sent: 'Solicitud enviada',
@@ -237,6 +238,37 @@ const es = {
         previous: 'Anterior',
         next: 'Siguiente',
         page: 'Página {{page}} de {{total}}',
+      },
+    },
+    publicProfilePage: {
+      loading: 'Cargando perfil...',
+      back: 'Volver a amigos',
+      avatarAlt: 'Avatar de {{name}}',
+      online: 'En línea',
+      offline: 'Desconectado',
+      description: 'Información pública compartida por este miembro de Peerly.',
+      fields: {
+        username: 'Nombre de usuario de Peerly',
+        login42: 'Login de 42',
+        accountType: 'Tipo de cuenta',
+        relationship: 'Relación',
+      },
+      accountType: {
+        intra: 'Cuenta de 42',
+        peerly: 'Cuenta de Peerly',
+      },
+      relationship: {
+        SELF: 'Eres tú',
+        NONE: 'Sin conexión',
+        OUTGOING_PENDING: 'Solicitud de amistad enviada',
+        INCOMING_PENDING: 'Solicitud de amistad recibida',
+        FRIENDS: 'Amigos',
+      },
+      error: {
+        title: 'No se ha podido cargar este perfil',
+        description: 'Inténtalo de nuevo más tarde.',
+        notFoundTitle: 'Perfil no encontrado',
+        notFoundDescription: 'Este usuario no existe o ya no está disponible.',
       },
     },
     profilePage: {
