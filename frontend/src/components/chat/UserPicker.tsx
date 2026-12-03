@@ -1,10 +1,12 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import type { ChatUser } from '../../services/chatApi'
-import { searchUsers } from '../../services/friendApi'
+import { FriendApiError, searchUsers } from '../../services/friendApi'
 import { isAbortError } from '../../services/http'
 import UserAvatar from '../UserAvatar'
+import { useChat } from './chatContext'
 
 type UserPickerProps = {
   selected: ChatUser[]
@@ -18,9 +20,11 @@ const SEARCH_DELAY_MS = 300
 
 function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { blockedIds } = useChat()
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<ChatUser[]>([])
-  const [isSearching, setIsSearching] = useState(false)
+  // The results and the query they answer: results of an older query are not shown
+  const [search, setSearch] = useState<{ query: string; users: ChatUser[]; failed: boolean } | null>(null)
   const trimmed = query.trim()
 
   useEffect(() => {
@@ -28,14 +32,15 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
 
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      setIsSearching(true)
       searchUsers(trimmed, 1, 8, controller.signal)
-        .then((response) => setResults(response.users))
+        .then((response) => setSearch({ query: trimmed, users: response.users, failed: false }))
         .catch((error: unknown) => {
-          if (!isAbortError(error)) setResults([])
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setIsSearching(false)
+          if (isAbortError(error)) return
+          if (error instanceof FriendApiError && error.status === 401) {
+            navigate('/401', { replace: true })
+            return
+          }
+          setSearch({ query: trimmed, users: [], failed: true })
         })
     }, SEARCH_DELAY_MS)
 
@@ -43,10 +48,15 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [trimmed])
+  }, [trimmed, navigate])
 
-  const hidden = new Set([...excludedIds, ...selected.map((user) => user.id)])
-  const visibleResults = trimmed ? results.filter((user) => !hidden.has(user.id)) : []
+  const isSearching = trimmed !== '' && search?.query !== trimmed
+  const searchFailed = !isSearching && search?.failed === true
+  // Members, users already picked and users I blocked (the backend would refuse them)
+  const hidden = new Set([...excludedIds, ...selected.map((user) => user.id), ...blockedIds])
+  const visibleResults = trimmed && !isSearching
+    ? (search?.users ?? []).filter((user) => !hidden.has(user.id))
+    : []
   const isFull = max !== undefined && selected.length >= max
 
   return (
@@ -81,7 +91,11 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
           maxLength={50}
           disabled={isFull}
           placeholder={t('chatPage.newDialog.searchPlaceholder')}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            // Typing again forgets the last answer: no old error or result on screen
+            setSearch(null)
+          }}
         />
       </label>
 
@@ -89,6 +103,8 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
         <div className="max-h-56 overflow-y-auto" aria-live="polite">
           {isSearching ? (
             <p className="py-3 text-center text-sm text-base-content/60">{t('chatPage.newDialog.searching')}</p>
+          ) : searchFailed ? (
+            <p role="alert" className="py-3 text-center text-sm text-error">{t('chatPage.newDialog.searchError')}</p>
           ) : visibleResults.length === 0 ? (
             <p className="py-3 text-center text-sm text-base-content/60">{t('chatPage.newDialog.noResults')}</p>
           ) : (

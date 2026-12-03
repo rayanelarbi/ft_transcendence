@@ -356,6 +356,7 @@ const en = {
         searchPlaceholder: 'Username or 42 login',
         searching: 'Searching...',
         noResults: 'No user found.',
+        searchError: 'The search failed. Try again.',
         selected: 'Selected',
         remove: 'Remove {{name}}',
         groupName: 'Group name (optional for several people)',
@@ -367,6 +368,7 @@ const en = {
         blocked: 'You cannot start a conversation with someone blocked.',
       },
       details: {
+        full: 'This group is full.',
         open: 'Conversation details',
         title: 'Group details',
         members: 'Members',

@@ -1,7 +1,7 @@
 import { Crown, LogOut } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   addMembers,
   CONVERSATION_NAME_MAX_LENGTH,
@@ -35,6 +35,7 @@ function GroupDetailsDialog({
   onLeft,
 }: GroupDetailsDialogProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { blockedIds, block, unblock } = useChat()
   // Member waiting for the block confirmation
   const [confirmBlockId, setConfirmBlockId] = useState<number | null>(null)
@@ -54,9 +55,17 @@ function GroupDetailsDialog({
     try {
       await task()
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError && caught.status === 403 && action === 'add'
+      const status = caught instanceof ApiError ? caught.status : null
+      if (status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
+      setError(action === 'add' && status === 403
         ? t('chatPage.newDialog.blocked')
-        : action === 'block' ? t('chatPage.block.error') : t('chatPage.details.error'))
+        // Someone else filled the group meanwhile
+        : action === 'add' && status === 400
+          ? t('chatPage.details.full')
+          : action === 'block' ? t('chatPage.block.error') : t('chatPage.details.error'))
     } finally {
       setBusy(null)
     }

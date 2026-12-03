@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import {
   CONVERSATION_NAME_MAX_LENGTH,
   createConversation,
@@ -20,6 +21,7 @@ type NewConversationDialogProps = {
 // One person: a direct message. Several: a group, with an optional name.
 function NewConversationDialog({ open, onClose, onCreated }: NewConversationDialogProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [selected, setSelected] = useState<ChatUser[]>([])
   const [name, setName] = useState('')
   const [isCreating, setIsCreating] = useState(false)
@@ -48,6 +50,10 @@ function NewConversationDialog({ open, onClose, onCreated }: NewConversationDial
       onCreated(conversation)
       close()
     } catch (caught: unknown) {
+      if (caught instanceof ApiError && caught.status === 401) {
+        navigate('/401', { replace: true })
+        return
+      }
       setError(caught instanceof ApiError && caught.status === 403
         ? t('chatPage.newDialog.blocked')
         : t('chatPage.newDialog.error'))

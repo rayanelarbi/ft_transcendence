@@ -356,6 +356,7 @@ const es = {
         searchPlaceholder: 'Nombre de usuario o login de 42',
         searching: 'Buscando...',
         noResults: 'No se encontró ningún usuario.',
+        searchError: 'La búsqueda ha fallado. Inténtalo de nuevo.',
         selected: 'Seleccionados',
         remove: 'Quitar a {{name}}',
         groupName: 'Nombre del grupo (opcional con varias personas)',
@@ -367,6 +368,7 @@ const es = {
         blocked: 'No puedes empezar una conversación con alguien bloqueado.',
       },
       details: {
+        full: 'Este grupo está lleno.',
         open: 'Detalles de la conversación',
         title: 'Detalles del grupo',
         members: 'Miembros',
