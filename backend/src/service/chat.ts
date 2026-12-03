@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { and, or } from '@prisma/orm-postgres/orm-client'
 import { Temporal } from 'temporal-polyfill'
 import type {
   ChatMessage,
@@ -173,25 +174,27 @@ export async function findDmPartnerId(
   return memberIds.find((id) => id !== userId) ?? null
 }
 
+// Unread messages of the viewer in each conversation, in one grouped query:
+// messages from others (not blocked) sent after the viewer's read time there.
+// Conversations without unread messages are missing from the map.
 async function countUnread(
   app: FastifyInstance,
-  conversationId: number,
   viewerId: number,
-  lastReadAt: Temporal.Instant | null,
+  reads: { conversationId: number; lastReadAt: Temporal.Instant | null }[],
   hidden: number[],
 ) {
-  const messages = app.prisma.orm.public.Message
-    .where({ conversationId })
+  if (reads.length === 0) return new Map<number, number>()
+
+  const rows = await app.prisma.orm.public.Message
     .where((message) => message.senderId.neq(viewerId))
     .where((message) => message.senderId.notIn(hidden))
+    .where((message) => or(...reads.map(({ conversationId, lastReadAt }) => lastReadAt
+      ? and(message.conversationId.eq(conversationId), message.createdAt.gt(lastReadAt))
+      : message.conversationId.eq(conversationId))))
+    .groupBy('conversationId')
+    .aggregate((aggregate) => ({ total: aggregate.count() }))
 
-  const totals = lastReadAt
-    ? await messages
-      .where((message) => message.createdAt.gt(lastReadAt))
-      .aggregate((aggregate) => ({ total: aggregate.count() }))
-    : await messages.aggregate((aggregate) => ({ total: aggregate.count() }))
-
-  return totals.total
+  return new Map(rows.map((row) => [row.conversationId, row.total]))
 }
 
 // The conversations of `viewerId` among `conversationIds`, as the viewer sees them.
@@ -229,8 +232,17 @@ async function buildSummaries(
     )
     .all()
 
-  const summaries = await Promise.all(conversations.map(async (conversation) => {
-    const viewer = conversation.members.find((member) => member.userId === viewerId)
+  const unread = await countUnread(
+    app,
+    viewerId,
+    conversations.map((conversation) => ({
+      conversationId: conversation.id,
+      lastReadAt: conversation.members.find((member) => member.userId === viewerId)?.lastReadAt ?? null,
+    })),
+    hidden,
+  )
+
+  const summaries = conversations.map((conversation) => {
     const members: ConversationMemberSummary[] = conversation.members.flatMap((member) =>
       member.user
         ? [{
@@ -251,13 +263,7 @@ async function buildSummaries(
       lastMessageAt: lastMessage?.createdAt ?? null,
       members,
       lastMessage,
-      unreadCount: await countUnread(
-        app,
-        conversation.id,
-        viewerId,
-        viewer?.lastReadAt ?? null,
-        hidden,
-      ),
+      unreadCount: unread.get(conversation.id) ?? 0,
       isBlocked: isDmBlocked(
         conversation.isGroup,
         conversation.members.map((member) => member.userId),
@@ -266,7 +272,7 @@ async function buildSummaries(
         blockingViewer,
       ),
     }
-  }))
+  })
 
   return summaries.sort(compareConversations)
 }
