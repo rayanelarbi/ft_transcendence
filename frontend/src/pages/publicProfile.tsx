@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   AtSign,
+  Eye,
   GraduationCap,
   MessageCircle,
   ShieldCheck,
@@ -8,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import UserAvatar from '../components/UserAvatar'
 import { createConversation } from '../services/chatApi'
 import { ApiError } from '../services/http'
@@ -22,6 +23,9 @@ function PublicProfile() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { userId: userIdParameter } = useParams()
+  // ?preview: my own profile as other members see it (opened from the settings page)
+  const [searchParameters] = useSearchParams()
+  const isPreview = searchParameters.has('preview')
   const userId = Number(userIdParameter)
   const hasValidUserId = Number.isInteger(userId) && userId > 0
   const [profile, setProfile] = useState<PublicUserProfileResponse | null>(null)
@@ -40,7 +44,7 @@ function PublicProfile() {
       .then((response) => {
         if (ignoreResult) return
 
-        if (response.relationship.status === 'SELF') {
+        if (response.relationship.status === 'SELF' && !isPreview) {
           navigate('/profile', { replace: true })
           return
         }
@@ -63,26 +67,22 @@ function PublicProfile() {
       ignoreResult = true
       controller.abort()
     }
-  }, [hasValidUserId, navigate, userId])
+  }, [hasValidUserId, isPreview, navigate, userId])
 
   const openChat = async () => {
     setIsOpeningChat(true)
     setChatError(null)
-
     try {
       const conversation = await createConversation([userId])
       navigate(`/chat/${conversation.id}`)
     } catch (error: unknown) {
       if (error instanceof ApiError && error.status === 401) {
-        navigate('/401', { replace: true })
+        navigate('/login', { replace: true })
         return
       }
-
-      setChatError(
-        error instanceof ApiError && error.status === 403
-          ? t('userProfilePage.messageBlocked')
-          : t('userProfilePage.messageError'),
-      )
+      setChatError(error instanceof ApiError && error.status === 403
+        ? t('publicProfilePage.messageBlocked')
+        : t('publicProfilePage.messageError'))
     } finally {
       setIsOpeningChat(false)
     }
@@ -125,6 +125,8 @@ function PublicProfile() {
   }
 
   const { user, relationship } = profile
+  const isSelf = relationship.status === 'SELF'
+  const backLink = isSelf ? '/settings' : '/friends'
   const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ')
     || user.username
   const displayedLogin = user.login42 ?? user.username
@@ -132,10 +134,17 @@ function PublicProfile() {
 
   return (
     <main className="mx-auto min-h-[calc(100dvh-8rem)] max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <Link to="/friends" className="btn btn-ghost btn-sm mb-6">
+      <Link to={backLink} className="btn btn-ghost btn-sm mb-6">
         <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('publicProfilePage.back')}
+        {isSelf ? t('publicProfilePage.backToSettings') : t('publicProfilePage.back')}
       </Link>
+
+      {isSelf && (
+        <div role="status" className="alert mb-6">
+          <Eye aria-hidden="true" className="size-5" />
+          <span>{t('publicProfilePage.previewNotice')}</span>
+        </div>
+      )}
 
       <section className="overflow-hidden rounded-3xl border border-primary/20 bg-base-200 shadow-xl">
         <div className="h-28 bg-gradient-to-r from-primary/30 via-primary/15 to-transparent sm:h-36" />
@@ -160,7 +169,7 @@ function PublicProfile() {
               </p>
             </div>
 
-            <div className="flex flex-col items-stretch gap-2 sm:items-end">
+            <div className="flex flex-col items-stretch gap-3 sm:items-end sm:pb-2">
               <div className="flex items-center gap-2 rounded-full border border-base-content/10 bg-base-300 px-4 py-2 text-sm">
                 <span
                   aria-hidden="true"
@@ -170,19 +179,19 @@ function PublicProfile() {
                   ? t('publicProfilePage.online')
                   : t('publicProfilePage.offline')}
               </div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={isOpeningChat}
-                onClick={() => void openChat()}
-              >
-                {isOpeningChat ? (
-                  <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-                ) : (
-                  <MessageCircle aria-hidden="true" className="size-4" />
-                )}
-                {t('userProfilePage.message')}
-              </button>
+              {!isSelf && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={isOpeningChat}
+                  onClick={() => void openChat()}
+                >
+                  {isOpeningChat
+                    ? <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+                    : <MessageCircle aria-hidden="true" className="size-4" />}
+                  {t('publicProfilePage.message')}
+                </button>
+              )}
               {chatError && (
                 <p role="alert" className="max-w-52 text-sm text-error">
                   {chatError}

@@ -144,6 +144,7 @@ export const Messages = {
   VERIFICATION_TOKEN_INVALID: 'Back: Confirmation link is invalid or expired.',
   PASSWORD_ALREADY_SET: 'Back: This account already has a password.',
   PASSWORD_REQUIRED: 'Back: Choose a password first.',
+  WRONG_PASSWORD: 'Back: Current password is incorrect.',
 } as const
 
 
@@ -233,6 +234,36 @@ export const SetPasswordSchema = {
     },
   },
 } satisfies FastifySchema;
+
+
+// Same password rule as RegisterSchema
+export const ChangePasswordSchema = {
+  body: {
+    type: "object",
+    required: ["currentPassword", "newPassword"],
+    additionalProperties: false,
+    properties: {
+      currentPassword: { type: "string", minLength: 1 },
+      newPassword: { type: "string", minLength: 8 },
+      language: { type: "string", enum: ["en", "fr", "es"] },
+    },
+  },
+} satisfies FastifySchema;
+
+export interface ChangePasswordRoute extends RouteGenericInterface {
+  Body: {
+    currentPassword: string
+    newPassword: string
+    language?: Language
+  }
+  Reply: {
+    204: null
+    401: errorResponse
+    // Wrong current password. Not 401: the frontend would take it for an expired session.
+    403: errorResponse
+    500: errorResponse
+  }
+}
 
 
 //////////// Response function ///////////

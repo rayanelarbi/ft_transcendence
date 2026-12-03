@@ -154,6 +154,21 @@ export async function setInitialPassword(app: FastifyInstance, userId: number, s
         .update({ password });
 }
 
+// Replaces the session only if it is still the one the request was made with: another device
+// may have changed it meanwhile. Returns null in that case.
+export async function replaceSession(app: FastifyInstance, userId: number, currentSessionToken: string, sessionToken: string){
+    return app.prisma.orm.public.User
+        .where({ id: userId, sessionToken: currentSessionToken })
+        .update({ sessionToken });
+}
+
+// New password and new session in one write, under the same condition as replaceSession
+export async function updatePasswordAndSession(app: FastifyInstance, userId: number, currentSessionToken: string, password: string, sessionToken: string){
+    return app.prisma.orm.public.User
+        .where({ id: userId, sessionToken: currentSessionToken })
+        .update({ password, sessionToken });
+}
+
 //////// Password reset ////////
 
 // Only the latest link stays valid. The user row stays locked until the new link is saved,

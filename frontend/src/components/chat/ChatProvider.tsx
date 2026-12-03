@@ -173,6 +173,11 @@ function ChatProvider({ children }: { children: ReactNode }) {
           setSocketStatus(event.status)
           return
 
+        // Signed out from another device, or the password was changed there
+        case 'sessionEnded':
+          navigate('/login', { replace: true })
+          return
+
         case 'reconnected':
           // Events were missed while the socket was down: load everything again
           resync()
@@ -269,7 +274,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [socket, resync, reloadBlocks, refreshConversation])
+  }, [socket, resync, reloadBlocks, refreshConversation, navigate])
 
   const typing = useMemo(() => {
     const result: Record<number, number[]> = {}

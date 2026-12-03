@@ -11,7 +11,7 @@ import {
     saveIntraAvatar,
 } from '../service/avatar.ts'
 import { updateAvatar } from '../service/users.ts'
-import { sendEmailVerification, sendPasswordResetEmail } from "../service/mail.ts";
+import { sendEmailVerification, sendPasswordChangedEmail, sendPasswordResetEmail } from "../service/mail.ts";
 import { hashToken } from "../service/token.ts";
 
 
@@ -266,6 +266,58 @@ export async function setPassword(app: FastifyInstance, req: FastifyRequest<form
         if(!user)
             return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
         return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Changes the password from the settings page. The new session signs every other device
+// out; this one gets its cookies.
+export async function changePassword(app: FastifyInstance, req: FastifyRequest<forms.ChangePasswordRoute>, rep: FastifyReply<forms.ChangePasswordRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { currentPassword, newPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        // An account without a password sets its first one on /set-password
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+
+        const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+        const session = newSession();
+        const updated = await authService.updatePasswordAndSession(app, id, sessionToken, passwordHash, session.tokenHashed);
+        if(!updated)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        setSessionCookies(app, updated, session, rep);
+
+        // The password is changed: a mail failure must not report an error
+        try{
+            await sendPasswordChangedEmail(app, updated.email, `${app.config.FRONTEND_URL}/forgot-password`, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Signs every other device out: their JWT and refresh token carry the old sessionToken
+export async function logoutOtherSessions(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
+    try{
+        const { id, sessionToken } = req.user;
+        const session = newSession();
+        const user = await authService.replaceSession(app, id, sessionToken, session.tokenHashed);
+        if(!user)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        setSessionCookies(app, user, session, rep);
+        return rep.code(204).send();
     }
     catch(error: unknown){
         console.error(error);
