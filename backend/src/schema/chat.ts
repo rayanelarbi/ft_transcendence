@@ -16,12 +16,16 @@ export type ChatMessage = {
   id: number
   conversationId: number
   senderId: number
+  // The sender's username, also known once they left the group
+  senderName: string
   content: string
   createdAt: string
 }
 
 export type ConversationMemberSummary = PublicUserSummary & {
   role: ConversationRole
+  // When the member last read the conversation, for read receipts
+  lastReadAt: string | null
 }
 
 export type ConversationSummary = {
@@ -194,12 +198,13 @@ const ConversationNameSchema = {
 
 const ChatMessageSchema = {
   type: 'object',
-  required: ['id', 'conversationId', 'senderId', 'content', 'createdAt'],
+  required: ['id', 'conversationId', 'senderId', 'senderName', 'content', 'createdAt'],
   additionalProperties: false,
   properties: {
     id: { type: 'integer' },
     conversationId: { type: 'integer' },
     senderId: { type: 'integer' },
+    senderName: { type: 'string' },
     content: { type: 'string' },
     createdAt: { type: 'string' },
   },
@@ -207,11 +212,12 @@ const ChatMessageSchema = {
 
 const ConversationMemberSchema = {
   type: 'object',
-  required: [...PublicUserSummarySchema.required, 'role'],
+  required: [...PublicUserSummarySchema.required, 'role', 'lastReadAt'],
   additionalProperties: false,
   properties: {
     ...PublicUserSummarySchema.properties,
     role: { type: 'string', enum: ['OWNER', 'MEMBER'] },
+    lastReadAt: { type: ['string', 'null'] },
   },
 } as const
 

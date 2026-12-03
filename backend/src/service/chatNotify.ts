@@ -35,15 +35,25 @@ export async function notifyNewMessage(app: FastifyInstance, message: ChatMessag
   })
 }
 
-// To every member, or only to `userIds` when given
-export async function notifyConversationUpdated(
+// To every member
+export async function notifyConversationUpdated(app: FastifyInstance, conversationId: number) {
+  await safely(app, async () => {
+    const recipients = await listMemberIds(app, conversationId)
+    app.chatHub.send(recipients, { type: 'conversation:updated', conversationId })
+  })
+}
+
+// To every member: the others update their read receipts, the reader's other
+// tabs clear the unread count
+export async function notifyConversationRead(
   app: FastifyInstance,
   conversationId: number,
-  userIds?: number[],
+  userId: number,
+  lastReadAt: string,
 ) {
   await safely(app, async () => {
-    const recipients = userIds ?? await listMemberIds(app, conversationId)
-    app.chatHub.send(recipients, { type: 'conversation:updated', conversationId })
+    const recipients = await listMemberIds(app, conversationId)
+    app.chatHub.send(recipients, { type: 'conversation:read', conversationId, userId, lastReadAt })
   })
 }
 

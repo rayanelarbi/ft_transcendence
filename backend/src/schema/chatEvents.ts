@@ -11,6 +11,9 @@ export type ServerChatEvent =
   // The user is no longer a member (they left from another tab)
   | { type: 'conversation:removed'; conversationId: number }
   | { type: 'typing'; conversationId: number; userId: number }
+  // A member read the conversation up to `lastReadAt` (read receipts; for the
+  // reader's own tabs, the conversation has nothing unread anymore)
+  | { type: 'conversation:read'; conversationId: number; userId: number; lastReadAt: string }
   // The user blocked or unblocked someone (maybe from another tab): fetch
   // GET /blocks again, and the conversations, whose messages may have changed
   | { type: 'blocks:updated' }

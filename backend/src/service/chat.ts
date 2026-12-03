@@ -66,6 +66,11 @@ export function findBlockConflicts(
   return userIds.filter((id) => blockedByMe.has(id) || blockingMe.has(id))
 }
 
+// Users of `requested` who are not members yet, each once.
+export function newMemberIds(current: Set<number>, requested: number[]) {
+  return [...new Set(requested)].filter((id) => !current.has(id))
+}
+
 // Whether a block, in either direction, stands between the viewer and the other
 // user of a direct message. A group is never blocked as a whole.
 export function isDmBlocked(
@@ -89,7 +94,8 @@ export function compareConversations(
   const firstActivity = first.lastMessageAt ?? first.createdAt
   const secondActivity = second.lastMessageAt ?? second.createdAt
 
-  return secondActivity.localeCompare(firstActivity) || second.id - first.id
+  // Compared as dates: as text, "10:00:00Z" would sort after "10:00:00.5Z"
+  return Date.parse(secondActivity) - Date.parse(firstActivity) || second.id - first.id
 }
 
 type MessageRow = {
@@ -98,6 +104,7 @@ type MessageRow = {
   senderId: number
   content: string
   createdAt: Temporal.Instant
+  sender: { username: string } | null
 }
 
 export function toChatMessage(row: MessageRow): ChatMessage {
@@ -105,6 +112,8 @@ export function toChatMessage(row: MessageRow): ChatMessage {
     id: row.id,
     conversationId: row.conversationId,
     senderId: row.senderId,
+    // Messages go with their sender's account (ON DELETE CASCADE): never empty in practice
+    senderName: row.sender?.username ?? '',
     content: row.content,
     createdAt: row.createdAt.toString(),
   }
@@ -201,7 +210,7 @@ async function buildSummaries(
 
   const conversations = await app.prisma.orm.public.Conversation
     .where((conversation) => conversation.id.in(conversationIds))
-    .select('id', 'isGroup', 'name', 'createdAt', 'lastMessageAt')
+    .select('id', 'isGroup', 'name', 'createdAt')
     .include('members', (members) =>
       members
         .select('id', 'userId', 'role', 'joinedAt', 'lastReadAt')
@@ -215,7 +224,8 @@ async function buildSummaries(
         .where((message) => message.senderId.notIn(hidden))
         .select('id', 'conversationId', 'senderId', 'content', 'createdAt')
         .orderBy((message) => message.id.desc())
-        .limit(1),
+        .limit(1)
+        .include('sender', (users) => users.select('username')),
     )
     .all()
 
@@ -223,18 +233,24 @@ async function buildSummaries(
     const viewer = conversation.members.find((member) => member.userId === viewerId)
     const members: ConversationMemberSummary[] = conversation.members.flatMap((member) =>
       member.user
-        ? [{ ...toPublicUserSummary(member.user), role: member.role as ConversationRole }]
+        ? [{
+            ...toPublicUserSummary(member.user),
+            role: member.role as ConversationRole,
+            lastReadAt: member.lastReadAt?.toString() ?? null,
+          }]
         : [])
-    const lastMessage = conversation.messages[0]
+    const lastMessage = conversation.messages[0] ? toChatMessage(conversation.messages[0]) : null
 
     return {
       id: conversation.id,
       isGroup: conversation.isGroup,
       name: conversation.name,
       createdAt: conversation.createdAt.toString(),
-      lastMessageAt: conversation.lastMessageAt?.toString() ?? null,
+      // The last message the viewer sees: messages of users they blocked
+      // neither move the conversation up nor change its time
+      lastMessageAt: lastMessage?.createdAt ?? null,
       members,
-      lastMessage: lastMessage ? toChatMessage(lastMessage) : null,
+      lastMessage,
       unreadCount: await countUnread(
         app,
         conversation.id,
@@ -286,6 +302,7 @@ export async function listMessages(
     .where({ conversationId })
     .where((message) => message.senderId.notIn(hidden))
     .select('id', 'conversationId', 'senderId', 'content', 'createdAt')
+    .include('sender', (users) => users.select('username'))
     .orderBy((message) => message.id.desc())
 
   const { before } = options
@@ -423,9 +440,10 @@ export async function renameConversation(
 export async function createMessage(
   app: FastifyInstance,
   conversationId: number,
-  senderId: number,
+  sender: { id: number; username: string },
   content: string,
 ): Promise<ChatMessage> {
+  const senderId = sender.id
   const message = await app.prisma.transaction(async (tx) => {
     const created = await tx.orm.public.Message
       .select('id', 'conversationId', 'senderId', 'content', 'createdAt')
@@ -442,29 +460,45 @@ export async function createMessage(
     return created
   })
 
-  return toChatMessage(message)
+  return toChatMessage({ ...message, sender: { username: sender.username } })
 }
 
+// Returns the new read time, as an ISO string.
 export async function markConversationRead(
   app: FastifyInstance,
   conversationId: number,
   userId: number,
 ) {
-  return app.prisma.orm.public.ConversationMember
+  const lastReadAt = Temporal.Now.instant()
+
+  await app.prisma.orm.public.ConversationMember
     .where({ memberKey: createMemberKey(conversationId, userId) })
-    .update({ lastReadAt: Temporal.Now.instant() })
+    .update({ lastReadAt })
+
+  return lastReadAt.toString()
 }
 
-// Adds the users who are not members yet; returns their ids.
+// Adds the users who are not members yet, unless the group would then hold more
+// than `maxMembers`. The count and the inserts happen under a lock on the
+// conversation, so two owners' tabs adding at once cannot overfill it.
 export async function addMembers(
   app: FastifyInstance,
   conversationId: number,
   userIds: number[],
-) {
-  const current = new Set(await listMemberIds(app, conversationId))
-  const added = userIds.filter((id) => !current.has(id))
+  maxMembers: number,
+): Promise<{ full: true } | { full: false; added: number[] }> {
+  return app.prisma.transaction(async (tx) => {
+    await tx.orm.public.Conversation.where({ id: conversationId }).forNoKeyUpdate().first()
 
-  await app.prisma.transaction(async (tx) => {
+    const members = await tx.orm.public.ConversationMember
+      .where({ conversationId })
+      .select('userId')
+      .all()
+    const current = new Set(members.map((member) => member.userId))
+    const added = newMemberIds(current, userIds)
+
+    if (current.size + added.length > maxMembers) return { full: true }
+
     for (const userId of added) {
       await tx.orm.public.ConversationMember.create({
         memberKey: createMemberKey(conversationId, userId),
@@ -473,9 +507,9 @@ export async function addMembers(
         role: 'MEMBER',
       })
     }
-  })
 
-  return added
+    return { full: false, added }
+  })
 }
 
 // A group whose owner was deleted with their account has no owner left (the row

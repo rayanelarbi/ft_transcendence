@@ -15,13 +15,13 @@ import {
   getOrCreateDm,
   leaveConversation,
   listConversations,
-  listMemberIds,
   listMessages,
   markConversationRead,
   planConversation,
   renameConversation,
 } from '../../service/chat.ts'
 import {
+  notifyConversationRead,
   notifyConversationRemoved,
   notifyConversationUpdated,
   notifyNewMessage,
@@ -285,7 +285,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       const message = await createMessage(
         fastify,
         conversationId,
-        sessionUser.id,
+        sessionUser,
         request.body.content.trim(),
       )
 
@@ -313,8 +313,8 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
-      await markConversationRead(fastify, conversationId, sessionUser.id)
-      await notifyConversationUpdated(fastify, conversationId, [sessionUser.id])
+      const lastReadAt = await markConversationRead(fastify, conversationId, sessionUser.id)
+      await notifyConversationRead(fastify, conversationId, sessionUser.id, lastReadAt)
       return reply.code(200).send({ message: 'Conversation marked as read' })
     },
   )
@@ -367,14 +367,16 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(403).send({ error: BLOCKED })
       }
 
-      const memberCount = (await listMemberIds(fastify, conversationId)).length
       // The group may hold the owner plus GROUP_MAX_INVITES members
-      if (memberCount + userIds.length > GROUP_MAX_INVITES + 1) {
+      const result = await addMembers(fastify, conversationId, userIds, GROUP_MAX_INVITES + 1)
+
+      if (result.full) {
         return reply.code(400).send({ error: 'This group is full' })
       }
 
-      await addMembers(fastify, conversationId, userIds)
-      await notifyConversationUpdated(fastify, conversationId)
+      if (result.added.length > 0) {
+        await notifyConversationUpdated(fastify, conversationId)
+      }
 
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 

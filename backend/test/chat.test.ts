@@ -5,6 +5,7 @@ import {
   createMemberKey,
   findBlockConflicts,
   isDmBlocked,
+  newMemberIds,
   pickNextOwner,
   planConversation,
   toChatMessage,
@@ -72,6 +73,16 @@ describe('pickNextOwner', () => {
   })
 })
 
+describe('newMemberIds', () => {
+  it('keeps only users who are not members, each once', () => {
+    expect(newMemberIds(new Set([1, 2]), [2, 3, 3, 4])).toEqual([3, 4])
+  })
+
+  it('returns nothing when everyone is already a member', () => {
+    expect(newMemberIds(new Set([1, 2]), [1, 2])).toEqual([])
+  })
+})
+
 describe('isDmBlocked', () => {
   const none = new Set<number>()
 
@@ -120,6 +131,14 @@ describe('compareConversations', () => {
     ]
     expect(list.sort(compareConversations).map((item) => item.id)).toEqual([2, 1])
   })
+
+  it('compares dates, not text, when fractions of a second differ', () => {
+    const list = [
+      { id: 1, createdAt: '2026-12-01T10:00:00Z', lastMessageAt: null },
+      { id: 2, createdAt: '2026-12-01T10:00:00.5Z', lastMessageAt: null },
+    ]
+    expect(list.sort(compareConversations).map((item) => item.id)).toEqual([2, 1])
+  })
 })
 
 describe('toChatMessage', () => {
@@ -130,10 +149,12 @@ describe('toChatMessage', () => {
       senderId: 3,
       content: 'hello',
       createdAt: at('2026-12-02T10:00:00Z'),
+      sender: { username: 'bob' },
     })).toEqual({
       id: 1,
       conversationId: 2,
       senderId: 3,
+      senderName: 'bob',
       content: 'hello',
       createdAt: '2026-12-02T10:00:00Z',
     })
