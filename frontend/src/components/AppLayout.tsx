@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 import { useEffect } from "react";
 import { updatePresence } from "../services/userApi";
 import AppHeader from "./AppHeader";
+import ChatProvider from "./chat/ChatProvider";
 
 function AppLayout() {
   useEffect(() => {
@@ -25,12 +26,12 @@ function AppLayout() {
   }, []);
 
   return (
-    <>
+    <ChatProvider>
       <AppHeader />
       <div className="pb-20 lg:pb-0">
         <Outlet />
       </div>
-    </>
+    </ChatProvider>
   );
 }
 

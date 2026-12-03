@@ -121,6 +121,11 @@ export const router = createBrowserRouter([
 			},
 
 			{
+				path: '/chat/:conversationId',
+				element: <Chat/>
+			},
+
+			{
 				path: '/friends',
 				element: <Friends/>
 			},
