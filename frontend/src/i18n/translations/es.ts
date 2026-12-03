@@ -246,6 +246,8 @@ const es = {
       },
     },
     publicProfilePage: {
+      backToSettings: 'Volver a ajustes',
+      previewNotice: 'Así es como otros miembros de Peerly ven tu perfil.',
       message: 'Mensaje',
       messageError: 'No se pudo abrir la conversación. Inténtalo de nuevo.',
       messageBlocked: 'No puedes enviar mensajes a este usuario.',
@@ -442,7 +444,6 @@ const es = {
     settingsPage: {
       title: 'Ajustes',
       subtitle: 'Gestiona tu cuenta, tus preferencias y tu sesión.',
-      comingSoon: 'Próximamente',
       loading: 'Cargando tus ajustes...',
       error: {
         title: 'No se han podido cargar tus ajustes',
@@ -451,9 +452,7 @@ const es = {
       },
       sections: {
         account: 'Cuenta',
-        accountDescription: 'Tus datos de inicio de sesión. Edita tu nombre de usuario y tu avatar desde tu perfil.',
-        security: 'Seguridad',
-        securityDescription: 'Protege el acceso a tu cuenta.',
+        accountDescription: 'Tu cuenta. Edita tu nombre de usuario y tu avatar desde tu perfil.',
         preferences: 'Preferencias',
         preferencesDescription: 'Personaliza tu experiencia en Peerly.',
         session: 'Sesión',
@@ -461,21 +460,15 @@ const es = {
       },
       fields: {
         email: 'Correo electrónico',
-        username: 'Nombre de usuario',
         authentication: 'Método de inicio de sesión',
-        password: 'Contraseña',
-        twoFactor: 'Autenticación en dos pasos',
-        deleteAccount: 'Eliminar cuenta',
         language: 'Idioma',
-        theme: 'Tema',
-        notifications: 'Notificaciones',
-        privacy: 'Privacidad',
       },
       values: {
         intraAuthentication: 'OAuth de 42',
         peerlyAuthentication: 'Correo y contraseña',
       },
       actions: {
+        viewPublicProfile: 'Ver perfil público',
         editProfile: 'Editar perfil',
         signOut: 'Cerrar sesión',
       },

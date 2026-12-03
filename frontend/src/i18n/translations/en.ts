@@ -246,6 +246,8 @@ const en = {
       },
     },
     publicProfilePage: {
+      backToSettings: 'Back to settings',
+      previewNotice: 'This is how other Peerly members see your profile.',
       message: 'Message',
       messageError: 'The conversation could not be opened. Try again.',
       messageBlocked: 'You cannot message this user.',
@@ -442,7 +444,6 @@ const en = {
     settingsPage: {
       title: 'Settings',
       subtitle: 'Manage your account, preferences and session.',
-      comingSoon: 'Coming soon',
       loading: 'Loading your settings...',
       error: {
         title: 'Unable to load your settings',
@@ -451,9 +452,7 @@ const en = {
       },
       sections: {
         account: 'Account',
-        accountDescription: 'Your sign-in information. Edit your username and avatar from your profile.',
-        security: 'Security',
-        securityDescription: 'Protect access to your account.',
+        accountDescription: 'Your account. Edit your username and avatar from your profile.',
         preferences: 'Preferences',
         preferencesDescription: 'Customize your Peerly experience.',
         session: 'Session',
@@ -461,21 +460,15 @@ const en = {
       },
       fields: {
         email: 'Email address',
-        username: 'Username',
         authentication: 'Sign-in method',
-        password: 'Password',
-        twoFactor: 'Two-factor authentication',
-        deleteAccount: 'Delete account',
         language: 'Language',
-        theme: 'Theme',
-        notifications: 'Notifications',
-        privacy: 'Privacy',
       },
       values: {
         intraAuthentication: '42 OAuth',
         peerlyAuthentication: 'Email and password',
       },
       actions: {
+        viewPublicProfile: 'View public profile',
         editProfile: 'Edit profile',
         signOut: 'Sign out',
       },
