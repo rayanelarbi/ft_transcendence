@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import * as mail from '../src/service/mail.ts'
 import { sendPasswordChangedEmail } from '../src/service/mail.ts'
 
 function fakeApp() {
@@ -22,5 +23,27 @@ describe('sendPasswordChangedEmail', () => {
     await sendPasswordChangedEmail(app, 'ada@peerly.test', 'https://peerly.test/forgot-password', 'es')
 
     expect(sendMail.mock.calls[0][0].subject).toBe('Se ha cambiado tu contraseña de Peerly')
+  })
+})
+
+describe('email change emails', () => {
+  it('sends the confirmation link to the new address', async () => {
+    const { app, sendMail } = fakeApp()
+    await mail.sendEmailChangeConfirmation(app, 'new@peerly.test', 'ada', 'https://peerly.test/confirm-email#token=abc')
+
+    const message = sendMail.mock.calls[0][0]
+    expect(message.to).toBe('new@peerly.test')
+    expect(message.text).toContain('Hi ada,')
+    expect(message.text).toContain('https://peerly.test/confirm-email#token=abc')
+  })
+
+  it('names the new address in the alert to the previous one', async () => {
+    const { app, sendMail } = fakeApp()
+    await mail.sendEmailChangedAlert(app, 'ada@peerly.test', 'new@peerly.test', 'https://peerly.test', 'fr')
+
+    const message = sendMail.mock.calls[0][0]
+    expect(message.to).toBe('ada@peerly.test')
+    expect(message.subject).toBe('Votre adresse e-mail Peerly a été modifiée')
+    expect(message.text).toContain('new@peerly.test')
   })
 })

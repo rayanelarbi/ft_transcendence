@@ -16,6 +16,7 @@ import { AuthApiError, logoutApi, logoutOtherSessionsApi } from "../api/auth";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import UserAvatar from "../components/UserAvatar";
 import BlockedUsersList from "../components/settings/BlockedUsersList";
+import ChangeEmailDialog from "../components/settings/ChangeEmailDialog";
 import ChangePasswordDialog from "../components/settings/ChangePasswordDialog";
 import {
   getCurrentUser,
@@ -32,6 +33,7 @@ function Settings() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [otherSessions, setOtherSessions] = useState<
     "idle" | "pending" | "done" | "error"
   >("idle");
@@ -169,7 +171,19 @@ function Settings() {
               </Link>
             </div>
           </div>
-          <SettingsRow icon={Mail} label={t("settingsPage.fields.email")}>
+          <SettingsRow
+            icon={Mail}
+            label={t("settingsPage.fields.email")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setIsEmailDialogOpen(true)}
+              >
+                {t("settingsPage.actions.change")}
+              </button>
+            }
+          >
             <span className="truncate font-semibold">{user.email}</span>
           </SettingsRow>
           <SettingsRow
@@ -278,6 +292,11 @@ function Settings() {
         </SettingsSection>
       </div>
 
+      <ChangeEmailDialog
+        open={isEmailDialogOpen}
+        currentEmail={user.email}
+        onClose={() => setIsEmailDialogOpen(false)}
+      />
       <ChangePasswordDialog
         open={isPasswordDialogOpen}
         onClose={() => setIsPasswordDialogOpen(false)}

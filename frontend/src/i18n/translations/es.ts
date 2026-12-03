@@ -106,6 +106,14 @@ const es = {
         resend: 'Reenviar el enlace',
         resent: 'Si hay una cuenta pendiente de confirmación con esta dirección, un nuevo enlace está en camino.',
       },
+      confirmEmailChange: {
+        title: 'Nuevo correo electrónico',
+        checking: 'Confirmando tu nueva dirección…',
+        confirmed: '¡Listo! Tu cuenta ahora usa {{email}}.',
+        invalidLink: 'Este enlace no es válido o ha caducado. Pide uno nuevo desde tus ajustes.',
+        taken: 'Esta dirección ya la usa otra cuenta. Elige otra desde tus ajustes.',
+        toSettings: 'Ir a ajustes',
+      },
       verifyEmail: {
         title: 'Confirmación del correo',
         checking: 'Confirmando tu correo…',
@@ -474,6 +482,21 @@ const es = {
         otherSessionsError: 'No se pudo cerrar la sesión en tus otros dispositivos. Inténtalo de nuevo.',
         intraAuthentication: 'OAuth de 42',
         peerlyAuthentication: 'Correo y contraseña',
+      },
+      email: {
+        title: 'Cambiar correo electrónico',
+        description: 'Tu cuenta usa {{email}}. Enviaremos un enlace a la nueva dirección: el cambio se hace cuando lo abras.',
+        new: 'Nuevo correo electrónico',
+        submit: 'Enviar el enlace',
+        sent: 'Revisa {{email}}',
+        sentDetails: 'Abre el enlace que te enviamos allí en las próximas 24 horas. Hasta entonces, tu cuenta mantiene su dirección actual.',
+        errors: {
+          sameEmail: 'Ya es tu correo electrónico.',
+          wrongPassword: 'La contraseña no es correcta.',
+          taken: 'Esta dirección ya la usa otra cuenta.',
+          tooManyRequests: 'Demasiadas solicitudes. Espera unos minutos e inténtalo de nuevo.',
+          generic: 'No se pudo enviar el enlace. Inténtalo de nuevo.',
+        },
       },
       password: {
         title: 'Cambiar contraseña',

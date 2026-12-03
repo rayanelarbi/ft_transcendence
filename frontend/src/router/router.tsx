@@ -5,6 +5,7 @@ import ForgotPassword from "../pages/forgotPassword.tsx";
 import ResetPassword from '../pages/resetPassword.tsx'
 import CheckEmail from '../pages/checkEmail.tsx'
 import VerifyEmail from '../pages/verifyEmail.tsx'
+import ConfirmEmail from '../pages/confirmEmail.tsx'
 import SetPassword from '../pages/setPassword.tsx'
 import Legal from '../pages/legal.tsx'
 import HomePage from '../pages/homePage.tsx'
@@ -76,6 +77,12 @@ export const router = createBrowserRouter([
 	{
 		path: '/verify-email',
 		element: <VerifyEmail/>
+	},
+
+	// Link sent to the new address of an email change: works signed in or not
+	{
+		path: '/confirm-email',
+		element: <ConfirmEmail/>
 	},
 
 	{

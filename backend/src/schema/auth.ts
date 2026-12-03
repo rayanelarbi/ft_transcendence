@@ -145,6 +145,9 @@ export const Messages = {
   PASSWORD_ALREADY_SET: 'Back: This account already has a password.',
   PASSWORD_REQUIRED: 'Back: Choose a password first.',
   WRONG_PASSWORD: 'Back: Current password is incorrect.',
+  SAME_EMAIL: 'Back: This is already your email address.',
+  EMAIL_TAKEN: 'Back: This email address is already used by another account.',
+  EMAIL_CHANGE_TOKEN_INVALID: 'Back: Email change link is invalid or expired.',
 } as const
 
 
@@ -261,6 +264,62 @@ export interface ChangePasswordRoute extends RouteGenericInterface {
     401: errorResponse
     // Wrong current password. Not 401: the frontend would take it for an expired session.
     403: errorResponse
+    500: errorResponse
+  }
+}
+
+
+export const ChangeEmailSchema = {
+  body: {
+    type: "object",
+    required: ["newEmail", "currentPassword"],
+    additionalProperties: false,
+    properties: {
+      newEmail: { type: "string", format: "email" },
+      currentPassword: { type: "string", minLength: 1 },
+      language: { type: "string", enum: ["en", "fr", "es"] },
+    },
+  },
+} satisfies FastifySchema;
+
+export interface ChangeEmailRoute extends RouteGenericInterface {
+  Body: {
+    newEmail: string
+    currentPassword: string
+    language?: Language
+  }
+  Reply: {
+    // Link sent to the new address; the email changes once it is opened
+    202: { message: string }
+    400: errorResponse
+    401: errorResponse
+    403: errorResponse
+    409: errorResponse
+    500: errorResponse
+  }
+}
+
+export const ConfirmEmailChangeSchema = {
+  body: {
+    type: "object",
+    required: ["token"],
+    additionalProperties: false,
+    properties: {
+      token: { type: "string", minLength: 1 },
+      language: { type: "string", enum: ["en", "fr", "es"] },
+    },
+  },
+} satisfies FastifySchema;
+
+export interface ConfirmEmailChangeRoute extends RouteGenericInterface {
+  Body: {
+    token: string
+    language?: Language
+  }
+  Reply: {
+    200: { email: string }
+    400: errorResponse
+    409: errorResponse
     500: errorResponse
   }
 }

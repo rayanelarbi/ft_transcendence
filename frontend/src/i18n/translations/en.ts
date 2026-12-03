@@ -106,6 +106,14 @@ const en = {
         resend: 'Send the link again',
         resent: 'If this address has an account waiting for confirmation, a new link is on its way.',
       },
+      confirmEmailChange: {
+        title: 'New email address',
+        checking: 'Confirming your new address…',
+        confirmed: 'Done! Your account now uses {{email}}.',
+        invalidLink: 'This link is invalid or has expired. Ask for a new one from your settings.',
+        taken: 'This address is now used by another account. Choose another one from your settings.',
+        toSettings: 'Go to settings',
+      },
       verifyEmail: {
         title: 'Email confirmation',
         checking: 'Confirming your email…',
@@ -474,6 +482,21 @@ const en = {
         otherSessionsError: 'Your other devices could not be signed out. Try again.',
         intraAuthentication: '42 OAuth',
         peerlyAuthentication: 'Email and password',
+      },
+      email: {
+        title: 'Change email address',
+        description: 'Your account uses {{email}}. We will send a link to the new address: the change is made once you open it.',
+        new: 'New email address',
+        submit: 'Send the link',
+        sent: 'Check {{email}}',
+        sentDetails: 'Open the link we sent there within 24 hours. Until then, your account keeps its current address.',
+        errors: {
+          sameEmail: 'This is already your email address.',
+          wrongPassword: 'The password is incorrect.',
+          taken: 'This address is already used by another account.',
+          tooManyRequests: 'Too many requests. Wait a few minutes and try again.',
+          generic: 'The link could not be sent. Try again.',
+        },
       },
       password: {
         title: 'Change password',

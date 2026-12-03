@@ -167,3 +167,98 @@ export async function sendPasswordChangedEmail(app: FastifyInstance, to: string,
         notes: [t.ignore],
     });
 }
+
+// Email change: confirmation link to the new address
+
+const emailChangeTexts: Record<Language, {
+    subject: string; preheader: string; title: string;
+    hello: (username: string) => string; intro: string; button: string; expiry: string; ignore: string;
+}> = {
+    en: {
+        subject: 'Confirm your new Peerly email address',
+        preheader: 'One click to use this address for your Peerly account.',
+        title: 'Confirm your new email',
+        hello: (username) => `Hi ${username},`,
+        intro: 'You asked to use this address for your Peerly account. Confirm that it is yours to finish the change.',
+        button: 'Confirm my new email',
+        expiry: 'This link works once and expires in 24 hours. Until then, your account keeps its current address.',
+        ignore: "If you didn't ask for this, you can ignore this email: nothing will change.",
+    },
+    fr: {
+        subject: 'Confirmez votre nouvelle adresse e-mail Peerly',
+        preheader: 'Un clic pour utiliser cette adresse avec votre compte Peerly.',
+        title: 'Confirmez votre nouvelle adresse',
+        hello: (username) => `Bonjour ${username},`,
+        intro: 'Vous avez demandé à utiliser cette adresse pour votre compte Peerly. Confirmez qu’elle vous appartient pour terminer le changement.',
+        button: 'Confirmer ma nouvelle adresse',
+        expiry: "Ce lien ne fonctionne qu'une fois et expire dans 24 heures. D'ici là, votre compte garde son adresse actuelle.",
+        ignore: "Si vous n'avez rien demandé, ignorez cet e-mail : rien ne changera.",
+    },
+    es: {
+        subject: 'Confirma tu nuevo correo de Peerly',
+        preheader: 'Un clic para usar esta dirección en tu cuenta de Peerly.',
+        title: 'Confirma tu nuevo correo',
+        hello: (username) => `Hola ${username}:`,
+        intro: 'Pediste usar esta dirección en tu cuenta de Peerly. Confirma que es tuya para terminar el cambio.',
+        button: 'Confirmar mi nuevo correo',
+        expiry: 'Este enlace funciona una sola vez y caduca en 24 horas. Hasta entonces, tu cuenta mantiene su dirección actual.',
+        ignore: 'Si no lo pediste tú, puedes ignorar este correo: no cambiará nada.',
+    },
+};
+
+export async function sendEmailChangeConfirmation(app: FastifyInstance, to: string, username: string, link: string, language: Language = 'en') {
+    const t = emailChangeTexts[language] ?? emailChangeTexts.en;
+    await send(app, to, {
+        language,
+        subject: t.subject,
+        preheader: t.preheader,
+        title: t.title,
+        paragraphs: [t.hello(username), t.intro],
+        button: { label: t.button, url: link },
+        notes: [t.expiry, t.ignore],
+    });
+}
+
+// Email change: alert to the previous address once the change is done
+
+const emailChangedTexts: Record<Language, {
+    subject: string; preheader: string; title: string; intro: (newEmail: string) => string; button: string; ignore: string;
+}> = {
+    en: {
+        subject: 'Your Peerly email address was changed',
+        preheader: 'Your Peerly account uses a new email address.',
+        title: 'Email address changed',
+        intro: (newEmail) => `Your Peerly account now uses ${newEmail}. This address will no longer receive its emails.`,
+        button: 'Open Peerly',
+        ignore: "If this was you, there is nothing else to do. If it wasn't, contact the Peerly team: whoever made the change knew your password.",
+    },
+    fr: {
+        subject: 'Votre adresse e-mail Peerly a été modifiée',
+        preheader: 'Votre compte Peerly utilise une nouvelle adresse e-mail.',
+        title: 'Adresse e-mail modifiée',
+        intro: (newEmail) => `Votre compte Peerly utilise désormais ${newEmail}. Cette adresse ne recevra plus ses e-mails.`,
+        button: 'Ouvrir Peerly',
+        ignore: "Si c'était vous, vous n'avez rien d'autre à faire. Sinon, contactez l'équipe Peerly : l'auteur du changement connaissait votre mot de passe.",
+    },
+    es: {
+        subject: 'Se ha cambiado tu correo de Peerly',
+        preheader: 'Tu cuenta de Peerly usa un nuevo correo.',
+        title: 'Correo cambiado',
+        intro: (newEmail) => `Tu cuenta de Peerly ahora usa ${newEmail}. Esta dirección ya no recibirá sus correos.`,
+        button: 'Abrir Peerly',
+        ignore: 'Si fuiste tú, no tienes que hacer nada más. Si no, contacta con el equipo de Peerly: quien hizo el cambio conocía tu contraseña.',
+    },
+};
+
+export async function sendEmailChangedAlert(app: FastifyInstance, to: string, newEmail: string, link: string, language: Language = 'en') {
+    const t = emailChangedTexts[language] ?? emailChangedTexts.en;
+    await send(app, to, {
+        language,
+        subject: t.subject,
+        preheader: t.preheader,
+        title: t.title,
+        paragraphs: [t.intro(newEmail)],
+        button: { label: t.button, url: link },
+        notes: [t.ignore],
+    });
+}

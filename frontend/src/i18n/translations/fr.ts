@@ -106,6 +106,14 @@ const fr = {
         resend: 'Renvoyer le lien',
         resent: 'Si un compte attend une confirmation à cette adresse, un nouveau lien est en route.',
       },
+      confirmEmailChange: {
+        title: 'Nouvelle adresse e-mail',
+        checking: 'Confirmation de ta nouvelle adresse…',
+        confirmed: 'C’est fait ! Ton compte utilise maintenant {{email}}.',
+        invalidLink: 'Ce lien est invalide ou a expiré. Demandes-en un nouveau depuis tes paramètres.',
+        taken: 'Cette adresse est maintenant utilisée par un autre compte. Choisis-en une autre depuis tes paramètres.',
+        toSettings: 'Aller aux paramètres',
+      },
       verifyEmail: {
         title: 'Confirmation de l’e-mail',
         checking: 'Confirmation de votre adresse…',
@@ -474,6 +482,21 @@ const fr = {
         otherSessionsError: 'Tes autres appareils n’ont pas pu être déconnectés. Réessaie.',
         intraAuthentication: 'OAuth 42',
         peerlyAuthentication: 'E-mail et mot de passe',
+      },
+      email: {
+        title: 'Changer l’adresse e-mail',
+        description: 'Ton compte utilise {{email}}. Nous enverrons un lien à la nouvelle adresse : le changement se fait quand tu l’ouvres.',
+        new: 'Nouvelle adresse e-mail',
+        submit: 'Envoyer le lien',
+        sent: 'Consulte {{email}}',
+        sentDetails: 'Ouvre le lien que nous y avons envoyé dans les 24 heures. D’ici là, ton compte garde son adresse actuelle.',
+        errors: {
+          sameEmail: 'C’est déjà ton adresse e-mail.',
+          wrongPassword: 'Le mot de passe est incorrect.',
+          taken: 'Cette adresse est déjà utilisée par un autre compte.',
+          tooManyRequests: 'Trop de demandes. Attends quelques minutes et réessaie.',
+          generic: 'Le lien n’a pas pu être envoyé. Réessaie.',
+        },
       },
       password: {
         title: 'Changer le mot de passe',

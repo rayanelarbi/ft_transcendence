@@ -241,3 +241,46 @@ export async function verifyEmailWithToken(app: FastifyInstance, tokenHash: stri
             .update({ emailVerified: true, sessionToken });
     });
 }
+
+//////// Email change ////////
+
+// Only the latest link stays valid (same lock as createResetToken)
+export async function createEmailChangeToken(app: FastifyInstance, userId: number, newEmail: string, tokenHash: string, expiresAt: Date){
+    return app.prisma.transaction(async (tx) => {
+        await tx.orm.public.User.where({ id: userId }).forNoKeyUpdate().first();
+        await tx.orm.public.EmailChangeToken
+            .where({ userId })
+            .where((t) => t.usedAt.isNull())
+            .updateAndCount({ usedAt: new Date() });
+        return tx.orm.public.EmailChangeToken.create({ userId, newEmail, tokenHash, expiresAt });
+    });
+}
+
+/**
+ * Uses a link of the email change: marks the token used and saves the new address in one
+ * transaction. The link was opened from the new mailbox, which confirms it.
+ * Returns the previous and new addresses, or null when the token is unknown, used or expired.
+ * Throws a unique violation (see isUniqueViolation) when another account took the address
+ * since: the token then stays usable, the transaction being rolled back.
+ */
+export async function confirmEmailChangeWithToken(app: FastifyInstance, tokenHash: string){
+    return app.prisma.transaction(async (tx) => {
+        const now = new Date();
+        const token = await tx.orm.public.EmailChangeToken
+            .where({ tokenHash })
+            .where((t) => t.usedAt.isNull())
+            .where((t) => t.expiresAt.gt(now))
+            .update({ usedAt: now });
+        if (!token)
+            return null;
+        const previous = await tx.orm.public.User.where({ id: token.userId }).forNoKeyUpdate().first();
+        if (!previous)
+            return null;
+        const user = await tx.orm.public.User
+            .where({ id: token.userId })
+            .update({ email: token.newEmail, emailVerified: true });
+        if (!user)
+            return null;
+        return { user, previousEmail: previous.email };
+    });
+}

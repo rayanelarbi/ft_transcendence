@@ -147,6 +147,26 @@ export async function logoutOtherSessionsApi(): Promise<void> {
 	await postWithSession('logout_others');
 }
 
+// Mails a confirmation link to the new address; the email changes once it is opened.
+// 400: already this address / 403: wrong password / 409: used by another account / 429: too many requests
+export async function changeEmailApi(newEmail: string, currentPassword: string): Promise<void> {
+	await postWithSession('change_email', { newEmail, currentPassword, language: currentLanguage() });
+}
+
+// Target of the link sent to the new address. Returns the new address.
+// 400: link invalid or expired / 409: address taken by another account meanwhile
+export async function confirmEmailChangeApi(token: string): Promise<string> {
+	const response = await post('confirm_email_change', { token, language: currentLanguage() });
+	if (!response.ok) {
+		throw new AuthApiError(response.status);
+	}
+	const data: { email?: unknown } = await response.json();
+	if (typeof data.email !== 'string') {
+		throw new AuthApiError(response.status);
+	}
+	return data.email;
+}
+
 // -- Password reset --
 
 // sent: reset link emailed / intra: account signs in with 42 only / unknown: no account
