@@ -5,13 +5,16 @@ import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
 import { SESSION_COOKIE, type AuthToken } from "../plugins/02-jwt.ts"
 import {
+    deleteCustomAvatar,
     deleteIntraAvatar,
     detectAvatarExtension,
     isCustomAvatar,
     saveIntraAvatar,
 } from '../service/avatar.ts'
 import { updateAvatar } from '../service/users.ts'
+import { notifyAccountDeleted } from '../service/chatNotify.ts'
 import {
+    sendAccountDeletedEmail,
     sendEmailChangeConfirmation,
     sendEmailChangedAlert,
     sendEmailVerification,
@@ -389,6 +392,46 @@ export async function confirmEmailChange(app: FastifyInstance, req: FastifyReque
             console.error(error);
         }
         return rep.code(200).send({email: result.user.email});
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Deletes the account after checking the password. Signs this device out (cookies) and
+// the others (the user is gone, so their session checks fail).
+export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<forms.DeleteAccountRoute>, rep: FastifyReply<forms.DeleteAccountRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { currentPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+
+        const result = await authService.deleteAccount(app, id, sessionToken);
+        if(!result)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        clearTokens(rep);
+
+        // The account is gone: what follows must not report an error
+        await notifyAccountDeleted(app, id, result.sharedConversationIds);
+        try{
+            await deleteCustomAvatar(result.user.avatar);
+            await deleteIntraAvatar(result.user.avatar);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        try{
+            await sendAccountDeletedEmail(app, result.user.email, result.user.username, app.config.FRONTEND_URL, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(204).send(null);
     }
     catch(error: unknown){
         console.error(error);

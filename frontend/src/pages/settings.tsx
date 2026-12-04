@@ -8,6 +8,7 @@ import {
   MonitorSmartphone,
   Pencil,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ import UserAvatar from "../components/UserAvatar";
 import BlockedUsersList from "../components/settings/BlockedUsersList";
 import ChangeEmailDialog from "../components/settings/ChangeEmailDialog";
 import ChangePasswordDialog from "../components/settings/ChangePasswordDialog";
+import DeleteAccountDialog from "../components/settings/DeleteAccountDialog";
 import {
   getCurrentUser,
   UserApiError,
@@ -34,6 +36,7 @@ function Settings() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [otherSessions, setOtherSessions] = useState<
     "idle" | "pending" | "done" | "error"
   >("idle");
@@ -290,6 +293,31 @@ function Settings() {
             </button>
           </div>
         </SettingsSection>
+
+        <SettingsSection
+          title={t("settingsPage.sections.danger")}
+          description={t("settingsPage.sections.dangerDescription")}
+          danger
+        >
+          <SettingsRow
+            icon={Trash2}
+            label={t("settingsPage.fields.deleteAccount")}
+            danger
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-error"
+                onClick={() => setIsDeleteDialogOpen(true)}
+              >
+                {t("settingsPage.actions.deleteAccount")}
+              </button>
+            }
+          >
+            <span className="text-sm text-base-content/70">
+              {t("settingsPage.values.deleteAccountHint")}
+            </span>
+          </SettingsRow>
+        </SettingsSection>
       </div>
 
       <ChangeEmailDialog
@@ -301,6 +329,11 @@ function Settings() {
         open={isPasswordDialogOpen}
         onClose={() => setIsPasswordDialogOpen(false)}
       />
+      <DeleteAccountDialog
+        open={isDeleteDialogOpen}
+        username={user.username}
+        onClose={() => setIsDeleteDialogOpen(false)}
+      />
     </main>
   );
 }
@@ -308,15 +341,22 @@ function Settings() {
 type SettingsSectionProps = {
   title: string;
   description: string;
+  danger?: boolean;
   children: ReactNode;
 };
 
-function SettingsSection({ title, description, children }: SettingsSectionProps) {
+function SettingsSection({ title, description, danger, children }: SettingsSectionProps) {
   return (
-    <section className="card border border-base-content/10 bg-base-200">
+    <section
+      className={`card border bg-base-200 ${
+        danger ? "border-error/40" : "border-base-content/10"
+      }`}
+    >
       <div className="card-body gap-5 p-6 sm:p-8">
         <div>
-          <h2 className="card-title text-2xl">{title}</h2>
+          <h2 className={`card-title text-2xl ${danger ? "text-error" : ""}`}>
+            {title}
+          </h2>
           <p className="mt-1 text-sm text-base-content/55">{description}</p>
         </div>
         <div className="divide-y divide-base-content/10">{children}</div>
@@ -330,12 +370,17 @@ type SettingsRowProps = {
   label: string;
   children?: ReactNode;
   action?: ReactNode;
+  danger?: boolean;
 };
 
-function SettingsRow({ icon: Icon, label, children, action }: SettingsRowProps) {
+function SettingsRow({ icon: Icon, label, children, action, danger }: SettingsRowProps) {
   return (
     <div className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
-      <div className="rounded-xl bg-primary/10 p-3 text-primary">
+      <div
+        className={`rounded-xl p-3 ${
+          danger ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
+        }`}
+      >
         <Icon aria-hidden="true" className="size-5" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">

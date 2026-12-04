@@ -209,3 +209,8 @@ export async function resetPasswordApi(token: string, password: string): Promise
 		throw resetError(response);
 	}
 }
+
+// Deletes the account for good. 403: wrong password / 429: too many attempts
+export async function deleteAccountApi(currentPassword: string): Promise<void> {
+	await postWithSession('delete_account', { currentPassword, language: currentLanguage() });
+}

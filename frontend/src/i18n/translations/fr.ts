@@ -467,16 +467,20 @@ const fr = {
         preferencesDescription: 'Personnalise ton expérience Peerly.',
         session: 'Session',
         sessionDescription: 'Te déconnecter de Peerly sur cet appareil.',
+        danger: 'Zone de danger',
+        dangerDescription: 'Des actions irréversibles.',
       },
       fields: {
         password: 'Mot de passe',
         otherSessions: 'Autres appareils',
+        deleteAccount: 'Supprimer le compte',
         email: 'Adresse e-mail',
         authentication: 'Méthode de connexion',
         language: 'Langue',
       },
       values: {
         passwordHint: 'Le changer déconnecte tes autres appareils.',
+        deleteAccountHint: 'Efface définitivement ton profil, tes amis, tes messages et tes plannings.',
         otherSessionsHint: 'Connecté sur un appareil partagé ou perdu ? Déconnecte-le d’ici.',
         otherSessionsDone: 'Tes autres appareils ont été déconnectés.',
         otherSessionsError: 'Tes autres appareils n’ont pas pu être déconnectés. Réessaie.',
@@ -496,6 +500,17 @@ const fr = {
           taken: 'Cette adresse est déjà utilisée par un autre compte.',
           tooManyRequests: 'Trop de demandes. Attends quelques minutes et réessaie.',
           generic: 'Le lien n’a pas pu être envoyé. Réessaie.',
+        },
+      },
+      deleteAccount: {
+        title: 'Supprimer ton compte',
+        warning: "Cela efface ton profil, tes amis, tes messages et tes plannings. C'est irréversible. Les groupes dont tu fais partie continuent sans toi.",
+        confirmLabel: 'Tape {{username}} pour confirmer',
+        submit: 'Supprimer mon compte',
+        errors: {
+          wrongPassword: 'Le mot de passe est incorrect.',
+          tooManyAttempts: 'Trop de tentatives. Attends quelques minutes et réessaie.',
+          generic: "Le compte n'a pas pu être supprimé. Réessaie.",
         },
       },
       password: {
@@ -529,6 +544,7 @@ const fr = {
       actions: {
         change: 'Modifier',
         signOutOthers: 'Déconnecter les autres appareils',
+        deleteAccount: 'Supprimer le compte',
         cancel: 'Annuler',
         done: 'Terminé',
         viewPublicProfile: 'Voir le profil public',

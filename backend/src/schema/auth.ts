@@ -325,6 +325,33 @@ export interface ConfirmEmailChangeRoute extends RouteGenericInterface {
 }
 
 
+export const DeleteAccountSchema = {
+  body: {
+    type: "object",
+    required: ["currentPassword"],
+    additionalProperties: false,
+    properties: {
+      currentPassword: { type: "string", minLength: 1 },
+      language: { type: "string", enum: ["en", "fr", "es"] },
+    },
+  },
+} satisfies FastifySchema;
+
+export interface DeleteAccountRoute extends RouteGenericInterface {
+  Body: {
+    currentPassword: string
+    language?: Language
+  }
+  Reply: {
+    204: null
+    401: errorResponse
+    // Wrong password (see ChangePasswordRoute)
+    403: errorResponse
+    500: errorResponse
+  }
+}
+
+
 //////////// Response function ///////////
 export function userResponseAuth(
   user: { id: number; email: string; username: string },

@@ -467,16 +467,20 @@ const en = {
         preferencesDescription: 'Customize your Peerly experience.',
         session: 'Session',
         sessionDescription: 'Sign out of Peerly on this device.',
+        danger: 'Danger zone',
+        dangerDescription: 'Actions that cannot be undone.',
       },
       fields: {
         password: 'Password',
         otherSessions: 'Other devices',
+        deleteAccount: 'Delete account',
         email: 'Email address',
         authentication: 'Sign-in method',
         language: 'Language',
       },
       values: {
         passwordHint: 'Changing it signs out your other devices.',
+        deleteAccountHint: 'Removes your profile, friends, messages and planners for good.',
         otherSessionsHint: 'Signed in on a shared or lost device? Sign it out from here.',
         otherSessionsDone: 'Your other devices were signed out.',
         otherSessionsError: 'Your other devices could not be signed out. Try again.',
@@ -496,6 +500,17 @@ const en = {
           taken: 'This address is already used by another account.',
           tooManyRequests: 'Too many requests. Wait a few minutes and try again.',
           generic: 'The link could not be sent. Try again.',
+        },
+      },
+      deleteAccount: {
+        title: 'Delete your account',
+        warning: 'This deletes your profile, friends, messages and planners. It cannot be undone. Groups you are in keep going without you.',
+        confirmLabel: 'Type {{username}} to confirm',
+        submit: 'Delete my account',
+        errors: {
+          wrongPassword: 'The password is incorrect.',
+          tooManyAttempts: 'Too many attempts. Wait a few minutes and try again.',
+          generic: 'The account could not be deleted. Try again.',
         },
       },
       password: {
@@ -529,6 +544,7 @@ const en = {
       actions: {
         change: 'Change',
         signOutOthers: 'Sign out other devices',
+        deleteAccount: 'Delete account',
         cancel: 'Cancel',
         done: 'Done',
         viewPublicProfile: 'View public profile',

@@ -47,3 +47,15 @@ describe('email change emails', () => {
     expect(message.text).toContain('new@peerly.test')
   })
 })
+
+describe('sendAccountDeletedEmail', () => {
+  it('says goodbye in the language of the account', async () => {
+    const { app, sendMail } = fakeApp()
+    await mail.sendAccountDeletedEmail(app, 'ada@peerly.test', 'ada', 'https://peerly.test', 'fr')
+
+    const message = sendMail.mock.calls[0][0]
+    expect(message.to).toBe('ada@peerly.test')
+    expect(message.subject).toBe('Votre compte Peerly a été supprimé')
+    expect(message.text).toContain('Bonjour ada,')
+  })
+})

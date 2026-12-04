@@ -284,3 +284,42 @@ export async function confirmEmailChangeWithToken(app: FastifyInstance, tokenHas
         return { user, previousEmail: previous.email };
     });
 }
+
+//////// Account deletion ////////
+
+/**
+ * Deletes the account if the session is still the one the request was made with.
+ * The database removes what belongs to it (friendships, blocks, tokens, chat
+ * memberships and messages). Groups left without members are deleted here, and so are the
+ * planner lists the user owns, which have no foreign key.
+ * Returns the deleted user and the conversations other members still have, or null.
+ */
+export async function deleteAccount(app: FastifyInstance, userId: number, sessionToken: string){
+    return app.prisma.transaction(async (tx) => {
+        const user = await tx.orm.public.User.where({ id: userId, sessionToken }).forNoKeyUpdate().first();
+        if (!user)
+            return null;
+
+        const memberships = await tx.orm.public.ConversationMember.where({ userId }).select('conversationId').all();
+        const conversationIds = memberships.map((member) => member.conversationId);
+
+        const lists = await tx.orm.public.TasksList.where({ ownerId: userId }).select('id').all();
+        const listIds = lists.map((list) => list.id);
+        if (listIds.length > 0) {
+            await tx.orm.public.Tasks.where((task) => task.plannerId.in(listIds)).deleteAndCount();
+            await tx.orm.public.TasksList.where((list) => list.id.in(listIds)).deleteAndCount();
+        }
+
+        await tx.orm.public.User.where({ id: userId }).delete();
+
+        const sharedConversationIds: number[] = [];
+        for (const conversationId of conversationIds) {
+            const remaining = await tx.orm.public.ConversationMember.where({ conversationId }).select('id').first();
+            if (remaining)
+                sharedConversationIds.push(conversationId);
+            else
+                await tx.orm.public.Conversation.where({ id: conversationId }).delete();
+        }
+        return { user, sharedConversationIds };
+    });
+}

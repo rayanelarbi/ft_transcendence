@@ -467,16 +467,20 @@ const es = {
         preferencesDescription: 'Personaliza tu experiencia en Peerly.',
         session: 'Sesión',
         sessionDescription: 'Cierra sesión en Peerly en este dispositivo.',
+        danger: 'Zona de peligro',
+        dangerDescription: 'Acciones que no se pueden deshacer.',
       },
       fields: {
         password: 'Contraseña',
         otherSessions: 'Otros dispositivos',
+        deleteAccount: 'Eliminar cuenta',
         email: 'Correo electrónico',
         authentication: 'Método de inicio de sesión',
         language: 'Idioma',
       },
       values: {
         passwordHint: 'Cambiarla cierra la sesión en tus otros dispositivos.',
+        deleteAccountHint: 'Borra para siempre tu perfil, tus amigos, tus mensajes y tus planificadores.',
         otherSessionsHint: '¿Sesión abierta en un dispositivo compartido o perdido? Ciérrala desde aquí.',
         otherSessionsDone: 'Se ha cerrado la sesión en tus otros dispositivos.',
         otherSessionsError: 'No se pudo cerrar la sesión en tus otros dispositivos. Inténtalo de nuevo.',
@@ -496,6 +500,17 @@ const es = {
           taken: 'Esta dirección ya la usa otra cuenta.',
           tooManyRequests: 'Demasiadas solicitudes. Espera unos minutos e inténtalo de nuevo.',
           generic: 'No se pudo enviar el enlace. Inténtalo de nuevo.',
+        },
+      },
+      deleteAccount: {
+        title: 'Eliminar tu cuenta',
+        warning: 'Esto borra tu perfil, tus amigos, tus mensajes y tus planificadores. No se puede deshacer. Los grupos de los que formas parte siguen sin ti.',
+        confirmLabel: 'Escribe {{username}} para confirmar',
+        submit: 'Eliminar mi cuenta',
+        errors: {
+          wrongPassword: 'La contraseña es incorrecta.',
+          tooManyAttempts: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
+          generic: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
         },
       },
       password: {
@@ -529,6 +544,7 @@ const es = {
       actions: {
         change: 'Cambiar',
         signOutOthers: 'Cerrar sesión en otros dispositivos',
+        deleteAccount: 'Eliminar cuenta',
         cancel: 'Cancelar',
         done: 'Listo',
         viewPublicProfile: 'Ver perfil público',

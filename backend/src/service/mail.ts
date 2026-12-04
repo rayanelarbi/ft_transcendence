@@ -262,3 +262,51 @@ export async function sendEmailChangedAlert(app: FastifyInstance, to: string, ne
         notes: [t.ignore],
     });
 }
+
+// Account deleted
+
+const accountDeletedTexts: Record<Language, {
+    subject: string; preheader: string; title: string;
+    hello: (username: string) => string; intro: string; button: string; ignore: string;
+}> = {
+    en: {
+        subject: 'Your Peerly account was deleted',
+        preheader: 'Your account and its data are gone.',
+        title: 'Account deleted',
+        hello: (username) => `Hi ${username},`,
+        intro: 'Your Peerly account was deleted, together with your profile, friends, messages and planners. Thanks for having been part of Peerly.',
+        button: 'Visit Peerly',
+        ignore: "If you didn't delete your account, contact the Peerly team: whoever did it knew your password.",
+    },
+    fr: {
+        subject: 'Votre compte Peerly a été supprimé',
+        preheader: 'Votre compte et ses données ont été effacés.',
+        title: 'Compte supprimé',
+        hello: (username) => `Bonjour ${username},`,
+        intro: "Votre compte Peerly a été supprimé, avec votre profil, vos amis, vos messages et vos plannings. Merci d'avoir fait partie de Peerly.",
+        button: 'Aller sur Peerly',
+        ignore: "Si vous n'avez pas supprimé votre compte, contactez l'équipe Peerly : l'auteur de la suppression connaissait votre mot de passe.",
+    },
+    es: {
+        subject: 'Se ha eliminado tu cuenta de Peerly',
+        preheader: 'Tu cuenta y sus datos se han borrado.',
+        title: 'Cuenta eliminada',
+        hello: (username) => `Hola ${username}:`,
+        intro: 'Tu cuenta de Peerly se ha eliminado, junto con tu perfil, tus amigos, tus mensajes y tus planificadores. Gracias por haber formado parte de Peerly.',
+        button: 'Ir a Peerly',
+        ignore: 'Si no eliminaste tu cuenta, contacta con el equipo de Peerly: quien lo hizo conocía tu contraseña.',
+    },
+};
+
+export async function sendAccountDeletedEmail(app: FastifyInstance, to: string, username: string, link: string, language: Language = 'en') {
+    const t = accountDeletedTexts[language] ?? accountDeletedTexts.en;
+    await send(app, to, {
+        language,
+        subject: t.subject,
+        preheader: t.preheader,
+        title: t.title,
+        paragraphs: [t.hello(username), t.intro],
+        button: { label: t.button, url: link },
+        notes: [t.ignore],
+    });
+}
