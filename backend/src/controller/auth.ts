@@ -15,6 +15,7 @@ import { sendEmailVerification, sendPasswordResetEmail } from "../service/mail.t
 import { hashToken } from "../service/token.ts";
 import { syncIntraStats } from '../service/intraStats.ts'
 import { recordActivity } from '../service/analytics.ts'
+import { syncIntraHistory } from '../service/intraHistory.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -323,6 +324,8 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
             throw new Error('42 user could not be saved');
 
         await syncIntraStats(app, user.id, intraUser);
+        // no need to wait for this one
+        void syncIntraHistory(app, user.id, intraUser.id, tokenData.access_token);
 
         if (!isCustomAvatar(user.avatar)) {
             try {
