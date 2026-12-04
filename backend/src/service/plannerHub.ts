@@ -1,4 +1,4 @@
-import type { ServerPlannerEvent } from '../schema/plannerEvents.ts'
+import type { PlannerViewer, ServerPlannerEvent } from '../schema/plannerEvents.ts'
 import type { HubSocket } from './chatHub.ts'
 
 const OPEN = 1
@@ -6,7 +6,7 @@ const OPEN = 1
 // A socket may have this many lists open at once
 export const MAX_ROOMS_PER_SOCKET = 20
 
-type Member<Socket> = { socket: Socket; userId: number }
+type Member<Socket> = { socket: Socket; viewer: PlannerViewer }
 
 // The sockets that have each planner list open: one room per list. A user has
 // one socket per tab, and each tab joins the lists it shows.
@@ -16,13 +16,13 @@ export class PlannerHub<Socket extends HubSocket = HubSocket> {
   private readonly roomsOf = new Map<Socket, Set<number>>()
 
   // Returns false when the socket already has too many lists open
-  join(listId: number, userId: number, socket: Socket) {
+  join(listId: number, viewer: PlannerViewer, socket: Socket) {
     const joined = this.roomsOf.get(socket) ?? new Set<number>()
     if (joined.has(listId)) return true
     if (joined.size >= MAX_ROOMS_PER_SOCKET) return false
 
     const room = this.rooms.get(listId) ?? new Map<Socket, Member<Socket>>()
-    room.set(socket, { socket, userId })
+    room.set(socket, { socket, viewer })
     this.rooms.set(listId, room)
 
     joined.add(listId)
@@ -57,7 +57,11 @@ export class PlannerHub<Socket extends HubSocket = HubSocket> {
 
   // The users who have the list open, each once, in the order they joined
   viewers(listId: number) {
-    return [...new Set([...(this.rooms.get(listId)?.values() ?? [])].map((member) => member.userId))]
+    const byId = new Map<number, PlannerViewer>()
+    for (const { viewer } of this.rooms.get(listId)?.values() ?? []) {
+      if (!byId.has(viewer.id)) byId.set(viewer.id, viewer)
+    }
+    return [...byId.values()]
   }
 
   // Sends the event to every open socket in the room; returns how many got it
@@ -80,6 +84,6 @@ export class PlannerHub<Socket extends HubSocket = HubSocket> {
   }
 
   sendPresence(listId: number) {
-    return this.send(listId, { type: 'presence', listId, userIds: this.viewers(listId) })
+    return this.send(listId, { type: 'presence', listId, viewers: this.viewers(listId) })
   }
 }

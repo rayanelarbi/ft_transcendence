@@ -2,6 +2,9 @@
 // notifies: changes are made through the REST routes, and clients fetch the
 // list again when told it changed.
 
+// Someone who has a list open
+export type PlannerViewer = { id: number; username: string; avatar: string }
+
 // Events the server pushes to the sockets that joined a list
 export type ServerPlannerEvent =
   // Someone changed the list or its tasks: fetch it again. `by` is who did it,
@@ -10,7 +13,7 @@ export type ServerPlannerEvent =
   // The list was deleted: close it
   | { type: 'list:removed'; listId: number }
   // The users who have the list open now (each once, whatever their tab count)
-  | { type: 'presence'; listId: number; userIds: number[] }
+  | { type: 'presence'; listId: number; viewers: PlannerViewer[] }
   // The server refused to join: the list is gone or the user may not read it
   | { type: 'join:refused'; listId: number }
   | { type: 'pong' }

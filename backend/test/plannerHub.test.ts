@@ -14,14 +14,15 @@ function fakeSocket(readyState = 1) {
 }
 
 const updated = { type: 'list:updated', listId: 7, by: 1 } as const
+const user = (id: number) => ({ id, username: `user${id}`, avatar: `/a/${id}.png` })
 
 describe('PlannerHub', () => {
   it('sends only to the sockets that joined the list', () => {
     const hub = new PlannerHub()
     const viewer = fakeSocket()
     const elsewhere = fakeSocket()
-    hub.join(7, 1, viewer)
-    hub.join(8, 2, elsewhere)
+    hub.join(7, user(1), viewer)
+    hub.join(8, user(2), elsewhere)
 
     expect(hub.send(7, updated)).toBe(1)
     expect(viewer.sent).toEqual([JSON.stringify(updated)])
@@ -30,33 +31,33 @@ describe('PlannerHub', () => {
 
   it('skips sockets that are not open', () => {
     const hub = new PlannerHub()
-    hub.join(7, 1, fakeSocket(3))
+    hub.join(7, user(1), fakeSocket(3))
 
     expect(hub.send(7, updated)).toBe(0)
   })
 
   it('lists each viewer once, whatever their tab count', () => {
     const hub = new PlannerHub()
-    hub.join(7, 1, fakeSocket())
-    hub.join(7, 1, fakeSocket())
-    hub.join(7, 2, fakeSocket())
+    hub.join(7, user(1), fakeSocket())
+    hub.join(7, user(1), fakeSocket())
+    hub.join(7, user(2), fakeSocket())
 
-    expect(hub.viewers(7)).toEqual([1, 2])
+    expect(hub.viewers(7)).toEqual([user(1), user(2)])
   })
 
   it('sends the viewers to the room', () => {
     const hub = new PlannerHub()
     const socket = fakeSocket()
-    hub.join(7, 1, socket)
+    hub.join(7, user(1), socket)
 
     hub.sendPresence(7)
-    expect(JSON.parse(socket.sent[0])).toEqual({ type: 'presence', listId: 7, userIds: [1] })
+    expect(JSON.parse(socket.sent[0])).toEqual({ type: 'presence', listId: 7, viewers: [user(1)] })
   })
 
   it('removes a socket that leaves', () => {
     const hub = new PlannerHub()
     const socket = fakeSocket()
-    hub.join(7, 1, socket)
+    hub.join(7, user(1), socket)
 
     expect(hub.leave(7, socket)).toBe(true)
     expect(hub.leave(7, socket)).toBe(false)
@@ -67,20 +68,20 @@ describe('PlannerHub', () => {
     const hub = new PlannerHub()
     const socket = fakeSocket()
     const other = fakeSocket()
-    hub.join(7, 1, socket)
-    hub.join(8, 1, socket)
-    hub.join(8, 2, other)
+    hub.join(7, user(1), socket)
+    hub.join(8, user(1), socket)
+    hub.join(8, user(2), other)
 
     expect(hub.leaveAll(socket)).toEqual([7, 8])
     expect(hub.viewers(7)).toEqual([])
-    expect(hub.viewers(8)).toEqual([2])
+    expect(hub.viewers(8)).toEqual([user(2)])
   })
 
   it('empties the room of a deleted list', () => {
     const hub = new PlannerHub()
     const socket = fakeSocket()
-    hub.join(7, 1, socket)
-    hub.join(8, 1, socket)
+    hub.join(7, user(1), socket)
+    hub.join(8, user(1), socket)
 
     hub.closeRoom(7)
     expect(hub.viewers(7)).toEqual([])
@@ -91,12 +92,12 @@ describe('PlannerHub', () => {
     const hub = new PlannerHub()
     const socket = fakeSocket()
     for (let listId = 1; listId <= MAX_ROOMS_PER_SOCKET; listId++) {
-      expect(hub.join(listId, 1, socket)).toBe(true)
+      expect(hub.join(listId, user(1), socket)).toBe(true)
     }
 
-    expect(hub.join(MAX_ROOMS_PER_SOCKET + 1, 1, socket)).toBe(false)
+    expect(hub.join(MAX_ROOMS_PER_SOCKET + 1, user(1), socket)).toBe(false)
     // Joining a list it already has is not a new room
-    expect(hub.join(1, 1, socket)).toBe(true)
+    expect(hub.join(1, user(1), socket)).toBe(true)
   })
 })
 

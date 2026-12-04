@@ -1,10 +1,10 @@
-import { type FastifyPluginAsync } from 'fastify'
+import { type FastifyPluginAsync, type FastifyRequest } from 'fastify'
 import type { RawData, WebSocket } from 'ws'
 import { allowedOrigins } from '../../plugins/01-cors.ts'
 import { getSessionUser } from '../../service/auth.ts'
 import { canReadList, getListById } from '../../service/planner.ts'
 import { WS_CLOSE_SESSION_ENDED } from '../../schema/chatEvents.ts'
-import { parseClientEvent } from '../../schema/plannerEvents.ts'
+import { parseClientEvent, type PlannerViewer } from '../../schema/plannerEvents.ts'
 
 const HEARTBEAT_MS = 30_000
 
@@ -13,6 +13,8 @@ const HEARTBEAT_MS = 30_000
 // the session cookie sent on the upgrade request. Same checks as /chat/ws.
 const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
   const origins = new Set(allowedOrigins(fastify))
+  // The user loaded by preHandler, for the handler, which cannot wait for a query
+  const viewerOf = new WeakMap<FastifyRequest, PlannerViewer>()
 
   fastify.get(
     '/ws',
@@ -35,12 +37,18 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
         if (!sessionUser) {
           return reply.code(401).send({ error: 'Invalid session' })
         }
+        viewerOf.set(request, {
+          id: sessionUser.id,
+          username: sessionUser.username,
+          avatar: sessionUser.avatar,
+        })
       },
     },
     // Synchronous on purpose: listeners must be attached before any await, or
     // the first messages could be lost
     (socket: WebSocket, request) => {
       const { id: userId, sessionToken } = request.user
+      const viewer = viewerOf.get(request) ?? { id: userId, username: '', avatar: '' }
       const hub = fastify.plannerHub
       let alive = true
       let closed = false
@@ -50,7 +58,7 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
         // The socket may have closed during the query
         if (closed) return
 
-        if (!list || !canReadList(list, userId) || !hub.join(listId, userId, socket)) {
+        if (!list || !canReadList(list, userId) || !hub.join(listId, viewer, socket)) {
           socket.send(JSON.stringify({ type: 'join:refused', listId }))
           return
         }
