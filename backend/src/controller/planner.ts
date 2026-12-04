@@ -12,6 +12,8 @@ function sendRefusal(rep: FastifyReply, reason: Mutations.RefusalReason, notFoun
         return rep.code(403).send({message: "You are not allowed to modify this list"})
     if (reason === "invalid")
         return rep.code(400).send({message: "Invalid request"})
+    if (reason === "conflict")
+        return rep.code(409).send({message: "The list changed since you loaded it."})
     return rep.code(404).send({message: notFoundMessage})
 }
 
@@ -195,8 +197,11 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
 {
     try {
         // collab: all moves of one list in one transaction; every task must be in that list
-        const moves = (req.body.tasks ?? []).map((task) => ({id: task.id, position: task.position, column: task.column}))
+        const moves = (req.body.tasks ?? []).map((task) => ({id: task.id, position: task.position, column: task.column, from: task.from}))
         const result = await Mutations.moveTasks(app, req.user.id, moves)
+        // collab: another user moved first; the client shows these tasks instead
+        if (!result.ok && "tasks" in result)
+            return rep.code(409).send({message: "The list changed: someone else moved these tasks.", tasks: result.tasks})
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Tasks not found")
         return(rep.code(200).send({message: "tasks positions updated."}))

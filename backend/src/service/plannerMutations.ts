@@ -6,12 +6,17 @@ import { canModifyList } from './planner.ts'
 // Every write to a task goes through here, in one transaction that also saves
 // who changed the task and when, and moves the list's modifiedAt forward. The
 // list date is then the date of its latest change, whoever made it.
+//
+// The transaction first locks the list row (SELECT ... FOR NO KEY UPDATE): it is
+// the mutex of the list. Two users changing the same list wait for each other,
+// so a move never reads positions another move is writing.
 
 type Tx = Parameters<Parameters<FastifyInstance['prisma']['transaction']>[0]>[0]
 type TasksList = Models.public_TasksList
 type Task = Models.public_Tasks
 
-export type RefusalReason = 'not_found' | 'forbidden' | 'invalid'
+// conflict: the client moved tasks from positions another user has changed since
+export type RefusalReason = 'not_found' | 'forbidden' | 'invalid' | 'conflict'
 
 export type MutationResult<T> =
   | { ok: true; value: T; listId: number; modifiedAt: Temporal.Instant }
@@ -53,7 +58,30 @@ export function withoutTaskId(ids: readonly number[] | null, taskId: number) {
   return (ids ?? []).filter((id) => id !== taskId)
 }
 
-export type TaskMove = { id: number; position: number; column: string }
+// Where the client saw the task before the move. Tasks without a position or
+// column are sent as -1 and "none" by createTask, so null counts the same.
+export type TaskPlace = { position: number | null; column: string | null }
+
+export type TaskMove = { id: number; position: number; column: string; from?: TaskPlace }
+
+function samePlace(a: TaskPlace, b: TaskPlace) {
+  return (a.position ?? -1) === (b.position ?? -1) && (a.column ?? 'none') === (b.column ?? 'none')
+}
+
+// Moves whose task is no longer where the client saw it. Moves without `from`
+// are not checked.
+export function staleMoves(
+  moves: readonly TaskMove[],
+  current: readonly (Pick<Task, 'id'> & TaskPlace)[],
+) {
+  const byId = new Map(current.map((task) => [task.id, task]))
+  return moves
+    .filter((move) => {
+      const task = byId.get(move.id)
+      return move.from !== undefined && task !== undefined && !samePlace(move.from, task)
+    })
+    .map((move) => move.id)
+}
 
 // A move is valid when it names each task once, and every task is in the list
 export function checkMoves(
@@ -83,7 +111,8 @@ async function mutateList<T>(
 ): Promise<MutationResult<T>> {
   try {
     return await app.prisma.transaction(async (tx) => {
-      const list = await tx.orm.public.TasksList.where({ id: listId }).first()
+      // The list mutex: held until the transaction ends
+      const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
       if (!list) throw new MutationRefused('not_found')
       if (!canModifyList(list, userId)) throw new MutationRefused('forbidden')
 
@@ -176,7 +205,19 @@ export function deleteTask(app: FastifyInstance, userId: number, taskId: number)
   })
 }
 
-// Moves tasks of one list (order and Kanban column); all or nothing
+export function listTasksInOrder(app: FastifyInstance, listId: number) {
+  return app.prisma.orm.public.Tasks
+    .where({ plannerId: listId })
+    .orderBy((task) => task.position.asc())
+    .all()
+}
+
+/**
+ * Moves tasks of one list (order and Kanban column); all or nothing.
+ * Under the list lock, refuses with 'conflict' when a task is no longer where
+ * the client saw it: another user moved it first. The answer then carries the
+ * list's tasks as they are, for the client to show instead of its own order.
+ */
 export async function moveTasks(app: FastifyInstance, userId: number, moves: readonly TaskMove[]) {
   const first = moves[0]
   if (!first) return { ok: false as const, reason: 'invalid' as const }
@@ -184,13 +225,14 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
   const found = await app.prisma.orm.public.Tasks.select('plannerId').where({ id: first.id }).first()
   if (!found) return { ok: false as const, reason: 'not_found' as const }
 
-  return mutateList(app, found.plannerId, userId, async (tx, list, now) => {
+  const result = await mutateList(app, found.plannerId, userId, async (tx, list, now) => {
     const ids = moves.map((move) => move.id)
     const tasks = await tx.orm.public.Tasks
-      .select('id', 'plannerId')
+      .select('id', 'plannerId', 'position', 'column')
       .where((task) => task.id.in(ids))
       .all()
     if (!checkMoves(moves, tasks, list.id)) throw new MutationRefused('invalid')
+    if (staleMoves(moves, tasks).length > 0) throw new MutationRefused('conflict')
 
     for (const move of moves) {
       await tx.orm.public.Tasks
@@ -199,6 +241,10 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
     }
     return { moved: moves.length }
   })
+
+  if (!result.ok && result.reason === 'conflict')
+    return { ...result, tasks: await listTasksInOrder(app, found.plannerId) }
+  return result
 }
 
 export function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {

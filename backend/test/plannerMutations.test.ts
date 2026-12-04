@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill'
 import {
   checkMoves,
   editStamp,
+  staleMoves,
   statusStamp,
   withoutTaskId,
   withTaskId,
@@ -88,5 +89,42 @@ describe('checkMoves', () => {
 
   it('refuses an empty move', () => {
     expect(checkMoves([], tasks, 10)).toBe(false)
+  })
+})
+
+describe('staleMoves', () => {
+  const current = [
+    { id: 1, position: 0, column: 'todo' },
+    { id: 2, position: 1, column: 'todo' },
+    { id: 3, position: null, column: null },
+  ]
+
+  it('accepts moves from where the tasks still are', () => {
+    expect(staleMoves([
+      { id: 1, position: 1, column: 'todo', from: { position: 0, column: 'todo' } },
+      { id: 2, position: 0, column: 'todo', from: { position: 1, column: 'todo' } },
+    ], current)).toEqual([])
+  })
+
+  it('finds a task another user moved to another position', () => {
+    expect(staleMoves([
+      { id: 1, position: 1, column: 'todo', from: { position: 1, column: 'todo' } },
+    ], current)).toEqual([1])
+  })
+
+  it('finds a task another user moved to another column', () => {
+    expect(staleMoves([
+      { id: 2, position: 0, column: 'done', from: { position: 1, column: 'progress' } },
+    ], current)).toEqual([2])
+  })
+
+  it('treats no position or column as -1 and "none", as createTask sends them', () => {
+    expect(staleMoves([
+      { id: 3, position: 0, column: 'todo', from: { position: -1, column: 'none' } },
+    ], current)).toEqual([])
+  })
+
+  it('does not check moves without an origin', () => {
+    expect(staleMoves([{ id: 1, position: 5, column: 'done' }], current)).toEqual([])
   })
 })

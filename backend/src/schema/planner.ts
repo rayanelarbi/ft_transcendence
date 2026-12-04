@@ -28,6 +28,8 @@ export interface task{
 }
 
 export interface taskWithIds{ 
+  // collab: where the client saw the task before moving it (409 when it moved since)
+  from?: {position: number | null, column: string | null},
   id: number,
   title: string, 
   status: boolean,
