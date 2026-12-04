@@ -15,6 +15,14 @@ type NotificationRecord = {
   actor: Parameters<typeof toPublicUserSummary>[0] | null
 }
 
+type CreateNotificationInput = {
+  recipientId: number
+  actorId?: number | null
+  type: NotificationType
+  resourceType?: string | null
+  resourceId?: number | null
+}
+
 function toNotificationItem(notification: NotificationRecord): NotificationItem {
   return {
     id: notification.id,
@@ -43,6 +51,19 @@ function notificationSelection(app: FastifyInstance, recipientId: number) {
     .include('actor', (users) =>
       users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
     )
+}
+
+export async function createNotification(
+  app: FastifyInstance,
+  input: CreateNotificationInput,
+) {
+  return app.prisma.orm.public.Notification.create({
+    recipientId: input.recipientId,
+    actorId: input.actorId ?? null,
+    type: input.type,
+    resourceType: input.resourceType ?? null,
+    resourceId: input.resourceId ?? null,
+  })
 }
 
 export async function listNotifications(
