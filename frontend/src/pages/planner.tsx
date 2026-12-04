@@ -648,29 +648,62 @@ async function createTask() {
      
 }
 
-useEffect(() => {
-    if (sortType === "NULL") {
-        setFilterType("ALL");
-    }
-}, [sortType]);
+// useEffect(() => {
+//     if (sortType === "NULL") {
+//         setFilterType("ALL");
+//     }
+// }, [sortType]);
 
-const displayedLists = userList.filter(list =>
-        list.title.toLowerCase().includes(searchListInput.toLowerCase())
-    )
-    .filter(list =>
-        filterType === "ALL" || list.type === filterType
-    )
-    .sort((a, b) => {
-        if (sortType === "AZ")
-            return a.title.localeCompare(b.title);
+function removeFilter()
+{
+    setFilterType("ALL")
+    setSortType("NULL")
+}
 
-        if (sortType === "ZA")
-            return b.title.localeCompare(a.title);
+function filterList() {
+    return userList
+        .filter(list =>
+            list.title.toLowerCase().includes(searchListInput.toLowerCase())
+        )
+        .filter(list =>
+            filterType === "ALL" || list.type === filterType
+        )
+        .sort((a, b) => {
+            if (sortType === "AZ")
+                return a.title.localeCompare(b.title);
 
-        // if (sortType === "NULL" || filterType==="ALL")
-        //     return 0;
-        return 0;
-    });
+            if (sortType === "ZA")
+                return b.title.localeCompare(a.title);
+
+            if(sortType==="NULL")
+                    return 0;
+
+            return 0;
+        });
+}
+
+const displayedLists = filterList();
+
+// function filterList(){
+
+//     const displayedLists = userList.filter(list =>
+//             list.title.toLowerCase().includes(searchListInput.toLowerCase())
+//         )
+//         .filter(list =>
+//             filterType === "ALL" || list.type === filterType
+//         )
+//         .sort((a, b) => {
+//             if (sortType === "AZ")
+//                 return a.title.localeCompare(b.title);
+
+//             if (sortType === "ZA")
+//                 return b.title.localeCompare(a.title);
+
+//             // if (sortType === "NULL" || filterType==="ALL")
+//             //     return 0;
+//             return 0;
+//         });
+// }
 
     return(
     <div className="planner-page min-h-screen flex flex-col">
@@ -719,13 +752,13 @@ const displayedLists = userList.filter(list =>
                                 className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
                         </div>
                         <div className="flex items-center gap-1 w-full">
-                            <button type="button" onClick={() => setFilterType("To-Do")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                            <button type="button" onClick={() => {setFilterType("To-Do"); setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="L">
                                     L
                             </button>
-                            <button type="button" onClick={() => setFilterType("Kanban")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                            <button type="button" onClick={() => {setFilterType("Kanban");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
                                     K
                             </button>
-                            <button type="button" onClick={() => setFilterType("Weekly")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                            <button type="button" onClick={() => {setFilterType("Weekly");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="W">
                                     W
                             </button>
                             <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
@@ -734,7 +767,7 @@ const displayedLists = userList.filter(list =>
                             <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
                                     <ArrowUpZA size={18} />
                                 </button>
-                            <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
+                            <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
                                     ∅
                                 </button>
                         </div>
