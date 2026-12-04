@@ -1,0 +1,210 @@
+import type { FastifyInstance } from 'fastify'
+import { Temporal } from 'temporal-polyfill'
+import type { Models } from '../../prisma/contract.d'
+import { canModifyList } from './planner.ts'
+
+// Every write to a task goes through here, in one transaction that also saves
+// who changed the task and when, and moves the list's modifiedAt forward. The
+// list date is then the date of its latest change, whoever made it.
+
+type Tx = Parameters<Parameters<FastifyInstance['prisma']['transaction']>[0]>[0]
+type TasksList = Models.public_TasksList
+type Task = Models.public_Tasks
+
+export type RefusalReason = 'not_found' | 'forbidden' | 'invalid'
+
+export type MutationResult<T> =
+  | { ok: true; value: T; listId: number; modifiedAt: Temporal.Instant }
+  | { ok: false; reason: RefusalReason }
+
+// Thrown inside a transaction to roll it back and refuse the change
+class MutationRefused extends Error {
+  readonly reason: RefusalReason
+
+  constructor(reason: RefusalReason) {
+    super(reason)
+    this.reason = reason
+  }
+}
+
+//////// Pure helpers ////////
+
+// What every change to a task writes
+export function editStamp(userId: number, now: Temporal.Instant) {
+  return { modifiedAt: now, modifiedBy: userId }
+}
+
+// Completing a task saves when and by whom; reopening it clears both
+export function statusStamp(status: boolean, userId: number, now: Temporal.Instant) {
+  return {
+    ...editStamp(userId, now),
+    status,
+    completedAt: status ? now : null,
+    completedBy: status ? userId : null,
+  }
+}
+
+export function withTaskId(ids: readonly number[] | null, taskId: number) {
+  const current = ids ?? []
+  return current.includes(taskId) ? [...current] : [...current, taskId]
+}
+
+export function withoutTaskId(ids: readonly number[] | null, taskId: number) {
+  return (ids ?? []).filter((id) => id !== taskId)
+}
+
+export type TaskMove = { id: number; position: number; column: string }
+
+// A move is valid when it names each task once, and every task is in the list
+export function checkMoves(
+  moves: readonly TaskMove[],
+  tasksInList: readonly Pick<Task, 'id' | 'plannerId'>[],
+  listId: number,
+) {
+  const ids = moves.map((move) => move.id)
+  if (ids.length === 0 || new Set(ids).size !== ids.length) return false
+
+  const found = new Map(tasksInList.map((task) => [task.id, task.plannerId]))
+  return ids.every((id) => found.get(id) === listId)
+}
+
+//////// Transactions ////////
+
+/**
+ * Runs `run` in a transaction on a list the user may modify, after moving the
+ * list's modifiedAt to now. Refuses when the list is gone or read-only for the
+ * user; `run` refuses by throwing MutationRefused, which rolls everything back.
+ */
+async function mutateList<T>(
+  app: FastifyInstance,
+  listId: number,
+  userId: number,
+  run: (tx: Tx, list: TasksList, now: Temporal.Instant) => Promise<T>,
+): Promise<MutationResult<T>> {
+  try {
+    return await app.prisma.transaction(async (tx) => {
+      const list = await tx.orm.public.TasksList.where({ id: listId }).first()
+      if (!list) throw new MutationRefused('not_found')
+      if (!canModifyList(list, userId)) throw new MutationRefused('forbidden')
+
+      const now = Temporal.Now.instant()
+      const touched = await tx.orm.public.TasksList.where({ id: listId }).update({ modifiedAt: now })
+      if (!touched) throw new MutationRefused('not_found')
+
+      const value = await run(tx, touched, now)
+      return { ok: true as const, value, listId, modifiedAt: now }
+    })
+  } catch (error: unknown) {
+    if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
+    throw error
+  }
+}
+
+// Same as mutateList, for the list of one task, with the task read in the transaction
+async function mutateTask<T>(
+  app: FastifyInstance,
+  taskId: number,
+  userId: number,
+  run: (tx: Tx, task: Task, list: TasksList, now: Temporal.Instant) => Promise<T>,
+): Promise<MutationResult<T>> {
+  const found = await app.prisma.orm.public.Tasks.select('plannerId').where({ id: taskId }).first()
+  if (!found) return { ok: false, reason: 'not_found' }
+
+  return mutateList(app, found.plannerId, userId, async (tx, list, now) => {
+    const task = await tx.orm.public.Tasks.where({ id: taskId, plannerId: list.id }).first()
+    if (!task) throw new MutationRefused('not_found')
+    return run(tx, task, list, now)
+  })
+}
+
+//////// Mutations ////////
+
+export type NewTask = {
+  listId: number
+  title: string
+  description: string | null
+  status: boolean
+  position: number | null
+  column: string | null
+}
+
+// Creates the task and adds it to the list in the same transaction
+export function createTask(app: FastifyInstance, userId: number, input: NewTask) {
+  return mutateList(app, input.listId, userId, async (tx, list, now) => {
+    const task = await tx.orm.public.Tasks.create({
+      plannerId: list.id,
+      title: input.title,
+      description: input.description,
+      createdAt: now,
+      ...statusStamp(input.status, userId, now),
+      position: input.position,
+      column: input.column,
+      private: true,
+    })
+    await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withTaskId(list.tasks, task.id) })
+    return task
+  })
+}
+
+// Read and written under the same transaction, so two clicks cannot both read the old status
+export function toggleTask(app: FastifyInstance, userId: number, taskId: number) {
+  return mutateTask(app, taskId, userId, async (tx, task, _list, now) => {
+    const updated = await tx.orm.public.Tasks
+      .where({ id: task.id })
+      .update(statusStamp(!task.status, userId, now))
+    if (!updated) throw new MutationRefused('not_found')
+    return updated
+  })
+}
+
+export function renameTask(app: FastifyInstance, userId: number, taskId: number, title: string) {
+  return mutateTask(app, taskId, userId, async (tx, task, _list, now) => {
+    const updated = await tx.orm.public.Tasks
+      .where({ id: task.id })
+      .update({ title, ...editStamp(userId, now) })
+    if (!updated) throw new MutationRefused('not_found')
+    return updated
+  })
+}
+
+// Also removes the task from the list's task ids, which kept deleted ids before
+export function deleteTask(app: FastifyInstance, userId: number, taskId: number) {
+  return mutateTask(app, taskId, userId, async (tx, task, list) => {
+    await tx.orm.public.Tasks.where({ id: task.id }).delete()
+    await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withoutTaskId(list.tasks, task.id) })
+    return { id: task.id }
+  })
+}
+
+// Moves tasks of one list (order and Kanban column); all or nothing
+export async function moveTasks(app: FastifyInstance, userId: number, moves: readonly TaskMove[]) {
+  const first = moves[0]
+  if (!first) return { ok: false as const, reason: 'invalid' as const }
+
+  const found = await app.prisma.orm.public.Tasks.select('plannerId').where({ id: first.id }).first()
+  if (!found) return { ok: false as const, reason: 'not_found' as const }
+
+  return mutateList(app, found.plannerId, userId, async (tx, list, now) => {
+    const ids = moves.map((move) => move.id)
+    const tasks = await tx.orm.public.Tasks
+      .select('id', 'plannerId')
+      .where((task) => task.id.in(ids))
+      .all()
+    if (!checkMoves(moves, tasks, list.id)) throw new MutationRefused('invalid')
+
+    for (const move of moves) {
+      await tx.orm.public.Tasks
+        .where({ id: move.id })
+        .update({ position: move.position, column: move.column, ...editStamp(userId, now) })
+    }
+    return { moved: moves.length }
+  })
+}
+
+export function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {
+  return mutateList(app, listId, userId, async (tx, list) => {
+    const updated = await tx.orm.public.TasksList.where({ id: list.id }).update({ title })
+    if (!updated) throw new MutationRefused('not_found')
+    return updated
+  })
+}
