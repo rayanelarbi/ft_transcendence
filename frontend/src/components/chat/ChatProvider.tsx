@@ -31,6 +31,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
   const [listError, setListError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [socketStatus, setSocketStatus] = useState<SocketStatus>('stopped')
+  const [notificationRevision, setNotificationRevision] = useState(0)
   const [typingExpiries, setTypingExpiries] = useState<TypingExpiries>({})
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null)
   const [socket] = useState(() => new ChatSocket({
@@ -206,6 +207,10 @@ function ChatProvider({ children }: { children: ReactNode }) {
             activeConversationId: onScreen ? message.conversationId : null,
           })
 
+          if (message.senderId !== userId) {
+            setNotificationRevision((current) => current + 1)
+          }
+
           if (!known) void refreshConversation(message.conversationId)
           if (onScreen && message.senderId !== userId) {
             markConversationRead(message.conversationId).catch(() => undefined)
@@ -304,13 +309,14 @@ function ChatProvider({ children }: { children: ReactNode }) {
       activeIdRef.current = conversationId
     },
     unreadTotal: totalUnread(state.conversations),
+    notificationRevision,
     blockedUsers,
     blockedIds,
     block,
     unblock,
   }), [
     state, currentUserId, listError, isRefreshing, reloadConversations, socketStatus, typing, socket,
-    blockedUsers, blockedIds, block, unblock,
+    notificationRevision, blockedUsers, blockedIds, block, unblock,
   ])
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>

@@ -39,9 +39,7 @@ export function messageNotificationRecipientIds(
 export async function notifyNewMessage(app: FastifyInstance, message: ChatMessage) {
   await safely(app, async () => {
     const recipients = await membersNotBlocking(app, message.conversationId, message.senderId)
-    app.chatHub.send(recipients, { type: 'message:new', message })
-
-    await Promise.all(
+    const results = await Promise.allSettled(
       messageNotificationRecipientIds(recipients, message.senderId).map(
         (recipientId) => createNotification(app, {
           recipientId,
@@ -52,6 +50,14 @@ export async function notifyNewMessage(app: FastifyInstance, message: ChatMessag
         }),
       ),
     )
+
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        app.log.error({ err: result.reason }, 'chat notification creation failed')
+      }
+    }
+
+    app.chatHub.send(recipients, { type: 'message:new', message })
   })
 }
 

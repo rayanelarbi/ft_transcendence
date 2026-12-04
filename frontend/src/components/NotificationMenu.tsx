@@ -1,5 +1,5 @@
 import { Bell, CheckCheck, LoaderCircle } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import {
@@ -12,6 +12,7 @@ import {
 } from '../services/notificationApi'
 import { isAbortError } from '../services/http'
 import UserAvatar from './UserAvatar'
+import { useChat } from './chat/chatContext'
 
 const POLLING_INTERVAL = 30_000
 
@@ -37,6 +38,7 @@ function notificationDestination(notification: NotificationItem) {
 
 function NotificationMenu() {
   const { i18n, t } = useTranslation()
+  const { notificationRevision } = useChat()
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -46,31 +48,50 @@ function NotificationMenu() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [hasError, setHasError] = useState(false)
 
+  const refreshUnreadCount = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await getUnreadNotificationCount(signal)
+      setUnreadCount(response.unreadCount)
+    } catch (error) {
+      if (!isAbortError(error)) {
+        setHasError(true)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     const controller = new AbortController()
 
-    const refreshUnreadCount = async () => {
-      try {
-        const response = await getUnreadNotificationCount(controller.signal)
-        setUnreadCount(response.unreadCount)
-      } catch (error) {
-        if (!isAbortError(error)) {
-          setHasError(true)
-        }
-      }
-    }
-
-    void refreshUnreadCount()
+    const initialRefreshId = window.setTimeout(
+      () => refreshUnreadCount(controller.signal),
+      0,
+    )
     const intervalId = window.setInterval(
-      refreshUnreadCount,
+      () => refreshUnreadCount(controller.signal),
       POLLING_INTERVAL,
     )
 
     return () => {
       controller.abort()
+      window.clearTimeout(initialRefreshId)
       window.clearInterval(intervalId)
     }
-  }, [])
+  }, [refreshUnreadCount])
+
+  useEffect(() => {
+    if (notificationRevision === 0) return
+
+    const controller = new AbortController()
+    const refreshId = window.setTimeout(
+      () => refreshUnreadCount(controller.signal),
+      0,
+    )
+
+    return () => {
+      controller.abort()
+      window.clearTimeout(refreshId)
+    }
+  }, [notificationRevision, refreshUnreadCount])
 
   useEffect(() => {
     if (!isOpen) return
@@ -97,7 +118,7 @@ function NotificationMenu() {
 
     void loadNotifications()
     return () => controller.abort()
-  }, [isOpen])
+  }, [isOpen, notificationRevision])
 
   useEffect(() => {
     if (!isOpen) return
