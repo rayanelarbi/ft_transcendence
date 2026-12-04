@@ -28,6 +28,8 @@ model User {
   sentMessages           Message[]
   blocksGiven            Block[]              @relation("BlocksGiven")
   blocksReceived         Block[]              @relation("BlocksReceived")
+  receivedNotifications  Notification[]       @relation("NotificationRecipient")
+  triggeredNotifications Notification[]       @relation("NotificationActor")
 }
 
 enum FriendshipStatus {
@@ -164,4 +166,37 @@ model Block {
 
   @@index([blockerId])
   @@index([blockedId])
+}
+
+// Notifications are persisted so a user can read events that happened while
+// they were offline. The frontend translates `type`; no translated message is
+// stored in the database.
+enum NotificationType {
+  FRIEND_REQUEST_RECEIVED
+  FRIEND_REQUEST_ACCEPTED
+  FRIEND_REQUEST_REJECTED
+  FRIEND_REQUEST_CANCELLED
+  FRIEND_REMOVED
+  CHAT_MESSAGE_RECEIVED
+  PROFILE_UPDATED
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_DELETED
+}
+
+model Notification {
+  id           Int              @id @default(autoincrement())
+  recipientId  Int
+  actorId      Int?
+  type         NotificationType
+  resourceType String?
+  resourceId   Int?
+  isRead       Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead, createdAt])
+  @@index([actorId])
 }

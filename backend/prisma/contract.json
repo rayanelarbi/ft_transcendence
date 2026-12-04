@@ -28,6 +28,10 @@
       "model": "Message",
       "namespace": "public"
     },
+    "Notification": {
+      "model": "Notification",
+      "namespace": "public"
+    },
     "PasswordResetToken": {
       "model": "PasswordResetToken",
       "namespace": "public"
@@ -72,6 +76,51 @@
               {
                 "name": "ACCEPTED",
                 "value": "ACCEPTED"
+              }
+            ]
+          },
+          "NotificationType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "FRIEND_REQUEST_RECEIVED",
+                "value": "FRIEND_REQUEST_RECEIVED"
+              },
+              {
+                "name": "FRIEND_REQUEST_ACCEPTED",
+                "value": "FRIEND_REQUEST_ACCEPTED"
+              },
+              {
+                "name": "FRIEND_REQUEST_REJECTED",
+                "value": "FRIEND_REQUEST_REJECTED"
+              },
+              {
+                "name": "FRIEND_REQUEST_CANCELLED",
+                "value": "FRIEND_REQUEST_CANCELLED"
+              },
+              {
+                "name": "FRIEND_REMOVED",
+                "value": "FRIEND_REMOVED"
+              },
+              {
+                "name": "CHAT_MESSAGE_RECEIVED",
+                "value": "CHAT_MESSAGE_RECEIVED"
+              },
+              {
+                "name": "PROFILE_UPDATED",
+                "value": "PROFILE_UPDATED"
+              },
+              {
+                "name": "TASK_CREATED",
+                "value": "TASK_CREATED"
+              },
+              {
+                "name": "TASK_UPDATED",
+                "value": "TASK_UPDATED"
+              },
+              {
+                "name": "TASK_DELETED",
+                "value": "TASK_DELETED"
               }
             ]
           }
@@ -695,6 +744,136 @@
               "table": "Message"
             }
           },
+          "Notification": {
+            "fields": {
+              "actorId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "isRead": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "recipientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "resourceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "resourceType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "NotificationType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "actor": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "actorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "recipient": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "recipientId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actorId": {
+                  "column": "actorId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isRead": {
+                  "column": "isRead"
+                },
+                "recipientId": {
+                  "column": "recipientId"
+                },
+                "resourceId": {
+                  "column": "resourceId"
+                },
+                "resourceType": {
+                  "column": "resourceType"
+                },
+                "type": {
+                  "column": "type"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Notification"
+            }
+          },
           "PasswordResetToken": {
             "fields": {
               "createdAt": {
@@ -1172,6 +1351,21 @@
                   "namespace": "public"
                 }
               },
+              "receivedNotifications": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "recipientId"
+                  ]
+                },
+                "to": {
+                  "model": "Notification",
+                  "namespace": "public"
+                }
+              },
               "resetTokens": {
                 "cardinality": "1:N",
                 "on": {
@@ -1214,6 +1408,21 @@
                 },
                 "to": {
                   "model": "Message",
+                  "namespace": "public"
+                }
+              },
+              "triggeredNotifications": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "actorId"
+                  ]
+                },
+                "to": {
+                  "model": "Notification",
                   "namespace": "public"
                 }
               },
@@ -1945,6 +2154,151 @@
               },
               "uniques": []
             },
+            "Notification": {
+              "checks": [
+                {
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED')",
+                  "name": "Notification_type_check_aae544a2",
+                  "prefix": "Notification_type_check"
+                }
+              ],
+              "columns": {
+                "actorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "isRead": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "recipientId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "resourceId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "resourceType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "NotificationType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Notification_recipientId_idx_c9527cf8"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "recipientId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Notification"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Notification_actorId_idx_a58f6b4b"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "actorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Notification"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "actorId"
+                  ],
+                  "name": "Notification_actorId_idx_a58f6b4b",
+                  "prefix": "Notification_actorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "recipientId"
+                  ],
+                  "name": "Notification_recipientId_idx_c9527cf8",
+                  "prefix": "Notification_recipientId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "recipientId",
+                    "isRead",
+                    "createdAt"
+                  ],
+                  "name": "Notification_recipientId_isRead_createdAt_idx_f5035d6e",
+                  "prefix": "Notification_recipientId_isRead_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "PasswordResetToken": {
               "columns": {
                 "createdAt": {
@@ -2328,6 +2682,21 @@
                 "PENDING",
                 "ACCEPTED"
               ]
+            },
+            "NotificationType": {
+              "kind": "valueSet",
+              "values": [
+                "FRIEND_REQUEST_RECEIVED",
+                "FRIEND_REQUEST_ACCEPTED",
+                "FRIEND_REQUEST_REJECTED",
+                "FRIEND_REQUEST_CANCELLED",
+                "FRIEND_REMOVED",
+                "CHAT_MESSAGE_RECEIVED",
+                "PROFILE_UPDATED",
+                "TASK_CREATED",
+                "TASK_UPDATED",
+                "TASK_DELETED"
+              ]
             }
           }
         },
@@ -2335,7 +2704,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "27ffdfb4c83c9659b357488d22814fa99384ac4cdd61ef122a8cd0b73dde2c4f"
+    "storageHash": "6f71838efd52e9fae579628419ab50b50bb52025336b6f37c9194a0c31f50aea"
   },
   "execution": {
     "executionHash": "a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c",
