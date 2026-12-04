@@ -1,0 +1,307 @@
+import { Bell, CheckCheck, LoaderCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import {
+  getNotifications,
+  getUnreadNotificationCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type NotificationItem,
+  type NotificationType,
+} from '../services/notificationApi'
+import { isAbortError } from '../services/http'
+import UserAvatar from './UserAvatar'
+
+const POLLING_INTERVAL = 30_000
+
+function notificationDestination(notification: NotificationItem) {
+  if (notification.type === 'CHAT_MESSAGE_RECEIVED') {
+    return notification.resourceId
+      ? `/chat/${notification.resourceId}`
+      : '/chat'
+  }
+
+  if (notification.type.startsWith('TASK_')) {
+    return '/planner'
+  }
+
+  if (notification.type === 'PROFILE_UPDATED') {
+    return notification.actor
+      ? `/users/${notification.actor.id}`
+      : '/profile'
+  }
+
+  return '/friends'
+}
+
+function NotificationMenu() {
+  const { i18n, t } = useTranslation()
+  const navigate = useNavigate()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [isMarkingAll, setIsMarkingAll] = useState(false)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [hasError, setHasError] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await getUnreadNotificationCount(controller.signal)
+        setUnreadCount(response.unreadCount)
+      } catch (error) {
+        if (!isAbortError(error)) {
+          setHasError(true)
+        }
+      }
+    }
+
+    void refreshUnreadCount()
+    const intervalId = window.setInterval(
+      refreshUnreadCount,
+      POLLING_INTERVAL,
+    )
+
+    return () => {
+      controller.abort()
+      window.clearInterval(intervalId)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const controller = new AbortController()
+
+    const loadNotifications = async () => {
+      setIsLoading(true)
+      setHasError(false)
+
+      try {
+        const response = await getNotifications(controller.signal)
+        setNotifications(response.notifications)
+      } catch (error) {
+        if (!isAbortError(error)) {
+          setHasError(true)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void loadNotifications()
+    return () => controller.abort()
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [isOpen])
+
+  const notificationText = (
+    type: NotificationType,
+    actorName: string,
+  ) => t(`notifications.types.${type}`, { name: actorName })
+
+  const formatDate = (date: string) =>
+    new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(date))
+
+  const handleNotificationClick = async (notification: NotificationItem) => {
+    if (!notification.isRead) {
+      try {
+        const response = await markNotificationRead(notification.id)
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id ? response.notification : item,
+          ),
+        )
+        setUnreadCount((current) => Math.max(0, current - 1))
+      } catch {
+        setHasError(true)
+      }
+    }
+
+    setIsOpen(false)
+    navigate(notificationDestination(notification))
+  }
+
+  const handleMarkAllRead = async () => {
+    setIsMarkingAll(true)
+    setHasError(false)
+
+    try {
+      await markAllNotificationsRead()
+      setNotifications((current) =>
+        current.map((notification) => ({
+          ...notification,
+          isRead: true,
+        })),
+      )
+      setUnreadCount(0)
+    } catch {
+      setHasError(true)
+    } finally {
+      setIsMarkingAll(false)
+    }
+  }
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        className="btn btn-ghost btn-square relative"
+        aria-label={t('notifications.open')}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        title={t('notifications.open')}
+        onClick={() => setIsOpen((current) => !current)}
+      >
+        <Bell aria-hidden="true" className="size-5" />
+        {unreadCount > 0 && (
+          <span className="badge badge-primary badge-sm absolute -top-1 -right-1 min-w-5 px-1">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <section
+          className="absolute top-full right-0 z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-base-content/10 bg-base-200 shadow-2xl"
+          aria-label={t('notifications.title')}
+        >
+          <header className="flex items-center justify-between gap-3 border-b border-base-content/10 px-4 py-3">
+            <div>
+              <h2 className="font-semibold text-base-content">
+                {t('notifications.title')}
+              </h2>
+              <p className="text-xs text-base-content/60">
+                {t('notifications.unread', { count: unreadCount })}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={unreadCount === 0 || isMarkingAll}
+              onClick={handleMarkAllRead}
+            >
+              {isMarkingAll ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin"
+                />
+              ) : (
+                <CheckCheck aria-hidden="true" className="size-4" />
+              )}
+              <span className="hidden sm:inline">
+                {t('notifications.markAllRead')}
+              </span>
+            </button>
+          </header>
+
+          <div className="max-h-96 overflow-y-auto" role="menu">
+            {isLoading && (
+              <div className="flex items-center justify-center gap-2 p-8 text-sm text-base-content/60">
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-5 animate-spin"
+                />
+                {t('notifications.loading')}
+              </div>
+            )}
+
+            {!isLoading && hasError && (
+              <p className="p-6 text-center text-sm text-error">
+                {t('notifications.error')}
+              </p>
+            )}
+
+            {!isLoading && !hasError && notifications.length === 0 && (
+              <p className="p-8 text-center text-sm text-base-content/60">
+                {t('notifications.empty')}
+              </p>
+            )}
+
+            {!isLoading &&
+              notifications.map((notification) => {
+                const actorName =
+                  notification.actor?.username ?? t('notifications.system')
+
+                return (
+                  <button
+                    key={notification.id}
+                    type="button"
+                    role="menuitem"
+                    className={`flex w-full items-start gap-3 border-b border-base-content/10 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-base-300 ${
+                      notification.isRead ? '' : 'bg-primary/5'
+                    }`}
+                    onClick={() => handleNotificationClick(notification)}
+                  >
+                    {notification.actor ? (
+                      <UserAvatar
+                        src={notification.actor.avatar}
+                        alt={actorName}
+                        className="size-10 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <Bell aria-hidden="true" className="size-5" />
+                      </span>
+                    )}
+
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-base-content">
+                        {notificationText(notification.type, actorName)}
+                      </span>
+                      <time
+                        className="mt-1 block text-xs text-base-content/50"
+                        dateTime={notification.createdAt}
+                      >
+                        {formatDate(notification.createdAt)}
+                      </time>
+                    </span>
+
+                    {!notification.isRead && (
+                      <span
+                        className="mt-2 size-2 shrink-0 rounded-full bg-primary"
+                        aria-label={t('notifications.unreadIndicator')}
+                      />
+                    )}
+                  </button>
+                )
+              })}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+export default NotificationMenu

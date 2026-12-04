@@ -15,6 +15,7 @@ import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
 import LanguageSwitcher from "./LanguageSwitcher";
+import NotificationMenu from "./NotificationMenu";
 import { useChat } from "./chat/chatContext";
 
 type NavigationItem = {
@@ -108,6 +109,7 @@ function AppHeader() {
 
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
+              <NotificationMenu />
               <button
                 type="button"
                 onClick={handleLogout}
