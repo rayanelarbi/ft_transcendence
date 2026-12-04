@@ -1,15 +1,20 @@
-import { fastify, type FastifyInstance } from "fastify";
+import { type FastifyInstance } from "fastify";
 import type { Models } from "../../prisma/contract.d";
 import * as  forms from "../schema/planner.ts";
-import { Temporal } from '@js-temporal/polyfill';
-import { title } from "node:process";
+import { Temporal } from 'temporal-polyfill';
 import { param } from "@prisma/orm-postgres/relational-core/expression";
-
 
 
 type TasksList = Models.public_TasksList;
 type User = Models.public_User;
 
+
+export function canModifyList(
+    list: Pick<TasksList, "ownerId" | "allowedToModify">,
+    userId: number,
+) {
+    return list.ownerId === userId || list.allowedToModify.includes(userId);
+}
 
 export async function getListById(app: FastifyInstance, id: number){
     const list = await app.prisma.orm.public.TasksList.where({ id }).first();

@@ -1,18 +1,14 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import { Temporal } from '@js-temporal/polyfill';
-import type { Models } from "../../prisma/contract.d";
+import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
-
-type TasksList = Models.public_TasksList;
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
     console.log("////////// BODY RECEIVED:", req.body);
     console.log("////////// TYPE RECEIVED:", req.body.typeOfList);
     try{
-        await req.jwtVerify();
         const decoded= req.user;
 
         const newList: forms.tasksList={
@@ -59,7 +55,6 @@ export async function getListTasks(app: FastifyInstance, ids: number[])
 export async function getList(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply)
 {
     try{
-        await req.jwtVerify();
         const userId= req.user.id;
         const userList=  await Service.getListsAllowed(app, userId);
         // const userList= await Service.getListsByUserId(app, userId);
@@ -84,8 +79,6 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
 
 export async function createTask(app: FastifyInstance, req: FastifyRequest<forms.taskRoute>, rep: FastifyReply<forms.taskRoute>){
      try{
-        await req.jwtVerify();
-
         const newTask: forms.task= {
             title: req.body.title,
             status: req.body.status, 
@@ -100,6 +93,9 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
         const list = await Service.getListById(app, req.body.plannerId);
         if (!list) {
             return rep.code(404).send({message: "Error creating task: List not found"});}
+        if (!Service.canModifyList(list, req.user.id)) {
+            return rep.code(403).send({message: "You are not allowed to modify this list"});
+        }
         
         const task= await Service.createTask(app, newTask);
         const updatedTasks = [...(list.tasks ?? []), task.id];
@@ -137,6 +133,16 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
 {
     try {
         const id= req.body.id
+        const existingTask = await Service.getTaskById(app, id)
+        if (!existingTask)
+            return rep.code(404).send({message: "Error: Couldn't update task status. Task not found."})
+
+        const list = await Service.getListById(app, existingTask.plannerId)
+        if (!list)
+            return rep.code(404).send({message: "Error: Task list not found."})
+        if (!Service.canModifyList(list, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const task= await Service.updateTaskStatus(app, id)
         if(!task)
             return(rep.code(404).send({message: "Error: Couldn't update task status. Task not found."}))
@@ -151,6 +157,12 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
     try {
         const newTitle= req.body.newTitle
         const id = req.body.id
+        const existingList = await Service.getListById(app, id)
+        if (!existingList)
+            return rep.code(404).send({message: "Error: Couldn't update list title. List not found."})
+        if (!Service.canModifyList(existingList, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const list= await Service.updateListTitle(app, id, newTitle)
         if(!list)
             return(rep.code(404).send({message: "Error: Couldn't update list title. List not found."}))
@@ -168,6 +180,12 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
 {
     try {
         const id = req.body.id
+        const existingList = await Service.getListById(app, id)
+        if (!existingList)
+            return rep.code(404).send({message:"Error deleting list: No list found."})
+        if (!Service.canModifyList(existingList, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const deletedList = await Service.deleteList(app, id);
         if(!deletedList)
             return(rep.code(404).send({message:"Error deleting list: No list found."}))
@@ -181,6 +199,16 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
 {
     try {
         const id = req.body.id
+        const existingTask = await Service.getTaskById(app, id)
+        if (!existingTask)
+            return rep.code(404).send({message:"Error deleting task: No task found."})
+
+        const list = await Service.getListById(app, existingTask.plannerId)
+        if (!list)
+            return rep.code(404).send({message:"Error deleting task: List not found."})
+        if (!Service.canModifyList(list, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const deletedTask = await Service.deleteTask(app, id);
         if(!deletedTask)
             return(rep.code(404).send({message:"Error deleting task: No task found."}))
@@ -195,6 +223,16 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
     try {
         const id = req.body.id
         const newTitle= req.body.newTitle
+        const existingTask = await Service.getTaskById(app, id)
+        if (!existingTask)
+            return rep.code(404).send({message:"Error updating task: No task found."})
+
+        const list = await Service.getListById(app, existingTask.plannerId)
+        if (!list)
+            return rep.code(404).send({message:"Error updating task: List not found."})
+        if (!Service.canModifyList(list, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const updatedTask = await Service.updateTasktitle(app, id, newTitle);
         if(!updatedTask)
             return(rep.code(404).send({message:"Error updating task: No task found."}))
@@ -208,6 +246,21 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
 {
     try {
         const tasks = req.body.tasks
+        // Every moved task must be in a list the user may modify
+        const checkedLists = new Set<number>()
+        for (const task of tasks) {
+            const existingTask = await Service.getTaskById(app, task.id)
+            if (!existingTask)
+                return(rep.code(404).send({message: "Tasks not found"}));
+            if (checkedLists.has(existingTask.plannerId))
+                continue
+            const list = await Service.getListById(app, existingTask.plannerId)
+            if (!list)
+                return rep.code(404).send({message: "Error: Task list not found."})
+            if (!Service.canModifyList(list, req.user.id))
+                return rep.code(403).send({message: "You are not allowed to modify this list"})
+            checkedLists.add(list.id)
+        }
         for (const task of tasks) {
             console.log("///ID :", task.id);
             console.log("////Position :", task.position);
@@ -228,6 +281,12 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
         const username = req.body.invited;
         const listId = req.body.id;
         console.log("username and listId is: ", username, listId);
+        const list = await Service.getListById(app, listId)
+        if (!list)
+            return rep.code(404).send({message: "Error invite: List not found."})
+        if (!Service.canModifyList(list, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const user = await Service.searcheUserByUsername(app, username);
 
         if(!user)

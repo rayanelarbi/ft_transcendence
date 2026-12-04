@@ -103,3 +103,12 @@ For getting a cookie and veryfing integrity of token:
 curl -i http://localhost:3000/me \                                                         
   -H "Authorization: token_value"
 ```
+
+## Emails
+
+- `make up-dev` starts Mailpit (development only), which catches every email the
+  backend sends (account confirmation, password reset). Read them at
+  <http://localhost:8025>.
+- For real emails with `make up`, fill `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+  `SMTP_PASS` and `MAIL_FROM` in `.env`: see [docs/email.md](docs/email.md) for Gmail
+  or Brevo.
