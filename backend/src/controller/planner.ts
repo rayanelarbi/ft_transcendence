@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
+import { recordActivity } from "../service/analytics.ts";
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
@@ -130,6 +131,7 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
         const task= await Service.updateTaskStatus(app, id)
         if(!task)
             return(rep.code(404).send({message: "Error: Couldn't update task status. Task not found."}))
+        await recordActivity(app, req.user.id, 'tasksCompleted', task.status ? 1 : -1);
         return(rep.code(200).send(task));
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task status."}))
