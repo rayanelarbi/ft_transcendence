@@ -463,6 +463,12 @@ const en = {
         signOut: 'Sign out',
       },
     },
+    plannerPage: {
+      viewers: {
+        label: 'People on this list',
+        more: '+{{count}} more',
+      },
+    },
   },
 } as const
 

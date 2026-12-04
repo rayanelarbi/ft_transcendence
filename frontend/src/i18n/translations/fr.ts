@@ -463,6 +463,12 @@ const fr = {
         signOut: 'Se déconnecter',
       },
     },
+    plannerPage: {
+      viewers: {
+        label: 'Sur cette liste',
+        more: '+{{count}} autres',
+      },
+    },
   },
 } as const
 

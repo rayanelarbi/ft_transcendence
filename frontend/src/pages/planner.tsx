@@ -3,6 +3,8 @@ import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { saveTaskMoves } from "../services/plannerMoves"; // collab:
+import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
+import ListViewers from "../components/planner/ListViewers"; // collab:
 import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
 
 // import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -63,6 +65,12 @@ function Planner() {
     const [sortType, setSortType] = useState("NULL");
     const [showInviteInput, setShowInviteInput] = useState(false);
     const [filterType, setFilterType] = useState("ALL")
+    // collab: bumped to fetch the lists again when another user changes the open one
+    const [reloadKey, setReloadKey] = useState(0);
+    const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
+        onChanged: () => setReloadKey(key => key + 1),
+        onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
+    });
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
@@ -327,6 +335,9 @@ function Planner() {
                 if(!session)
                     session = guardPage;
                 setList(session)
+                // collab: the open list shows the fresh copy
+                if (Array.isArray(session))
+                    setActiveList(prev => session.find((list: listResponse) => list.id === prev.id) ?? prev)
             }
             catch (error) {
                 console.error("Erreur :", error);
@@ -334,7 +345,7 @@ function Planner() {
         }
 
         void getSessionDisplay();
-    }, []);
+    }, [reloadKey]); // collab:
 
     useEffect(() => {
         if (showNewList)
@@ -741,6 +752,7 @@ const displayedLists = userList.filter(list =>
                     </div>)}
                 </div>
             </div>)}
+            <ListViewers viewers={viewers} /> {/* collab: */}
             <div ref={inviteInputRef}>
                 {showInviteInput &&(
                     <>

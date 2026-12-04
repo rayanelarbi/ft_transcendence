@@ -463,6 +463,12 @@ const es = {
         signOut: 'Cerrar sesión',
       },
     },
+    plannerPage: {
+      viewers: {
+        label: 'En esta lista',
+        more: '+{{count}} más',
+      },
+    },
   },
 } as const
 
