@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { refreshSession } from '../../api/auth'
 import Conf from '../../config'
@@ -12,6 +13,7 @@ import {
 } from '../../services/chatApi'
 import { ChatSocket, type ChatSocketEvent, type SocketStatus } from '../../services/chatSocket'
 import { ApiError, isAbortError } from '../../services/http'
+import { showPeerlyToast } from '../../services/toast'
 import { getCurrentUser } from '../../services/userApi'
 import { chatReducer, initialChatState, totalUnread } from '../../utils/chatState'
 import { ChatContext, type ChatContextValue } from './chatContext'
@@ -26,6 +28,7 @@ type TypingExpiries = Record<number, Record<number, number>>
 // count, and the chat page keeps its conversations when the user comes back.
 function ChatProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [state, dispatch] = useReducer(chatReducer, initialChatState)
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [listError, setListError] = useState(false)
@@ -209,6 +212,14 @@ function ChatProvider({ children }: { children: ReactNode }) {
 
           if (message.senderId !== userId) {
             setNotificationRevision((current) => current + 1)
+            if (!onScreen) {
+              showPeerlyToast({
+                title: t('notifications.title'),
+                message: t('notifications.types.CHAT_MESSAGE_RECEIVED', {
+                  name: message.senderName,
+                }),
+              })
+            }
           }
 
           if (!known) void refreshConversation(message.conversationId)
@@ -279,7 +290,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [socket, resync, reloadBlocks, refreshConversation, navigate])
+  }, [socket, resync, reloadBlocks, refreshConversation, navigate, t])
 
   const typing = useMemo(() => {
     const result: Record<number, number[]> = {}
