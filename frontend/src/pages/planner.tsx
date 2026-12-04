@@ -61,6 +61,7 @@ function Planner() {
     const [searchListInput, setSearchListInput] = useState("");
     const [sortType, setSortType] = useState("NULL");
     const [showInviteInput, setShowInviteInput] = useState(false);
+    const [filterType, setFilterType] = useState("ALL")
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
@@ -579,7 +580,7 @@ const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>
         if(!response.ok)
             throw new Error("Error while completing task.");
 
-        const updatedTask = response.json()
+        const updatedTask = await response.json()
         console.log(updatedTask)
         setActiveList(prev => {
         if (!prev) return prev;
@@ -647,8 +648,17 @@ async function createTask() {
      
 }
 
+useEffect(() => {
+    if (sortType === "NULL") {
+        setFilterType("ALL");
+    }
+}, [sortType]);
+
 const displayedLists = userList.filter(list =>
         list.title.toLowerCase().includes(searchListInput.toLowerCase())
+    )
+    .filter(list =>
+        filterType === "ALL" || list.type === filterType
     )
     .sort((a, b) => {
         if (sortType === "AZ")
@@ -657,11 +667,11 @@ const displayedLists = userList.filter(list =>
         if (sortType === "ZA")
             return b.title.localeCompare(a.title);
 
-        if (sortType === "NULL")
-            return 0;
-
+        // if (sortType === "NULL" || filterType==="ALL")
+        //     return 0;
         return 0;
     });
+
     return(
     <div className="planner-page min-h-screen flex flex-col">
         <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
@@ -686,7 +696,6 @@ const displayedLists = userList.filter(list =>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("To-Do")}> To-do List </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Kanban")}> Kanban </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Weekly")}> Weekly Planner </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Monthly")}> Monthly Planner </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Personal")}> Personalized </button>
                 </div>
             )}
@@ -704,18 +713,31 @@ const displayedLists = userList.filter(list =>
 
             <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
                  {showListResearch && (
-                    <div className="flex items-center gap-1 w-full">
-                        <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
-                            className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
-                        <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
-                                <ArrowDownAZ size={18} />
+                    <div className="flex-col items-center gap-1 w-full">
+                        <div>
+                            <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
+                                className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
+                        </div>
+                        <div className="flex items-center gap-1 w-full">
+                            <button type="button" onClick={() => setFilterType("To-Do")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                                    L
                             </button>
-                        <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
-                                <ArrowUpZA size={18} />
+                            <button type="button" onClick={() => setFilterType("Kanban")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                                    K
                             </button>
-                        <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
-                                ∅
+                            <button type="button" onClick={() => setFilterType("Weekly")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                                    W
                             </button>
+                            <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
+                                    <ArrowDownAZ size={18} />
+                                </button>
+                            <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
+                                    <ArrowUpZA size={18} />
+                                </button>
+                            <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
+                                    ∅
+                                </button>
+                        </div>
                     </div>
                 )}
                 {displayedLists.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
