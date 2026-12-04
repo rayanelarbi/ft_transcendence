@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'1cac5919f4499b8641fcef34b9e9f773e70113e2701769cf21327af505109c16'>;
+  StorageHashBase<'cc63c3535fbdfdd6d12984f5590eff5d90f9b9112271eb363e79d82a4f8614e4'>;
 export type ExecutionHash =
   ExecutionHashBase<'cbbbe452c2f5eae4f8dd90fc59d62483d6a2d7a12e3efee05f91f3ed0e90bba2'>;
 export type ProfileHash =
@@ -312,6 +312,25 @@ export namespace Models {
     requester: public_User;
     readonly [RelationKeys]?: 'addressee' | 'requester';
   };
+  export type public_IntraCorrectionPoint = {
+    createdAt: FieldOutputTypes['public']['IntraCorrectionPoint']['createdAt'];
+    historicId: FieldOutputTypes['public']['IntraCorrectionPoint']['historicId'];
+    id: FieldOutputTypes['public']['IntraCorrectionPoint']['id'];
+    reason: FieldOutputTypes['public']['IntraCorrectionPoint']['reason'];
+    sum: FieldOutputTypes['public']['IntraCorrectionPoint']['sum'];
+    total: FieldOutputTypes['public']['IntraCorrectionPoint']['total'];
+    userId: FieldOutputTypes['public']['IntraCorrectionPoint']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
+  export type public_IntraLogtime = {
+    day: FieldOutputTypes['public']['IntraLogtime']['day'];
+    id: FieldOutputTypes['public']['IntraLogtime']['id'];
+    seconds: FieldOutputTypes['public']['IntraLogtime']['seconds'];
+    userId: FieldOutputTypes['public']['IntraLogtime']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_IntraProfile = {
     campus: FieldOutputTypes['public']['IntraProfile']['campus'];
     correctionPoints: FieldOutputTypes['public']['IntraProfile']['correctionPoints'];
@@ -396,6 +415,9 @@ export namespace Models {
     registrationCompleted: FieldOutputTypes['public']['User']['registrationCompleted'];
     sessionToken: FieldOutputTypes['public']['User']['sessionToken'];
     username: FieldOutputTypes['public']['User']['username'];
+    dailyActivities: public_UserDailyActivity[];
+    intraCorrectionPoints: public_IntraCorrectionPoint[];
+    intraLogtimes: public_IntraLogtime[];
     intraProfile: public_IntraProfile | null;
     intraProjects: public_IntraProject[];
     intraSkills: public_IntraSkill[];
@@ -404,6 +426,9 @@ export namespace Models {
     sentFriendRequests: public_Friendship[];
     verificationTokens: public_EmailVerificationToken[];
     readonly [RelationKeys]?:
+      | 'dailyActivities'
+      | 'intraCorrectionPoints'
+      | 'intraLogtimes'
       | 'intraProfile'
       | 'intraProjects'
       | 'intraSkills'
@@ -412,12 +437,24 @@ export namespace Models {
       | 'sentFriendRequests'
       | 'verificationTokens';
   };
+  export type public_UserDailyActivity = {
+    day: FieldOutputTypes['public']['UserDailyActivity']['day'];
+    id: FieldOutputTypes['public']['UserDailyActivity']['id'];
+    logins: FieldOutputTypes['public']['UserDailyActivity']['logins'];
+    minutesOnline: FieldOutputTypes['public']['UserDailyActivity']['minutesOnline'];
+    tasksCompleted: FieldOutputTypes['public']['UserDailyActivity']['tasksCompleted'];
+    userId: FieldOutputTypes['public']['UserDailyActivity']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
 }
 
 export declare const models: {
   public: {
     EmailVerificationToken: Models.public_EmailVerificationToken;
     Friendship: Models.public_Friendship;
+    IntraCorrectionPoint: Models.public_IntraCorrectionPoint;
+    IntraLogtime: Models.public_IntraLogtime;
     IntraProfile: Models.public_IntraProfile;
     IntraProject: Models.public_IntraProject;
     IntraSkill: Models.public_IntraSkill;
@@ -425,6 +462,7 @@ export declare const models: {
     Tasks: Models.public_Tasks;
     TasksList: Models.public_TasksList;
     User: Models.public_User;
+    UserDailyActivity: Models.public_UserDailyActivity;
   };
 };
 
@@ -615,6 +653,142 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Friendship';
                     readonly columns: readonly ['addresseeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly IntraCorrectionPoint: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly historicId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sum: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly total: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['historicId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'IntraCorrectionPoint_userId_createdAt_idx_f726f04a';
+                  readonly prefix: 'IntraCorrectionPoint_userId_createdAt_idx';
+                  readonly columns: readonly ['userId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'IntraCorrectionPoint_userId_idx_a489d58a';
+                  readonly prefix: 'IntraCorrectionPoint_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'IntraCorrectionPoint';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly IntraLogtime: {
+              columns: {
+                readonly day: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly seconds: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId', 'day'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'IntraLogtime_userId_idx_a489d58a';
+                  readonly prefix: 'IntraLogtime_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'IntraLogtime';
+                    readonly columns: readonly ['userId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1164,6 +1338,86 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly UserDailyActivity: {
+              columns: {
+                readonly day: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly logins: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly minutesOnline: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly tasksCompleted: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId', 'day'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'UserDailyActivity_userId_idx_a489d58a';
+                  readonly prefix: 'UserDailyActivity_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserDailyActivity';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly FriendshipStatus: {
@@ -1189,6 +1443,14 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Friendship';
     };
+    readonly IntraCorrectionPoint: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'IntraCorrectionPoint';
+    };
+    readonly IntraLogtime: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'IntraLogtime';
+    };
     readonly IntraProfile: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'IntraProfile';
@@ -1208,6 +1470,10 @@ type ContractBase = Omit<
     readonly Tasks: { readonly namespace: 'public' & NamespaceId; readonly model: 'Tasks' };
     readonly TasksList: { readonly namespace: 'public' & NamespaceId; readonly model: 'TasksList' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly UserDailyActivity: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'UserDailyActivity';
+    };
   };
   readonly domain: {
     readonly namespaces: {
@@ -1341,6 +1607,106 @@ type ContractBase = Omit<
                 readonly requesterId: { readonly column: 'requesterId' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly IntraCorrectionPoint: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly historicId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sum: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly total: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'IntraCorrectionPoint';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly historicId: { readonly column: 'historicId' };
+                readonly id: { readonly column: 'id' };
+                readonly reason: { readonly column: 'reason' };
+                readonly sum: { readonly column: 'sum' };
+                readonly total: { readonly column: 'total' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly IntraLogtime: {
+            readonly fields: {
+              readonly day: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly seconds: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'IntraLogtime';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly day: { readonly column: 'day' };
+                readonly id: { readonly column: 'id' };
+                readonly seconds: { readonly column: 'seconds' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -1786,6 +2152,39 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly dailyActivities: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserDailyActivity';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly intraCorrectionPoints: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'IntraCorrectionPoint';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly intraLogtimes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'IntraLogtime';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly intraProfile: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1882,6 +2281,57 @@ type ContractBase = Omit<
                 readonly registrationCompleted: { readonly column: 'registrationCompleted' };
                 readonly sessionToken: { readonly column: 'sessionToken' };
                 readonly username: { readonly column: 'username' };
+              };
+            };
+          };
+          readonly UserDailyActivity: {
+            readonly fields: {
+              readonly day: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly logins: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly minutesOnline: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly tasksCompleted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'UserDailyActivity';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly day: { readonly column: 'day' };
+                readonly id: { readonly column: 'id' };
+                readonly logins: { readonly column: 'logins' };
+                readonly minutesOnline: { readonly column: 'minutesOnline' };
+                readonly tasksCompleted: { readonly column: 'tasksCompleted' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
