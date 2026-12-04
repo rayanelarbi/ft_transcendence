@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
+import { saveTaskMoves } from "../services/plannerMoves"; // collab:
 import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
 
 // import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -340,6 +341,12 @@ function Planner() {
             titleRef.current?.focus();
         }, [showNewList]);
     
+    // collab: the list as the server has it, after another user's move won
+    function showServerTasks(tasks: Task[]) {
+        setActiveList(prev => ({...prev, fullTasks: tasks}));
+        setList(prev => prev.map(list => list.id === activeList.id ? {...list, fullTasks: tasks} : list));
+    }
+
     async function handleDrop(targetTaskId: number) {
         if (draggedTaskId === null || draggedTaskId === targetTaskId)
             return;
@@ -363,25 +370,10 @@ function Planner() {
         setActiveList(prev => ({...prev,fullTasks: updatedTasks}));
         setList(prev => prev.map(list => list.id === activeList.id ? { ...list, fullTasks: updatedTasks } : list));
 
-        try {
-            const response = await authenticatedFetch(
-                `${Conf.BACKEND_URL}/planner/updateTasksPositions`,
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({ tasks: updatedTasks })
-                }
-            );
-
-            if (!response.ok)
-                throw new Error("Error updating task positions.");
-
-    } catch (error) {
-        console.error(error);
-    }
+        // collab: refused when someone else moved first; show their order instead
+        const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
+        if (saved.status === "conflict")
+            showServerTasks(saved.tasks);
         setDraggedTaskId(null);
         setHoveredTaskId(null);
     }
@@ -462,32 +454,10 @@ async function handleKanbanDrop(
     setHoveredTaskId(null);
 
     // Backend
-    try {
-        const response = await authenticatedFetch(
-            `${Conf.BACKEND_URL}/planner/updateTasksPositions`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    tasks: updatedTasks.map(task => ({
-                        id: task.id,
-                        position: task.position,
-                        column: task.column
-                    }))
-                })
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error("Error updating Kanban positions.");
-        }
-
-    } catch (error) {
-        console.error(error);
-    }
+    // collab: refused when someone else moved first; show their order instead
+    const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
+    if (saved.status === "conflict")
+        showServerTasks(saved.tasks);
 }
 
 
