@@ -161,6 +161,7 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
         const deletedList = await Service.deleteList(app, id);
         if(!deletedList)
             return(rep.code(404).send({message:"Error deleting list: No list found."}))
+        Mutations.notifyListRemoved(app, id) // collab:
         return(rep.code(200).send({id, message:"List has been deleted."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while deleting list."}))  
@@ -232,6 +233,7 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
             await Service.addUserToReadList(app, listId, user.id);
         if(!isAllowedToModify)
             await Service.addUserToModifyList(app, listId, user.id);
+        Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
         return(rep.code(200).send());
     } catch (error) {
         return(rep.code(500).send());

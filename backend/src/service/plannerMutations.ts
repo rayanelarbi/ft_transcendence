@@ -109,8 +109,9 @@ async function mutateList<T>(
   userId: number,
   run: (tx: Tx, list: TasksList, now: Temporal.Instant) => Promise<T>,
 ): Promise<MutationResult<T>> {
+  let result: MutationResult<T>
   try {
-    return await app.prisma.transaction(async (tx) => {
+    result = await app.prisma.transaction(async (tx) => {
       // The list mutex: held until the transaction ends
       const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
       if (!list) throw new MutationRefused('not_found')
@@ -127,6 +128,19 @@ async function mutateList<T>(
     if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
     throw error
   }
+
+  // Only once committed: the others then fetch the list as it is now
+  notifyListUpdated(app, listId, userId)
+  return result
+}
+
+export function notifyListUpdated(app: FastifyInstance, listId: number, by: number) {
+  app.plannerHub.send(listId, { type: 'list:updated', listId, by })
+}
+
+export function notifyListRemoved(app: FastifyInstance, listId: number) {
+  app.plannerHub.send(listId, { type: 'list:removed', listId })
+  app.plannerHub.closeRoom(listId)
 }
 
 // Same as mutateList, for the list of one task, with the task read in the transaction

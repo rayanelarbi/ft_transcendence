@@ -1,0 +1,49 @@
+// Events of the planner socket, /planner/ws. Like the chat socket, it only
+// notifies: changes are made through the REST routes, and clients fetch the
+// list again when told it changed.
+
+// Events the server pushes to the sockets that joined a list
+export type ServerPlannerEvent =
+  // Someone changed the list or its tasks: fetch it again. `by` is who did it,
+  // so a client can skip the refetch for its own changes.
+  | { type: 'list:updated'; listId: number; by: number }
+  // The list was deleted: close it
+  | { type: 'list:removed'; listId: number }
+  // The users who have the list open now (each once, whatever their tab count)
+  | { type: 'presence'; listId: number; userIds: number[] }
+  // The server refused to join: the list is gone or the user may not read it
+  | { type: 'join:refused'; listId: number }
+  | { type: 'pong' }
+
+// Events a client may send
+export type ClientPlannerEvent =
+  | { type: 'join'; listId: number }
+  | { type: 'leave'; listId: number }
+  | { type: 'ping' }
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+}
+
+// Returns null for anything that is not a known, well-formed client event
+export function parseClientEvent(raw: string): ClientPlannerEvent | null {
+  let data: unknown
+
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    return null
+  }
+
+  if (!data || typeof data !== 'object') return null
+
+  const event = data as Record<string, unknown>
+
+  if (event.type === 'ping') return { type: 'ping' }
+
+  if ((event.type === 'join' || event.type === 'leave') && isPositiveInteger(event.listId)) {
+    return { type: event.type, listId: event.listId }
+  }
+
+  return null
+}

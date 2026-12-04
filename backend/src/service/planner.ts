@@ -16,6 +16,14 @@ export function canModifyList(
     return list.ownerId === userId || list.allowedToModify.includes(userId);
 }
 
+// collab: who may open the list (and its live updates)
+export function canReadList(
+    list: Pick<TasksList, "ownerId" | "allowedToRead" | "allowedToModify">,
+    userId: number,
+) {
+    return canModifyList(list, userId) || list.allowedToRead.includes(userId);
+}
+
 export async function getListById(app: FastifyInstance, id: number){
     const list = await app.prisma.orm.public.TasksList.where({ id }).first();
     return list;
