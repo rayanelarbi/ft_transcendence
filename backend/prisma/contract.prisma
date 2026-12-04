@@ -97,7 +97,9 @@ model Tasks{
   dueDate               DateTime?
   createdAt             DateTime
   modifiedAt            DateTime
+  modifiedBy            Int?
   completedAt           DateTime?
+  completedBy           Int?
   position              Int?
   private               Boolean @default(true)
   column                String?

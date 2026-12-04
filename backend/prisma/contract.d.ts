@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'94396437b59c7b5841840b26afbf6f78398279fe1e9b638090c3d7d87031ffc2'>;
+  StorageHashBase<'2915a503cf23b031d8394fe3895f381579685c526aef3cbc4e4b40060904323a'>;
 export type ExecutionHash =
   ExecutionHashBase<'a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c'>;
 export type ProfileHash =
@@ -374,11 +374,13 @@ export namespace Models {
   export type public_Tasks = {
     column: FieldOutputTypes['public']['Tasks']['column'];
     completedAt: FieldOutputTypes['public']['Tasks']['completedAt'];
+    completedBy: FieldOutputTypes['public']['Tasks']['completedBy'];
     createdAt: FieldOutputTypes['public']['Tasks']['createdAt'];
     description: FieldOutputTypes['public']['Tasks']['description'];
     dueDate: FieldOutputTypes['public']['Tasks']['dueDate'];
     id: FieldOutputTypes['public']['Tasks']['id'];
     modifiedAt: FieldOutputTypes['public']['Tasks']['modifiedAt'];
+    modifiedBy: FieldOutputTypes['public']['Tasks']['modifiedBy'];
     plannerId: FieldOutputTypes['public']['Tasks']['plannerId'];
     position: FieldOutputTypes['public']['Tasks']['position'];
     private: FieldOutputTypes['public']['Tasks']['private'];
@@ -1046,6 +1048,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly completedBy: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -1078,6 +1086,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly modifiedBy: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly plannerId: {
@@ -1830,6 +1844,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly completedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -1859,6 +1877,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly modifiedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly plannerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1887,11 +1909,13 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly column: { readonly column: 'column' };
                 readonly completedAt: { readonly column: 'completedAt' };
+                readonly completedBy: { readonly column: 'completedBy' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly description: { readonly column: 'description' };
                 readonly dueDate: { readonly column: 'dueDate' };
                 readonly id: { readonly column: 'id' };
                 readonly modifiedAt: { readonly column: 'modifiedAt' };
+                readonly modifiedBy: { readonly column: 'modifiedBy' };
                 readonly plannerId: { readonly column: 'plannerId' };
                 readonly position: { readonly column: 'position' };
                 readonly private: { readonly column: 'private' };

@@ -799,6 +799,13 @@
                   "kind": "scalar"
                 }
               },
+              "completedBy": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -831,6 +838,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "modifiedBy": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -879,6 +893,9 @@
                 "completedAt": {
                   "column": "completedAt"
                 },
+                "completedBy": {
+                  "column": "completedBy"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -893,6 +910,9 @@
                 },
                 "modifiedAt": {
                   "column": "modifiedAt"
+                },
+                "modifiedBy": {
+                  "column": "modifiedBy"
                 },
                 "plannerId": {
                   "column": "plannerId"
@@ -2070,6 +2090,11 @@
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
+                "completedBy": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
@@ -2098,6 +2123,11 @@
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": false
+                },
+                "modifiedBy": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "plannerId": {
                   "codecId": "pg/int4@1",
@@ -2375,7 +2405,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "94396437b59c7b5841840b26afbf6f78398279fe1e9b638090c3d7d87031ffc2"
+    "storageHash": "2915a503cf23b031d8394fe3895f381579685c526aef3cbc4e4b40060904323a"
   },
   "execution": {
     "executionHash": "a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c",
