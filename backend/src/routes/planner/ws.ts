@@ -3,12 +3,14 @@ import type { RawData, WebSocket } from 'ws'
 import { allowedOrigins } from '../../plugins/01-cors.ts'
 import { getSessionUser } from '../../service/auth.ts'
 import { canReadList, getListById } from '../../service/planner.ts'
+import { findScheduleAccess } from '../../service/schedule.ts'
 import { WS_CLOSE_SESSION_ENDED } from '../../schema/chatEvents.ts'
 import { parseClientEvent, type PlannerViewer } from '../../schema/plannerEvents.ts'
 
 const HEARTBEAT_MS = 30_000
 
-// GET /planner/ws: live updates of the planner lists a tab has open (loaded by
+// GET /planner/ws: live updates of the planner lists and shared schedules a tab
+// has open (loaded by
 // autoload under the /planner prefix). Authenticated like the REST routes, with
 // the session cookie sent on the upgrade request. Same checks as /chat/ws.
 const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
@@ -65,6 +67,15 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
         hub.sendPresence(listId)
       }
 
+      const joinSchedule = async (scheduleId: number) => {
+        const found = await findScheduleAccess(fastify, scheduleId, userId)
+        if (closed) return
+
+        if (!found || !fastify.scheduleHub.join(scheduleId, viewer, socket)) {
+          socket.send(JSON.stringify({ type: 'join:refused', scheduleId }))
+        }
+      }
+
       socket.on('message', (data: RawData, isBinary: boolean) => {
         if (isBinary) return
 
@@ -73,6 +84,17 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
 
         if (event.type === 'ping') {
           socket.send(JSON.stringify({ type: 'pong' }))
+          return
+        }
+
+        if ('scheduleId' in event) {
+          if (event.type === 'leave') {
+            fastify.scheduleHub.leave(event.scheduleId, socket)
+            return
+          }
+          joinSchedule(event.scheduleId).catch((error: unknown) => {
+            fastify.log.error({ err: error }, 'schedule join failed')
+          })
           return
         }
 
@@ -111,6 +133,7 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
         closed = true
         clearInterval(heartbeat)
         for (const listId of hub.leaveAll(socket)) hub.sendPresence(listId)
+        fastify.scheduleHub.leaveAll(socket)
       })
 
       socket.on('error', (error) => {

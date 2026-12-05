@@ -108,6 +108,12 @@ describe('parseClientEvent', () => {
     expect(parseClientEvent('{"type":"ping"}')).toEqual({ type: 'ping' })
   })
 
+  it('reads joining and leaving a schedule', () => {
+    expect(parseClientEvent('{"type":"join","scheduleId":4}')).toEqual({ type: 'join', scheduleId: 4 })
+    expect(parseClientEvent('{"type":"leave","scheduleId":4}')).toEqual({ type: 'leave', scheduleId: 4 })
+    expect(parseClientEvent('{"type":"join","scheduleId":-4}')).toBeNull()
+  })
+
   it('refuses a list id that is not a positive integer', () => {
     expect(parseClientEvent('{"type":"join","listId":0}')).toBeNull()
     expect(parseClientEvent('{"type":"join","listId":"3"}')).toBeNull()

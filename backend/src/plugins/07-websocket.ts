@@ -9,6 +9,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     chatHub: ChatHub<WebSocket>
     plannerHub: PlannerHub<WebSocket>
+    // Same rooms, one per shared schedule
+    scheduleHub: PlannerHub<WebSocket>
   }
 }
 
@@ -20,6 +22,7 @@ const websocketPlugin: FastifyPluginAsync = async (fastify) => {
 
   fastify.decorate('chatHub', new ChatHub<WebSocket>())
   fastify.decorate('plannerHub', new PlannerHub<WebSocket>())
+  fastify.decorate('scheduleHub', new PlannerHub<WebSocket>())
 }
 
 export default fp(websocketPlugin)
