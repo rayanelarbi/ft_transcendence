@@ -434,12 +434,14 @@ export async function importPlanner(
 
         const planner = req.body.planner;
 
+        console.log("////////// PLANNER IS:", planner);
+
         // Vérification minimale
         if (
             planner.format !== "peerly-planner" ||
-            planner.version !== 1 ||
-            planner.purpose !== "clone" ||
-            !["exact", "fresh"].includes(planner.copyMode)
+            planner.version !== 1 
+            // planner.purpose !== "clone" ||
+            // !["exact", "fresh"].includes(planner.copyMode)
         ) {
             return rep.code(400).send({
                 message: "Invalid planner file"

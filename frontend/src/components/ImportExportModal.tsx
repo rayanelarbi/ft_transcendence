@@ -1,5 +1,8 @@
 
+import Conf from "../config";
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { useState } from "react";
+
 import {
     X,
     Download,
@@ -34,13 +37,17 @@ type ImportExportModalProps = {
     lists: PlannerList[];
     action: "import" | "export" | "send" | null;
     onClose: () => void;
+    onImported: () => Promise<void>;
 };
 
 function ImportExportModal({
     lists,
     action,
-    onClose
+    onClose,
+    onImported
 }: ImportExportModalProps) {
+
+    const [isImporting, setIsImporting] = useState(false);
 
     const [selectedListId, setSelectedListId] =
         useState<number | null>(null);
@@ -64,21 +71,26 @@ function ImportExportModal({
         list => list.id === selectedListId
     );
 
+    // ------------------------------------
+    // TITLE
+    // ------------------------------------
+
     function getTitle() {
         switch (action) {
             case "import":
                 return "Import a planner";
-
             case "export":
                 return "Export a planner";
-
             case "send":
                 return "Send a planner";
-
             default:
                 return "Planner";
         }
     }
+
+    // ------------------------------------
+    // ICON
+    // ------------------------------------
 
     function getIcon(type: string) {
         switch (type) {
@@ -121,8 +133,6 @@ function ImportExportModal({
             ? (exactCopy ? "exact" : "fresh")
             : "backup";
 
-        // SEND : toujours JSON
-
         if (action === "send") {
 
             downloadPlannerJSON(
@@ -133,142 +143,154 @@ function ImportExportModal({
             return;
         }
 
-        // EXPORT : format sélectionné
-
         switch (exportFormat) {
 
             case "json":
-
                 downloadPlannerJSON(
                     jsonData,
                     `${safeTitle}_${suffix}.json`
                 );
-
                 break;
 
             case "txt":
-
                 downloadPlannerTXT(
                     jsonData,
                     `${safeTitle}_${suffix}.txt`
                 );
-
                 break;
 
             case "csv":
-
                 downloadPlannerCSV(
                     jsonData,
                     `${safeTitle}_${suffix}.csv`
                 );
-
                 break;
 
             case "pdf":
-
                 downloadPlannerPDF(
                     selectedList,
                     `${safeTitle}_${suffix}.pdf`
                 );
-
                 break;
         }
     }
 
     // ------------------------------------
-    // IMPORT
+    // READ IMPORT FILE
     // ------------------------------------
 
-    // async function handleFileImport(file: File) {
+    async function handleFileImport(file: File) {
 
-    //     setSelectedFile(file);
-    //     setImportedPlanner(null);
-    //     setImportError("");
+        setSelectedFile(file);
+        setImportedPlanner(null);
+        setImportError("");
 
-    //     try {
+        try {
 
-    //         if (!file.name.toLowerCase().endsWith(".json")) {
-    //             throw new Error(
-    //                 "Please select a JSON file."
-    //             );
-    //         }
+            const extension = file.name
+                .split(".")
+                .pop()
+                ?.toLowerCase();
 
-    //         const content = await file.text();
+            const content = await file.text();
 
-    //         const planner = parsePeerlyPlannerJSON(content);
+            let planner: PeerlyPlannerFile;
 
-    //         setImportedPlanner(planner);
+            if (extension === "json") {
 
-    //     } catch (error) {
+                planner = parsePeerlyPlannerJSON(content);
 
-    //         setImportError(
-    //             error instanceof Error
-    //                 ? error.message
-    //                 : "Could not read this file."
-    //         );
-    //     }
-    // }
+            } else if (extension === "csv") {
 
+                planner = parsePeerlyPlannerCSV(
+                    content,
+                    file.name
+                );
 
-async function handleFileImport(file: File) {
+            } else {
 
-    setSelectedFile(file);
-    setImportedPlanner(null);
-    setImportError("");
+                throw new Error(
+                    "Unsupported file format. Please select a JSON or CSV file."
+                );
+            }
 
-    try {
+            setImportedPlanner(planner);
 
-        const extension = file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase();
+        } catch (error) {
 
-        const content = await file.text();
-
-        let planner: PeerlyPlannerFile;
-
-        if (extension === "json") {
-
-            planner = parsePeerlyPlannerJSON(content);
-
-        } else if (extension === "csv") {
-
-            planner = parsePeerlyPlannerCSV(
-                content,
-                file.name
-            );
-
-        } else {
-
-            throw new Error(
-                "Unsupported file format. Please select a JSON or CSV file."
+            setImportError(
+                error instanceof Error
+                    ? error.message
+                    : "Could not read this file."
             );
         }
-
-        setImportedPlanner(planner);
-
-    } catch (error) {
-
-        setImportError(
-            error instanceof Error
-                ? error.message
-                : "Could not read this file."
-        );
     }
-}
 
+    // ------------------------------------
+    // IMPORT TO BACKEND
+    // ------------------------------------
+
+    async function handleImport() {
+
+        if (!importedPlanner || isImporting) return;
+
+        setIsImporting(true);
+        setImportError("");
+
+        try {
+
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/importPlanner`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        planner: importedPlanner
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Import failed."
+                );
+            }
+
+            await onImported();
+
+            onClose();
+
+        } catch (error) {
+
+            console.error("Import error:", error);
+
+            setImportError(
+                error instanceof Error
+                    ? error.message
+                    : "Could not import planner."
+            );
+
+        } finally {
+
+            setIsImporting(false);
+        }
+    }
 
     // ------------------------------------
     // RENDER
     // ------------------------------------
 
-    return (
 
+    return (
         <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
             onClick={onClose}
         >
-
             <div
                 className="bg-base-100 w-full max-w-lg rounded-xl shadow-xl p-6 flex flex-col gap-5"
                 onClick={e => e.stopPropagation()}
@@ -281,9 +303,7 @@ async function handleFileImport(file: File) {
                     <div className="flex items-center gap-3">
 
                         {action === "import" && <Upload size={24} />}
-
                         {action === "export" && <Download size={24} />}
-
                         {action === "send" && <Send size={24} />}
 
                         <h2 className="text-2xl font-bold">
@@ -320,14 +340,15 @@ async function handleFileImport(file: File) {
                                 Choose a file
                             </span>
 
-                           <span className="text-sm opacity-60"> Peerly JSON or CSV file </span>
+                            <span className="text-sm opacity-60">
+                                Peerly JSON or CSV file
+                            </span>
 
                             <input
                                 type="file"
                                 accept=".json,.csv,application/json,text/csv"
                                 className="hidden"
                                 onChange={e => {
-
                                     const file = e.target.files?.[0];
 
                                     if (file) {
@@ -341,21 +362,19 @@ async function handleFileImport(file: File) {
                         </label>
 
                         {selectedFile && (
-
                             <p className="text-sm text-center">
                                 Selected:{" "}
                                 <strong>{selectedFile.name}</strong>
                             </p>
-
                         )}
 
                         {importError && (
-
                             <p className="text-sm text-red-500">
                                 {importError}
                             </p>
-
                         )}
+
+                        {/* IMPORT PREVIEW */}
 
                         {importedPlanner && (
 
@@ -363,6 +382,7 @@ async function handleFileImport(file: File) {
 
                                 <div className="flex items-center gap-2 text-green-500">
                                     <ListChecks size={20} />
+
                                     <strong>
                                         Valid Peerly planner
                                     </strong>
@@ -394,11 +414,26 @@ async function handleFileImport(file: File) {
                                 </p>
 
                             </div>
+                        )}
+
+                        {/* IMPORT BUTTON */}
+
+                        {importedPlanner && (
+
+                            <button
+                                type="button"
+                                className="btn btn-primary w-full"
+                                onClick={handleImport}
+                                disabled={isImporting}
+                            >
+                                {isImporting
+                                    ? "Importing..."
+                                    : "Import planner"}
+                            </button>
 
                         )}
 
                     </div>
-
                 )}
 
                 {/* SEND OPTIONS */}
@@ -432,7 +467,9 @@ async function handleFileImport(file: File) {
 
                         <p className="text-sm opacity-70">
                             Select the planner you want to{" "}
-                            {action === "export" ? "export." : "send."}
+                            {action === "export"
+                                ? "export."
+                                : "send."}
                         </p>
 
                         {/* EXPORT FORMAT */}
@@ -516,11 +553,9 @@ async function handleFileImport(file: File) {
                                         </div>
 
                                         {selectedListId === list.id && (
-
                                             <span className="text-primary font-bold">
                                                 ✓
                                             </span>
-
                                         )}
 
                                     </button>
@@ -543,19 +578,15 @@ async function handleFileImport(file: File) {
                             >
 
                                 {action === "export" ? (
-
                                     <>
                                         <Download size={18} />
                                         Download {exportFormat.toUpperCase()}
                                     </>
-
                                 ) : (
-
                                     <>
                                         <Send size={18} />
                                         Download planner to send
                                     </>
-
                                 )}
 
                             </button>
@@ -576,9 +607,7 @@ async function handleFileImport(file: File) {
                 )}
 
             </div>
-
         </div>
-
     );
 }
 

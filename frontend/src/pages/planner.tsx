@@ -6,6 +6,7 @@ import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
+// import type { PeerlyPlannerFile } from "../utils/plannerSerializer";
 
 type AuthorizedUser = {
     id: number;
@@ -139,63 +140,55 @@ const canEdit =
         }
     }
 
-// async function closeTaskDetails() {
-//     if (!selectedTask) {
-//         setShowTaskDetails(false);
-//         return;
-//     }
+    // async function importPlanner(planner: PeerlyPlannerFile) {
 
-//     try {
-//         const response = await authenticatedFetch(
-//             `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
-//             {
-//                 method: "POST",
-//                 credentials: "include",
-//                 headers: {
-//                     "Content-Type": "application/json"
-//                 },
-//                 body: JSON.stringify({id: selectedTask.id, desc:selectedTask.desc, task: selectedTask})
-//             }
-//         );
+    //     try {
+    //         const response = await authenticatedFetch(
+    //             `${Conf.BACKEND_URL}/planner/importPlanner`,
+    //             {
+    //                 method: "POST",
+    //                 credentials: "include",
+    //                 headers: {
+    //                     "Content-Type": "application/json"
+    //                 },
+    //                 body: JSON.stringify({
+    //                     planner: planner
+    //                 })
+    //             }
+    //         );
 
-//         if (!response.ok) {
-//             throw new Error("Could not save task changes");
-//         }
+    //         if (!response.ok) {
+    //             const error = await response.json();
+    //             throw new Error(
+    //                 error.message || "Could not import planner."
+    //             );
+    //         }
 
-//         const answear = await response.json();
-//         const updatedTask: Task = {
-//             ...answear.task,
-//             desc: answear.desc
-//         };
+    //         const result = await response.json();
 
-//         // Mise à jour de la liste active
-//         setActiveList(prev => ({
-//             ...prev,
-//             fullTasks: prev.fullTasks.map(task =>
-//                 task.id === updatedTask.id ? updatedTask : task
-//             )
-//         }));
+    //         console.log("Imported planner:", result.planner);
 
-//         // Mise à jour des listes
-//         setList(prev => prev.map(list =>
-//             list.id === activeList.id
-//                 ? {
-//                     ...list,
-//                     fullTasks: list.fullTasks.map(task =>
-//                         task.id === updatedTask.id ? updatedTask : task
-//                     )
-//                 }
-//                 : list
-//         ));
+    //         // Actualiser les listes depuis la DB
+    //         const updatedLists = await getSessionDisplay();
 
-//         setShowTaskDetails(false);
-//         setSelectedTask(null);
+    //         if (updatedLists) {
+    //             const importedList = updatedLists.find(
+    //                 (list: listResponse) =>
+    //                     list.id === result.planner.id
+    //             );
 
-//     } catch (error) {
-//         console.error("Task save error:", error);
-//         alert("Could not save task changes. Please try again.");
-//     }
-// }
+    //             if (importedList) {
+    //                 setActiveList(importedList);
+    //             }
+    //         }
+
+    //     } catch (error) {
+    //         console.error("Import error:", error);
+    //         throw error;
+    //     }
+    // }
+
+
 
 async function closeTaskDetails() {
 
@@ -1468,12 +1461,15 @@ const displayedLists = filterList();
         </div>
 
         {plannerAction !== null && (
-        <ImportExportModal
-            lists={userList}
-            action={plannerAction}
-            onClose={() => setPlannerAction(null)}
-        />
-    )}
+            <ImportExportModal
+                lists={userList}
+                action={plannerAction}
+                onClose={() => setPlannerAction(null)}
+                onImported={async () => {
+                    await getSessionDisplay();
+                }}
+            />
+        )}
     </div>
     
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
