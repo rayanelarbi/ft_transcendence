@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 import {
   checkMoves,
+  checkTaskDetails,
   editStamp,
   parseDueDate,
   removeList,
@@ -10,6 +11,7 @@ import {
   staleMoves,
   statusStamp,
   withoutTaskId,
+  withPermission,
   withTaskId,
 } from '../src/service/plannerMutations.ts'
 
@@ -217,5 +219,31 @@ describe('removeList', () => {
     const { app, writes } = fakeApp(null)
     expect(await removeList(app, 1, 5)).toEqual({ ok: false, reason: 'not_found' })
     expect(writes).toEqual([])
+  })
+})
+
+describe('withPermission', () => {
+  const list = { allowedToRead: [1, 2], allowedToModify: [1] }
+
+  it('adds the user once', () => {
+    expect(withPermission(list, 'allowedToModify', 2, true)).toEqual({ allowedToModify: [1, 2] })
+    expect(withPermission(list, 'allowedToRead', 2, true)).toEqual({ allowedToRead: [1, 2] })
+  })
+
+  it('removes the user and only touches that permission', () => {
+    expect(withPermission(list, 'allowedToRead', 2, false)).toEqual({ allowedToRead: [1] })
+  })
+})
+
+describe('checkTaskDetails', () => {
+  it('accepts a partial update and unassigning', () => {
+    expect(checkTaskDetails({})).toBe(true)
+    expect(checkTaskDetails({ column: 'done', ownerId: null, description: null })).toBe(true)
+  })
+
+  it('refuses an empty title, an unknown column or a bad owner id', () => {
+    expect(checkTaskDetails({ title: '  ' })).toBe(false)
+    expect(checkTaskDetails({ column: 'archived' })).toBe(false)
+    expect(checkTaskDetails({ ownerId: 1.5 })).toBe(false)
   })
 })

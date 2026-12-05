@@ -108,6 +108,8 @@ model TasksList {
 model Tasks{
   id                    Int     @id @default(autoincrement())
   plannerId             Int
+  owner                 String? // collab: who the task is assigned to; null: nobody
+  ownerId               Int?
   title                 String
   description           String?
   status                Boolean

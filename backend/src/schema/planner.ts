@@ -17,6 +17,8 @@ export interface tasksList {
 
 export interface task{ 
   title: string, 
+  owner: string,
+  ownerId: number
   status: boolean,
   plannerId: number, 
   createdAt: Temporal.Instant,
@@ -25,6 +27,15 @@ export interface task{
   private:boolean, 
   position: number, 
   column: string
+}
+
+// collab: what the task details dialog sends; the client names the description desc
+export interface taskDetails {
+  title?: string,
+  desc?: string | null,
+  description?: string | null,
+  column?: string,
+  ownerId?: number | null,
 }
 
 export interface taskWithIds{ 
@@ -68,6 +79,8 @@ export interface taskResponse
 {
   id: number,
   title: string,
+  ownerId: number | null,
+  owner: string | null,
   desc: string | null,
   plannerId: number,
   status: boolean,

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 import type { Models } from '../../prisma/contract.d'
-import { canModifyList } from './planner.ts'
+import { canModifyList, canReadList } from './planner.ts'
 
 // Every write to a task goes through here, in one transaction that also saves
 // who changed the task and when, and moves the list's modifiedAt forward. The
@@ -187,6 +187,8 @@ export type NewTask = {
   position: number | null
   column: string | null
   dueDate: Temporal.Instant | null
+  // who creates it: its first owner
+  owner: string
 }
 
 // Creates the task and adds it to the list in the same transaction
@@ -202,6 +204,8 @@ export function createTask(app: FastifyInstance, userId: number, input: NewTask)
       column: input.column,
       dueDate: input.dueDate,
       private: true,
+      owner: input.owner,
+      ownerId: userId,
     })
     await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withTaskId(list.tasks, task.id) })
     return task
@@ -236,6 +240,112 @@ export function deleteTask(app: FastifyInstance, userId: number, taskId: number)
     await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withoutTaskId(list.tasks, task.id) })
     return { id: task.id }
   })
+}
+
+const COLUMNS = ['todo', 'progress', 'done', 'none']
+
+// What the task details dialog sends. A field left out keeps its value; the
+// task is done when it is in the "done" column.
+export type TaskDetails = {
+  title?: string
+  description?: string | null
+  column?: string
+  // null: nobody
+  ownerId?: number | null
+}
+
+export function checkTaskDetails(details: TaskDetails) {
+  if (details.title !== undefined && (typeof details.title !== 'string' || details.title.trim() === '')) return false
+  if (details.description !== undefined && details.description !== null && typeof details.description !== 'string') return false
+  if (details.column !== undefined && !COLUMNS.includes(details.column)) return false
+  if (details.ownerId !== undefined && details.ownerId !== null && !Number.isInteger(details.ownerId)) return false
+  return true
+}
+
+/**
+ * Saves the task details dialog. The task stays in its list and keeps its
+ * position; the owner must be someone who can open the list.
+ */
+export function updateTaskDetails(app: FastifyInstance, userId: number, taskId: number, details: TaskDetails) {
+  if (!checkTaskDetails(details)) return Promise.resolve({ ok: false as const, reason: 'invalid' as const })
+
+  return mutateTask(app, taskId, userId, async (tx, task, list, now) => {
+    let owner = {}
+    if (details.ownerId === null) owner = { ownerId: null, owner: null }
+    else if (details.ownerId !== undefined && details.ownerId !== task.ownerId) {
+      if (!canReadList(list, details.ownerId)) throw new MutationRefused('invalid')
+      const user = await tx.orm.public.User.select('id', 'username').where({ id: details.ownerId }).first()
+      if (!user) throw new MutationRefused('invalid')
+      owner = { ownerId: user.id, owner: user.username }
+    }
+
+    const done = details.column === undefined ? task.status : details.column === 'done'
+    const updated = await tx.orm.public.Tasks
+      .where({ id: task.id })
+      .update({
+        ...(details.title !== undefined ? { title: details.title } : {}),
+        ...(details.description !== undefined ? { description: details.description } : {}),
+        ...(details.column !== undefined ? { column: details.column } : {}),
+        ...owner,
+        ...(done !== task.status ? statusStamp(done, userId, now) : editStamp(userId, now)),
+      })
+    if (!updated) throw new MutationRefused('not_found')
+    return updated
+  })
+}
+
+export type Permission = 'allowedToRead' | 'allowedToModify'
+
+// The list's ids once the user is added to or removed from one permission
+export function withPermission(
+  list: Pick<TasksList, 'allowedToRead' | 'allowedToModify'>,
+  permission: Permission,
+  userId: number,
+  granted: boolean,
+) {
+  const ids = list[permission].filter((id) => id !== userId)
+  return { [permission]: granted ? [...ids, userId] : ids }
+}
+
+/**
+ * Grants or removes read or modify access to a list. Only its owner may, and
+ * the owner's own access cannot be removed.
+ */
+export async function changePermission(
+  app: FastifyInstance,
+  userId: number,
+  listId: number,
+  memberId: number,
+  permission: Permission,
+  granted: boolean,
+): Promise<MutationResult<TasksList>> {
+  if (permission !== 'allowedToRead' && permission !== 'allowedToModify') return { ok: false, reason: 'invalid' }
+  if (!Number.isInteger(memberId) || typeof granted !== 'boolean') return { ok: false, reason: 'invalid' }
+
+  let result: MutationResult<TasksList>
+  try {
+    result = await app.prisma.transaction(async (tx) => {
+      const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
+      if (!list) throw new MutationRefused('not_found')
+      if (list.ownerId !== userId) throw new MutationRefused('forbidden')
+      if (memberId === list.ownerId) throw new MutationRefused('invalid')
+      if (granted && !(await tx.orm.public.User.select('id').where({ id: memberId }).first()))
+        throw new MutationRefused('invalid')
+
+      const now = Temporal.Now.instant()
+      const updated = await tx.orm.public.TasksList
+        .where({ id: listId })
+        .update({ ...withPermission(list, permission, memberId, granted), modifiedAt: now })
+      if (!updated) throw new MutationRefused('not_found')
+      return { ok: true as const, value: updated, listId, modifiedAt: now }
+    })
+  } catch (error: unknown) {
+    if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
+    throw error
+  }
+
+  notifyListUpdated(app, listId, userId)
+  return result
 }
 
 export function listTasksInOrder(app: FastifyInstance, listId: number) {

@@ -112,18 +112,6 @@ export async function isAllowedToModify(app: FastifyInstance,listId: number, use
     return result.length > 0;
 }
 
-// export async function addUserToReadList(app: FastifyInstance, listId: number, userId: number){
-//     const plan = app.prisma.sql.public.TasksList.select()
-//         .update((list, fns) => ({
-//             allowedToRead: fns.raw`
-//                 array_append(${list.allowedToRead}, ${userId})
-//             `.returns("pg/int4[]@1")
-//         }))
-//         .where((list, fns) => fns.eq(list.id, listId))
-//         .build();
-
-//     await app.prisma.runtime().execute(plan);
-// }
 
 export async function addUserToReadList(
     app: FastifyInstance,
@@ -143,20 +131,30 @@ export async function addUserToReadList(
         .build();
 
     await app.prisma.runtime().execute(plan);
+    return await getListById(app, listId);
 }
 
-// export async function addUserToModifyList(app: FastifyInstance, listId: number, userId: number){
-//     const plan = app.prisma.sql.public.TasksList
-//         .update((list, fns) => ({
-//             allowedToRead: fns.raw`
-//                 array_append(${list.allowedToRead}, ${userId})
-//             `
-//         }))
-//         .where((list, fns) => fns.eq(list.id, listId))
-//         .build();
 
-//     await app.prisma.runtime().execute(plan);
-// } 
+export async function removeUserFromReadList(
+    app: FastifyInstance,
+    listId: number,
+    userId: number
+) {
+    const plan = app.prisma.sql.public.TasksList
+        .update((list, fns) => ({
+            allowedToRead: fns.raw`
+                array_remove(
+                    ${list.allowedToRead},
+                    ${param(userId, { codecId: "pg/int4@1" })}
+                )
+            `.returns("pg/int4@1")
+        }))
+        .where((list, fns) => fns.eq(list.id, listId))
+        .build();
+
+    await app.prisma.runtime().execute(plan);
+    return await getListById(app, listId);
+}
 
 
 export async function addUserToModifyList(app: FastifyInstance,listId: number,userId: number)
@@ -174,7 +172,31 @@ export async function addUserToModifyList(app: FastifyInstance,listId: number,us
         .build();
 
     await app.prisma.runtime().execute(plan);
+    return await getListById(app, listId);
 }
+
+
+export async function removeUserFromModifyList(
+    app: FastifyInstance,
+    listId: number,
+    userId: number
+) {
+    const plan = app.prisma.sql.public.TasksList
+        .update((list, fns) => ({
+            allowedToModify: fns.raw`
+                array_remove(
+                    ${list.allowedToModify},
+                    ${param(userId, { codecId: "pg/int4@1" })}
+                )
+            `.returns("pg/int4@1")
+        }))
+        .where((list, fns) => fns.eq(list.id, listId))
+        .build();
+
+    await app.prisma.runtime().execute(plan);
+    return await getListById(app, listId);
+}
+
 
 export async function searcheListInDb(app: FastifyInstance, id: number, title: string){
     const exist = await app.prisma.orm.public.TasksList.where({ id }).first();
@@ -238,6 +260,31 @@ export async function updateTasktitle(app: FastifyInstance, id: number, newTitle
     return task;
 }
 
+// export async function updateTaskDetails(app: FastifyInstance, id: number, newTask: forms.task){
+//     const task = await app.prisma.orm.public.Tasks.where({ id }).update(newTask);
+//     return task;
+// }
+
+export async function updateTaskDetails(
+    app: FastifyInstance,
+    id: number,
+    newTask: forms.task
+) {
+    const updatedTask = await app.prisma.orm.public.Tasks
+        .where({ id })
+        .update({
+            title: newTask.title,
+            description: newTask.description,
+            status: newTask.status,
+            column: newTask.column,
+            position: newTask.position,
+            ownerId: newTask.ownerId,
+            owner: newTask.owner
+        });
+
+    return updatedTask;
+}
+
 export async function updateTaskStatus(app: FastifyInstance, id: number){
     const oldTask = await app.prisma.orm.public.Tasks.where({ id }).first();
     if(!oldTask)
@@ -253,5 +300,10 @@ export async function updateTaskPosition(app: FastifyInstance, id: number, newPo
 
 export async function searcheUserByUsername(app: FastifyInstance, username: string){
     const user = await app.prisma.orm.public.User.where({ username }).first();
+    return user;
+}
+
+export async function getUserById(app: FastifyInstance, id: number){
+    const user = await app.prisma.orm.public.User.where({ id }).first();
     return user;
 }

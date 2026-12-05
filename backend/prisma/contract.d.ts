@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'2710246298e5a362d646df68238b0411b1894c4b951c3cd4219a7ffe99bd0afb'>;
+  StorageHashBase<'7fc3bc8fce51e295b47677f706bbc164cc6735e8ce69975b8bb71f8afdd24c3f'>;
 export type ExecutionHash =
   ExecutionHashBase<'0f4e525370f3b3bb51d1a82158c19ffa3a89c5c7da8aec462514b89d34cca0d4'>;
 export type ProfileHash =
@@ -455,6 +455,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['Tasks']['id'];
     modifiedAt: FieldOutputTypes['public']['Tasks']['modifiedAt'];
     modifiedBy: FieldOutputTypes['public']['Tasks']['modifiedBy'];
+    owner: FieldOutputTypes['public']['Tasks']['owner'];
+    ownerId: FieldOutputTypes['public']['Tasks']['ownerId'];
     plannerId: FieldOutputTypes['public']['Tasks']['plannerId'];
     position: FieldOutputTypes['public']['Tasks']['position'];
     private: FieldOutputTypes['public']['Tasks']['private'];
@@ -1545,6 +1547,18 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly modifiedBy: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly owner: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly ownerId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
@@ -2664,6 +2678,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly owner: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly plannerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -2699,6 +2721,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly modifiedAt: { readonly column: 'modifiedAt' };
                 readonly modifiedBy: { readonly column: 'modifiedBy' };
+                readonly owner: { readonly column: 'owner' };
+                readonly ownerId: { readonly column: 'ownerId' };
                 readonly plannerId: { readonly column: 'plannerId' };
                 readonly position: { readonly column: 'position' };
                 readonly private: { readonly column: 'private' };

@@ -7,19 +7,29 @@ import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
 import ListViewers from "../components/planner/ListViewers"; // collab:
 import WeeklyView from "../components/planner/WeeklyView"; // collab:
 import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
+import ListPermissions from "./ListPermissions";
+import TaskDetails from "./TaskDetails";
 
-// import LanguageSwitcher from '../components/LanguageSwitcher'
+type AuthorizedUser = {
+    id: number;
+    username: string;
+};
 
 type Task = {
-    id: number
-    plannerId: number
-    title: string
-    desc: string
-    status: boolean
-    position: number
-    column: "todo" | "progress" | "done" | "none"
-    dueDate?: string | null // collab: the day of the task on a Weekly list
-}
+    id: number;
+    plannerId: number;
+    title: string;
+    desc: string;
+    status: boolean;
+    position: number;
+    column: "todo" | "progress" | "done" | "none";
+
+    ownerId: number | null;
+    owner: string | null;
+    createdAt: string;
+    dueDate?: string | null; // collab: the day of the task on a Weekly list
+    // completedAt: string;
+};
 
 type listResponse ={
   id: number,
@@ -29,7 +39,13 @@ type listResponse ={
   private: boolean,
   tasks: number[],
   fullTasks: Task[],
-  type: string
+  type: string, 
+  createdAt: string,
+  updatedAt: string,
+  allowedToRead: number[],
+  allowedToModify: number[], 
+  authorizedToRead: AuthorizedUser[],
+  authorizedToModify: AuthorizedUser[],
 }
 
 const guardPage: listResponse={
@@ -41,6 +57,13 @@ const guardPage: listResponse={
     ownerId: -1,
     private: true,
     type: "NULL", 
+    createdAt: "",
+    updatedAt: "",
+    allowedToRead: [],
+    allowedToModify: [], 
+    authorizedToRead: [],
+    authorizedToModify: []
+    // authorizedPeople: []
 }
 
 function Planner() {
@@ -73,13 +96,20 @@ function Planner() {
         onChanged: () => setReloadKey(key => key + 1),
         onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
     });
+    const [showListPermissions, setShowListPermissions] = useState(false);
+    const [readUsers, setReadUsers] = useState<AuthorizedUser[]>([]);
+    const [modifyUsers, setModifyUsers] = useState<AuthorizedUser[]>([]);
+    const [currentUserId, setCurrentUserId] = useState<number>(-1);
+    const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+    const [showTaskDetails, setShowTaskDetails] = useState(false);
+    const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
+    // const [taskSaving, setTaskSaving] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
     const listSearchRef = useRef<HTMLDivElement>(null);
     const typeOfListRef = useRef<HTMLDivElement>(null);
     const inviteInputRef =  useRef<HTMLDivElement>(null);
-
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
     
@@ -88,9 +118,114 @@ function Planner() {
         setName(event.target.value)
     }
 
+//     function canEditList(): boolean {
+//     // Le propriétaire peut toujours modifier
+//     // Remplacer currentUserId par l'identifiant réel
+//     // de l'utilisateur connecté.
+
+//     return false;
+// }
+
+const canEdit =
+    currentUserId === activeList.ownerId ||
+    activeList.allowedToModify.includes(currentUserId);
+
     function handleDragStart(taskId: number) {
         setDraggedTaskId(taskId);
     }
+
+    async function openTaskDetails(task: Task) {
+        setSelectedTask({ ...task });
+
+        try {
+            const users = await getTaskAuthorizedUsers();
+            setTaskAuthorizedUsers(users);
+            setShowTaskDetails(true);
+        } catch (error) {
+            console.error("Error loading authorized users:", error);
+            alert("Could not load authorized users.");
+        }
+    }
+
+async function closeTaskDetails() {
+    if (!selectedTask) {
+        setShowTaskDetails(false);
+        return;
+    }
+
+    try {
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({id: selectedTask.id, task: selectedTask})
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not save task changes");
+        }
+
+        const updatedTask: Task = await response.json();
+
+        // Mise à jour de la liste active
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: prev.fullTasks.map(task =>
+                task.id === updatedTask.id ? updatedTask : task
+            )
+        }));
+
+        // Mise à jour des listes
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? {
+                    ...list,
+                    fullTasks: list.fullTasks.map(task =>
+                        task.id === updatedTask.id ? updatedTask : task
+                    )
+                }
+                : list
+        ));
+
+        setShowTaskDetails(false);
+        setSelectedTask(null);
+
+    } catch (error) {
+        console.error("Task save error:", error);
+        alert("Could not save task changes. Please try again.");
+    }
+}
+
+    async function openListPermissions() {
+    try {
+        if (activeList.id === -1) {
+            return;
+        }
+
+
+        const readIds = activeList.allowedToRead ?? [];
+        const modifyIds = activeList.allowedToModify ?? [];
+
+        const [read, modify] = await Promise.all([
+            getAuthorizedUsers(readIds),
+            getAuthorizedUsers(modifyIds)
+        ]);
+
+        setReadUsers(read);
+        setModifyUsers(modify);
+
+        setShowListPermissions(true);
+        setShowListMenu(false);
+
+    } catch (error) {
+        console.error("Error opening permissions:", error);
+    }
+}
 
     function openMenu()
     {
@@ -159,6 +294,222 @@ function Planner() {
         }
         catch(error)
         {console.log(error)}
+    }
+
+    async function getAuthorizedUsers(userIds: number[]): Promise<AuthorizedUser[]>
+    {
+        if (!Array.isArray(userIds) || userIds.length === 0) {
+        return [];
+        }
+
+    const uniqueIds = [...new Set(userIds)];
+    const users = await Promise.all(
+        uniqueIds.map(async (id) => {
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/getUsers`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ id })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`Could not retrieve user ${id}`);
+            }
+
+            const user = await response.json();
+
+            return {
+                id: user.id,
+                username: user.username
+            };
+        })
+    );
+        return users;
+    }
+
+async function handlePermissionChange(
+    userId: number,
+    permission: "allowedToRead" | "allowedToModify",
+    checked: boolean
+) {
+    // Sauvegarder l'ancien état pour pouvoir faire un rollback
+    const previousList = activeList;
+    const previousReadUsers = readUsers;
+    const previousModifyUsers = modifyUsers;
+
+    // Récupérer les permissions actuelles
+    const currentIds = previousList[permission] ?? [];
+
+    // Ajouter ou retirer l'utilisateur
+    const updatedIds = checked
+        ? [...new Set([...currentIds, userId])]
+        : currentIds.filter(id => id !== userId);
+
+    // Construire la nouvelle liste
+    const updatedList: listResponse = {
+        ...previousList,
+        [permission]: updatedIds
+    };
+
+    // Mettre à jour les utilisateurs autorisés
+    const updatedReadUsers =
+        permission === "allowedToRead"
+            ? checked
+                ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
+                    u.id === userId && !previousReadUsers.some(r => r.id === userId)
+                )].filter((u, i, arr) =>
+                    arr.findIndex(x => x.id === u.id) === i
+                )
+                : previousReadUsers.filter(u => u.id !== userId)
+            : previousReadUsers;
+
+    const updatedModifyUsers =
+        permission === "allowedToModify"
+            ? checked
+                ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
+                    u.id === userId && !previousModifyUsers.some(m => m.id === userId)
+                )].filter((u, i, arr) =>
+                    arr.findIndex(x => x.id === u.id) === i
+                )
+                : previousModifyUsers.filter(u => u.id !== userId)
+            : previousModifyUsers;
+
+    // Mise à jour frontend
+    setActiveList(updatedList);
+
+    setList(prev =>
+        prev.map(list =>
+            list.id === updatedList.id ? updatedList : list
+        )
+    );
+
+    setReadUsers(updatedReadUsers);
+    setModifyUsers(updatedModifyUsers);
+
+    // Mise à jour backend
+    try {
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/updatePermissions`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    listId: activeList.id,
+                    userId: userId,
+                    permission: permission,
+                    checked: checked
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not update permissions");
+        }
+
+        console.log("Permissions successfully updated");
+
+    } catch (error) {
+        console.error("Permission update error:", error);
+
+        // Rollback frontend
+        setActiveList(previousList);
+
+        setList(prev =>
+            prev.map(list =>
+                list.id === previousList.id ? previousList : list
+            )
+        );
+
+        setReadUsers(previousReadUsers);
+        setModifyUsers(previousModifyUsers);
+    }
+}
+
+// async function saveTaskChanges(updatedTask: Task) {
+//     const previousTask = activeList.fullTasks.find(
+//         task => task.id === updatedTask.id
+//     );
+
+//     if (!previousTask) return;
+
+//     // Mise à jour immédiate de l'interface
+//     setSelectedTask(updatedTask);
+
+//     setActiveList(prev => ({
+//         ...prev,
+//         fullTasks: prev.fullTasks.map(task =>
+//             task.id === updatedTask.id ? updatedTask : task
+//         )
+//     }));
+
+//     setList(prev => prev.map(list =>
+//         list.id === activeList.id
+//             ? {
+//                 ...list,
+//                 fullTasks: list.fullTasks.map(task =>
+//                     task.id === updatedTask.id
+//                         ? updatedTask
+//                         : task
+//                 )
+//             }
+//             : list
+//     ));
+
+//     try {
+//         setTaskSaving(true);
+
+//         const response = await authenticatedFetch(
+//             `${Conf.BACKEND_URL}/planner/updateTask`,
+//             {
+//                 method: "POST",
+//                 credentials: "include",
+//                 headers: {
+//                     "Content-Type": "application/json"
+//                 },
+//                 body: JSON.stringify(updatedTask)
+//             }
+//         );
+
+//         if (!response.ok) {
+//             throw new Error("Could not update task");
+//         }
+
+//     } catch (error) {
+//         console.error(error);
+//     } finally {
+//         setTaskSaving(false);
+//     }
+// }
+
+    async function getTaskAuthorizedUsers(): Promise<AuthorizedUser[]> {
+        const owner: AuthorizedUser = {
+            id: activeList.ownerId,
+            username: activeList.owner
+        };
+
+        const modifyIds = Array.isArray(activeList.allowedToModify)
+            ? activeList.allowedToModify
+            : [];
+
+        const invitedUsers = await getAuthorizedUsers(modifyIds);
+
+        const uniqueUsers = [
+            owner,
+            ...invitedUsers
+        ].filter((user, index, array) =>
+            user.id !== -1 &&
+            array.findIndex(u => u.id === user.id) === index
+        );
+
+        return uniqueUsers;
     }
 
     async function updateListTitle(newTitle: string)
@@ -318,38 +669,6 @@ function Planner() {
     }, []);
 
     useEffect(() => {
-        const getSessionDisplay = async () => {
-            try{
-                const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({})
-                });
-
-                if (!response.ok)
-                    {throw new Error("Error getting user plannerInfos");}
-
-                let session= await response.json();
-                if(!session)
-                    session = guardPage;
-                setList(session)
-                // collab: the open list shows the fresh copy
-                if (Array.isArray(session))
-                    setActiveList(prev => session.find((list: listResponse) => list.id === prev.id) ?? prev)
-            }
-            catch (error) {
-                console.error("Erreur :", error);
-            }
-        }
-
-        void getSessionDisplay();
-    }, [reloadKey]); // collab:
-
-    useEffect(() => {
         if (showNewList)
             titleRef.current?.focus();
         }, [showNewList]);
@@ -359,6 +678,70 @@ function Planner() {
         setActiveList(prev => ({...prev, fullTasks: tasks}));
         setList(prev => prev.map(list => list.id === activeList.id ? {...list, fullTasks: tasks} : list));
     }
+
+    async function getSessionDisplay()
+    {
+        try{
+            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({})
+            });
+
+            if (!response.ok) 
+                {throw new Error("Error getting user plannerInfos");}
+
+            const ret = await response.json();
+            const userId = ret.id;
+            setCurrentUserId(userId);
+            let session = ret.list;
+
+            if (!Array.isArray(session)) {
+                session = [];
+            }
+
+            const normalizedSession: listResponse[] = session.map((list: any) => ({
+                ...list,
+                allowedToRead: Array.isArray(list.allowedToRead)
+                    ? list.allowedToRead
+                    : [],
+                allowedToModify: Array.isArray(list.allowedToModify)
+                    ? list.allowedToModify
+                    : [],
+                authorizedToRead: Array.isArray(list.authorizedToRead)
+                    ? list.authorizedToRead
+                    : [],
+                authorizedToModify: Array.isArray(list.authorizedToModify)
+                    ? list.authorizedToModify
+                    : [],
+                fullTasks: Array.isArray(list.fullTasks)
+                    ? list.fullTasks
+                    : [],
+                tasks: Array.isArray(list.tasks)
+                    ? list.tasks
+                    : []
+            }));
+
+            setList(normalizedSession);
+
+            return normalizedSession;
+        }
+        catch (error) {
+            console.error("Erreur :", error);
+        }
+    }
+
+    useEffect(() => {
+        // collab: also refetched when another user changes the open list; the open list shows the fresh copy
+        void getSessionDisplay().then(session => {
+            if (session)
+                setActiveList(prev => session.find(list => list.id === prev.id) ?? prev)
+        });
+    }, [reloadKey]); // collab:
 
     async function handleDrop(targetTaskId: number) {
         if (draggedTaskId === null || draggedTaskId === targetTaskId)
@@ -581,7 +964,7 @@ async function createTask() {
     if (!activeList || !taskName.trim())
         return;
 
-    const newTask:Task ={
+    const newTask ={
         id: Date.now(),
         plannerId: activeList.id,
         title: taskName,
@@ -625,32 +1008,37 @@ async function createTask() {
     } catch (error) {
         console.error("Erreur :", error);
     }
-     
 }
 
-useEffect(() => {
-    if (sortType === "NULL") {
-        setFilterType("ALL");
-    }
-}, [sortType]);
+function removeFilter()
+{
+    setFilterType("ALL")
+    setSortType("NULL")
+}
 
-const displayedLists = userList.filter(list =>
-        list.title.toLowerCase().includes(searchListInput.toLowerCase())
-    )
-    .filter(list =>
-        filterType === "ALL" || list.type === filterType
-    )
-    .sort((a, b) => {
-        if (sortType === "AZ")
-            return a.title.localeCompare(b.title);
+function filterList() {
+    return userList
+        .filter(list =>
+            list.title.toLowerCase().includes(searchListInput.toLowerCase())
+        )
+        .filter(list =>
+            filterType === "ALL" || list.type === filterType
+        )
+        .sort((a, b) => {
+            if (sortType === "AZ")
+                return a.title.localeCompare(b.title);
 
-        if (sortType === "ZA")
-            return b.title.localeCompare(a.title);
+            if (sortType === "ZA")
+                return b.title.localeCompare(a.title);
 
-        // if (sortType === "NULL" || filterType==="ALL")
-        //     return 0;
-        return 0;
-    });
+            if(sortType==="NULL")
+                    return 0;
+
+            return 0;
+        });
+}
+
+const displayedLists = filterList();
 
     return(
     <div className="planner-page min-h-screen flex flex-col">
@@ -699,13 +1087,13 @@ const displayedLists = userList.filter(list =>
                                 className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
                         </div>
                         <div className="flex items-center gap-1 w-full">
-                            <button type="button" onClick={() => setFilterType("To-Do")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                            <button type="button" onClick={() => {setFilterType("To-Do"); setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="L">
                                     L
                             </button>
-                            <button type="button" onClick={() => setFilterType("Kanban")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                            <button type="button" onClick={() => {setFilterType("Kanban");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
                                     K
                             </button>
-                            <button type="button" onClick={() => setFilterType("Weekly")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
+                            <button type="button" onClick={() => {setFilterType("Weekly");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="W">
                                     W
                             </button>
                             <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
@@ -714,7 +1102,7 @@ const displayedLists = userList.filter(list =>
                             <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
                                     <ArrowUpZA size={18} />
                                 </button>
-                            <button type="button" onClick={() => setSortType("NULL")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
+                            <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
                                     ∅
                                 </button>
                         </div>
@@ -751,6 +1139,7 @@ const displayedLists = userList.filter(list =>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}> Invite </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Parameters </button>
                     </div>)}
                 </div>
             </div>)}
@@ -842,13 +1231,40 @@ const displayedLists = userList.filter(list =>
                                         : ""
                                 }`}
                             >
-                                <h3 className="font-semibold">
-                                    {task.title}
-                                </h3>
+                                <div className="flex justify-between items-start gap-2">
 
-                                <p className="text-sm text-gray-500">
+                                    <h3 className="font-semibold">
+                                        {task.title}
+                                    </h3>
+
+                                    {/* Owner logo */}
+                                    <div className="w-8 h-8 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">
+                                        {task.owner
+                                            ? task.owner.slice(0, 2).toUpperCase()
+                                            : "?"}
+                                    </div>
+
+                                </div>
+
+                                <p className="text-sm text-gray-500 mt-2">
                                     {task.desc}
                                 </p>
+
+                                {/* Open task button */}
+                                <div className="flex justify-end mt-3">
+
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            openTaskDetails(task);
+                                        }}
+                                        className="btn btn-sm btn-outline"
+                                    >
+                                        Open task
+                                    </button>
+
+                                </div>
                             </div>
                         ))}
                 </div>
@@ -893,11 +1309,50 @@ const displayedLists = userList.filter(list =>
                 </div>
             </div>
         ))}
+    </div>)}
+   {showTaskDetails && selectedTask && (
+        <TaskDetails
+            task={selectedTask}
+            authorizedUsers={taskAuthorizedUsers}
+            canEdit={canEdit}
+            onClose={closeTaskDetails}
+            onChange={(updatedTask) => {
+                setSelectedTask(updatedTask);
+            }}
+        />
+    )}
+    {showListPermissions && activeList.id !== -1 && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+
+        <ListPermissions
+            listId={activeList.id}
+            title={activeList.title}
+            owner={activeList.owner}
+            ownerId={activeList.ownerId}
+            // currentUserId={currentUserId}
+            createdAt={activeList.createdAt}
+            updatedAt={activeList.updatedAt}
+            isPrivate={activeList.private}
+
+            allowedToRead={readUsers}
+            allowedToModify={modifyUsers}
+
+            onClose={() => setShowListPermissions(false)}
+
+            onPermissionChange={handlePermissionChange}
+
+            onPrivateChange={(isPrivate) => {
+                console.log(isPrivate);
+            }}
+        />
+
     </div>
 )}
             </>
         )}
         </div>
+
+
     </div>
     
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
