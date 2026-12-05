@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { saveTaskDueDate } from '../../services/plannerMoves'
-import { addDays, dayOf, dueDateFor, startOfWeek, today, weekDays, type Day } from '../../utils/week'
+import { addDays, dayOf, dueDateFor, formatDay, startOfWeek, today, weekDays, type Day } from '../../utils/week'
 
 export type WeeklyTask = {
   id: number
@@ -22,11 +22,6 @@ type WeeklyViewProps = {
 
 const UNSCHEDULED = 'unscheduled'
 type DropZone = Day | typeof UNSCHEDULED
-
-// Read in UTC: a Day is a calendar date, not a moment
-function formatDay(day: Day, language: string, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' }).format(new Date(dueDateFor(day)))
-}
 
 // The tasks of a Weekly list, one column per day from Monday to Sunday, and
 // the tasks with no day below. Dragging a task to a day plans it on that day.

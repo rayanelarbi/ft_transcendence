@@ -12,6 +12,7 @@ import UnauthorizedPage from '../pages/UnauthorizedPage.tsx'
 import Chat from '../pages/chat.tsx'
 import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
+import SchedulePage from "../pages/schedule.tsx";
 import Profile from "../pages/profile.tsx";
 import UserProfile from "../pages/userProfile.tsx";
 import Settings from "../pages/settings.tsx";
@@ -133,6 +134,16 @@ export const router = createBrowserRouter([
 			{
 				path: '/planner',
 				element: <Planner/>
+			},
+
+			{
+				path: '/schedule',
+				element: <SchedulePage/>
+			},
+
+			{
+				path: '/schedule/:scheduleId',
+				element: <SchedulePage/>
 			},
 
 			{

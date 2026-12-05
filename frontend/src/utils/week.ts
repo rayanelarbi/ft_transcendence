@@ -50,3 +50,9 @@ export function dayOf(dueDate: string | null | undefined): Day | null {
   const date = new Date(dueDate)
   return Number.isNaN(date.getTime()) ? null : fromUtc(date)
 }
+
+// A day for people to read, such as "Mon 7". Read in UTC: a Day is a calendar
+// date, not a moment.
+export function formatDay(day: Day, language: string, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' }).format(new Date(dueDateFor(day)))
+}
