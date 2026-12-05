@@ -162,6 +162,23 @@ async function mutateTask<T>(
 
 //////// Mutations ////////
 
+// A due date sent by a client: an ISO instant, or null for none.
+// Returns undefined when it is neither.
+export function parseDueDate(value: unknown): Temporal.Instant | null | undefined {
+  if (value === null) return null
+  if (typeof value !== 'string') return undefined
+  try {
+    return Temporal.Instant.from(value)
+  } catch {
+    return undefined
+  }
+}
+
+export function sameDueDate(a: Temporal.Instant | null, b: Temporal.Instant | null) {
+  if (a === null || b === null) return a === b
+  return Temporal.Instant.compare(a, b) === 0
+}
+
 export type NewTask = {
   listId: number
   title: string
@@ -169,6 +186,7 @@ export type NewTask = {
   status: boolean
   position: number | null
   column: string | null
+  dueDate: Temporal.Instant | null
 }
 
 // Creates the task and adds it to the list in the same transaction
@@ -182,6 +200,7 @@ export function createTask(app: FastifyInstance, userId: number, input: NewTask)
       ...statusStamp(input.status, userId, now),
       position: input.position,
       column: input.column,
+      dueDate: input.dueDate,
       private: true,
     })
     await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withTaskId(list.tasks, task.id) })
@@ -259,6 +278,29 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
   if (!result.ok && result.reason === 'conflict')
     return { ...result, tasks: await listTasksInOrder(app, found.plannerId) }
   return result
+}
+
+/**
+ * Plans the task on another day of the Weekly view (null: unscheduled). With
+ * `from`, the due date the client saw, refuses with 'conflict' when another
+ * user changed it since.
+ */
+export function setTaskDueDate(
+  app: FastifyInstance,
+  userId: number,
+  taskId: number,
+  dueDate: Temporal.Instant | null,
+  from?: Temporal.Instant | null,
+) {
+  return mutateTask(app, taskId, userId, async (tx, task, _list, now) => {
+    if (from !== undefined && !sameDueDate(from, task.dueDate)) throw new MutationRefused('conflict')
+
+    const updated = await tx.orm.public.Tasks
+      .where({ id: task.id })
+      .update({ dueDate, ...editStamp(userId, now) })
+    if (!updated) throw new MutationRefused('not_found')
+    return updated
+  })
 }
 
 export function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {

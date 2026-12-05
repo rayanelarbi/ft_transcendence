@@ -59,7 +59,9 @@ export interface taskBody
   plannerId: number,
   status: boolean,
   position: number, 
-  column: string
+  column: string,
+  // collab: ISO instant of the day it is planned on (Weekly lists), or null
+  dueDate?: string | null
 }
 
 export interface taskResponse
@@ -70,7 +72,8 @@ export interface taskResponse
   plannerId: number,
   status: boolean,
   position: number,
-  column: string
+  column: string,
+  dueDate: Temporal.Instant | null // collab:
 }
 
 export interface listRoute extends RouteGenericInterface {
@@ -86,6 +89,7 @@ export interface taskRoute extends RouteGenericInterface {
   Body: taskBody
   Reply: {
     201: taskResponse
+    400: {message: string}, // collab: invalid due date
     401: {message: string},
     403: {message: string},
     404: {message: string},
@@ -116,7 +120,8 @@ export const TaskSchema = {
       status: { type: "boolean"},
       plannerId: { type: "number"},
       desc: { type: "string"},
-      position: { type: "number"}
+      position: { type: "number"},
+      dueDate: { type: ["string", "null"] } // collab:
     },
   },
 } satisfies FastifySchema;

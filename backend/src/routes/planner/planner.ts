@@ -1,6 +1,8 @@
 import type { FastifyReply, FastifyRequest, FastifyPluginAsync } from 'fastify'
 import * as controller from '../../controller/planner.ts'
 import * as forms from '../../schema/planner.ts'
+import * as weekly from '../../controller/plannerWeekly.ts' // collab:
+import { TaskDueDateSchema, type TaskDueDateRoute } from '../../schema/plannerWeekly.ts' // collab:
 
 const plannerRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', app.authenticate)
@@ -19,6 +21,7 @@ const plannerRoutes: FastifyPluginAsync = async (app) => {
             }}
         }}, (req, rep)=> controller.updateTaskTitle(app, req, rep));
   app.post<{Body: {tasks:forms.taskWithIds[]}}>('/updateTasksPositions', (req, rep)=> controller.updateTasksPositions(app, req, rep));
+  app.post<TaskDueDateRoute>('/updateTaskDueDate', {schema: TaskDueDateSchema}, (req, rep)=> weekly.updateTaskDueDate(app, req, rep)); // collab: Weekly view
 }
 
 

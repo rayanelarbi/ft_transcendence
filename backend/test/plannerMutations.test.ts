@@ -3,6 +3,8 @@ import { Temporal } from 'temporal-polyfill'
 import {
   checkMoves,
   editStamp,
+  parseDueDate,
+  sameDueDate,
   staleMoves,
   statusStamp,
   withoutTaskId,
@@ -126,5 +128,37 @@ describe('staleMoves', () => {
 
   it('does not check moves without an origin', () => {
     expect(staleMoves([{ id: 1, position: 5, column: 'done' }], current)).toEqual([])
+  })
+})
+
+describe('parseDueDate', () => {
+  it('reads an ISO instant', () => {
+    expect(parseDueDate('2026-12-04T12:00:00.000Z')?.toString()).toBe('2026-12-04T12:00:00Z')
+  })
+
+  it('reads null as no due date', () => {
+    expect(parseDueDate(null)).toBeNull()
+  })
+
+  it('refuses anything else', () => {
+    expect(parseDueDate('tomorrow')).toBeUndefined()
+    expect(parseDueDate('2026-12-04')).toBeUndefined()
+    expect(parseDueDate(12)).toBeUndefined()
+    expect(parseDueDate(undefined)).toBeUndefined()
+  })
+})
+
+describe('sameDueDate', () => {
+  const noon = Temporal.Instant.from('2026-12-04T12:00:00Z')
+
+  it('compares the instants, not their writing', () => {
+    expect(sameDueDate(noon, Temporal.Instant.from('2026-12-04T13:00:00+01:00'))).toBe(true)
+    expect(sameDueDate(noon, Temporal.Instant.from('2026-12-05T12:00:00Z'))).toBe(false)
+  })
+
+  it('handles no due date', () => {
+    expect(sameDueDate(null, null)).toBe(true)
+    expect(sameDueDate(noon, null)).toBe(false)
+    expect(sameDueDate(null, noon)).toBe(false)
   })
 })

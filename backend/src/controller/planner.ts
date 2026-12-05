@@ -93,7 +93,11 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
 export async function createTask(app: FastifyInstance, req: FastifyRequest<forms.taskRoute>, rep: FastifyReply<forms.taskRoute>){
      try{
         // collab: one transaction creates the task, adds it to the list and dates both
+        const dueDate = Mutations.parseDueDate(req.body.dueDate ?? null);
+        if (dueDate === undefined)
+            return rep.code(400).send({message: "Invalid due date"});
         const result = await Mutations.createTask(app, req.user.id, {
+            dueDate,
             listId: req.body.plannerId,
             title: req.body.title,
             description: req.body.desc,
@@ -112,7 +116,8 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             desc: task.description,
             plannerId: task.plannerId, 
             position: task.position ? task.position :-1, 
-            column: task.column ? task.column : "none" 
+            column: task.column ? task.column : "none",
+            dueDate: task.dueDate // collab:
         });
 
      }
