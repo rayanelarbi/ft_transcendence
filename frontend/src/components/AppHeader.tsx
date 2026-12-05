@@ -16,6 +16,7 @@ import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { useChat } from "./chat/chatContext";
 
 type NavigationItem = {
   labelKey: string;
@@ -28,6 +29,7 @@ function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [incomingRequestCount, setIncomingRequestCount] = useState<number>(0);
+  const { unreadTotal } = useChat();
 
   const handleLogout = async () => {
     try {
@@ -68,7 +70,12 @@ function AppHeader() {
       path: "/friends",
       badgeCount: incomingRequestCount,
     },
-    { labelKey: "home.navigation.chat", icon: MessageCircle, path: "/chat" },
+    {
+      labelKey: "home.navigation.chat",
+      icon: MessageCircle,
+      path: "/chat",
+      badgeCount: unreadTotal,
+    },
     {
       labelKey: "home.navigation.planner",
       icon: CalendarDays,

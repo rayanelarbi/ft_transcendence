@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'cc63c3535fbdfdd6d12984f5590eff5d90f9b9112271eb363e79d82a4f8614e4'>;
+  StorageHashBase<'c3461a244ee77592c6b150178eef079f78c7529a49086f11fdce687ac445fdc8'>;
 export type ExecutionHash =
   ExecutionHashBase<'cbbbe452c2f5eae4f8dd90fc59d62483d6a2d7a12e3efee05f91f3ed0e90bba2'>;
 export type ProfileHash =
@@ -241,6 +241,9 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly ConversationMember: {
+        readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+      };
       readonly Friendship: {
         readonly status: {
           readonly output: 'PENDING' | 'ACCEPTED';
@@ -266,6 +269,9 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly ConversationMember: {
+      readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+    };
     readonly Friendship: {
       readonly status: {
         readonly output: 'PENDING' | 'ACCEPTED';
@@ -290,6 +296,39 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Block = {
+    blockKey: FieldOutputTypes['public']['Block']['blockKey'];
+    blockedId: FieldOutputTypes['public']['Block']['blockedId'];
+    blockerId: FieldOutputTypes['public']['Block']['blockerId'];
+    createdAt: FieldOutputTypes['public']['Block']['createdAt'];
+    id: FieldOutputTypes['public']['Block']['id'];
+    blocked: public_User;
+    blocker: public_User;
+    readonly [RelationKeys]?: 'blocked' | 'blocker';
+  };
+  export type public_Conversation = {
+    createdAt: FieldOutputTypes['public']['Conversation']['createdAt'];
+    dmKey: FieldOutputTypes['public']['Conversation']['dmKey'];
+    id: FieldOutputTypes['public']['Conversation']['id'];
+    isGroup: FieldOutputTypes['public']['Conversation']['isGroup'];
+    lastMessageAt: FieldOutputTypes['public']['Conversation']['lastMessageAt'];
+    name: FieldOutputTypes['public']['Conversation']['name'];
+    members: public_ConversationMember[];
+    messages: public_Message[];
+    readonly [RelationKeys]?: 'members' | 'messages';
+  };
+  export type public_ConversationMember = {
+    conversationId: FieldOutputTypes['public']['ConversationMember']['conversationId'];
+    id: FieldOutputTypes['public']['ConversationMember']['id'];
+    joinedAt: FieldOutputTypes['public']['ConversationMember']['joinedAt'];
+    lastReadAt: FieldOutputTypes['public']['ConversationMember']['lastReadAt'];
+    memberKey: FieldOutputTypes['public']['ConversationMember']['memberKey'];
+    role: FieldOutputTypes['public']['ConversationMember']['role'];
+    userId: FieldOutputTypes['public']['ConversationMember']['userId'];
+    conversation: public_Conversation;
+    user: public_User;
+    readonly [RelationKeys]?: 'conversation' | 'user';
+  };
   export type public_EmailVerificationToken = {
     createdAt: FieldOutputTypes['public']['EmailVerificationToken']['createdAt'];
     expiresAt: FieldOutputTypes['public']['EmailVerificationToken']['expiresAt'];
@@ -365,6 +404,16 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_Message = {
+    content: FieldOutputTypes['public']['Message']['content'];
+    conversationId: FieldOutputTypes['public']['Message']['conversationId'];
+    createdAt: FieldOutputTypes['public']['Message']['createdAt'];
+    id: FieldOutputTypes['public']['Message']['id'];
+    senderId: FieldOutputTypes['public']['Message']['senderId'];
+    conversation: public_Conversation;
+    sender: public_User;
+    readonly [RelationKeys]?: 'conversation' | 'sender';
+  };
   export type public_PasswordResetToken = {
     createdAt: FieldOutputTypes['public']['PasswordResetToken']['createdAt'];
     expiresAt: FieldOutputTypes['public']['PasswordResetToken']['expiresAt'];
@@ -415,6 +464,9 @@ export namespace Models {
     registrationCompleted: FieldOutputTypes['public']['User']['registrationCompleted'];
     sessionToken: FieldOutputTypes['public']['User']['sessionToken'];
     username: FieldOutputTypes['public']['User']['username'];
+    blocksGiven: public_Block[];
+    blocksReceived: public_Block[];
+    conversationMembers: public_ConversationMember[];
     dailyActivities: public_UserDailyActivity[];
     intraCorrectionPoints: public_IntraCorrectionPoint[];
     intraLogtimes: public_IntraLogtime[];
@@ -424,8 +476,12 @@ export namespace Models {
     receivedFriendRequests: public_Friendship[];
     resetTokens: public_PasswordResetToken[];
     sentFriendRequests: public_Friendship[];
+    sentMessages: public_Message[];
     verificationTokens: public_EmailVerificationToken[];
     readonly [RelationKeys]?:
+      | 'blocksGiven'
+      | 'blocksReceived'
+      | 'conversationMembers'
       | 'dailyActivities'
       | 'intraCorrectionPoints'
       | 'intraLogtimes'
@@ -435,6 +491,7 @@ export namespace Models {
       | 'receivedFriendRequests'
       | 'resetTokens'
       | 'sentFriendRequests'
+      | 'sentMessages'
       | 'verificationTokens';
   };
   export type public_UserDailyActivity = {
@@ -451,6 +508,9 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    Block: Models.public_Block;
+    Conversation: Models.public_Conversation;
+    ConversationMember: Models.public_ConversationMember;
     EmailVerificationToken: Models.public_EmailVerificationToken;
     Friendship: Models.public_Friendship;
     IntraCorrectionPoint: Models.public_IntraCorrectionPoint;
@@ -458,6 +518,7 @@ export declare const models: {
     IntraProfile: Models.public_IntraProfile;
     IntraProject: Models.public_IntraProject;
     IntraSkill: Models.public_IntraSkill;
+    Message: Models.public_Message;
     PasswordResetToken: Models.public_PasswordResetToken;
     Tasks: Models.public_Tasks;
     TasksList: Models.public_TasksList;
@@ -484,6 +545,237 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly Block: {
+              columns: {
+                readonly blockKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly blockedId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly blockerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['blockKey'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'Block_blockedId_idx_e3047657';
+                  readonly prefix: 'Block_blockedId_idx';
+                  readonly columns: readonly ['blockedId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Block_blockerId_idx_a25bd35c';
+                  readonly prefix: 'Block_blockerId_idx';
+                  readonly columns: readonly ['blockerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Block';
+                    readonly columns: readonly ['blockerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Block';
+                    readonly columns: readonly ['blockedId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Conversation: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly dmKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly isGroup: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly lastMessageAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['dmKey'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly ConversationMember: {
+              columns: {
+                readonly conversationId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly joinedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly lastReadAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly memberKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'MEMBER'>;
+                  };
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['memberKey'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'ConversationMember_conversationId_idx_669215a6';
+                  readonly prefix: 'ConversationMember_conversationId_idx';
+                  readonly columns: readonly ['conversationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ConversationMember_userId_idx_a489d58a';
+                  readonly prefix: 'ConversationMember_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ConversationMember';
+                    readonly columns: readonly ['conversationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Conversation';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ConversationMember';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly EmailVerificationToken: {
               columns: {
                 readonly createdAt: {
@@ -1015,6 +1307,93 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Message: {
+              columns: {
+                readonly content: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly conversationId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly senderId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Message_conversationId_createdAt_idx_44d4ac61';
+                  readonly prefix: 'Message_conversationId_createdAt_idx';
+                  readonly columns: readonly ['conversationId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Message_conversationId_idx_669215a6';
+                  readonly prefix: 'Message_conversationId_idx';
+                  readonly columns: readonly ['conversationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Message_senderId_idx_4689c490';
+                  readonly prefix: 'Message_senderId_idx';
+                  readonly columns: readonly ['senderId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Message';
+                    readonly columns: readonly ['conversationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Conversation';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Message';
+                    readonly columns: readonly ['senderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly PasswordResetToken: {
               columns: {
                 readonly createdAt: {
@@ -1420,6 +1799,10 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
+            readonly ConversationRole: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['OWNER', 'MEMBER'];
+            };
             readonly FriendshipStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'ACCEPTED'];
@@ -1435,6 +1818,15 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Block: { readonly namespace: 'public' & NamespaceId; readonly model: 'Block' };
+    readonly Conversation: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Conversation';
+    };
+    readonly ConversationMember: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ConversationMember';
+    };
     readonly EmailVerificationToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'EmailVerificationToken';
@@ -1463,6 +1855,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'IntraSkill';
     };
+    readonly Message: { readonly namespace: 'public' & NamespaceId; readonly model: 'Message' };
     readonly PasswordResetToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PasswordResetToken';
@@ -1479,6 +1872,208 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Block: {
+            readonly fields: {
+              readonly blockKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly blockedId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly blockerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly blocked: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['blockedId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly blocker: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['blockerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Block';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly blockKey: { readonly column: 'blockKey' };
+                readonly blockedId: { readonly column: 'blockedId' };
+                readonly blockerId: { readonly column: 'blockerId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
+          readonly Conversation: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly dmKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isGroup: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly lastMessageAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly name: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly members: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ConversationMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['conversationId'];
+                };
+              };
+              readonly messages: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Message';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['conversationId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Conversation';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly dmKey: { readonly column: 'dmKey' };
+                readonly id: { readonly column: 'id' };
+                readonly isGroup: { readonly column: 'isGroup' };
+                readonly lastMessageAt: { readonly column: 'lastMessageAt' };
+                readonly name: { readonly column: 'name' };
+              };
+            };
+          };
+          readonly ConversationMember: {
+            readonly fields: {
+              readonly conversationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly joinedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly lastReadAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly memberKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly conversation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Conversation';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['conversationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ConversationMember';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly conversationId: { readonly column: 'conversationId' };
+                readonly id: { readonly column: 'id' };
+                readonly joinedAt: { readonly column: 'joinedAt' };
+                readonly lastReadAt: { readonly column: 'lastReadAt' };
+                readonly memberKey: { readonly column: 'memberKey' };
+                readonly role: { readonly column: 'role' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly EmailVerificationToken: {
             readonly fields: {
               readonly createdAt: {
@@ -1889,6 +2484,67 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Message: {
+            readonly fields: {
+              readonly content: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly conversationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly senderId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly conversation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Conversation';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['conversationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sender: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['senderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Message';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly content: { readonly column: 'content' };
+                readonly conversationId: { readonly column: 'conversationId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly senderId: { readonly column: 'senderId' };
+              };
+            };
+          };
           readonly PasswordResetToken: {
             readonly fields: {
               readonly createdAt: {
@@ -2152,6 +2808,39 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly blocksGiven: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Block';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['blockerId'];
+                };
+              };
+              readonly blocksReceived: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Block';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['blockedId'];
+                };
+              };
+              readonly conversationMembers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ConversationMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly dailyActivities: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2252,6 +2941,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['requesterId'];
                 };
               };
+              readonly sentMessages: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Message';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['senderId'];
+                };
+              };
               readonly verificationTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2337,6 +3037,13 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
+          readonly ConversationRole: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'OWNER'; readonly value: 'OWNER' },
+              { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+            ];
+          };
           readonly FriendshipStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2346,6 +3053,10 @@ type ContractBase = Omit<
           };
         };
         readonly enumMemberTypes?: {
+          readonly ConversationRole: readonly [
+            { readonly name: 'OWNER'; readonly value: 'OWNER' },
+            { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+          ];
           readonly FriendshipStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
             { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },

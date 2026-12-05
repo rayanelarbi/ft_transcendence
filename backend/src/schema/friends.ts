@@ -49,6 +49,7 @@ export interface CreateFriendRequestRoute extends RouteGenericInterface {
     201: { request: FriendRequestSummary }
     400: { error: string }
     401: { error: string }
+    403: { error: string }
     404: { error: string }
     409: { error: string }
   }
@@ -224,6 +225,7 @@ export const CreateFriendRequestSchema = {
     },
     400: ErrorResponseSchema,
     401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
     404: ErrorResponseSchema,
     409: ErrorResponseSchema,
   },

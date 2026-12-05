@@ -13,6 +13,7 @@ import Chat from '../pages/chat.tsx'
 import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
 import Profile from "../pages/profile.tsx";
+import UserProfile from "../pages/userProfile.tsx";
 import Settings from "../pages/settings.tsx";
 import Analytics from "../pages/analytics.tsx";
 import AppLayout from "../components/AppLayout.tsx";
@@ -121,6 +122,11 @@ export const router = createBrowserRouter([
 			},
 
 			{
+				path: '/chat/:conversationId',
+				element: <Chat/>
+			},
+
+			{
 				path: '/friends',
 				element: <Friends/>
 			},
@@ -133,6 +139,11 @@ export const router = createBrowserRouter([
 			{
 				path: '/profile',
 				element: <Profile/>
+			},
+
+			{
+				path: '/users/:userId',
+				element: <UserProfile/>
 			},
 
 			{

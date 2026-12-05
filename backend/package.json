@@ -8,6 +8,7 @@
     "@fastify/multipart": "^10.1.8",
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/static": "^10.1.10",
+    "@fastify/websocket": "^11.3.8",
     "@prisma/client": "^7.10.0",
     "@prisma/orm-postgres": "8.0.0-rc.19",
     "bcrypt": "^6.0.0",
@@ -30,6 +31,7 @@
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^26.6.5",
     "@types/nodemailer": "^8.0.2",
+    "@types/ws": "^8.18.2",
     "prisma": "8.0.0-rc.25",
     "typescript": "^6.0.3",
     "vitest": "^5.0.5"
