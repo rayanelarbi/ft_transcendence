@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 import {
   checkMoves,
   editStamp,
   parseDueDate,
+  removeList,
   sameDueDate,
   staleMoves,
   statusStamp,
@@ -160,5 +162,60 @@ describe('sameDueDate', () => {
     expect(sameDueDate(null, null)).toBe(true)
     expect(sameDueDate(noon, null)).toBe(false)
     expect(sameDueDate(null, noon)).toBe(false)
+  })
+})
+
+// A transaction that records what it would write; it commits only when the callback returns
+function fakeApp(list: { id: number; ownerId: number; allowedToModify: number[] } | null) {
+  const writes: string[] = []
+  const sent: unknown[] = []
+  const closed: number[] = []
+  const tx = {
+    orm: {
+      public: {
+        TasksList: {
+          where: () => ({
+            forNoKeyUpdate: () => ({ first: async () => list }),
+            delete: async () => { writes.push('list'); return list },
+          }),
+        },
+        Tasks: {
+          where: (filter: { plannerId: number }) => ({
+            deleteAndCount: async () => { writes.push(`tasks of ${filter.plannerId}`); return 3 },
+          }),
+        },
+      },
+    },
+  }
+  const app = {
+    prisma: { transaction: async (run: (t: typeof tx) => Promise<unknown>) => run(tx) },
+    plannerHub: { send: (_id: number, event: unknown) => sent.push(event), closeRoom: (id: number) => closed.push(id) },
+  } as unknown as FastifyInstance
+  return { app, writes, sent, closed }
+}
+
+describe('removeList', () => {
+  const list = { id: 5, ownerId: 1, allowedToModify: [1, 2] }
+
+  it("deletes the list's tasks with it, then tells the viewers", async () => {
+    const { app, writes, sent, closed } = fakeApp(list)
+    const result = await removeList(app, 2, 5)
+    expect(result).toMatchObject({ ok: true, value: { id: 5, tasks: 3 } })
+    expect(writes).toEqual(['tasks of 5', 'list'])
+    expect(sent).toEqual([{ type: 'list:removed', listId: 5 }])
+    expect(closed).toEqual([5])
+  })
+
+  it('refuses a user who may not modify the list, and deletes nothing', async () => {
+    const { app, writes, sent } = fakeApp(list)
+    expect(await removeList(app, 9, 5)).toEqual({ ok: false, reason: 'forbidden' })
+    expect(writes).toEqual([])
+    expect(sent).toEqual([])
+  })
+
+  it('answers not_found for a list that is gone', async () => {
+    const { app, writes } = fakeApp(null)
+    expect(await removeList(app, 1, 5)).toEqual({ ok: false, reason: 'not_found' })
+    expect(writes).toEqual([])
   })
 })

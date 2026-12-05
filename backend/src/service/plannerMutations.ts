@@ -310,3 +310,31 @@ export function renameList(app: FastifyInstance, userId: number, listId: number,
     return updated
   })
 }
+
+/**
+ * Deletes a list and its tasks together. Tasks.plannerId has no foreign key,
+ * so the tasks would otherwise stay behind. Under the list lock, a task being
+ * added at the same moment either lands before (and is deleted) or finds the
+ * list gone.
+ */
+export async function removeList(app: FastifyInstance, userId: number, listId: number): Promise<MutationResult<{ id: number; tasks: number }>> {
+  let result: MutationResult<{ id: number; tasks: number }>
+  try {
+    result = await app.prisma.transaction(async (tx) => {
+      const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
+      if (!list) throw new MutationRefused('not_found')
+      if (!canModifyList(list, userId)) throw new MutationRefused('forbidden')
+
+      const tasks = await tx.orm.public.Tasks.where({ plannerId: listId }).deleteAndCount()
+      const deleted = await tx.orm.public.TasksList.where({ id: listId }).delete()
+      if (!deleted) throw new MutationRefused('not_found')
+      return { ok: true as const, value: { id: listId, tasks }, listId, modifiedAt: Temporal.Now.instant() }
+    })
+  } catch (error: unknown) {
+    if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
+    throw error
+  }
+
+  notifyListRemoved(app, listId)
+  return result
+}

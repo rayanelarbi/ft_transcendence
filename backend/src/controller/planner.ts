@@ -157,16 +157,10 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
 {
     try {
         const id = req.body.id
-        const existingList = await Service.getListById(app, id)
-        if (!existingList)
-            return rep.code(404).send({message:"Error deleting list: No list found."})
-        if (!Service.canModifyList(existingList, req.user.id))
-            return rep.code(403).send({message: "You are not allowed to modify this list"})
-
-        const deletedList = await Service.deleteList(app, id);
-        if(!deletedList)
-            return(rep.code(404).send({message:"Error deleting list: No list found."}))
-        Mutations.notifyListRemoved(app, id) // collab:
+        // collab: deletes the list's tasks with it, under the list lock, then tells the viewers
+        const result = await Mutations.removeList(app, req.user.id, id)
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error deleting list: No list found.")
         return(rep.code(200).send({id, message:"List has been deleted."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while deleting list."}))  
