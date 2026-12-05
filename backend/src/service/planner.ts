@@ -247,6 +247,31 @@ export async function updateTasktitle(app: FastifyInstance, id: number, newTitle
     return task;
 }
 
+// export async function updateTaskDetails(app: FastifyInstance, id: number, newTask: forms.task){
+//     const task = await app.prisma.orm.public.Tasks.where({ id }).update(newTask);
+//     return task;
+// }
+
+export async function updateTaskDetails(
+    app: FastifyInstance,
+    id: number,
+    newTask: forms.task
+) {
+    const updatedTask = await app.prisma.orm.public.Tasks
+        .where({ id })
+        .update({
+            title: newTask.title,
+            description: newTask.description,
+            status: newTask.status,
+            column: newTask.column,
+            position: newTask.position,
+            ownerId: newTask.ownerId,
+            owner: newTask.owner
+        });
+
+    return updatedTask;
+}
+
 export async function updateTaskStatus(app: FastifyInstance, id: number){
     const oldTask = await app.prisma.orm.public.Tasks.where({ id }).first();
     if(!oldTask)

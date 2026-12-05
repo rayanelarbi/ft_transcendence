@@ -72,6 +72,20 @@
                   "kind": "scalar"
                 }
               },
+              "owner": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "plannerId": {
                 "nullable": false,
                 "type": {
@@ -131,6 +145,12 @@
                 },
                 "modifiedAt": {
                   "column": "modifiedAt"
+                },
+                "owner": {
+                  "column": "owner"
+                },
+                "ownerId": {
+                  "column": "ownerId"
                 },
                 "plannerId": {
                   "column": "plannerId"
@@ -453,6 +473,16 @@
                   "dataType": "pg/timestamptz",
                   "nullable": false
                 },
+                "owner": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
                 "plannerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -691,7 +721,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "356f1770e0f9286bd334e17a645f4253dbe754532032f7f94378d8187eee733d"
+    "storageHash": "8dd4f410d7381b1a58592739ebd9dadefb8f63b97559074f5c966db62243cd0d"
   },
   "execution": {
     "executionHash": "69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1",

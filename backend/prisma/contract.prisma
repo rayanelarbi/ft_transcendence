@@ -31,6 +31,8 @@ model TasksList {
 model Tasks{
   id                    Int     @id @default(autoincrement())
   plannerId             Int
+  owner                 String
+  ownerId               Int
   title                 String
   description           String?
   status                Boolean

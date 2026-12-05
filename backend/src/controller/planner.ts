@@ -88,7 +88,9 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
 
         const newTask: forms.task= {
             title: req.body.title,
-            status: req.body.status, 
+            status: req.body.status,
+            owner: req.user.username,
+            ownerId: req.user.id,
             plannerId: req.body.plannerId,
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
@@ -113,6 +115,8 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
         return rep.code(201).send({
             id:task.id,
             title: task.title,
+            owner: task.owner,
+            ownerId: task.ownerId, 
             status: task.status,
             desc: task.description,
             plannerId: task.plannerId, 
@@ -200,6 +204,28 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
             return(rep.code(404).send({message:"Error updating task: No task found."}))
         return(rep.code(200).send(updatedTask))
     } catch (error) {
+        return(rep.code(500).send({message:"Error while updating task."}))  
+    }
+}
+
+export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, task: forms.task}}>, rep: FastifyReply)
+{
+    try {
+        const id= req.body.id
+        const newTask = req.body.task
+        console.log("Updating task ID:", id);
+        console.log("Received task:", newTask);
+        if (!id || !newTask) {
+        return rep.code(400).send({
+            message: "Missing task ID or task data."
+        });
+    }
+        const updatedTask = await Service.updateTaskDetails(app, id, newTask);
+        if(!updatedTask)
+            return(rep.code(404).send({message:"Error updating task: No task found."}))
+        return(rep.code(200).send(updatedTask))
+    } catch (error) {
+        console.error("UPDATE TASK DETAILS ERROR:", error);
         return(rep.code(500).send({message:"Error while updating task."}))  
     }
 }

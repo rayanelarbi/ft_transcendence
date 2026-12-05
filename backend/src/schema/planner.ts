@@ -17,6 +17,8 @@ export interface tasksList {
 
 export interface task{ 
   title: string, 
+  owner: string,
+  ownerId: number
   status: boolean,
   plannerId: number, 
   createdAt: Temporal.Instant,
@@ -64,6 +66,8 @@ export interface taskResponse
 {
   id: number,
   title: string,
+  ownerId: number,
+  owner: string, 
   desc: string | null,
   plannerId: number,
   status: boolean,
