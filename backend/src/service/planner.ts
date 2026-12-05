@@ -294,3 +294,91 @@ export async function getUserById(app: FastifyInstance, id: number){
     const user = await app.prisma.orm.public.User.where({ id }).first();
     return user;
 }
+
+
+export async function importPlannerData(
+    app: FastifyInstance,
+    planner: forms.ImportedPlannerFile,
+    userId: number,
+    username: string
+) {
+    // 1. Créer le nouveau planner
+    const now = Temporal.Now.instant();
+
+    const newList: forms.tasksList = {
+        title: planner.metadata.title,
+        type: planner.metadata.type,
+        ownerId: userId,
+        owner: username,
+        createdAt: now,
+        modifiedAt: now,
+        private: true,
+
+        tasks: [],
+
+        // Seul le nouveau propriétaire possède les permissions
+        allowedToRead: [userId],
+        allowedToModify: [userId]
+    };
+
+    const createdList = await createList(app, newList);
+
+    if (!createdList) {
+        throw new Error("Unable to create planner");
+    }
+
+    // 2. Préparer les tâches
+    const newTaskIds: number[] = [];
+
+    for (const importedTask of planner.tasks) {
+
+        const isFresh = planner.copyMode === "fresh";
+
+        const newTask: forms.task = {
+            title: importedTask.title,
+            description: importedTask.desc,
+
+            status: isFresh ? false : importedTask.status,
+
+            position: isFresh ? 0 : importedTask.position,
+            column: isFresh ? "todo" : importedTask.column,
+
+            owner: username,
+            ownerId: userId,
+
+            plannerId: createdList.id,
+
+            createdAt: Temporal.Instant.from(importedTask.createdAt),
+            modifiedAt: now,
+
+            private: true
+        };
+
+        const createdTask = await createTask(app, newTask);
+
+        if (!createdTask) {
+            throw new Error("Unable to create imported task");
+        }
+
+        newTaskIds.push(createdTask.id);
+    }
+
+    // 3. Enregistrer les IDs dans le planner
+    const updatedList = await updateListTasks(
+        app,
+        createdList.id,
+        newTaskIds
+    );
+
+    if (!updatedList) {
+        throw new Error("Unable to update planner tasks");
+    }
+
+    return {
+        id: createdList.id,
+        title: createdList.title,
+        owner: createdList.owner,
+        ownerId: createdList.ownerId,
+        tasks: newTaskIds
+    };
+}

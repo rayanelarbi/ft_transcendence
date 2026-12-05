@@ -3,8 +3,9 @@ import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
-import ListPermissions from "./ListPermissions";
-import TaskDetails from "./TaskDetails";
+import ListPermissions from "../components/ListPermissions";
+import TaskDetails from "../components/TaskDetails";
+import ImportExportModal from "../components/ImportExportModal";
 
 type AuthorizedUser = {
     id: number;
@@ -93,6 +94,9 @@ function Planner() {
     const [showTaskDetails, setShowTaskDetails] = useState(false);
     const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
     // const [taskSaving, setTaskSaving] = useState(false);
+    const [showImportMenu, setShowImportMenu] = useState(false);
+    const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
+    const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
@@ -101,19 +105,11 @@ function Planner() {
     const inviteInputRef =  useRef<HTMLDivElement>(null);
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
-    
+    // const [, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
     }
-
-//     function canEditList(): boolean {
-//     // Le propriétaire peut toujours modifier
-//     // Remplacer currentUserId par l'identifiant réel
-//     // de l'utilisateur connecté.
-
-//     return false;
-// }
 
 const canEdit =
     currentUserId === activeList.ownerId ||
@@ -151,7 +147,7 @@ async function closeTaskDetails() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({id: selectedTask.id, task: selectedTask})
+                body: JSON.stringify({id: selectedTask.id, desc:selectedTask.desc, task: selectedTask})
             }
         );
 
@@ -159,7 +155,11 @@ async function closeTaskDetails() {
             throw new Error("Could not save task changes");
         }
 
-        const updatedTask: Task = await response.json();
+        const answear = await response.json();
+        const updatedTask: Task = {
+            ...answear.task,
+            desc: answear.desc
+        };
 
         // Mise à jour de la liste active
         setActiveList(prev => ({
@@ -216,21 +216,31 @@ async function closeTaskDetails() {
     }
 }
 
-    function openMenu()
-    {
+    
+    function openMenu() {
         setShowTypeOfList(!showTypeOfList);
+        setShowImportMenu(false);
         setShowTaskInput(false);
-        setShowNewList(false)
+        setShowNewList(false);
+    }
+
+    function toggleImportMenu() {
+        setShowImportMenu(current => !current);
+        setShowTypeOfList(false);
+    }
+
+    function handlePlannerAction(action: "import" | "export" | "send")
+    {
+        setPlannerAction(action);
+        setShowImportMenu(false);
     }
 
     function inputNewList(typeList: string)
     {
-        // console.log(showTaskInput)
         setTypeOfListVar(typeList)
         setShowTypeOfList(false);
         setShowTaskInput(showTaskInput);
         setShowNewList(current => !current)
-        console.log("///////////variable type of list is: ", typeOfListVar);
     }
 
     function openList(list: listResponse)
@@ -651,7 +661,9 @@ async function handlePermissionChange(
             {setShowTypeOfList(false);}
         if (inviteInputRef.current && !inviteInputRef.current.contains(event.target as Node))
             {setShowInviteInput(false);}
-          };
+        if ( importMenuRef.current && !importMenuRef.current.contains(event.target as Node))
+            {setShowImportMenu(false);}
+        };
 
         document.addEventListener("mousedown", handleClickOutside);
         return () => {document.removeEventListener("mousedown", handleClickOutside);};
@@ -1068,20 +1080,30 @@ const displayedLists = filterList();
                 </>
         )}
         </div>
-        <div className="flex flex-row items-center gap-5 shrink-0">
+        <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
             <div className="relative" ref={typeOfListRef}>
                 <div className="flex flex-row items-center justify-center gap-5" >
                     <button className="btn btn-primary" onClick={openMenu} > + New </button>
-                    <button className="btn btn-outline"> Import </button>
-                    <button className="btn btn-neutral"> Share </button> 
+                    <button className="btn btn-outline" onClick={toggleImportMenu}> Import</button>
+                    <button className="btn btn-neutral"> Agenda </button> 
                 </div>
+                
                     {showTypeOfList && (
-                    
                 <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("To-Do")}> To-do List </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Kanban")}> Kanban </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Weekly")}> Weekly Planner </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Personal")}> Personalized </button>
+                </div>
+            )}
+             {showImportMenu && (
+                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("import")}>
+                        Import </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
+                        onClick={() => handlePlannerAction("export")}> Export </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
+                        onClick={() => handlePlannerAction("send")} > Send </button>
                 </div>
             )}
             </div>
@@ -1358,12 +1380,18 @@ const displayedLists = filterList();
         />
 
     </div>
-)}
+    )}
             </>
         )}
         </div>
 
-
+        {plannerAction !== null && (
+        <ImportExportModal
+            lists={userList}
+            action={plannerAction}
+            onClose={() => setPlannerAction(null)}
+        />
+    )}
     </div>
     
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">

@@ -34,6 +34,8 @@ backend@ /Applications/Documents/42/42session/transcendence_git/backend
 npm install @fastify/cors
 npm install -D typescript tsx @types/node @types/bcrypt
 npm install @fastify/jwt
+npm install jspdf jspdf-autotable
+npm install -D @types/node
 
 Start the complete development stack:
 

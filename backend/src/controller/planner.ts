@@ -18,8 +18,9 @@ async function isAllowedList(app: FastifyInstance, listId: number, userId: numbe
 
         if(userId == list.ownerId ||list.allowedToModify.includes(userId) )
             return true;
-
+    return false
     } catch (error) {
+        return false;
     }
 }
 
@@ -172,7 +173,7 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
         await req.jwtVerify()
         const newTitle= req.body.newTitle
         const id = req.body.id
-        if(!isAllowedList(app,id, req.user.id))
+        if(!(await isAllowedList(app,id, req.user.id)))
             return(rep.code(403).send())
         const list= await Service.updateListTitle(app, id, newTitle)
         if(!list)
@@ -192,7 +193,7 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
     try {
         await req.jwtVerify();
         const id = req.body.id
-        if(!isAllowedList(app,id, req.user.id))
+        if(!(await isAllowedList(app,id, req.user.id)))
             return(rep.code(403).send())
         const deletedList = await Service.deleteList(app, id);
         if(!deletedList)
@@ -211,7 +212,7 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
         const task = await Service.getTaskById(app, id);
         if(!task)
                 throw new Error("Error");
-        if(!isAllowedList(app,task.plannerId, req.user.id))
+        if(!(await isAllowedList(app,task.plannerId, req.user.id)))
             return(rep.code(403).send())
         const deletedTask = await Service.deleteTask(app, id);
         if(!deletedTask)
@@ -231,7 +232,7 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
         const task = await Service.getTaskById(app, id)
         if(!task)
             throw new Error("Error updating task");
-        if(!isAllowedList(app,task.plannerId, req.user.id))
+        if(!(await isAllowedList(app,task.plannerId, req.user.id)))
             return(rep.code(403).send())
         const updatedTask = await Service.updateTasktitle(app, id, newTitle);
         if(!updatedTask)
@@ -242,23 +243,38 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
     }
 }
 
-export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, task: forms.task}}>, rep: FastifyReply)
+export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number,desc: string, task: forms.task}}>, rep: FastifyReply)
 {
     try {
         await req.jwtVerify()
         const id= req.body.id
-        const newTask = req.body.task
-        if(!isAllowedList(app,newTask.plannerId, req.user.id))
+        const incomingTask = req.body.task
+        const newDesc= req.body.desc
+        if(!(await isAllowedList(app,incomingTask.plannerId, req.user.id)))
             return(rep.code(403).send())
-        if (!id || !newTask) {
-        return rep.code(400).send({
-            message: "Missing task ID or task data."
-        });
-    }
+        if (!id || !incomingTask) {
+            return rep.code(400).send({
+                message: "Missing task ID or task data."
+            });
+        }
+        const newTask:forms.task={
+            title: incomingTask.title,
+            status: incomingTask.status,
+            owner: incomingTask.owner,
+            ownerId: incomingTask.ownerId,
+            plannerId: incomingTask.plannerId,
+            description: newDesc,
+            position: incomingTask.position,
+            private: incomingTask.private, 
+            column: incomingTask.column, 
+            createdAt: incomingTask.createdAt,
+            modifiedAt: incomingTask.modifiedAt
+        }
         const updatedTask = await Service.updateTaskDetails(app, id, newTask);
         if(!updatedTask)
             return(rep.code(404).send({message:"Error updating task: No task found."}))
-        return(rep.code(200).send(updatedTask))
+        console.log("//////UPDATING TASK: DESC==", updatedTask.description)
+        return(rep.code(200).send({id: updatedTask.id, task:updatedTask, desc: updatedTask.description}))
     } catch (error) {
         console.error("UPDATE TASK DETAILS ERROR:", error);
         return(rep.code(500).send({message:"Error while updating task."}))  
@@ -270,7 +286,7 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
     try {
         await req.jwtVerify()
         const tasks = req.body.tasks
-        if(!isAllowedList(app,tasks[0].plannerId, req.user.id))
+        if(!(await isAllowedList(app,tasks[0].plannerId, req.user.id)))
             return(rep.code(403).send())
         for (const task of tasks) {
             const update= await Service.updateTaskPosition(app, task.id, task.position, task.column)
@@ -405,7 +421,57 @@ export async function updatePermissions(
     }
 }
 
+export async function importPlanner(
+    app: FastifyInstance,
+    req: FastifyRequest<forms.importPlannerRoute>,
+    rep: FastifyReply
+) {
+    try {
+        await req.jwtVerify();
 
+        const userId = req.user.id;
+        const username = req.user.username;
+
+        const planner = req.body.planner;
+
+        // Vérification minimale
+        if (
+            planner.format !== "peerly-planner" ||
+            planner.version !== 1 ||
+            planner.purpose !== "clone" ||
+            !["exact", "fresh"].includes(planner.copyMode)
+        ) {
+            return rep.code(400).send({
+                message: "Invalid planner file"
+            });
+        }
+
+        const importedList = await Service.importPlannerData(
+            app,
+            planner,
+            userId,
+            username
+        );
+
+        return rep.code(201).send({
+            message: "Planner imported successfully",
+            planner: importedList
+        });
+
+    } catch (error: any) {
+        console.error("IMPORT PLANNER ERROR:", error);
+
+        if (error.code === "FST_JWT_AUTHORIZATION_TOKEN_EXPIRED") {
+            return rep.code(401).send({
+                message: "Access token expired"
+            });
+        }
+
+        return rep.code(500).send({
+            message: "Error while importing planner"
+        });
+    }
+}
 
 
 export default createList;
