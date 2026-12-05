@@ -1,0 +1,259 @@
+import { Download, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import ActivityLineChart from "../components/analytics/ActivityLineChart";
+import AnalyticsKpis from "../components/analytics/AnalyticsKpis";
+import ChartCard from "../components/analytics/ChartCard";
+import { chartColors, seriesColors } from "../components/analytics/chartTheme";
+import CorrectionPointsChart from "../components/analytics/CorrectionPointsChart";
+import DateRangeFilter from "../components/analytics/DateRangeFilter";
+import DonutChart from "../components/analytics/DonutChart";
+import { addDays, formatDay, formatDuration, toDayKey } from "../components/analytics/format";
+import InsightsCard from "../components/analytics/InsightsCard";
+import SourceFilter from "../components/analytics/SourceFilter";
+import TimeBarChart from "../components/analytics/TimeBarChart";
+import { useAnalyticsLive } from "../hooks/useAnalyticsLive";
+import { downloadCsv, getAnalytics, type AnalyticsReport, type Filters } from "../services/analyticsApi";
+import {
+  getCurrentUser,
+  getCurrentUser42Stats,
+  UserApiError,
+  type IntraStats,
+} from "../services/userApi";
+
+function Analytics() {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [today] = useState(() => toDayKey(new Date()));
+  const [filters, setFilters] = useState<Filters>(() => ({
+    from: addDays(today, -29),
+    to: today,
+    sources: ["app", "intra"],
+  }));
+  const [hasIntraAccount, setHasIntraAccount] = useState(false);
+  const [intraStats, setIntraStats] = useState<IntraStats | null>(null);
+  const [report, setReport] = useState<AnalyticsReport | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  // 42 source only if the account is linked to 42 (+ we get the projects for the pie)
+  useEffect(() => {
+    const controller = new AbortController();
+    void getCurrentUser(controller.signal)
+      .then(async (user) => {
+        const linked = user.id42 !== null;
+        setHasIntraAccount(linked);
+        if (!linked)
+          setFilters((current) => ({ ...current, sources: ["app"] }));
+        else
+          setIntraStats(await getCurrentUser42Stats(controller.signal));
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  // bump this to reload (refresh button, polling, websocket)
+  const [reloadTick, setReloadTick] = useState(0);
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setReloadTick((tick) => tick + 1);
+  }, []);
+  const changeFilters = (next: Filters) => {
+    setLoading(true);
+    setFilters(next);
+  };
+
+  useEffect(() => {
+    // abort the old request so an old answer can't come after a newer one
+    const controller = new AbortController();
+
+    getAnalytics(filters, controller.signal)
+      .then((data) => {
+        setReport(data);
+        setUpdatedAt(new Date());
+        setHasError(false);
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        if (error instanceof UserApiError && error.status === 401) {
+          navigate("/401", { replace: true });
+          return;
+        }
+        setHasError(true);
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [filters, navigate, reloadTick]);
+
+  useAnalyticsLive(refresh);
+
+  const exportCsv = async () => {
+    setIsExporting(true);
+    try {
+      await downloadCsv(filters, i18n.language);
+    }
+    catch {
+      setHasError(true);
+    }
+    finally {
+      setIsExporting(false);
+    }
+  };
+
+  const app = report?.sources.includes("app") ?? false;
+  const intra = report?.sources.includes("intra") ?? false;
+
+  return (
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl">{t("analytics.title")}</h1>
+          <p className="mt-1 text-sm text-base-content/55" aria-live="polite">
+            {t("analytics.subtitle")}
+            {updatedAt && ` · ${t("analytics.updatedAt", { time: updatedAt.toLocaleTimeString(i18n.language) })}`}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm border-base-content/15"
+            onClick={refresh}
+            aria-label={t("analytics.refresh")}
+            title={t("analytics.refresh")}
+          >
+            <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm gap-2"
+            onClick={() => void exportCsv()}
+            disabled={!report || isExporting}
+          >
+            <Download aria-hidden="true" className="size-4" />
+            {t("analytics.export.csv")}
+          </button>
+        </div>
+      </header>
+
+      <section className="flex flex-wrap items-center justify-between gap-3" aria-label={t("analytics.filters.label")}>
+        <DateRangeFilter
+          range={filters}
+          today={today}
+          onChange={(range) => changeFilters({ ...filters, ...range })}
+        />
+        {hasIntraAccount && (
+          <SourceFilter sources={filters.sources} onChange={(sources) => changeFilters({ ...filters, sources })} />
+        )}
+      </section>
+
+      {hasError && (
+        <div role="alert" className="alert alert-error">
+          <span>{t("analytics.error")}</span>
+          <button type="button" className="btn btn-sm" onClick={refresh}>
+            {t("analytics.retry")}
+          </button>
+        </div>
+      )}
+
+      {!report ? (
+        loading && (
+          <div role="status" className="flex justify-center py-24">
+            <span className="loading loading-spinner loading-lg text-primary" />
+            <span className="sr-only">{t("analytics.loading")}</span>
+          </div>
+        )
+      ) : (
+        <>
+          <AnalyticsKpis report={report} />
+          <InsightsCard report={report} />
+
+          {app && (
+            <ChartCard title={t("analytics.charts.activity")} description={t("analytics.charts.activityHint")}>
+              <ActivityLineChart days={report.days} />
+            </ChartCard>
+          )}
+
+          <div className={`grid gap-4 ${app ? "lg:grid-cols-[1.5fr_1fr]" : ""}`}>
+            <ChartCard title={t("analytics.charts.time")}>
+              <TimeBarChart days={report.days} />
+            </ChartCard>
+            {app && (
+              <ChartCard title={t("analytics.charts.actions")}>
+                <DonutChart
+                  chartId="actions"
+                  slices={report.breakdown.map(({ key, value }, index) => ({
+                    key,
+                    value,
+                    label: t(`analytics.series.${key}`),
+                    color: seriesColors[index],
+                  }))}
+                />
+              </ChartCard>
+            )}
+          </div>
+
+          {intra && (
+            <div className={`grid gap-4 ${intraStats ? "lg:grid-cols-[1.5fr_1fr]" : ""}`}>
+              <ChartCard title={t("analytics.charts.correctionPoints")}>
+                {report.correctionPoints.length > 0 ? (
+                  <CorrectionPointsChart points={report.correctionPoints} />
+                ) : (
+                  <p className="py-10 text-center text-sm text-base-content/55">{t("analytics.charts.noCorrectionPoints")}</p>
+                )}
+              </ChartCard>
+              {intraStats && (
+                <ChartCard title={t("analytics.charts.projects")} description={t("analytics.charts.projectsHint")}>
+                  <DonutChart
+                    chartId="projects"
+                    slices={[
+                      { key: "passed", value: intraStats.summary.passed, color: chartColors.success },
+                      { key: "failed", value: intraStats.summary.failed, color: chartColors.error },
+                      { key: "inProgress", value: intraStats.summary.inProgress, color: chartColors.warning },
+                    ].map((slice) => ({ ...slice, label: t(`home.analytics.summary.${slice.key}`) }))}
+                  />
+                </ChartCard>
+              )}
+            </div>
+          )}
+
+          <details className="collapse collapse-arrow border border-base-content/10 bg-base-200">
+            <summary className="collapse-title text-sm font-semibold">{t("analytics.table.title")}</summary>
+            <div className="collapse-content overflow-x-auto">
+              <table className="table table-sm">
+                <thead>
+                  <tr>
+                    <th>{t("analytics.table.day")}</th>
+                    {app && <th>{t("analytics.series.minutesOnline")}</th>}
+                    {app && <th>{t("analytics.series.logins")}</th>}
+                    {app && <th>{t("analytics.series.tasksCompleted")}</th>}
+                    {app && <th>{t("analytics.series.friendsAdded")}</th>}
+                    {intra && <th>{t("analytics.series.logtimeMinutes")}</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...report.days].reverse().map((day) => (
+                    <tr key={day.day}>
+                      <td>{formatDay(day.day, i18n.language, { weekday: "short", day: "numeric", month: "short" })}</td>
+                      {app && <td>{formatDuration(day.minutesOnline ?? 0)}</td>}
+                      {app && <td>{day.logins}</td>}
+                      {app && <td>{day.tasksCompleted}</td>}
+                      {app && <td>{day.friendsAdded}</td>}
+                      {intra && <td>{formatDuration(day.logtimeMinutes ?? 0)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+    </main>
+  );
+}
+
+export default Analytics;
