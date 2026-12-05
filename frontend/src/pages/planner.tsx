@@ -2,10 +2,11 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
-import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
+import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays} from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
+
 // import type { PeerlyPlannerFile } from "../utils/plannerSerializer";
 
 type AuthorizedUser = {
@@ -1227,10 +1228,55 @@ const displayedLists = filterList();
                         </div>
                     </div>
                 )}
-                {displayedLists.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
-                :(<button  key={list.id} type="button"  onClick={() => openList(list)} 
-                className="text-2xl hover:underline cursor-pointer">
-                    {list.title}</button>)) }
+                {displayedLists.map(list => {
+                    const typeConfig = {
+                        "To-Do": {
+                            icon: <ListChecks size={18} />,
+                            color: "text-blue-500",
+                            bg: "bg-blue-500/10",
+                            label: "To-Do"
+                        },
+                        "Kanban": {
+                            icon: <Kanban size={18} />,
+                            color: "text-purple-500",
+                            bg: "bg-purple-500/10",
+                            label: "Kanban"
+                        },
+                        "Weekly": {
+                            icon: <CalendarDays size={18} />,
+                            color: "text-green-500",
+                            bg: "bg-green-500/10",
+                            label: "Weekly"
+                        }
+                    };
+
+                    const config = typeConfig[list.type as keyof typeof typeConfig];
+
+                    return (
+                        <button
+                            key={list.id}
+                            type="button"
+                            onClick={() => openList(list)}
+                            className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
+                        >
+
+                            <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
+                                {config?.icon ?? <ListChecks size={18} />}
+                            </div>
+
+                            <div className="flex flex-col min-w-0 flex-1">
+                                <span className="text-base font-semibold truncate">
+                                    {list.title}
+                                </span>
+
+                                <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
+                                    {config?.label ?? list.type}
+                                </span>
+                            </div>
+
+                        </button>
+                    );
+                })}
             </div>
         </div>
 
