@@ -464,6 +464,15 @@ const en = {
       },
     },
     plannerPage: {
+      weekly: {
+        previous: 'Previous week',
+        next: 'Next week',
+        thisWeek: 'This week',
+        unscheduled: 'No day yet',
+        unscheduledEmpty: 'Drag a task here to take it off the week.',
+        toggle: 'Mark “{{title}}” done or not done',
+        delete: 'Delete “{{title}}”',
+      },
       viewers: {
         label: 'People on this list',
         more: '+{{count}} more',

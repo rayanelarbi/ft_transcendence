@@ -5,6 +5,7 @@ import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { saveTaskMoves } from "../services/plannerMoves"; // collab:
 import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
 import ListViewers from "../components/planner/ListViewers"; // collab:
+import WeeklyView from "../components/planner/WeeklyView"; // collab:
 import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
 
 // import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -17,6 +18,7 @@ type Task = {
     status: boolean
     position: number
     column: "todo" | "progress" | "done" | "none"
+    dueDate?: string | null // collab: the day of the task on a Weekly list
 }
 
 type listResponse ={
@@ -775,7 +777,12 @@ const displayedLists = userList.filter(list =>
                 </>)}
             </div>
 
-                {activeList.type === "Kanban" ? (
+                {activeList.type === "Weekly" ? (
+    // collab: Weekly list
+    <WeeklyView tasks={activeList.fullTasks} onToggle={toggleTaskStatus} onDelete={deleteTask}
+        onDated={(taskId, dueDate) => showServerTasks(activeList.fullTasks.map(task => task.id === taskId ? {...task, dueDate} : task))}
+        onConflict={() => setReloadKey(key => key + 1)} />
+) : activeList.type === "Kanban" ? (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-[90%] mx-auto">
         {[
             { id: "todo", title: "To Do" },

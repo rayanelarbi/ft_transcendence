@@ -464,6 +464,15 @@ const es = {
       },
     },
     plannerPage: {
+      weekly: {
+        previous: 'Semana anterior',
+        next: 'Semana siguiente',
+        thisWeek: 'Esta semana',
+        unscheduled: 'Sin día',
+        unscheduledEmpty: 'Arrastra una tarea aquí para quitarla de la semana.',
+        toggle: 'Marcar «{{title}}» como hecha o no',
+        delete: 'Eliminar «{{title}}»',
+      },
       viewers: {
         label: 'En esta lista',
         more: '+{{count}} más',

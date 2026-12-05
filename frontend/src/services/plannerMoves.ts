@@ -60,3 +60,32 @@ export async function saveTaskMoves<T extends PlacedTask>(
     return { status: 'failed' }
   }
 }
+
+export type SaveDueDateResult = 'saved' | 'conflict' | 'failed'
+
+// Plans a task on another day of the Weekly view (null: unscheduled). `from` is
+// the due date the user saw: 'conflict' when another user changed it since.
+export async function saveTaskDueDate(
+  id: number,
+  dueDate: string | null,
+  from: string | null,
+): Promise<SaveDueDateResult> {
+  try {
+    const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/updateTaskDueDate`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, dueDate, from }),
+    })
+
+    if (response.status === 409) return 'conflict'
+    if (!response.ok) {
+      console.error('Error updating the task due date.')
+      return 'failed'
+    }
+    return 'saved'
+  } catch (error) {
+    console.error(error)
+    return 'failed'
+  }
+}
