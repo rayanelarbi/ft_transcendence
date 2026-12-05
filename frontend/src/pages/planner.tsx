@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
-import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays} from "lucide-react";
+import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X} from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
@@ -307,6 +307,15 @@ async function closeTaskDetails() {
         setShowImportMenu(false);
     }
 
+    function closeList() {
+        setActiveList(guardPage);
+        setIsEditingTitle(false);
+        setShowListMenu(false);
+        setShowTaskInput(false);
+        setShowInviteInput(false);
+        setShowTaskDetails(false);
+        setSelectedTask(null);
+    }
     function inputNewList(typeList: string)
     {
         setTypeOfListVar(typeList)
@@ -1298,13 +1307,15 @@ const displayedLists = filterList();
 
                 <div  className="relative" ref={listMenuRef}>
                     <button className="btn btn-primary text-2xl" onClick={toggleListMenu}> = </button>
+                    <button type="button"  className="btn btn-ghost btn-circle text-error hover:bg-error/10" onClick={closeList}
+                        title="Close list"> <X size={20} /></button>
                     {showListMenu && (
                     <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}> Invite </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Parameters </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Infos </button>
                     </div>)}
                 </div>
             </div>)}
