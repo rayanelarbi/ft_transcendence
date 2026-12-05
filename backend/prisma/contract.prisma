@@ -28,6 +28,10 @@ model User {
   sentMessages           Message[]
   blocksGiven            Block[]              @relation("BlocksGiven")
   blocksReceived         Block[]              @relation("BlocksReceived")
+
+  ownedSchedules         Schedule[]           @relation("ScheduleOwner")
+  scheduleMembers        ScheduleMember[]
+  createdScheduleEvents  ScheduleEvent[]      @relation("ScheduleEventCreator")
 }
 
 enum FriendshipStatus {
@@ -169,4 +173,66 @@ model Block {
 
   @@index([blockerId])
   @@index([blockedId])
+}
+
+// Shared schedule. PRIVATE: only the owner and the members see it. PUBLIC: the
+// owner's friends see it too, read only.
+enum ScheduleVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+model Schedule {
+  id         Int                @id @default(autoincrement())
+  ownerId    Int
+  title      String
+  visibility ScheduleVisibility @default(PRIVATE)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @onCreate(now()) @onUpdate(now())
+
+  owner   User             @relation("ScheduleOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members ScheduleMember[]
+  events  ScheduleEvent[]
+
+  @@index([ownerId])
+}
+
+// memberKey is "scheduleId:userId" so a user is only once in a schedule.
+// canEdit: may add, change and delete events; otherwise read only.
+model ScheduleMember {
+  id         Int      @id @default(autoincrement())
+  memberKey  String   @unique
+  scheduleId Int
+  userId     Int
+  canEdit    Boolean  @default(false)
+  joinedAt   DateTime @default(now())
+
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([scheduleId])
+}
+
+// PUBLIC: everyone who sees the schedule sees the event. PRIVATE: only its
+// creator and the schedule owner do; the others see a busy slot, no details.
+// The event stays when its creator deletes their account (creatorId null).
+model ScheduleEvent {
+  id          Int                @id @default(autoincrement())
+  scheduleId  Int
+  creatorId   Int?
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime
+  allDay      Boolean            @default(false)
+  visibility  ScheduleVisibility @default(PUBLIC)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @onCreate(now()) @onUpdate(now())
+
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  creator  User?    @relation("ScheduleEventCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId, startsAt])
+  @@index([creatorId])
 }
