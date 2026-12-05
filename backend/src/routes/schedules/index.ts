@@ -118,7 +118,7 @@ const scheduleRoutes: FastifyPluginAsync = async (fastify) => {
   })
 
   // Adds a member, or changes whether they can edit
-  fastify.put<SetMemberRoute>('/:scheduleId/members', { schema: SetMemberSchema }, async (request, reply) => {
+  fastify.post<SetMemberRoute>('/:scheduleId/members', { schema: SetMemberSchema }, async (request, reply) => {
     const result = await setMember(fastify, request.user.id, request.params.scheduleId,
       request.body.username.trim(), request.body.canEdit ?? false)
     if (!result.ok) return sendRefusal(reply, result.reason)
