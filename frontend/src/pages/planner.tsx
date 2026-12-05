@@ -148,7 +148,9 @@ const canEdit =
     }
 
 async function closeTaskDetails() {
-    if (!selectedTask) {
+    // collab: read-only users have nothing to save; the server would refuse it
+    if (!selectedTask || !canEdit) {
+        setSelectedTask(null);
         setShowTaskDetails(false);
         return;
     }
@@ -495,9 +497,11 @@ async function handlePermissionChange(
             username: activeList.owner
         };
 
-        const modifyIds = Array.isArray(activeList.allowedToModify)
-            ? activeList.allowedToModify
-            : [];
+        // collab: anyone who can open the list can own a task, as the server allows
+        const modifyIds = [
+            ...(Array.isArray(activeList.allowedToRead) ? activeList.allowedToRead : []),
+            ...(Array.isArray(activeList.allowedToModify) ? activeList.allowedToModify : []),
+        ];
 
         const invitedUsers = await getAuthorizedUsers(modifyIds);
 
@@ -718,8 +722,9 @@ async function handlePermissionChange(
                 authorizedToModify: Array.isArray(list.authorizedToModify)
                     ? list.authorizedToModify
                     : [],
+                // collab: the server names the description `description`, the page reads `desc`
                 fullTasks: Array.isArray(list.fullTasks)
-                    ? list.fullTasks
+                    ? list.fullTasks.map((task: Task & { description?: string | null }) => ({...task, desc: task.desc ?? task.description ?? ""}))
                     : [],
                 tasks: Array.isArray(list.tasks)
                     ? list.tasks
