@@ -244,5 +244,104 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
     }
 }
 
+export async function getUsers(app: FastifyInstance, req: FastifyRequest<{Body: {id: number}}>, rep: FastifyReply)
+{
+    try {
+        const userId = req.body.id;
+        const user = await Service.getUserById(app, userId);
+
+        if(!user)
+            return(rep.code(404).send())
+        return(rep.code(200).send(user))
+    } catch (error) {
+        return(rep.code(500).send("Error: user not found"))
+    }
+}
+
+// export async function isOwner(app: FastifyInstance, req: FastifyRequest<{Body: {id: number}}>, rep: FastifyReply)
+// {
+//     try {
+//         await req.jwtVerify();
+//         const currentUserId = req.user.id;
+//         const listId = req.body.id;
+
+//         if(currentUserId == listId)
+//             return(rep.code(200).send(true))
+//         return(rep.code(200).send(false))
+//     } catch (error) {
+//         return(rep.code(500).send("Error: can't define user"))
+//     }
+// }
+
+export async function updatePermissions(
+    app: FastifyInstance,
+    req: FastifyRequest<{
+        Body: {
+            listId: number;
+            userId: number;
+            permission: "allowedToRead" | "allowedToModify";
+            checked: boolean;
+        }
+    }>,
+    rep: FastifyReply
+) {
+    try {
+        // Vérifier le JWT et récupérer l'utilisateur connecté
+        await req.jwtVerify();
+
+        const currentUserId = req.user.id;
+
+        const { listId, userId, permission, checked } = req.body;
+
+        // Vérifier la permission demandée
+        if (
+            permission !== "allowedToRead" &&
+            permission !== "allowedToModify"
+        ) {
+            return rep.code(400).send({
+                error: "Invalid permission"
+            });
+        }
+
+        // Récupérer la liste
+        const existingList = await Service.getListById(app, listId);
+
+        if (!existingList) {
+            return rep.code(404).send({
+                error: "List not found"
+            });
+        }
+
+        // Vérifier que l'utilisateur connecté est propriétaire
+        if (existingList.ownerId !== currentUserId) {
+            return rep.code(403).send({
+                error: "You are not allowed to modify these permissions"
+            });
+        }
+
+        // Modifier les permissions
+        let list;
+
+        if (permission === "allowedToRead") {
+            list = checked
+                ? await Service.addUserToReadList(app, listId, userId)
+                : await Service.removeUserFromReadList(app, listId, userId);
+        } else {
+            list = checked
+                ? await Service.addUserToModifyList(app, listId, userId)
+                : await Service.removeUserFromModifyList(app, listId, userId);
+        }
+
+        return rep.code(200).send(list);
+
+    } catch (error) {
+        console.error(error);
+
+        return rep.code(500).send({
+            error: "Error while updating permissions"
+        });
+    }
+}
+
 
 export default createList;

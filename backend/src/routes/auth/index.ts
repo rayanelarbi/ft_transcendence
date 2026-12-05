@@ -9,7 +9,6 @@ const authRoutes: FastifyPluginAsync = async (app) => {
   app.post('/refresh', (req, rep) => controller.refreshToken(app, req, rep));
   app.post('/logout', (req, rep) => controller.logout(app, req, rep));
   app.get('/me', { onRequest: [app.authenticate] }, (req, rep) => controller.checkConection(app, req, rep));
-
   app.get('/intra', (req, rep) => controller.intraRedirect(app, req, rep));
   app.get<forms.IntraCallbackRoute>('/intra/callback', (req, rep) => controller.intraCallback(app, req, rep));
 }
