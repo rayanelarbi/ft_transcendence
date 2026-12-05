@@ -39,6 +39,13 @@ function setup() {
 const bob = { id: 3, username: 'bob', avatar: '/uploads/bob.png' }
 
 describe('parsePlannerEvent', () => {
+  it('reads the schedule events', () => {
+    expect(parsePlannerEvent('{"type":"schedule:updated","scheduleId":4,"by":2}')).toEqual({ type: 'schedule:updated', scheduleId: 4, by: 2 })
+    expect(parsePlannerEvent('{"type":"schedule:removed","scheduleId":4}')).toEqual({ type: 'schedule:removed', scheduleId: 4 })
+    expect(parsePlannerEvent('{"type":"join:refused","scheduleId":4}')).toEqual({ type: 'join:refused', scheduleId: 4 })
+    expect(parsePlannerEvent('{"type":"schedule:updated","scheduleId":4}')).toBeNull()
+  })
+
   it('reads every known event', () => {
     expect(parsePlannerEvent('{"type":"list:updated","listId":4,"by":2}')).toEqual({ type: 'list:updated', listId: 4, by: 2 })
     expect(parsePlannerEvent('{"type":"list:removed","listId":4}')).toEqual({ type: 'list:removed', listId: 4 })
@@ -114,6 +121,37 @@ describe('PlannerSocket', () => {
     await vi.advanceTimersByTimeAsync(1_000)
     latest().open()
     expect(latest().sent).toEqual([])
+  })
+
+  it('joins its lists and schedules again after a reconnection, not the removed ones', async () => {
+    const { socket } = setup()
+    socket.start()
+    latest().open()
+    socket.join(4)
+    socket.joinSchedule(4)
+    socket.joinSchedule(5)
+    latest().receive({ type: 'schedule:removed', scheduleId: 5 })
+    expect(sentEvents(latest())).toEqual([
+      { type: 'join', listId: 4 },
+      { type: 'join', scheduleId: 4 },
+      { type: 'join', scheduleId: 5 },
+    ])
+    latest().drop()
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    latest().open()
+    expect(sentEvents(latest())).toEqual([{ type: 'join', listId: 4 }, { type: 'join', scheduleId: 4 }])
+  })
+
+  it('leaves a schedule without leaving the list of the same id', () => {
+    const { socket } = setup()
+    socket.start()
+    latest().open()
+    socket.join(4)
+    socket.joinSchedule(4)
+    socket.leaveSchedule(4)
+
+    expect(sentEvents(latest()).at(-1)).toEqual({ type: 'leave', scheduleId: 4 })
   })
 
   it('refreshes the session before retrying a refused upgrade', async () => {

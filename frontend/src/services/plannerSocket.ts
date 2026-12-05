@@ -8,6 +8,9 @@ export type ServerPlannerEvent =
   | { type: 'list:removed'; listId: number }
   | { type: 'presence'; listId: number; viewers: PlannerViewer[] }
   | { type: 'join:refused'; listId: number }
+  | { type: 'schedule:updated'; scheduleId: number; by: number }
+  | { type: 'schedule:removed'; scheduleId: number }
+  | { type: 'join:refused'; scheduleId: number }
 
 // What listeners receive: server events, plus the socket's own news.
 // 'reconnected': events may have been missed while the socket was down.
@@ -37,6 +40,20 @@ export function parsePlannerEvent(raw: string): ServerPlannerEvent | null {
   if (!data || typeof data !== 'object') return null
 
   const event = data as Record<string, unknown>
+
+  if (isId(event.scheduleId) && !('listId' in event)) {
+    switch (event.type) {
+      case 'schedule:updated':
+        return isId(event.by) ? { type: 'schedule:updated', scheduleId: event.scheduleId, by: event.by } : null
+      case 'schedule:removed':
+        return { type: 'schedule:removed', scheduleId: event.scheduleId }
+      case 'join:refused':
+        return { type: 'join:refused', scheduleId: event.scheduleId }
+      default:
+        return null
+    }
+  }
+
   if (!isId(event.listId)) return null
 
   switch (event.type) {
@@ -62,15 +79,19 @@ type PlannerSocketOptions = {
   createSocket?: (url: string) => WebSocket
 }
 
+type Room = { listId: number } | { scheduleId: number }
+
+const roomKey = (room: Room) => ('listId' in room ? `list:${room.listId}` : `schedule:${room.scheduleId}`)
+
 /**
  * One connection to /planner/ws that keeps itself open until stop(). It
- * remembers the lists joined, and joins them again after a reconnection: the
- * server forgets them when the connection drops.
+ * remembers the lists and schedules joined, and joins them again after a
+ * reconnection: the server forgets them when the connection drops.
  */
 export class PlannerSocket {
   private readonly options: PlannerSocketOptions
   private readonly listeners = new Set<(event: PlannerSocketEvent) => void>()
-  private readonly joined = new Set<number>()
+  private readonly joined = new Map<string, Room>()
   private socket: WebSocket | null = null
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private attempt = 0
@@ -106,16 +127,32 @@ export class PlannerSocket {
   }
 
   join(listId: number) {
-    this.joined.add(listId)
-    this.sendIfOpen({ type: 'join', listId })
+    this.joinRoom({ listId })
   }
 
   leave(listId: number) {
-    if (!this.joined.delete(listId)) return
-    this.sendIfOpen({ type: 'leave', listId })
+    this.leaveRoom({ listId })
   }
 
-  private sendIfOpen(event: { type: 'join' | 'leave'; listId: number }) {
+  joinSchedule(scheduleId: number) {
+    this.joinRoom({ scheduleId })
+  }
+
+  leaveSchedule(scheduleId: number) {
+    this.leaveRoom({ scheduleId })
+  }
+
+  private joinRoom(room: Room) {
+    this.joined.set(roomKey(room), room)
+    this.sendIfOpen({ type: 'join', ...room })
+  }
+
+  private leaveRoom(room: Room) {
+    if (!this.joined.delete(roomKey(room))) return
+    this.sendIfOpen({ type: 'leave', ...room })
+  }
+
+  private sendIfOpen(event: { type: 'join' | 'leave' } & Room) {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event))
   }
 
@@ -140,7 +177,7 @@ export class PlannerSocket {
       if (this.socket !== socket) return
       opened = true
       this.attempt = 0
-      for (const listId of this.joined) socket.send(JSON.stringify({ type: 'join', listId }))
+      for (const room of this.joined.values()) socket.send(JSON.stringify({ type: 'join', ...room }))
       this.setStatus('open')
       if (this.hasOpened) this.emit({ type: 'reconnected' })
       this.hasOpened = true
@@ -150,8 +187,9 @@ export class PlannerSocket {
       if (this.socket !== socket || typeof message.data !== 'string') return
       const event = parsePlannerEvent(message.data)
       if (!event) return
-      // A refused or deleted list is not joined again after a reconnection
-      if (event.type === 'join:refused' || event.type === 'list:removed') this.joined.delete(event.listId)
+      // A refused or deleted list or schedule is not joined again after a reconnection
+      if (event.type === 'join:refused' || event.type === 'list:removed' || event.type === 'schedule:removed')
+        this.joined.delete(roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }))
       this.emit(event)
     }
 
