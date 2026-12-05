@@ -23,6 +23,7 @@ model User {
 
   resetTokens           PasswordResetToken[]
   verificationTokens    EmailVerificationToken[]
+  emailChangeTokens     EmailChangeToken[]
 
   conversationMembers    ConversationMember[]
   sentMessages           Message[]
@@ -57,6 +58,18 @@ model Friendship {
 
 // One row per "forgot password" request. Only the SHA-256 hash of the token
 // sent by email is stored, so a database does not expose usable links.
+// Change of address from the settings page: the link mailed to newEmail confirms it
+model EmailChangeToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  newEmail  String
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
 model PasswordResetToken {
   id        Int                @id @default(autoincrement())
   userId    Int

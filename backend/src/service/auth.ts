@@ -154,6 +154,21 @@ export async function setInitialPassword(app: FastifyInstance, userId: number, s
         .update({ password });
 }
 
+// Replaces the session only if it is still the one the request was made with: another device
+// may have changed it meanwhile. Returns null in that case.
+export async function replaceSession(app: FastifyInstance, userId: number, currentSessionToken: string, sessionToken: string){
+    return app.prisma.orm.public.User
+        .where({ id: userId, sessionToken: currentSessionToken })
+        .update({ sessionToken });
+}
+
+// New password and new session in one write, under the same condition as replaceSession
+export async function updatePasswordAndSession(app: FastifyInstance, userId: number, currentSessionToken: string, password: string, sessionToken: string){
+    return app.prisma.orm.public.User
+        .where({ id: userId, sessionToken: currentSessionToken })
+        .update({ password, sessionToken });
+}
+
 //////// Password reset ////////
 
 // Only the latest link stays valid. The user row stays locked until the new link is saved,
@@ -224,5 +239,87 @@ export async function verifyEmailWithToken(app: FastifyInstance, tokenHash: stri
         return tx.orm.public.User
             .where({ id: token.userId, emailVerified: false })
             .update({ emailVerified: true, sessionToken });
+    });
+}
+
+//////// Email change ////////
+
+// Only the latest link stays valid (same lock as createResetToken)
+export async function createEmailChangeToken(app: FastifyInstance, userId: number, newEmail: string, tokenHash: string, expiresAt: Date){
+    return app.prisma.transaction(async (tx) => {
+        await tx.orm.public.User.where({ id: userId }).forNoKeyUpdate().first();
+        await tx.orm.public.EmailChangeToken
+            .where({ userId })
+            .where((t) => t.usedAt.isNull())
+            .updateAndCount({ usedAt: new Date() });
+        return tx.orm.public.EmailChangeToken.create({ userId, newEmail, tokenHash, expiresAt });
+    });
+}
+
+/**
+ * Uses a link of the email change: marks the token used and saves the new address in one
+ * transaction. The link was opened from the new mailbox, which confirms it.
+ * Returns the previous and new addresses, or null when the token is unknown, used or expired.
+ * Throws a unique violation (see isUniqueViolation) when another account took the address
+ * since: the token then stays usable, the transaction being rolled back.
+ */
+export async function confirmEmailChangeWithToken(app: FastifyInstance, tokenHash: string){
+    return app.prisma.transaction(async (tx) => {
+        const now = new Date();
+        const token = await tx.orm.public.EmailChangeToken
+            .where({ tokenHash })
+            .where((t) => t.usedAt.isNull())
+            .where((t) => t.expiresAt.gt(now))
+            .update({ usedAt: now });
+        if (!token)
+            return null;
+        const previous = await tx.orm.public.User.where({ id: token.userId }).forNoKeyUpdate().first();
+        if (!previous)
+            return null;
+        const user = await tx.orm.public.User
+            .where({ id: token.userId })
+            .update({ email: token.newEmail, emailVerified: true });
+        if (!user)
+            return null;
+        return { user, previousEmail: previous.email };
+    });
+}
+
+//////// Account deletion ////////
+
+/**
+ * Deletes the account if the session is still the one the request was made with.
+ * The database removes what belongs to it (friendships, blocks, tokens, chat
+ * memberships and messages). Groups left without members are deleted here, and so are the
+ * planner lists the user owns, which have no foreign key.
+ * Returns the deleted user and the conversations other members still have, or null.
+ */
+export async function deleteAccount(app: FastifyInstance, userId: number, sessionToken: string){
+    return app.prisma.transaction(async (tx) => {
+        const user = await tx.orm.public.User.where({ id: userId, sessionToken }).forNoKeyUpdate().first();
+        if (!user)
+            return null;
+
+        const memberships = await tx.orm.public.ConversationMember.where({ userId }).select('conversationId').all();
+        const conversationIds = memberships.map((member) => member.conversationId);
+
+        const lists = await tx.orm.public.TasksList.where({ ownerId: userId }).select('id').all();
+        const listIds = lists.map((list) => list.id);
+        if (listIds.length > 0) {
+            await tx.orm.public.Tasks.where((task) => task.plannerId.in(listIds)).deleteAndCount();
+            await tx.orm.public.TasksList.where((list) => list.id.in(listIds)).deleteAndCount();
+        }
+
+        await tx.orm.public.User.where({ id: userId }).delete();
+
+        const sharedConversationIds: number[] = [];
+        for (const conversationId of conversationIds) {
+            const remaining = await tx.orm.public.ConversationMember.where({ conversationId }).select('id').first();
+            if (remaining)
+                sharedConversationIds.push(conversationId);
+            else
+                await tx.orm.public.Conversation.where({ id: conversationId }).delete();
+        }
+        return { user, sharedConversationIds };
     });
 }

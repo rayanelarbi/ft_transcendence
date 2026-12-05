@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'efc67a92f2201b63b7e961caea01d22bedcf7e20dd8dbd3ca2fa4da55de74251'>;
+  StorageHashBase<'e7fc425531ba479e1cb2e2fa6ec6b8500e273ceae8f482c1670ebd304c18ea75'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0f4e525370f3b3bb51d1a82158c19ffa3a89c5c7da8aec462514b89d34cca0d4'>;
+  ExecutionHashBase<'a1956c5b014690458d00985e11f61303956dd9113a91307422061f004502572c'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -250,18 +250,6 @@ type FieldTypeOverrides = {
           readonly input: 'PENDING' | 'ACCEPTED';
         };
       };
-      readonly Schedule: {
-        readonly visibility: {
-          readonly output: 'PRIVATE' | 'PUBLIC';
-          readonly input: 'PRIVATE' | 'PUBLIC';
-        };
-      };
-      readonly ScheduleEvent: {
-        readonly visibility: {
-          readonly output: 'PRIVATE' | 'PUBLIC';
-          readonly input: 'PRIVATE' | 'PUBLIC';
-        };
-      };
     };
   };
 };
@@ -288,18 +276,6 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'PENDING' | 'ACCEPTED';
         readonly input: 'PENDING' | 'ACCEPTED';
-      };
-    };
-    readonly Schedule: {
-      readonly visibility: {
-        readonly output: 'PRIVATE' | 'PUBLIC';
-        readonly input: 'PRIVATE' | 'PUBLIC';
-      };
-    };
-    readonly ScheduleEvent: {
-      readonly visibility: {
-        readonly output: 'PRIVATE' | 'PUBLIC';
-        readonly input: 'PRIVATE' | 'PUBLIC';
       };
     };
   };
@@ -353,6 +329,17 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'conversation' | 'user';
   };
+  export type public_EmailChangeToken = {
+    createdAt: FieldOutputTypes['public']['EmailChangeToken']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['EmailChangeToken']['expiresAt'];
+    id: FieldOutputTypes['public']['EmailChangeToken']['id'];
+    newEmail: FieldOutputTypes['public']['EmailChangeToken']['newEmail'];
+    tokenHash: FieldOutputTypes['public']['EmailChangeToken']['tokenHash'];
+    usedAt: FieldOutputTypes['public']['EmailChangeToken']['usedAt'];
+    userId: FieldOutputTypes['public']['EmailChangeToken']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_EmailVerificationToken = {
     createdAt: FieldOutputTypes['public']['EmailVerificationToken']['createdAt'];
     expiresAt: FieldOutputTypes['public']['EmailVerificationToken']['expiresAt'];
@@ -395,58 +382,15 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
-  export type public_Schedule = {
-    createdAt: FieldOutputTypes['public']['Schedule']['createdAt'];
-    id: FieldOutputTypes['public']['Schedule']['id'];
-    ownerId: FieldOutputTypes['public']['Schedule']['ownerId'];
-    title: FieldOutputTypes['public']['Schedule']['title'];
-    updatedAt: FieldOutputTypes['public']['Schedule']['updatedAt'];
-    visibility: FieldOutputTypes['public']['Schedule']['visibility'];
-    events: public_ScheduleEvent[];
-    members: public_ScheduleMember[];
-    owner: public_User;
-    readonly [RelationKeys]?: 'events' | 'members' | 'owner';
-  };
-  export type public_ScheduleEvent = {
-    allDay: FieldOutputTypes['public']['ScheduleEvent']['allDay'];
-    createdAt: FieldOutputTypes['public']['ScheduleEvent']['createdAt'];
-    creatorId: FieldOutputTypes['public']['ScheduleEvent']['creatorId'];
-    description: FieldOutputTypes['public']['ScheduleEvent']['description'];
-    endsAt: FieldOutputTypes['public']['ScheduleEvent']['endsAt'];
-    id: FieldOutputTypes['public']['ScheduleEvent']['id'];
-    scheduleId: FieldOutputTypes['public']['ScheduleEvent']['scheduleId'];
-    startsAt: FieldOutputTypes['public']['ScheduleEvent']['startsAt'];
-    title: FieldOutputTypes['public']['ScheduleEvent']['title'];
-    updatedAt: FieldOutputTypes['public']['ScheduleEvent']['updatedAt'];
-    visibility: FieldOutputTypes['public']['ScheduleEvent']['visibility'];
-    creator: public_User | null;
-    schedule: public_Schedule;
-    readonly [RelationKeys]?: 'creator' | 'schedule';
-  };
-  export type public_ScheduleMember = {
-    canEdit: FieldOutputTypes['public']['ScheduleMember']['canEdit'];
-    id: FieldOutputTypes['public']['ScheduleMember']['id'];
-    joinedAt: FieldOutputTypes['public']['ScheduleMember']['joinedAt'];
-    memberKey: FieldOutputTypes['public']['ScheduleMember']['memberKey'];
-    scheduleId: FieldOutputTypes['public']['ScheduleMember']['scheduleId'];
-    userId: FieldOutputTypes['public']['ScheduleMember']['userId'];
-    schedule: public_Schedule;
-    user: public_User;
-    readonly [RelationKeys]?: 'schedule' | 'user';
-  };
   export type public_Tasks = {
-    column: FieldOutputTypes['public']['Tasks']['column'];
     completedAt: FieldOutputTypes['public']['Tasks']['completedAt'];
-    completedBy: FieldOutputTypes['public']['Tasks']['completedBy'];
     createdAt: FieldOutputTypes['public']['Tasks']['createdAt'];
     description: FieldOutputTypes['public']['Tasks']['description'];
     dueDate: FieldOutputTypes['public']['Tasks']['dueDate'];
     id: FieldOutputTypes['public']['Tasks']['id'];
     modifiedAt: FieldOutputTypes['public']['Tasks']['modifiedAt'];
-    modifiedBy: FieldOutputTypes['public']['Tasks']['modifiedBy'];
     plannerId: FieldOutputTypes['public']['Tasks']['plannerId'];
     position: FieldOutputTypes['public']['Tasks']['position'];
-    private: FieldOutputTypes['public']['Tasks']['private'];
     status: FieldOutputTypes['public']['Tasks']['status'];
     title: FieldOutputTypes['public']['Tasks']['title'];
     readonly [RelationKeys]?: never;
@@ -462,7 +406,6 @@ export namespace Models {
     private: FieldOutputTypes['public']['TasksList']['private'];
     tasks: FieldOutputTypes['public']['TasksList']['tasks'];
     title: FieldOutputTypes['public']['TasksList']['title'];
-    type: FieldOutputTypes['public']['TasksList']['type'];
     readonly [RelationKeys]?: never;
   };
   export type public_User = {
@@ -482,11 +425,9 @@ export namespace Models {
     blocksGiven: public_Block[];
     blocksReceived: public_Block[];
     conversationMembers: public_ConversationMember[];
-    createdScheduleEvents: public_ScheduleEvent[];
-    ownedSchedules: public_Schedule[];
+    emailChangeTokens: public_EmailChangeToken[];
     receivedFriendRequests: public_Friendship[];
     resetTokens: public_PasswordResetToken[];
-    scheduleMembers: public_ScheduleMember[];
     sentFriendRequests: public_Friendship[];
     sentMessages: public_Message[];
     verificationTokens: public_EmailVerificationToken[];
@@ -494,11 +435,9 @@ export namespace Models {
       | 'blocksGiven'
       | 'blocksReceived'
       | 'conversationMembers'
-      | 'createdScheduleEvents'
-      | 'ownedSchedules'
+      | 'emailChangeTokens'
       | 'receivedFriendRequests'
       | 'resetTokens'
-      | 'scheduleMembers'
       | 'sentFriendRequests'
       | 'sentMessages'
       | 'verificationTokens';
@@ -510,13 +449,11 @@ export declare const models: {
     Block: Models.public_Block;
     Conversation: Models.public_Conversation;
     ConversationMember: Models.public_ConversationMember;
+    EmailChangeToken: Models.public_EmailChangeToken;
     EmailVerificationToken: Models.public_EmailVerificationToken;
     Friendship: Models.public_Friendship;
     Message: Models.public_Message;
     PasswordResetToken: Models.public_PasswordResetToken;
-    Schedule: Models.public_Schedule;
-    ScheduleEvent: Models.public_ScheduleEvent;
-    ScheduleMember: Models.public_ScheduleMember;
     Tasks: Models.public_Tasks;
     TasksList: Models.public_TasksList;
     User: Models.public_User;
@@ -762,6 +699,81 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ConversationMember';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly EmailChangeToken: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly newEmail: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tokenHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly usedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'EmailChangeToken_userId_idx_a489d58a';
+                  readonly prefix: 'EmailChangeToken_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'EmailChangeToken';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
@@ -1106,318 +1118,11 @@ type ContractBase = Omit<
                 },
               ];
             };
-            readonly Schedule: {
-              columns: {
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                  readonly many: false;
-                };
-                readonly ownerId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly title: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly visibility: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'PRIVATE'>;
-                  };
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'Schedule_ownerId_idx_e2d0c1ef';
-                  readonly prefix: 'Schedule_ownerId_idx';
-                  readonly columns: readonly ['ownerId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Schedule';
-                    readonly columns: readonly ['ownerId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
-            readonly ScheduleEvent: {
-              columns: {
-                readonly allDay: {
-                  readonly dataType: 'pg/bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
-                  };
-                  readonly many: false;
-                };
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly many: false;
-                };
-                readonly creatorId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly description: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly endsAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                  readonly many: false;
-                };
-                readonly scheduleId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly startsAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly title: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly visibility: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'PUBLIC'>;
-                  };
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'ScheduleEvent_creatorId_idx_3a77d800';
-                  readonly prefix: 'ScheduleEvent_creatorId_idx';
-                  readonly columns: readonly ['creatorId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ScheduleEvent_scheduleId_idx_5a3bfbcb';
-                  readonly prefix: 'ScheduleEvent_scheduleId_idx';
-                  readonly columns: readonly ['scheduleId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ScheduleEvent_scheduleId_startsAt_idx_3e219fc8';
-                  readonly prefix: 'ScheduleEvent_scheduleId_startsAt_idx';
-                  readonly columns: readonly ['scheduleId', 'startsAt'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ScheduleEvent';
-                    readonly columns: readonly ['scheduleId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Schedule';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ScheduleEvent';
-                    readonly columns: readonly ['creatorId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
-            readonly ScheduleMember: {
-              columns: {
-                readonly canEdit: {
-                  readonly dataType: 'pg/bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
-                  };
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                  readonly many: false;
-                };
-                readonly joinedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly many: false;
-                };
-                readonly memberKey: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly scheduleId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly userId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['memberKey'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'ScheduleMember_scheduleId_idx_5a3bfbcb';
-                  readonly prefix: 'ScheduleMember_scheduleId_idx';
-                  readonly columns: readonly ['scheduleId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ScheduleMember_userId_idx_a489d58a';
-                  readonly prefix: 'ScheduleMember_userId_idx';
-                  readonly columns: readonly ['userId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ScheduleMember';
-                    readonly columns: readonly ['scheduleId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Schedule';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ScheduleMember';
-                    readonly columns: readonly ['userId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
             readonly Tasks: {
               columns: {
-                readonly column: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
                 readonly completedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly completedBy: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -1455,12 +1160,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly modifiedBy: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
                 readonly plannerId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -1471,17 +1170,7 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly private: {
-                  readonly dataType: 'pg/bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
-                  };
-                  readonly many: false;
+                  readonly many: { readonly elementNullable: false };
                 };
                 readonly status: {
                   readonly dataType: 'pg/bool';
@@ -1565,16 +1254,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly type: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'To-Do'>;
-                  };
                   readonly many: false;
                 };
               };
@@ -1703,10 +1382,6 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'ACCEPTED'];
             };
-            readonly ScheduleVisibility: {
-              readonly kind: 'valueSet';
-              readonly values: readonly ['PRIVATE', 'PUBLIC'];
-            };
           };
         };
       };
@@ -1727,6 +1402,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ConversationMember';
     };
+    readonly EmailChangeToken: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'EmailChangeToken';
+    };
     readonly EmailVerificationToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'EmailVerificationToken';
@@ -1739,15 +1418,6 @@ type ContractBase = Omit<
     readonly PasswordResetToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PasswordResetToken';
-    };
-    readonly Schedule: { readonly namespace: 'public' & NamespaceId; readonly model: 'Schedule' };
-    readonly ScheduleEvent: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'ScheduleEvent';
-    };
-    readonly ScheduleMember: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'ScheduleMember';
     };
     readonly Tasks: { readonly namespace: 'public' & NamespaceId; readonly model: 'Tasks' };
     readonly TasksList: { readonly namespace: 'public' & NamespaceId; readonly model: 'TasksList' };
@@ -1955,6 +1625,71 @@ type ContractBase = Omit<
                 readonly lastReadAt: { readonly column: 'lastReadAt' };
                 readonly memberKey: { readonly column: 'memberKey' };
                 readonly role: { readonly column: 'role' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly EmailChangeToken: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly newEmail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly usedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'EmailChangeToken';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly newEmail: { readonly column: 'newEmail' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
+                readonly usedAt: { readonly column: 'usedAt' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
@@ -2211,267 +1946,14 @@ type ContractBase = Omit<
               };
             };
           };
-          readonly Schedule: {
-            readonly fields: {
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly ownerId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly title: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly updatedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly visibility: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-            };
-            readonly relations: {
-              readonly events: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ScheduleEvent';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['scheduleId'];
-                };
-              };
-              readonly members: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ScheduleMember';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['scheduleId'];
-                };
-              };
-              readonly owner: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['ownerId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'Schedule';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly id: { readonly column: 'id' };
-                readonly ownerId: { readonly column: 'ownerId' };
-                readonly title: { readonly column: 'title' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
-                readonly visibility: { readonly column: 'visibility' };
-              };
-            };
-          };
-          readonly ScheduleEvent: {
-            readonly fields: {
-              readonly allDay: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
-              };
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly creatorId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly description: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly endsAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly scheduleId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly startsAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly title: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly updatedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly visibility: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-            };
-            readonly relations: {
-              readonly creator: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['creatorId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly schedule: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Schedule';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['scheduleId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'ScheduleEvent';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly allDay: { readonly column: 'allDay' };
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly creatorId: { readonly column: 'creatorId' };
-                readonly description: { readonly column: 'description' };
-                readonly endsAt: { readonly column: 'endsAt' };
-                readonly id: { readonly column: 'id' };
-                readonly scheduleId: { readonly column: 'scheduleId' };
-                readonly startsAt: { readonly column: 'startsAt' };
-                readonly title: { readonly column: 'title' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
-                readonly visibility: { readonly column: 'visibility' };
-              };
-            };
-          };
-          readonly ScheduleMember: {
-            readonly fields: {
-              readonly canEdit: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly joinedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly memberKey: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly scheduleId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly userId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-            };
-            readonly relations: {
-              readonly schedule: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Schedule';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['scheduleId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly user: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['userId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'ScheduleMember';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly canEdit: { readonly column: 'canEdit' };
-                readonly id: { readonly column: 'id' };
-                readonly joinedAt: { readonly column: 'joinedAt' };
-                readonly memberKey: { readonly column: 'memberKey' };
-                readonly scheduleId: { readonly column: 'scheduleId' };
-                readonly userId: { readonly column: 'userId' };
-              };
-            };
-          };
           readonly Tasks: {
             readonly fields: {
-              readonly column: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly completedAt: {
                 readonly nullable: true;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
-              };
-              readonly completedBy: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -2502,10 +1984,6 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
-              readonly modifiedBy: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
               readonly plannerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -2513,10 +1991,7 @@ type ContractBase = Omit<
               readonly position: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly private: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+                readonly many: { readonly elementNullable: false };
               };
               readonly status: {
                 readonly nullable: false;
@@ -2532,18 +2007,14 @@ type ContractBase = Omit<
               readonly table: 'Tasks';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly column: { readonly column: 'column' };
                 readonly completedAt: { readonly column: 'completedAt' };
-                readonly completedBy: { readonly column: 'completedBy' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly description: { readonly column: 'description' };
                 readonly dueDate: { readonly column: 'dueDate' };
                 readonly id: { readonly column: 'id' };
                 readonly modifiedAt: { readonly column: 'modifiedAt' };
-                readonly modifiedBy: { readonly column: 'modifiedBy' };
                 readonly plannerId: { readonly column: 'plannerId' };
                 readonly position: { readonly column: 'position' };
-                readonly private: { readonly column: 'private' };
                 readonly status: { readonly column: 'status' };
                 readonly title: { readonly column: 'title' };
               };
@@ -2600,10 +2071,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly type: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -2620,7 +2087,6 @@ type ContractBase = Omit<
                 readonly private: { readonly column: 'private' };
                 readonly tasks: { readonly column: 'tasks' };
                 readonly title: { readonly column: 'title' };
-                readonly type: { readonly column: 'type' };
               };
             };
           };
@@ -2716,26 +2182,15 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
-              readonly createdScheduleEvents: {
+              readonly emailChangeTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ScheduleEvent';
+                  readonly model: 'EmailChangeToken';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['creatorId'];
-                };
-              };
-              readonly ownedSchedules: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Schedule';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['ownerId'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly receivedFriendRequests: {
@@ -2753,17 +2208,6 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'PasswordResetToken';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['userId'];
-                };
-              };
-              readonly scheduleMembers: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ScheduleMember';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2841,13 +2285,6 @@ type ContractBase = Omit<
               { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
             ];
           };
-          readonly ScheduleVisibility: {
-            readonly codecId: 'pg/text@1';
-            readonly members: readonly [
-              { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
-              { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
-            ];
-          };
         };
         readonly enumMemberTypes?: {
           readonly ConversationRole: readonly [
@@ -2857,10 +2294,6 @@ type ContractBase = Omit<
           readonly FriendshipStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
             { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
-          ];
-          readonly ScheduleVisibility: readonly [
-            { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
-            { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
           ];
         };
       };
@@ -2903,24 +2336,6 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'instantNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Friendship';
-            readonly field: 'updatedAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: { readonly id: 'instantNow'; readonly kind: 'generator' };
-          readonly onUpdate: { readonly id: 'instantNow'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'Schedule';
-            readonly field: 'updatedAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: { readonly id: 'instantNow'; readonly kind: 'generator' };
-          readonly onUpdate: { readonly id: 'instantNow'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'ScheduleEvent';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

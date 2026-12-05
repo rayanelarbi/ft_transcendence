@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { ChatMessage } from '../schema/chat.ts'
+import { WS_CLOSE_SESSION_ENDED } from '../schema/chatEvents.ts'
 import { blockerIdsOf } from './blocks.ts'
 import { findDmId, listMemberIds } from './chat.ts'
 
@@ -83,4 +84,28 @@ export async function notifyConversationRemoved(
   await safely(app, async () => {
     app.chatHub.send([userId], { type: 'conversation:removed', conversationId })
   })
+}
+
+// After an account was deleted: the members left in its conversations fetch them again
+// (the user and their messages are gone), and its own open tabs are closed like an
+// ended session, which sends them to the login page
+export async function notifyAccountDeleted(
+  app: FastifyInstance,
+  userId: number,
+  conversationIds: number[],
+) {
+  await safely(app, async () => {
+    for (const conversationId of conversationIds) {
+      const recipients = await listMemberIds(app, conversationId)
+      app.chatHub.send(recipients, { type: 'conversation:updated', conversationId })
+    }
+  })
+
+  for (const socket of app.chatHub.socketsOf(userId)) {
+    try {
+      socket.close(WS_CLOSE_SESSION_ENDED, 'Account deleted')
+    } catch {
+      // Already closing
+    }
+  }
 }

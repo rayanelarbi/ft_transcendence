@@ -1,5 +1,6 @@
-import { AtSign, MessageCircle, Check, UserPlus } from 'lucide-react'
+import { AtSign, Check, MessageCircle, UserPlus, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import type { FriendSearchUser } from '../services/friendApi'
 import UserAvatar from './UserAvatar'
 
@@ -39,7 +40,14 @@ function FriendUserCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-xl">{user.username}</h3>
+          <h3 className="truncate text-xl">
+            <Link
+              to={`/users/${user.id}`}
+              className="transition-colors hover:text-primary focus-visible:text-primary"
+            >
+              {user.username}
+            </Link>
+          </h3>
           <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-base-content/60">
             <AtSign aria-hidden="true" className="size-4 shrink-0" />
             {displayedLogin}
@@ -56,6 +64,13 @@ function FriendUserCard({
         </div>
 
         <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <Link
+            to={`/users/${user.id}`}
+            className="btn btn-ghost w-full sm:w-auto"
+          >
+            <UserRound aria-hidden="true" className="size-4" />
+            {t('friendsPage.actions.viewProfile')}
+          </Link>
           <button
             type="button"
             className="btn btn-outline btn-primary w-full sm:w-auto"

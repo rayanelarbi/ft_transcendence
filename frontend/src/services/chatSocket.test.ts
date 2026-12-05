@@ -136,6 +136,39 @@ describe('ChatSocket', () => {
     expect(refreshSession).toHaveBeenCalledTimes(1)
   })
 
+  it('reconnects when the ended session could be renewed', async () => {
+    const { socket, events } = setup(true)
+    socket.start()
+    latest().open()
+    latest().drop(4001)
+    await vi.advanceTimersByTimeAsync(1_000)
+
+    expect(FakeSocket.instances).toHaveLength(2)
+    expect(events).not.toContainEqual({ type: 'sessionEnded' })
+  })
+
+  it('stops and announces it when the ended session cannot be renewed', async () => {
+    const { socket, events } = setup(false)
+    socket.start()
+    latest().open()
+    latest().drop(4001)
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(events.at(-1)).toEqual({ type: 'sessionEnded' })
+    expect(socket.status).toBe('stopped')
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
+  it('keeps retrying a refused upgrade even if the refresh fails', async () => {
+    const { socket, events } = setup(false)
+    socket.start()
+    latest().drop()
+    await vi.advanceTimersByTimeAsync(1_000)
+
+    expect(FakeSocket.instances).toHaveLength(2)
+    expect(events).not.toContainEqual({ type: 'sessionEnded' })
+  })
+
   it('backs off between failed attempts', async () => {
     const { socket } = setup()
     vi.spyOn(Math, 'random').mockReturnValue(1)

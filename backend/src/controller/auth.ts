@@ -5,19 +5,29 @@ import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
 import { SESSION_COOKIE, type AuthToken } from "../plugins/02-jwt.ts"
 import {
+    deleteCustomAvatar,
     deleteIntraAvatar,
     detectAvatarExtension,
     isCustomAvatar,
     saveIntraAvatar,
 } from '../service/avatar.ts'
 import { updateAvatar } from '../service/users.ts'
-import { sendEmailVerification, sendPasswordResetEmail } from "../service/mail.ts";
+import { notifyAccountDeleted } from '../service/chatNotify.ts'
+import {
+    sendAccountDeletedEmail,
+    sendEmailChangeConfirmation,
+    sendEmailChangedAlert,
+    sendEmailVerification,
+    sendPasswordChangedEmail,
+    sendPasswordResetEmail,
+} from "../service/mail.ts";
 import { hashToken } from "../service/token.ts";
 
 
 const SALT_ROUNDS = 12;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 min
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
+const EMAIL_CHANGE_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
@@ -265,6 +275,162 @@ export async function setPassword(app: FastifyInstance, req: FastifyRequest<form
         const user = await authService.setInitialPassword(app, id, sessionToken, passwordHash);
         if(!user)
             return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Changes the password from the settings page. The new session signs every other device
+// out; this one gets its cookies.
+export async function changePassword(app: FastifyInstance, req: FastifyRequest<forms.ChangePasswordRoute>, rep: FastifyReply<forms.ChangePasswordRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { currentPassword, newPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        // An account without a password sets its first one on /set-password
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+
+        const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+        const session = newSession();
+        const updated = await authService.updatePasswordAndSession(app, id, sessionToken, passwordHash, session.tokenHashed);
+        if(!updated)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        setSessionCookies(app, updated, session, rep);
+
+        // The password is changed: a mail failure must not report an error
+        try{
+            await sendPasswordChangedEmail(app, updated.email, `${app.config.FRONTEND_URL}/forgot-password`, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Signs every other device out: their JWT and refresh token carry the old sessionToken
+export async function logoutOtherSessions(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
+    try{
+        const { id, sessionToken } = req.user;
+        const session = newSession();
+        const user = await authService.replaceSession(app, id, sessionToken, session.tokenHashed);
+        if(!user)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        setSessionCookies(app, user, session, rep);
+        return rep.code(204).send();
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Starts a change of address: the link goes to the new one, and the address only changes
+// once it is opened (see confirmEmailChange)
+export async function changeEmail(app: FastifyInstance, req: FastifyRequest<forms.ChangeEmailRoute>, rep: FastifyReply<forms.ChangeEmailRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { newEmail, currentPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+        if(newEmail === user.email)
+            return rep.code(400).send({message: forms.Messages.SAME_EMAIL});
+        if(await authService.getUserByEmail(app, newEmail))
+            return rep.code(409).send({message: forms.Messages.EMAIL_TAKEN});
+
+        // The link carries the raw token, the database only its hash
+        const token = crypto.randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS);
+        await authService.createEmailChangeToken(app, user.id, newEmail, hashToken(token), expiresAt);
+
+        const link = `${app.config.FRONTEND_URL}/confirm-email#token=${token}`;
+        await sendEmailChangeConfirmation(app, newEmail, user.username, link, language);
+        return rep.code(202).send({message: 'Back: Confirmation link sent.'});
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Target of the link sent to the new address. Needs no session: the mail may be opened
+// on another device. The sessions stay as they are.
+export async function confirmEmailChange(app: FastifyInstance, req: FastifyRequest<forms.ConfirmEmailChangeRoute>, rep: FastifyReply<forms.ConfirmEmailChangeRoute>){
+    try{
+        const { token, language } = req.body;
+        let result;
+        try{
+            result = await authService.confirmEmailChangeWithToken(app, hashToken(token));
+        }
+        catch(error: unknown){
+            // Another account took the address after the link was sent
+            if(authService.isUniqueViolation(error))
+                return rep.code(409).send({message: forms.Messages.EMAIL_TAKEN});
+            throw error;
+        }
+        if(!result)
+            return rep.code(400).send({message: forms.Messages.EMAIL_CHANGE_TOKEN_INVALID});
+
+        // Tells the previous address, in case someone else made the change
+        try{
+            await sendEmailChangedAlert(app, result.previousEmail, result.user.email, app.config.FRONTEND_URL, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(200).send({email: result.user.email});
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Deletes the account after checking the password. Signs this device out (cookies) and
+// the others (the user is gone, so their session checks fail).
+export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<forms.DeleteAccountRoute>, rep: FastifyReply<forms.DeleteAccountRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { currentPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+
+        const result = await authService.deleteAccount(app, id, sessionToken);
+        if(!result)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        clearTokens(rep);
+
+        // The account is gone: what follows must not report an error
+        await notifyAccountDeleted(app, id, result.sharedConversationIds);
+        try{
+            await deleteCustomAvatar(result.user.avatar);
+            await deleteIntraAvatar(result.user.avatar);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        try{
+            await sendAccountDeletedEmail(app, result.user.email, result.user.username, app.config.FRONTEND_URL, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
         return rep.code(204).send(null);
     }
     catch(error: unknown){
