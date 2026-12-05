@@ -17,6 +17,7 @@ import {
     downloadPlannerTXT,
     downloadPlannerCSV,
     parsePeerlyPlannerJSON,
+    parsePeerlyPlannerCSV,
     type PlannerToExport,
     type PeerlyPlannerFile
 } from "../utils/plannerSerializer";
@@ -178,35 +179,84 @@ function ImportExportModal({
     // IMPORT
     // ------------------------------------
 
-    async function handleFileImport(file: File) {
+    // async function handleFileImport(file: File) {
 
-        setSelectedFile(file);
-        setImportedPlanner(null);
-        setImportError("");
+    //     setSelectedFile(file);
+    //     setImportedPlanner(null);
+    //     setImportError("");
 
-        try {
+    //     try {
 
-            if (!file.name.toLowerCase().endsWith(".json")) {
-                throw new Error(
-                    "Please select a JSON file."
-                );
-            }
+    //         if (!file.name.toLowerCase().endsWith(".json")) {
+    //             throw new Error(
+    //                 "Please select a JSON file."
+    //             );
+    //         }
 
-            const content = await file.text();
+    //         const content = await file.text();
 
-            const planner = parsePeerlyPlannerJSON(content);
+    //         const planner = parsePeerlyPlannerJSON(content);
 
-            setImportedPlanner(planner);
+    //         setImportedPlanner(planner);
 
-        } catch (error) {
+    //     } catch (error) {
 
-            setImportError(
-                error instanceof Error
-                    ? error.message
-                    : "Could not read this file."
+    //         setImportError(
+    //             error instanceof Error
+    //                 ? error.message
+    //                 : "Could not read this file."
+    //         );
+    //     }
+    // }
+
+
+async function handleFileImport(file: File) {
+
+    setSelectedFile(file);
+    setImportedPlanner(null);
+    setImportError("");
+
+    try {
+
+        const extension = file.name
+            .split(".")
+            .pop()
+            ?.toLowerCase();
+
+        const content = await file.text();
+
+        let planner: PeerlyPlannerFile;
+
+        if (extension === "json") {
+
+            planner = parsePeerlyPlannerJSON(content);
+
+        } else if (extension === "csv") {
+
+            planner = parsePeerlyPlannerCSV(
+                content,
+                file.name
+            );
+
+        } else {
+
+            throw new Error(
+                "Unsupported file format. Please select a JSON or CSV file."
             );
         }
+
+        setImportedPlanner(planner);
+
+    } catch (error) {
+
+        setImportError(
+            error instanceof Error
+                ? error.message
+                : "Could not read this file."
+        );
     }
+}
+
 
     // ------------------------------------
     // RENDER
@@ -259,7 +309,7 @@ function ImportExportModal({
                     <div className="flex flex-col gap-3">
 
                         <p className="text-sm opacity-70">
-                            Select a JSON file containing a planner you want to import.
+                            Select a JSON or CSV file containing a planner you want to import.
                         </p>
 
                         <label className="border-2 border-dashed border-base-300 rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-primary transition-colors">
@@ -270,13 +320,11 @@ function ImportExportModal({
                                 Choose a file
                             </span>
 
-                            <span className="text-sm opacity-60">
-                                Peerly JSON backup or clone
-                            </span>
+                           <span className="text-sm opacity-60"> Peerly JSON or CSV file </span>
 
                             <input
                                 type="file"
-                                accept=".json,application/json"
+                                accept=".json,.csv,application/json,text/csv"
                                 className="hidden"
                                 onChange={e => {
 

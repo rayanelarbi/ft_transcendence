@@ -92,11 +92,6 @@ function downloadBlob(blob: Blob, filename: string) {
     }, 1000);
 }
 
-function escapeCSV(value: string | number | boolean | null | undefined): string {
-    const text = String(value ?? "");
-    return `"${text.replace(/"/g, '""')}"`;
-}
-
 function getDayName(dayOfWeek?: number): string {
     if (
         dayOfWeek === undefined ||
@@ -274,55 +269,377 @@ export function downloadPlannerTXT(
 // CSV EXPORT
 // ------------------------------------
 
-export function downloadPlannerCSV(
-    data: PeerlyPlannerFile,
-    filename: string
-) {
-    const headers = [
-        "Title",
-        "Description",
-        "Status",
-        "Position",
-        "Column",
-        "Owner",
-        "Created At",
-        "Day",
-        "Start Time",
-        "End Time"
+// export function downloadPlannerCSV(
+//     data: PeerlyPlannerFile,
+//     filename: string
+// ) {
+//     const headers = [
+//         "Title",
+//         "Description",
+//         "Status",
+//         "Position",
+//         "Column",
+//         "Owner",
+//         "Created At",
+//         "Day",
+//         "Start Time",
+//         "End Time"
+//     ];
+
+//     const tasks = [...data.tasks].sort(
+//         (a, b) => a.position - b.position
+//     );
+
+//     const rows = tasks.map(task => [
+//         task.title,
+//         task.desc,
+//         formatTaskStatus(task.status),
+//         task.position,
+//         task.column,
+//         task.owner,
+//         task.createdAt,
+//         getDayName(task.dayOfWeek),
+//         task.startTime,
+//         task.endTime
+//     ]);
+
+//     const csvContent = [
+//         headers.map(escapeCSV).join(";"),
+
+//         ...rows.map(row =>
+//             row.map(escapeCSV).join(";")
+//         )
+//     ].join("\r\n");
+
+//     const blob = new Blob(
+//         ["\uFEFF", csvContent],
+//         { type: "text/csv;charset=utf-8" }
+//     );
+
+//     downloadBlob(blob, filename);
+// }
+
+
+    export function downloadPlannerCSV(
+        data: PeerlyPlannerFile,
+        filename: string
+    ) {
+        const headers = [
+            "Planner Title",
+            "Planner Type",
+            "Planner Author",
+            "Planner Created At",
+            "Title",
+            "Description",
+            "Status",
+            "Position",
+            "Column",
+            "Owner",
+            "Created At",
+            "Day Of Week",
+            "Start Time",
+            "End Time"
+        ];
+
+        function escapeCSV(
+            value: string | number | boolean | null | undefined
+        ) {
+            const text = String(value ?? "");
+            return `"${text.replace(/"/g, '""')}"`;
+        }
+
+        const rows = data.tasks.map(task => [
+            data.metadata.title,
+            data.metadata.type,
+            data.metadata.author,
+            data.metadata.createdAt,
+            task.title,
+            task.desc,
+            task.status ? "Completed" : "Pending",
+            task.position,
+            task.column,
+            task.owner,
+            task.createdAt,
+            task.dayOfWeek,
+            task.startTime,
+            task.endTime
+        ]);
+
+        const csvContent = [
+            headers.map(escapeCSV).join(";"),
+            ...rows.map(row =>
+                row.map(escapeCSV).join(";")
+            )
+        ].join("\r\n");
+
+        const blob = new Blob(
+            ["\uFEFF", csvContent],
+            { type: "text/csv;charset=utf-8" }
+        );
+
+        downloadBlob(blob, filename);
+    }
+
+
+
+function parseCSVRows(content: string): string[][] {
+    const rows: string[][] = [];
+
+    let row: string[] = [];
+    let field = "";
+    let insideQuotes = false;
+
+    const input = content.replace(/^\uFEFF/, "");
+
+    for (let i = 0; i < input.length; i++) {
+        const char = input[i];
+
+        if (char === '"') {
+            if (insideQuotes && input[i + 1] === '"') {
+                field += '"';
+                i++;
+            } else {
+                insideQuotes = !insideQuotes;
+            }
+        } else if (char === ";" && !insideQuotes) {
+            row.push(field);
+            field = "";
+        } else if (
+            (char === "\n" || char === "\r") &&
+            !insideQuotes
+        ) {
+            if (char === "\r" && input[i + 1] === "\n") {
+                i++;
+            }
+
+            row.push(field);
+
+            if (row.some(value => value.trim() !== "")) {
+                rows.push(row);
+            }
+
+            row = [];
+            field = "";
+        } else {
+            field += char;
+        }
+    }
+
+    if (insideQuotes) {
+        throw new Error("Invalid CSV: unclosed quotation mark.");
+    }
+
+    row.push(field);
+
+    if (row.some(value => value.trim() !== "")) {
+        rows.push(row);
+    }
+
+    return rows;
+}
+
+export function parsePeerlyPlannerCSV(
+    csv: string,
+    filename = "Imported Planner.csv"
+): PeerlyPlannerFile {
+
+    const rows = parseCSVRows(csv);
+
+    if (rows.length < 1) {
+        throw new Error("The CSV file is empty.");
+    }
+
+    const normalizeHeader = (value: string) =>
+        value.trim().toLowerCase();
+
+    const headers = rows[0].map(normalizeHeader);
+
+    const getIndex = (name: string) =>
+        headers.indexOf(name.toLowerCase());
+
+    const requiredHeaders = [
+        "title",
+        "description",
+        "status",
+        "position",
+        "column",
+        "owner",
+        "created at"
     ];
 
-    const tasks = [...data.tasks].sort(
-        (a, b) => a.position - b.position
+    for (const header of requiredHeaders) {
+        if (getIndex(header) === -1) {
+            throw new Error(
+                `Missing CSV column: ${header}`
+            );
+        }
+    }
+
+    const getValue = (
+        values: string[],
+        name: string
+    ) => {
+        const index = getIndex(name);
+        return index === -1 ? "" : (values[index] ?? "").trim();
+    };
+
+    const validColumns = [
+        "todo",
+        "progress",
+        "done",
+        "none"
+    ];
+
+    const tasks: PeerlyTask[] = rows.slice(1).map(
+        (values, index) => {
+
+            const title = getValue(values, "title");
+            const desc = getValue(values, "description");
+            const rawStatus = getValue(values, "status").toLowerCase();
+            const rawPosition = getValue(values, "position");
+            const rawColumn = getValue(values, "column").toLowerCase();
+            const rawOwner = getValue(values, "owner");
+            const createdAt = getValue(values, "created at");
+
+            const statusValues: Record<string, boolean> = {
+                completed: true,
+                pending: false,
+                true: true,
+                false: false,
+                yes: true,
+                no: false,
+                "1": true,
+                "0": false
+            };
+
+            if (!title) {
+                throw new Error(
+                    `Task ${index + 1}: missing title.`
+                );
+            }
+
+            if (!(rawStatus in statusValues)) {
+                throw new Error(
+                    `Task ${index + 1}: invalid status.`
+                );
+            }
+
+            const position = Number(rawPosition);
+
+            if (
+                !Number.isInteger(position) ||
+                position < 0
+            ) {
+                throw new Error(
+                    `Task ${index + 1}: invalid position.`
+                );
+            }
+
+            if (!validColumns.includes(rawColumn)) {
+                throw new Error(
+                    `Task ${index + 1}: invalid column.`
+                );
+            }
+
+            if (!createdAt || Number.isNaN(Date.parse(createdAt))) {
+                throw new Error(
+                    `Task ${index + 1}: invalid creation date.`
+                );
+            }
+
+            const rawDay = getValue(values, "day of week");
+            const dayOfWeek = rawDay === ""
+                ? undefined
+                : Number(rawDay);
+
+            if (
+                dayOfWeek !== undefined &&
+                (!Number.isInteger(dayOfWeek) ||
+                    dayOfWeek < 0 ||
+                    dayOfWeek > 6)
+            ) {
+                throw new Error(
+                    `Task ${index + 1}: invalid day of week.`
+                );
+            }
+
+            return {
+                title,
+                desc,
+                status: statusValues[rawStatus],
+                position,
+                column: rawColumn as PeerlyTask["column"],
+                owner: rawOwner || null,
+                createdAt,
+                dayOfWeek,
+                startTime: getValue(values, "start time") || undefined,
+                endTime: getValue(values, "end time") || undefined
+            };
+        }
     );
 
-    const rows = tasks.map(task => [
-        task.title,
-        task.desc,
-        formatTaskStatus(task.status),
-        task.position,
-        task.column,
-        task.owner,
-        task.createdAt,
-        getDayName(task.dayOfWeek),
-        task.startTime,
+    const titleIndex = getIndex("planner title");
+    const typeIndex = getIndex("planner type");
+    const authorIndex = getIndex("planner author");
+    const createdIndex = getIndex("planner created at");
+
+    const firstDataRow = rows[1] ?? [];
+
+    const metadataTitle = titleIndex !== -1
+        ? (firstDataRow[titleIndex] || "").trim()
+        : "";
+
+    const metadataType = typeIndex !== -1
+        ? (firstDataRow[typeIndex] || "").trim()
+        : "";
+
+    const metadataAuthor = authorIndex !== -1
+        ? (firstDataRow[authorIndex] || "").trim()
+        : "";
+
+    const metadataCreated = createdIndex !== -1
+        ? (firstDataRow[createdIndex] || "").trim()
+        : "";
+
+    const filenameTitle = filename
+        .replace(/\.csv$/i, "")
+        .replace(/_backup$/i, "")
+        .replace(/_/g, " ");
+
+    const inferredType = tasks.some(task =>
+        task.dayOfWeek !== undefined ||
+        task.startTime ||
         task.endTime
-    ]);
+    )
+        ? "Weekly"
+        : tasks.some(task => task.column !== "none")
+            ? "Kanban"
+            : "To-Do";
 
-    const csvContent = [
-        headers.map(escapeCSV).join(";"),
+    return {
+        format: "peerly-planner",
+        version: 1,
+        purpose: "backup",
+        copyMode: null,
 
-        ...rows.map(row =>
-            row.map(escapeCSV).join(";")
-        )
-    ].join("\r\n");
+        metadata: {
+            title: metadataTitle || filenameTitle,
+            type: metadataType || inferredType,
+            author: metadataAuthor || "Unknown",
+            createdAt: metadataCreated || tasks[0]?.createdAt || new Date().toISOString(),
+            exportedAt: new Date().toISOString()
+        },
 
-    const blob = new Blob(
-        ["\uFEFF", csvContent],
-        { type: "text/csv;charset=utf-8" }
-    );
+        permissions: {
+            private: true,
+            authorizedToRead: [],
+            authorizedToModify: []
+        },
 
-    downloadBlob(blob, filename);
+        tasks
+    };
 }
+
 
 // ------------------------------------
 // JSON IMPORT / VALIDATION
