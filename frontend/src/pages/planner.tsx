@@ -120,25 +120,92 @@ const canEdit =
     }
 
     async function openTaskDetails(task: Task) {
-        setSelectedTask({ ...task });
+        const normalizedTask: Task = {
+            ...task,
+            desc: task.desc ?? (task as any).description ?? ""
+        };
+
+        setSelectedTask(normalizedTask);
 
         try {
             const users = await getTaskAuthorizedUsers();
+
             setTaskAuthorizedUsers(users);
             setShowTaskDetails(true);
+
         } catch (error) {
             console.error("Error loading authorized users:", error);
             alert("Could not load authorized users.");
         }
     }
 
+// async function closeTaskDetails() {
+//     if (!selectedTask) {
+//         setShowTaskDetails(false);
+//         return;
+//     }
+
+//     try {
+//         const response = await authenticatedFetch(
+//             `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
+//             {
+//                 method: "POST",
+//                 credentials: "include",
+//                 headers: {
+//                     "Content-Type": "application/json"
+//                 },
+//                 body: JSON.stringify({id: selectedTask.id, desc:selectedTask.desc, task: selectedTask})
+//             }
+//         );
+
+//         if (!response.ok) {
+//             throw new Error("Could not save task changes");
+//         }
+
+//         const answear = await response.json();
+//         const updatedTask: Task = {
+//             ...answear.task,
+//             desc: answear.desc
+//         };
+
+//         // Mise à jour de la liste active
+//         setActiveList(prev => ({
+//             ...prev,
+//             fullTasks: prev.fullTasks.map(task =>
+//                 task.id === updatedTask.id ? updatedTask : task
+//             )
+//         }));
+
+//         // Mise à jour des listes
+//         setList(prev => prev.map(list =>
+//             list.id === activeList.id
+//                 ? {
+//                     ...list,
+//                     fullTasks: list.fullTasks.map(task =>
+//                         task.id === updatedTask.id ? updatedTask : task
+//                     )
+//                 }
+//                 : list
+//         ));
+
+//         setShowTaskDetails(false);
+//         setSelectedTask(null);
+
+//     } catch (error) {
+//         console.error("Task save error:", error);
+//         alert("Could not save task changes. Please try again.");
+//     }
+// }
+
 async function closeTaskDetails() {
+
     if (!selectedTask) {
         setShowTaskDetails(false);
         return;
     }
 
     try {
+
         const response = await authenticatedFetch(
             `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
             {
@@ -147,7 +214,11 @@ async function closeTaskDetails() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({id: selectedTask.id, desc:selectedTask.desc, task: selectedTask})
+                body: JSON.stringify({
+                    id: selectedTask.id,
+                    desc: selectedTask.desc,
+                    task: selectedTask
+                })
             }
         );
 
@@ -155,27 +226,32 @@ async function closeTaskDetails() {
             throw new Error("Could not save task changes");
         }
 
-        const answear = await response.json();
+        const answer = await response.json();
+
         const updatedTask: Task = {
-            ...answear.task,
-            desc: answear.desc
+            ...answer.task,
+            desc: answer.task.description ?? answer.desc ?? ""
         };
 
         // Mise à jour de la liste active
         setActiveList(prev => ({
             ...prev,
             fullTasks: prev.fullTasks.map(task =>
-                task.id === updatedTask.id ? updatedTask : task
+                task.id === updatedTask.id
+                    ? updatedTask
+                    : task
             )
         }));
 
-        // Mise à jour des listes
+        // Mise à jour de toutes les listes
         setList(prev => prev.map(list =>
             list.id === activeList.id
                 ? {
                     ...list,
                     fullTasks: list.fullTasks.map(task =>
-                        task.id === updatedTask.id ? updatedTask : task
+                        task.id === updatedTask.id
+                            ? updatedTask
+                            : task
                     )
                 }
                 : list
@@ -185,7 +261,9 @@ async function closeTaskDetails() {
         setSelectedTask(null);
 
     } catch (error) {
+
         console.error("Task save error:", error);
+
         alert("Could not save task changes. Please try again.");
     }
 }
@@ -704,26 +782,35 @@ async function handlePermissionChange(
             }
 
             const normalizedSession: listResponse[] = session.map((list: any) => ({
-                ...list,
-                allowedToRead: Array.isArray(list.allowedToRead)
-                    ? list.allowedToRead
-                    : [],
-                allowedToModify: Array.isArray(list.allowedToModify)
-                    ? list.allowedToModify
-                    : [],
-                authorizedToRead: Array.isArray(list.authorizedToRead)
-                    ? list.authorizedToRead
-                    : [],
-                authorizedToModify: Array.isArray(list.authorizedToModify)
-                    ? list.authorizedToModify
-                    : [],
-                fullTasks: Array.isArray(list.fullTasks)
-                    ? list.fullTasks
-                    : [],
-                tasks: Array.isArray(list.tasks)
-                    ? list.tasks
-                    : []
-            }));
+            ...list,
+
+            allowedToRead: Array.isArray(list.allowedToRead)
+                ? list.allowedToRead
+                : [],
+
+            allowedToModify: Array.isArray(list.allowedToModify)
+                ? list.allowedToModify
+                : [],
+
+            authorizedToRead: Array.isArray(list.authorizedToRead)
+                ? list.authorizedToRead
+                : [],
+
+            authorizedToModify: Array.isArray(list.authorizedToModify)
+                ? list.authorizedToModify
+                : [],
+
+            fullTasks: Array.isArray(list.fullTasks)
+                ? list.fullTasks.map((task: any) => ({
+                    ...task,
+                    desc: task.description ?? task.desc ?? ""
+                }))
+                : [],
+
+            tasks: Array.isArray(list.tasks)
+                ? list.tasks
+                : []
+        }));
 
             setList(normalizedSession);
 
@@ -1279,10 +1366,6 @@ const displayedLists = filterList();
 
                                 </div>
 
-                                <p className="text-sm text-gray-500 mt-2">
-                                    {task.desc}
-                                </p>
-
                                 {/* Open task button */}
                                 <div className="flex justify-end mt-3">
 
@@ -1325,7 +1408,6 @@ const displayedLists = filterList();
                                 {task.title}
                             </h3>
                         )}
-                        <p>{task.desc}</p>
                     </div>
                     <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-pressed={task.status}
                         className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"}`}>
