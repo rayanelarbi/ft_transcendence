@@ -88,7 +88,7 @@ function Planner() {
     const [showListPermissions, setShowListPermissions] = useState(false);
     const [readUsers, setReadUsers] = useState<AuthorizedUser[]>([]);
     const [modifyUsers, setModifyUsers] = useState<AuthorizedUser[]>([]);
-    // const [currentUserId, setCurrentUserId] = useState<number>(-1);
+    const [currentUserId, setCurrentUserId] = useState<number>(-1);
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [showTaskDetails, setShowTaskDetails] = useState(false);
     const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
@@ -106,6 +106,18 @@ function Planner() {
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
     }
+
+//     function canEditList(): boolean {
+//     // Le propriétaire peut toujours modifier
+//     // Remplacer currentUserId par l'identifiant réel
+//     // de l'utilisateur connecté.
+
+//     return false;
+// }
+
+const canEdit =
+    currentUserId === activeList.ownerId ||
+    activeList.allowedToModify.includes(currentUserId);
 
     function handleDragStart(taskId: number) {
         setDraggedTaskId(taskId);
@@ -670,7 +682,10 @@ async function handlePermissionChange(
             if (!response.ok) 
                 {throw new Error("Error getting user plannerInfos");}
 
-            let session = await response.json();
+            const ret = await response.json();
+            const userId = ret.id;
+            setCurrentUserId(userId);
+            let session = ret.list;
 
             if (!Array.isArray(session)) {
                 session = [];
@@ -1310,6 +1325,7 @@ const displayedLists = filterList();
         <TaskDetails
             task={selectedTask}
             authorizedUsers={taskAuthorizedUsers}
+            canEdit={canEdit}
             onClose={closeTaskDetails}
             onChange={(updatedTask) => {
                 setSelectedTask(updatedTask);

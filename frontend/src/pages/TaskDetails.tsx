@@ -22,6 +22,7 @@ type Task = {
 type Props = {
     task: Task;
     authorizedUsers: AuthorizedUser[];
+    canEdit: boolean;
     onClose: () => void;
     onChange: (task: Task) => void;
 };
@@ -29,6 +30,7 @@ type Props = {
 export default function TaskDetails({
     task,
     authorizedUsers,
+    canEdit,
     onClose,
     onChange
 }: Props) {
@@ -86,6 +88,11 @@ export default function TaskDetails({
                         <p className="text-2xl font-semibold text-gray-500">
                             TASK DETAILS
                         </p>
+                        {!canEdit && (
+                            <p className="text-sm text-gray-500 mb-4">
+                                <span>Read-only access – You cannot modify this task.</span>
+                            </p>
+                        )}
                     </div>
 
                     <button
@@ -110,50 +117,40 @@ export default function TaskDetails({
                     <input
                         type="text"
                         value={task.title}
-                        onChange={(e) =>
-                            updateField("title", e.target.value)
-                        }
-                        placeholder="Task title..."
+                        readOnly={!canEdit}
+                        onChange={(e) => updateField("title", e.target.value)}
                         className="input input-bordered w-full mt-2 text-xl font-bold"
                     />
 
                 </div>
 
                 {/* STATUS */}
-<div className="mb-6">
+            <div className="mb-6">
 
-    <label className="font-semibold text-sm">
-        Status:
-    </label>
+                <label className="font-semibold text-sm">
+                    Status:
+                </label>
 
-    <select
-        className="select select-bordered w-full mt-2"
-        value={task.column}
-        onChange={(e) => {
-        const newColumn = e.target.value as Task["column"];
+                <select
+                className="select select-bordered w-full mt-2"
+                value={task.column}
+                disabled={!canEdit}
+                onChange={(e) => {
+                    const newColumn = e.target.value as Task["column"];
 
-        onChange({
-            ...task,
-            column: newColumn,
-            status: newColumn === "done"
-        });
-    }}
-    >
-        <option value="todo">
-            To Do
-        </option>
+                    onChange({
+                        ...task,
+                        column: newColumn,
+                        status: newColumn === "done"
+                    });
+                }}
+            >
+                <option value="todo">To Do</option>
+                <option value="progress">In Progress</option>
+                <option value="done">Done</option>
+            </select>
 
-        <option value="progress">
-            In Progress
-        </option>
-
-        <option value="done">
-            Completed
-        </option>
-
-    </select>
-
-</div>
+            </div>
 
 
                 {/* DESCRIPTION */}
@@ -165,10 +162,8 @@ export default function TaskDetails({
 
                     <textarea
                         value={task.desc}
-                        onChange={(e) =>
-                            updateField("desc", e.target.value)
-                        }
-                        placeholder="Write a description..."
+                        readOnly={!canEdit}
+                        onChange={(e) => updateField("desc", e.target.value)}
                         className="textarea textarea-bordered w-full mt-2 min-h-[130px] resize-y"
                     />
 
@@ -205,6 +200,7 @@ export default function TaskDetails({
                     <select
                         className="select select-bordered w-full mt-2"
                         value={task.ownerId ?? ""}
+                        disabled={!canEdit}
                         onChange={(e) => {
 
                             const selectedId = e.target.value === ""

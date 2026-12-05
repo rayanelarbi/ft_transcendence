@@ -3,9 +3,25 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { Models } from "../../prisma/contract.d";
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
+import fastifyJwt from "@fastify/jwt";
+import { error } from "node:console";
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
 type TasksList = Models.public_TasksList;
+
+async function isAllowedList(app: FastifyInstance, listId: number, userId: number)
+{
+    try {
+        const list = await Service.getListById(app, listId);
+        if(!list)
+            throw new Error("List not found");
+
+        if(userId == list.ownerId ||list.allowedToModify.includes(userId) )
+            return true;
+
+    } catch (error) {
+    }
+}
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
@@ -72,7 +88,7 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
             return {...list,fullTasks: tasks};
         }));
         // console.log("Return of getList:\n", listsWithTasks);
-        return rep.code(200).send(listsWithTasks);
+        return rep.code(200).send({id:userId,list:listsWithTasks});
     }
     catch(error){
         return(rep.code(500).send({
@@ -153,8 +169,11 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
 export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<{Body: {newTitle: string, id: number}}>, rep: FastifyReply)
 {
     try {
+        await req.jwtVerify()
         const newTitle= req.body.newTitle
         const id = req.body.id
+        if(!isAllowedList(app,id, req.user.id))
+            return(rep.code(403).send())
         const list= await Service.updateListTitle(app, id, newTitle)
         if(!list)
             return(rep.code(404).send({message: "Error: Couldn't update list title. List not found."}))
@@ -171,7 +190,10 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
 export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
+        await req.jwtVerify();
         const id = req.body.id
+        if(!isAllowedList(app,id, req.user.id))
+            return(rep.code(403).send())
         const deletedList = await Service.deleteList(app, id);
         if(!deletedList)
             return(rep.code(404).send({message:"Error deleting list: No list found."}))
@@ -184,7 +206,13 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
 export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
+        await req.jwtVerify()
         const id = req.body.id
+        const task = await Service.getTaskById(app, id);
+        if(!task)
+                throw new Error("Error");
+        if(!isAllowedList(app,task.plannerId, req.user.id))
+            return(rep.code(403).send())
         const deletedTask = await Service.deleteTask(app, id);
         if(!deletedTask)
             return(rep.code(404).send({message:"Error deleting task: No task found."}))
@@ -197,8 +225,14 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
 export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, newTitle: string}}>, rep: FastifyReply)
 {
     try {
+        await req.jwtVerify()
         const id = req.body.id
         const newTitle= req.body.newTitle
+        const task = await Service.getTaskById(app, id)
+        if(!task)
+            throw new Error("Error updating task");
+        if(!isAllowedList(app,task.plannerId, req.user.id))
+            return(rep.code(403).send())
         const updatedTask = await Service.updateTasktitle(app, id, newTitle);
         if(!updatedTask)
             return(rep.code(404).send({message:"Error updating task: No task found."}))
@@ -211,10 +245,11 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
 export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, task: forms.task}}>, rep: FastifyReply)
 {
     try {
+        await req.jwtVerify()
         const id= req.body.id
         const newTask = req.body.task
-        console.log("Updating task ID:", id);
-        console.log("Received task:", newTask);
+        if(!isAllowedList(app,newTask.plannerId, req.user.id))
+            return(rep.code(403).send())
         if (!id || !newTask) {
         return rep.code(400).send({
             message: "Missing task ID or task data."
@@ -233,10 +268,11 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
 export async function updateTasksPositions(app: FastifyInstance, req: FastifyRequest<{Body: {tasks:forms.taskWithIds[]}}>, rep: FastifyReply)
 {
     try {
+        await req.jwtVerify()
         const tasks = req.body.tasks
+        if(!isAllowedList(app,tasks[0].plannerId, req.user.id))
+            return(rep.code(403).send())
         for (const task of tasks) {
-            console.log("///ID :", task.id);
-            console.log("////Position :", task.position);
             const update= await Service.updateTaskPosition(app, task.id, task.position, task.column)
             if(!update)
                 return(rep.code(404).send({message: "Tasks not found"}));
@@ -368,6 +404,8 @@ export async function updatePermissions(
         });
     }
 }
+
+
 
 
 export default createList;
