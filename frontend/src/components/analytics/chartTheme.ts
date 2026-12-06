@@ -10,8 +10,8 @@ export const chartColors = {
   error: '#E8615C',
 } as const
 
-// always in this order: green, blue, pink (ok for color blind people)
-export const seriesColors = ['#3DAE63', '#338CED', '#D55BB8'] as const
+// always in this order: green, blue, pink, orange (ok for color blind people)
+export const seriesColors = ['#3DAE63', '#338CED', '#D55BB8', '#E76624'] as const
 
 export const axisTick = { fill: chartColors.muted, fontSize: 12 }
 

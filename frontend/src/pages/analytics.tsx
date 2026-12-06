@@ -15,10 +15,10 @@ import SourceFilter from "../components/analytics/SourceFilter";
 import TimeBarChart from "../components/analytics/TimeBarChart";
 import { useAnalyticsLive } from "../hooks/useAnalyticsLive";
 import { downloadCsv, getAnalytics, type AnalyticsReport, type Filters } from "../services/analyticsApi";
+import { ApiError, isAbortError } from "../services/http";
 import {
   getCurrentUser,
   getCurrentUser42Stats,
-  UserApiError,
   type IntraStats,
 } from "../services/userApi";
 
@@ -78,8 +78,8 @@ function Analytics() {
         setLoading(false);
       })
       .catch((error: unknown) => {
-        if (error instanceof Error && error.name === "AbortError") return;
-        if (error instanceof UserApiError && error.status === 401) {
+        if (isAbortError(error)) return;
+        if (error instanceof ApiError && error.status === 401) {
           navigate("/401", { replace: true });
           return;
         }
@@ -232,6 +232,7 @@ function Analytics() {
                     {app && <th>{t("analytics.series.logins")}</th>}
                     {app && <th>{t("analytics.series.tasksCompleted")}</th>}
                     {app && <th>{t("analytics.series.friendsAdded")}</th>}
+                    {app && <th>{t("analytics.series.messagesSent")}</th>}
                     {intra && <th>{t("analytics.series.logtimeMinutes")}</th>}
                   </tr>
                 </thead>
@@ -243,6 +244,7 @@ function Analytics() {
                       {app && <td>{day.logins}</td>}
                       {app && <td>{day.tasksCompleted}</td>}
                       {app && <td>{day.friendsAdded}</td>}
+                      {app && <td>{day.messagesSent}</td>}
                       {intra && <td>{formatDuration(day.logtimeMinutes ?? 0)}</td>}
                     </tr>
                   ))}

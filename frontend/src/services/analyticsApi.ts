@@ -1,6 +1,6 @@
 import Conf from '../config'
 import { refreshSession } from '../api/auth'
-import { UserApiError } from './userApi'
+import { ApiError, apiRequest } from './http'
 
 // same as backend/src/schema/analytics.ts
 
@@ -19,6 +19,7 @@ export type AnalyticsDay = {
   logins: number | null
   tasksCompleted: number | null
   friendsAdded: number | null
+  messagesSent: number | null
   logtimeMinutes: number | null
 }
 
@@ -33,6 +34,7 @@ export type AnalyticsReport = {
     logins: number
     tasksCompleted: number
     friendsAdded: number
+    messagesSent: number
     logtimeMinutes: number
     activeDays: number
     correctionPointsEarned: number
@@ -55,23 +57,18 @@ function query(filters: Filters) {
   return `from=${filters.from}&to=${filters.to}&sources=${filters.sources.join(',')}`
 }
 
-// fetch + retry once after renewing the session (the access token only lasts 15 min)
-async function get(url: string, signal?: AbortSignal) {
-  let res = await fetch(url, { credentials: 'include', signal })
-  if (res.status === 401 && await refreshSession())
-    res = await fetch(url, { credentials: 'include', signal })
-  if (!res.ok)
-    throw new UserApiError(res.status)
-  return res
+export function getAnalytics(filters: Filters, signal?: AbortSignal) {
+  return apiRequest<AnalyticsReport>(`/analytics/me?${query(filters)}`, { signal })
 }
 
-export async function getAnalytics(filters: Filters, signal?: AbortSignal) {
-  const res = await get(`${Conf.BACKEND_URL}/analytics/me?${query(filters)}`, signal)
-  return await res.json() as AnalyticsReport
-}
-
+// not apiRequest here, we get a file back and not json
 export async function downloadCsv(filters: Filters, lang: string) {
-  const res = await get(`${Conf.BACKEND_URL}/analytics/me/export.csv?${query(filters)}&lang=${lang}`)
+  const url = `${Conf.BACKEND_URL}/analytics/me/export.csv?${query(filters)}&lang=${lang}`
+  let res = await fetch(url, { credentials: 'include' })
+  if (res.status === 401 && await refreshSession())
+    res = await fetch(url, { credentials: 'include' })
+  if (!res.ok)
+    throw new ApiError(res.status)
 
   const link = document.createElement('a')
   link.href = URL.createObjectURL(await res.blob())

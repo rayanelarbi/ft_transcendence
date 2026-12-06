@@ -7,7 +7,7 @@ import { axisTick, chartColors, seriesColors, tooltipProps } from "./chartTheme"
 import { formatDay } from "./format";
 
 // always the same order so a line keeps its color
-const SERIES = ["logins", "tasksCompleted", "friendsAdded"] as const;
+const SERIES = ["logins", "tasksCompleted", "friendsAdded", "messagesSent"] as const;
 
 // actions per day (the time is in another chart, so we keep one y axis)
 function ActivityLineChart({ days }: { days: AnalyticsDay[] }) {

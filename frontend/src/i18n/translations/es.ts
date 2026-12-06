@@ -518,6 +518,7 @@ const es = {
         logins: 'inicios de sesión',
         tasks: 'tareas completadas',
         friends: 'amigos añadidos',
+        messages: 'mensajes enviados',
         logtime: 'en el clúster 42',
         correctionPoints: 'puntos de corrección en el periodo',
         activeDays: 'días activos',
@@ -545,6 +546,7 @@ const es = {
         logins: 'Inicios de sesión',
         tasksCompleted: 'Tareas completadas',
         friendsAdded: 'Amigos añadidos',
+        messagesSent: 'Mensajes enviados',
         logtimeMinutes: 'Tiempo en el clúster 42',
       },
       charts: {

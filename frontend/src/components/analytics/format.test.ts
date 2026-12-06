@@ -3,7 +3,7 @@ import type { AnalyticsDay } from '../../services/analyticsApi'
 import { addDays, formatDuration, parseDay, timeBuckets, weekStart } from './format'
 
 const day = (date: string, minutesOnline: number | null, logtimeMinutes: number | null): AnalyticsDay => ({
-  day: date, minutesOnline, logins: 0, tasksCompleted: 0, friendsAdded: 0, logtimeMinutes,
+  day: date, minutesOnline, logins: 0, tasksCompleted: 0, friendsAdded: 0, messagesSent: 0, logtimeMinutes,
 })
 
 describe('dates', () => {

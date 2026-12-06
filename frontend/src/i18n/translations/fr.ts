@@ -518,6 +518,7 @@ const fr = {
         logins: 'connexions',
         tasks: 'tâches terminées',
         friends: 'amis ajoutés',
+        messages: 'messages envoyés',
         logtime: 'au cluster 42',
         correctionPoints: 'points de correction sur la période',
         activeDays: 'jours actifs',
@@ -545,6 +546,7 @@ const fr = {
         logins: 'Connexions',
         tasksCompleted: 'Tâches terminées',
         friendsAdded: 'Amis ajoutés',
+        messagesSent: 'Messages envoyés',
         logtimeMinutes: 'Temps au cluster 42',
       },
       charts: {

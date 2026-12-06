@@ -18,6 +18,7 @@ export function kpiItems(report: AnalyticsReport, t: TFunction) {
         item('logins', totals.logins),
         item('tasks', totals.tasksCompleted),
         item('friends', totals.friendsAdded),
+        item('messages', totals.messagesSent),
       ]
       : []),
     ...(intra

@@ -1,4 +1,4 @@
-import { CalendarCheck, CheckCircle2, Clock3, LogIn, Monitor, Scale, UserPlus } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Clock3, LogIn, MessageCircle, Monitor, Scale, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AnalyticsReport } from "../../services/analyticsApi";
 import { kpiItems } from "./summary";
@@ -8,6 +8,7 @@ const ICONS = {
   logins: { icon: LogIn, color: "text-info" },
   tasks: { icon: CheckCircle2, color: "text-success" },
   friends: { icon: UserPlus, color: "text-secondary" },
+  messages: { icon: MessageCircle, color: "text-accent" },
   logtime: { icon: Monitor, color: "text-info" },
   correctionPoints: { icon: Scale, color: "text-warning" },
   activeDays: { icon: CalendarCheck, color: "text-primary" },

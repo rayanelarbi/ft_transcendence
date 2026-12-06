@@ -518,6 +518,7 @@ const en = {
         logins: 'sign-ins',
         tasks: 'tasks completed',
         friends: 'friends added',
+        messages: 'messages sent',
         logtime: 'at the 42 cluster',
         correctionPoints: 'correction points over the period',
         activeDays: 'active days',
@@ -545,6 +546,7 @@ const en = {
         logins: 'Sign-ins',
         tasksCompleted: 'Tasks completed',
         friendsAdded: 'Friends added',
+        messagesSent: 'Messages sent',
         logtimeMinutes: 'Time at the 42 cluster',
       },
       charts: {
