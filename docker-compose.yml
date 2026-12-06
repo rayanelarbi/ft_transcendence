@@ -27,6 +27,11 @@ services:
       COOKIE_SECRET: ${COOKIE_SECRET}
       JWT_SECRET: ${JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_HOST: db
@@ -34,6 +39,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "3000:3000"
+    volumes:
+      - avatar_uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -56,3 +63,4 @@ services:
 
 volumes:
   postgres_data:
+  avatar_uploads:

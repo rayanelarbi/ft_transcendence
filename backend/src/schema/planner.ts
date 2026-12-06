@@ -1,5 +1,5 @@
 import type { RouteGenericInterface, FastifySchema } from "fastify"
-import { Temporal } from '@js-temporal/polyfill';
+import { Temporal } from 'temporal-polyfill';
 
 
 export interface tasksList {
@@ -31,7 +31,18 @@ export interface task{
   column: string
 }
 
+// collab: what the task details dialog sends; the client names the description desc
+export interface taskDetails {
+  title?: string,
+  desc?: string | null,
+  description?: string | null,
+  column?: string,
+  ownerId?: number | null,
+}
+
 export interface taskWithIds{ 
+  // collab: where the client saw the task before moving it (409 when it moved since)
+  from?: {position: number | null, column: string | null},
   id: number,
   title: string, 
   status: boolean,
@@ -57,24 +68,28 @@ export interface listResponse {
 export interface taskBody
 {
   title: string,
+  author: string,
   desc: string,
   plannerId: number,
   status: boolean,
   position: number, 
-  column: string
+  column: string,
+  // collab: ISO instant of the day it is planned on (Weekly lists), or null
+  dueDate?: string | null
 }
 
 export interface taskResponse
 {
   id: number,
   title: string,
-  ownerId: number,
-  owner: string, 
+  ownerId: number | null,
+  owner: string | null,
   desc: string | null,
   plannerId: number,
   status: boolean,
   position: number,
-  column: string
+  column: string,
+  dueDate: Temporal.Instant | null // collab:
 }
 
 export interface listRoute extends RouteGenericInterface {
@@ -90,7 +105,9 @@ export interface taskRoute extends RouteGenericInterface {
   Body: taskBody
   Reply: {
     201: taskResponse
+    400: {message: string}, // collab: invalid due date
     401: {message: string},
+    403: {message: string},
     404: {message: string},
     412: {message: string},
     500: {message: string}
@@ -119,7 +136,8 @@ export const TaskSchema = {
       status: { type: "boolean"},
       plannerId: { type: "number"},
       desc: { type: "string"},
-      position: { type: "number"}
+      position: { type: "number"},
+      dueDate: { type: ["string", "null"] } // collab:
     },
   },
 } satisfies FastifySchema;

@@ -11,10 +11,37 @@ export type CurrentUser = {
   lastName: string | null
   username: string
   registrationCompleted: boolean
+  // False for an account created through 42 that has not chosen a password yet
+  hasPassword: boolean
 }
 
 type CurrentUserResponse = {
   user: CurrentUser
+}
+
+export type PublicUserProfile = {
+  id: number
+  username: string
+  login42: string | null
+  avatar: string
+  isOnline: boolean
+  firstName: string | null
+  lastName: string | null
+}
+
+export type UserRelationshipStatus =
+  | 'SELF'
+  | 'NONE'
+  | 'OUTGOING_PENDING'
+  | 'INCOMING_PENDING'
+  | 'FRIENDS'
+
+export type PublicUserProfileResponse = {
+  user: PublicUserProfile
+  relationship: {
+    status: UserRelationshipStatus
+    friendshipId: number | null
+  }
 }
 
 export class UserApiError extends Error {
@@ -35,6 +62,45 @@ function fetchCurrentUser(signal?: AbortSignal) {
   })
 }
 
+function patchCurrentUsername(username: string, signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username }),
+    signal,
+  })
+}
+
+function patchCurrentAvatar(file: File, signal?: AbortSignal) {
+  const body = new FormData()
+  body.append('avatar', file)
+
+  return fetch(`${Conf.BACKEND_URL}/users/me/avatar`, {
+    method: 'PATCH',
+    credentials: 'include',
+    body,
+    signal,
+  })
+}
+
+function deleteCurrentAvatar(signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me/avatar`, {
+    method: 'DELETE',
+    credentials: 'include',
+    signal,
+  })
+}
+
+async function parseCurrentUser(response: Response) {
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
+
+  const data: CurrentUserResponse = await response.json()
+  return data.user
+}
+
 export async function getCurrentUser(signal?: AbortSignal) {
   let response = await fetchCurrentUser(signal)
 
@@ -43,10 +109,78 @@ export async function getCurrentUser(signal?: AbortSignal) {
     response = await fetchCurrentUser(signal)
   }
 
+  return parseCurrentUser(response)
+}
+
+export async function getPublicUserProfile(
+  userId: number,
+  signal?: AbortSignal,
+) {
+  const request = () => fetch(`${Conf.BACKEND_URL}/users/${userId}`, {
+    method: 'GET',
+    credentials: 'include',
+    signal,
+  })
+
+  let response = await request()
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await request()
+  }
+
   if (!response.ok) {
     throw new UserApiError(response.status)
   }
 
-  const data: CurrentUserResponse = await response.json()
-  return data.user
+  return response.json() as Promise<PublicUserProfileResponse>
+}
+
+export async function updateCurrentUsername(username: string, signal?: AbortSignal) {
+  let response = await patchCurrentUsername(username, signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await patchCurrentUsername(username, signal)
+  }
+
+  return parseCurrentUser(response)
+}
+
+export async function updateCurrentAvatar(file: File, signal?: AbortSignal) {
+  let response = await patchCurrentAvatar(file, signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await patchCurrentAvatar(file, signal)
+  }
+
+  return parseCurrentUser(response)
+}
+
+export async function resetCurrentAvatar(signal?: AbortSignal) {
+  let response = await deleteCurrentAvatar(signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await deleteCurrentAvatar(signal)
+  }
+
+  return parseCurrentUser(response)
+}
+
+function postPresence(signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me/presence`, {
+    method: 'POST',
+    credentials: 'include',
+    signal,
+  })
+}
+
+export async function updatePresence(signal?: AbortSignal) {
+  let response = await postPresence(signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await postPresence(signal)
+  }
+
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
 }

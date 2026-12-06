@@ -2,12 +2,14 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
+import { saveTaskMoves } from "../services/plannerMoves"; // collab:
+import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
+import ListViewers from "../components/planner/ListViewers"; // collab:
+import WeeklyView from "../components/planner/WeeklyView"; // collab:
 import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X} from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
-
-// import type { PeerlyPlannerFile } from "../utils/plannerSerializer";
 
 type AuthorizedUser = {
     id: number;
@@ -26,6 +28,7 @@ type Task = {
     ownerId: number | null;
     owner: string | null;
     createdAt: string;
+    dueDate?: string | null; // collab: the day of the task on a Weekly list
     // completedAt: string;
 };
 
@@ -88,6 +91,12 @@ function Planner() {
     const [sortType, setSortType] = useState("NULL");
     const [showInviteInput, setShowInviteInput] = useState(false);
     const [filterType, setFilterType] = useState("ALL")
+    // collab: bumped to fetch the lists again when another user changes the open one
+    const [reloadKey, setReloadKey] = useState(0);
+    const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
+        onChanged: () => setReloadKey(key => key + 1),
+        onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
+    });
     const [showListPermissions, setShowListPermissions] = useState(false);
     const [readUsers, setReadUsers] = useState<AuthorizedUser[]>([]);
     const [modifyUsers, setModifyUsers] = useState<AuthorizedUser[]>([]);
@@ -192,8 +201,9 @@ const canEdit =
 
 
 async function closeTaskDetails() {
-
-    if (!selectedTask) {
+    // collab: read-only users have nothing to save; the server would refuse it
+    if (!selectedTask || !canEdit) {
+        setSelectedTask(null);
         setShowTaskDetails(false);
         return;
     }
@@ -575,9 +585,11 @@ async function handlePermissionChange(
             username: activeList.owner
         };
 
-        const modifyIds = Array.isArray(activeList.allowedToModify)
-            ? activeList.allowedToModify
-            : [];
+        // collab: anyone who can open the list can own a task, as the server allows
+        const modifyIds = [
+            ...(Array.isArray(activeList.allowedToRead) ? activeList.allowedToRead : []),
+            ...(Array.isArray(activeList.allowedToModify) ? activeList.allowedToModify : []),
+        ];
 
         const invitedUsers = await getAuthorizedUsers(modifyIds);
 
@@ -731,7 +743,7 @@ async function handlePermissionChange(
     }
 
     useEffect(() => {
-        let handleClickOutside = (event: MouseEvent) => {
+        const handleClickOutside = (event: MouseEvent) => {
         if ( listMenuRef.current && !listMenuRef.current.contains(event.target as Node))
             {setShowListMenu(false);}
         if (taskInputRef.current && !taskInputRef.current.contains(event.target as Node))
@@ -751,14 +763,16 @@ async function handlePermissionChange(
     }, []);
 
     useEffect(() => {
-        getSessionDisplay();
-    }, []);
-
-    useEffect(() => {
         if (showNewList)
             titleRef.current?.focus();
         }, [showNewList]);
     
+    // collab: the list as the server has it, after another user's move won
+    function showServerTasks(tasks: Task[]) {
+        setActiveList(prev => ({...prev, fullTasks: tasks}));
+        setList(prev => prev.map(list => list.id === activeList.id ? {...list, fullTasks: tasks} : list));
+    }
+
     async function getSessionDisplay()
     {
         try{
@@ -785,35 +799,27 @@ async function handlePermissionChange(
             }
 
             const normalizedSession: listResponse[] = session.map((list: any) => ({
-            ...list,
-
-            allowedToRead: Array.isArray(list.allowedToRead)
-                ? list.allowedToRead
-                : [],
-
-            allowedToModify: Array.isArray(list.allowedToModify)
-                ? list.allowedToModify
-                : [],
-
-            authorizedToRead: Array.isArray(list.authorizedToRead)
-                ? list.authorizedToRead
-                : [],
-
-            authorizedToModify: Array.isArray(list.authorizedToModify)
-                ? list.authorizedToModify
-                : [],
-
-            fullTasks: Array.isArray(list.fullTasks)
-                ? list.fullTasks.map((task: any) => ({
-                    ...task,
-                    desc: task.description ?? task.desc ?? ""
-                }))
-                : [],
-
-            tasks: Array.isArray(list.tasks)
-                ? list.tasks
-                : []
-        }));
+                ...list,
+                allowedToRead: Array.isArray(list.allowedToRead)
+                    ? list.allowedToRead
+                    : [],
+                allowedToModify: Array.isArray(list.allowedToModify)
+                    ? list.allowedToModify
+                    : [],
+                authorizedToRead: Array.isArray(list.authorizedToRead)
+                    ? list.authorizedToRead
+                    : [],
+                authorizedToModify: Array.isArray(list.authorizedToModify)
+                    ? list.authorizedToModify
+                    : [],
+                // collab: the server names the description `description`, the page reads `desc`
+                fullTasks: Array.isArray(list.fullTasks)
+                    ? list.fullTasks.map((task: Task & { description?: string | null }) => ({...task, desc: task.desc ?? task.description ?? ""}))
+                    : [],
+                tasks: Array.isArray(list.tasks)
+                    ? list.tasks
+                    : []
+            }));
 
             setList(normalizedSession);
 
@@ -823,7 +829,14 @@ async function handlePermissionChange(
             console.error("Erreur :", error);
         }
     }
-    
+
+    useEffect(() => {
+        // collab: also refetched when another user changes the open list; the open list shows the fresh copy
+        void getSessionDisplay().then(session => {
+            if (session)
+                setActiveList(prev => session.find(list => list.id === prev.id) ?? prev)
+        });
+    }, [reloadKey]); // collab:
 
     async function handleDrop(targetTaskId: number) {
         if (draggedTaskId === null || draggedTaskId === targetTaskId)
@@ -848,25 +861,10 @@ async function handlePermissionChange(
         setActiveList(prev => ({...prev,fullTasks: updatedTasks}));
         setList(prev => prev.map(list => list.id === activeList.id ? { ...list, fullTasks: updatedTasks } : list));
 
-        try {
-            const response = await authenticatedFetch(
-                `${Conf.BACKEND_URL}/planner/updateTasksPositions`,
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({ tasks: updatedTasks })
-                }
-            );
-
-            if (!response.ok)
-                throw new Error("Error updating task positions.");
-
-    } catch (error) {
-        console.error(error);
-    }
+        // collab: refused when someone else moved first; show their order instead
+        const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
+        if (saved.status === "conflict")
+            showServerTasks(saved.tasks);
         setDraggedTaskId(null);
         setHoveredTaskId(null);
     }
@@ -947,32 +945,10 @@ async function handleKanbanDrop(
     setHoveredTaskId(null);
 
     // Backend
-    try {
-        const response = await authenticatedFetch(
-            `${Conf.BACKEND_URL}/planner/updateTasksPositions`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    tasks: updatedTasks.map(task => ({
-                        id: task.id,
-                        position: task.position,
-                        column: task.column
-                    }))
-                })
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error("Error updating Kanban positions.");
-        }
-
-    } catch (error) {
-        console.error(error);
-    }
+    // collab: refused when someone else moved first; show their order instead
+    const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
+    if (saved.status === "conflict")
+        showServerTasks(saved.tasks);
 }
 
 
@@ -1319,6 +1295,7 @@ const displayedLists = filterList();
                     </div>)}
                 </div>
             </div>)}
+            <ListViewers viewers={viewers} /> {/* collab: */}
             <div ref={inviteInputRef}>
                 {showInviteInput &&(
                     <>
@@ -1341,7 +1318,12 @@ const displayedLists = filterList();
                 </>)}
             </div>
 
-                {activeList.type === "Kanban" ? (
+                {activeList.type === "Weekly" ? (
+    // collab: Weekly list
+    <WeeklyView tasks={activeList.fullTasks} onToggle={toggleTaskStatus} onDelete={deleteTask}
+        onDated={(taskId, dueDate) => showServerTasks(activeList.fullTasks.map(task => task.id === taskId ? {...task, dueDate} : task))}
+        onConflict={() => setReloadKey(key => key + 1)} />
+) : activeList.type === "Kanban" ? (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-[90%] mx-auto">
         {[
             { id: "todo", title: "To Do" },

@@ -12,12 +12,91 @@ model User {
 
   registrationCompleted Boolean @default(false)
   sessionToken          String @onCreate(uuid()) @unique
+  lastSeenAt            DateTime?
+
+  sentFriendRequests     Friendship[] @relation("SentFriendRequests")
+  receivedFriendRequests Friendship[] @relation("ReceivedFriendRequests")
+
+  // True by default so that 42 accounts count as verified.
+  //  Only sign-up with email and password creates an unverified account.
+  emailVerified         Boolean @default(true)
+
+  resetTokens           PasswordResetToken[]
+  verificationTokens    EmailVerificationToken[]
+  emailChangeTokens     EmailChangeToken[]
+
+  conversationMembers    ConversationMember[]
+  sentMessages           Message[]
+  blocksGiven            Block[]              @relation("BlocksGiven")
+  blocksReceived         Block[]              @relation("BlocksReceived")
+
+  ownedSchedules         Schedule[]           @relation("ScheduleOwner")
+  scheduleMembers        ScheduleMember[]
+  createdScheduleEvents  ScheduleEvent[]      @relation("ScheduleEventCreator")
+  receivedNotifications  Notification[]       @relation("NotificationRecipient")
+  triggeredNotifications Notification[]       @relation("NotificationActor")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+model Friendship {
+  id          Int              @id @default(autoincrement())
+  pairKey     String           @unique
+  requesterId Int
+  addresseeId Int
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @onCreate(now()) @onUpdate(now())
+
+  requester User @relation("SentFriendRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("ReceivedFriendRequests", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@index([requesterId, status])
+  @@index([addresseeId, status])
+}
+
+// One row per "forgot password" request. Only the SHA-256 hash of the token
+// sent by email is stored, so a database does not expose usable links.
+// Change of address from the settings page: the link mailed to newEmail confirms it
+model EmailChangeToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  newEmail  String
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
+model PasswordResetToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
+}
+
+// One row per confirmation email sent after sign-up.
+model EmailVerificationToken {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String             @unique
+  expiresAt TimestamptzJsDate
+  usedAt    TimestamptzJsDate?
+  createdAt TimestamptzJsDate  @default(now())
 }
 
 model TasksList {
   id                     Int     @id @default(autoincrement())
   title                  String
-  type                   String
+  type                   String  @default("To-Do")
   author                 String
   ownerId                Int
   owner                  String
@@ -32,17 +111,180 @@ model TasksList {
 model Tasks{
   id                    Int     @id @default(autoincrement())
   plannerId             Int
+  owner                 String? // collab: who the task is assigned to; null: nobody
+  ownerId               Int?
   author                String
-  owner                 String
-  ownerId               Int
   title                 String
   description           String?
   status                Boolean
   dueDate               DateTime?
   createdAt             DateTime
   modifiedAt            DateTime
+  modifiedBy            Int?
   completedAt           DateTime?
+  completedBy           Int?
   position              Int?
-  private               Boolean
+  private               Boolean @default(true)
   column                String?
+}
+
+// A chat conversation: either a direct message between two users (dmKey set,
+// built with createPairKey so the pair is unique) or a group (dmKey null).
+// Group ownership is stored on ConversationMember.role, not here, so deleting
+// a user never deletes a conversation the others still use.
+model Conversation {
+  id            Int       @id @default(autoincrement())
+  isGroup       Boolean   @default(false)
+  name          String?
+  dmKey         String?   @unique
+  createdAt     DateTime  @default(now())
+  lastMessageAt DateTime?
+
+  members   ConversationMember[]
+  messages  Message[]
+}
+
+enum ConversationRole {
+  OWNER
+  MEMBER
+}
+
+// memberKey is "conversationId:userId" so a user is only once in a conversation.
+model ConversationMember {
+  id             Int              @id @default(autoincrement())
+  memberKey      String           @unique
+  conversationId Int
+  userId         Int
+  role           ConversationRole @default(MEMBER)
+  joinedAt       DateTime         @default(now())
+  lastReadAt     DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([conversationId])
+}
+
+model Message {
+  id             Int      @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+// blockKey is "blockerId:blockedId" (ordered: blocker first), one row per direction.
+model Block {
+  id        Int      @id @default(autoincrement())
+  blockKey  String   @unique
+  blockerId Int
+  blockedId Int
+  createdAt DateTime @default(now())
+
+  blocker User @relation("BlocksGiven", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@index([blockerId])
+  @@index([blockedId])
+}
+
+// Shared schedule. PRIVATE: only the owner and the members see it. PUBLIC: the
+// owner's friends see it too, read only.
+enum ScheduleVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+model Schedule {
+  id         Int                @id @default(autoincrement())
+  ownerId    Int
+  title      String
+  visibility ScheduleVisibility @default(PRIVATE)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @onCreate(now()) @onUpdate(now())
+
+  owner   User             @relation("ScheduleOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members ScheduleMember[]
+  events  ScheduleEvent[]
+
+  @@index([ownerId])
+}
+
+// memberKey is "scheduleId:userId" so a user is only once in a schedule.
+// canEdit: may add, change and delete events; otherwise read only.
+model ScheduleMember {
+  id         Int      @id @default(autoincrement())
+  memberKey  String   @unique
+  scheduleId Int
+  userId     Int
+  canEdit    Boolean  @default(false)
+  joinedAt   DateTime @default(now())
+
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([scheduleId])
+}
+
+// PUBLIC: everyone who sees the schedule sees the event. PRIVATE: only its
+// creator and the schedule owner do; the others see a busy slot, no details.
+// The event stays when its creator deletes their account (creatorId null).
+model ScheduleEvent {
+  id          Int                @id @default(autoincrement())
+  scheduleId  Int
+  creatorId   Int?
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime
+  allDay      Boolean            @default(false)
+  visibility  ScheduleVisibility @default(PUBLIC)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @onCreate(now()) @onUpdate(now())
+
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  creator  User?    @relation("ScheduleEventCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId, startsAt])
+  @@index([creatorId])
+}
+
+// Notifications are persisted so a user can read events that happened while
+// they were offline. The frontend translates `type`; no translated message is
+// stored in the database.
+enum NotificationType {
+  FRIEND_REQUEST_RECEIVED
+  FRIEND_REQUEST_ACCEPTED
+  FRIEND_REQUEST_REJECTED
+  FRIEND_REQUEST_CANCELLED
+  FRIEND_REMOVED
+  CHAT_MESSAGE_RECEIVED
+  PROFILE_UPDATED
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_DELETED
+}
+
+model Notification {
+  id           Int              @id @default(autoincrement())
+  recipientId  Int
+  actorId      Int?
+  type         NotificationType
+  resourceType String?
+  resourceId   Int?
+  isRead       Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead, createdAt])
+  @@index([actorId])
 }

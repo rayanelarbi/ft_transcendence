@@ -1,28 +1,43 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import type { Models } from "../../prisma/contract.d";
 import bcrypt from "bcrypt"
 import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
-import { SESSION_COOKIE } from "../plugins/02-jwt.ts"
+import { SESSION_COOKIE, type AuthToken } from "../plugins/02-jwt.ts"
+import {
+    deleteCustomAvatar,
+    deleteIntraAvatar,
+    detectAvatarExtension,
+    isCustomAvatar,
+    saveIntraAvatar,
+} from '../service/avatar.ts'
+import { updateAvatar } from '../service/users.ts'
+import { notifyAccountDeleted } from '../service/chatNotify.ts'
+import {
+    sendAccountDeletedEmail,
+    sendEmailChangeConfirmation,
+    sendEmailChangedAlert,
+    sendEmailVerification,
+    sendPasswordChangedEmail,
+    sendPasswordResetEmail,
+} from "../service/mail.ts";
+import { hashToken } from "../service/token.ts";
 
 
 const SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 min
+const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
+const EMAIL_CHANGE_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const REFRESH_COOKIE = 'refreshToken42';
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
-type User = Models.public_User;
+type User = Omit<AuthToken, 'sessionToken'>;
 
 const cookieOptions = {
     httpOnly: true,
     secure: 'auto',
     sameSite: 'lax',
 } as const;
-
-function hashToken(token: string)
-{
-    return crypto.createHash('sha256').update(token).digest('hex');
-}
 
 export function getPayload(user: User, sessionToken: string)
 {
@@ -42,10 +57,20 @@ export function getPayload(user: User, sessionToken: string)
  */
 async function generateTokens(app: FastifyInstance, user: User, rep: FastifyReply)
 {
-    const refreshToken = crypto.randomBytes(64).toString('hex');
-    const tokenHashed = hashToken(refreshToken);
-    await authService.setToken(app, user.email, tokenHashed);
+    const session = newSession();
+    await authService.startSession(app, user.email, session.tokenHashed);
+    setSessionCookies(app, user, session, rep);
+}
 
+function newSession()
+{
+    const refreshToken = crypto.randomBytes(64).toString('hex');
+    return { refreshToken, tokenHashed: hashToken(refreshToken) };
+}
+
+// Sends the cookies of a session already saved in the database
+function setSessionCookies(app: FastifyInstance, user: User, { refreshToken, tokenHashed }: ReturnType<typeof newSession>, rep: FastifyReply)
+{
     rep.setCookie(SESSION_COOKIE, app.jwt.sign(getPayload(user, tokenHashed)), {
         ...cookieOptions,
         path: '/',
@@ -57,6 +82,17 @@ async function generateTokens(app: FastifyInstance, user: User, rep: FastifyRepl
         path: REFRESH_COOKIE_PATH,
         maxAge: 60 * 60 * 24 * 7,
     });
+}
+
+// Emails a new confirmation link; the previous ones stop working
+async function sendVerificationLink(app: FastifyInstance, user: { id: number; email: string; username: string }, language?: forms.Language)
+{
+    const token = crypto.randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+    await authService.createVerificationToken(app, user.id, hashToken(token), expiresAt);
+
+    const link = `${app.config.FRONTEND_URL}/verify-email#token=${token}`;
+    await sendEmailVerification(app, user.email, user.username, link, language);
 }
 
 function clearTokens(rep: FastifyReply)
@@ -94,7 +130,7 @@ export async function logout(app: FastifyInstance, req: FastifyRequest, rep: Fas
         const refreshToken = req.cookies[REFRESH_COOKIE];
         const user = refreshToken && await authService.getUserByToken(app, hashToken(refreshToken));
         if(user)
-            await authService.setToken(app, user.email, crypto.randomUUID());
+            await authService.revokeSession(app, user.email, crypto.randomUUID());
         return rep.code(204).send();
     }
     catch(error: unknown){
@@ -112,7 +148,14 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
 
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
         const user = await authService.createUser(app, username, email,passwordHash)
-        await generateTokens(app, user, rep);
+        // No session yet: the user signs in by clicking the link in the confirmation email.
+        // If sending fails, the account is still saved and the "send again" button can retry.
+        try {
+            await sendVerificationLink(app, user, req.body.language);
+        }
+        catch (error: unknown) {
+            console.error('Confirmation email not sent:', error);
+        }
 
         const response=forms.userResponseAuth(user, forms.Messages.USER_REGISTERED);
         return rep.code(201).send(response)
@@ -131,6 +174,9 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
         // Accounts created through 42 have no password.
         if(!user || !user.password || !(await bcrypt.compare(password, user.password)))
             return rep.code(401).send({message: forms.Messages.INVALID_CREDENTIALS})
+        // Checked after the password, so that this answer reveals nothing to someone without it
+        if(!user.emailVerified)
+            return rep.code(403).send({message: forms.Messages.EMAIL_NOT_VERIFIED})
 
         await generateTokens(app, user, rep);
         const response=forms.userResponseAuth(user, forms.Messages.USER_LOGGED);
@@ -144,22 +190,254 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
 
 export const forgot_password = async (app:FastifyInstance, req: FastifyRequest<forms.forgotPasswordRoute>, rep: FastifyReply<forms.forgotPasswordRoute>) => {
     try{
-        const {email} = req.body;
+        const {email, language} = req.body;
         const user = await authService.getUserByEmail(app, email)
         if(!user)
-            return rep.code(404).send({message: "User not found"})
+            return rep.code(200).send({status: 'unknown'})
+        if(!user.password)
+            return rep.code(200).send({status: 'intra'})
         
-        //response for forgot password to define: 
-        const response = "";
-        // ctrl.changePassword after verif code ???
-        if (!response)
-            return(rep.code(500).send({message:"Something went wrong"}))
-        return rep.code(200).send(response)
+        // The link carries the raw token, the database only its hash
+        const token = crypto.randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+        await authService.createResetToken(app, user.id, hashToken(token), expiresAt)
+
+        const link = `${app.config.FRONTEND_URL}/reset-password#token=${token}`;
+        await sendPasswordResetEmail(app, user.email, link, language)
+        return rep.code(200).send({status: 'sent'})
     }
     catch(error: unknown){
+        console.error(error);
         return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR,})
     }
 };
+
+export const reset_password = async (app:FastifyInstance, req: FastifyRequest<forms.ResetPasswordRoute>, rep: FastifyReply<forms.ResetPasswordRoute>) => {
+    try{
+        const {token, password} = req.body;
+        // Hashed before the token is used, so that nothing can fail between the two writes
+        const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+        const done = await authService.resetPasswordWithToken(app, hashToken(token), passwordHash, crypto.randomUUID())
+        if(!done)
+            return rep.code(400).send({message: forms.Messages.RESET_TOKEN_INVALID})
+        return rep.code(204).send(null)
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR,})
+    }
+};
+
+// Target of the link in the confirmation email: confirms the address and signs the user in
+export async function verifyEmail(app: FastifyInstance, req: FastifyRequest<forms.VerifyEmailRoute>, rep: FastifyReply<forms.VerifyEmailRoute>){
+    try{
+        // The session is saved with the confirmation; its cookies are sent once both are committed
+        const session = newSession();
+        const user = await authService.verifyEmailWithToken(app, hashToken(req.body.token), session.tokenHashed);
+        if(!user)
+            return rep.code(400).send({message: forms.Messages.VERIFICATION_TOKEN_INVALID});
+        setSessionCookies(app, user, session, rep);
+        return rep.code(200).send(forms.userResponseAuth(user, forms.Messages.USER_LOGGED));
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+export async function resendVerification(app: FastifyInstance, req: FastifyRequest<forms.ResendVerificationRoute>, rep: FastifyReply<forms.ResendVerificationRoute>){
+    try{
+        const {email, language} = req.body;
+        const user = await authService.getUserByEmail(app, email);
+        if(user && !user.emailVerified)
+            await sendVerificationLink(app, user, language);
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Accounts created through 42 have no password: they choose one before using the app,
+// so that they can still sign in with email and password if the 42 API is down
+export async function setPassword(app: FastifyInstance, req: FastifyRequest<forms.SetPasswordRoute>, rep: FastifyReply<forms.SetPasswordRoute>){
+    try{
+        // The JWT alone is not enough: it stays valid after a logout until it expires
+        const { id, sessionToken } = req.user;
+        const sessionUser = await authService.getSessionUser(app, id, sessionToken);
+        if(!sessionUser)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(sessionUser.hasPassword)
+            return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
+
+        const passwordHash = await bcrypt.hash(req.body.password, SALT_ROUNDS);
+        const user = await authService.setInitialPassword(app, id, sessionToken, passwordHash);
+        if(!user)
+            return rep.code(409).send({message: forms.Messages.PASSWORD_ALREADY_SET});
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Changes the password from the settings page. The new session signs every other device
+// out; this one gets its cookies.
+export async function changePassword(app: FastifyInstance, req: FastifyRequest<forms.ChangePasswordRoute>, rep: FastifyReply<forms.ChangePasswordRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { currentPassword, newPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        // An account without a password sets its first one on /set-password
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+
+        const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+        const session = newSession();
+        const updated = await authService.updatePasswordAndSession(app, id, sessionToken, passwordHash, session.tokenHashed);
+        if(!updated)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        setSessionCookies(app, updated, session, rep);
+
+        // The password is changed: a mail failure must not report an error
+        try{
+            await sendPasswordChangedEmail(app, updated.email, `${app.config.FRONTEND_URL}/forgot-password`, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Signs every other device out: their JWT and refresh token carry the old sessionToken
+export async function logoutOtherSessions(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
+    try{
+        const { id, sessionToken } = req.user;
+        const session = newSession();
+        const user = await authService.replaceSession(app, id, sessionToken, session.tokenHashed);
+        if(!user)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        setSessionCookies(app, user, session, rep);
+        return rep.code(204).send();
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Starts a change of address: the link goes to the new one, and the address only changes
+// once it is opened (see confirmEmailChange)
+export async function changeEmail(app: FastifyInstance, req: FastifyRequest<forms.ChangeEmailRoute>, rep: FastifyReply<forms.ChangeEmailRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { newEmail, currentPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+        if(newEmail === user.email)
+            return rep.code(400).send({message: forms.Messages.SAME_EMAIL});
+        if(await authService.getUserByEmail(app, newEmail))
+            return rep.code(409).send({message: forms.Messages.EMAIL_TAKEN});
+
+        // The link carries the raw token, the database only its hash
+        const token = crypto.randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS);
+        await authService.createEmailChangeToken(app, user.id, newEmail, hashToken(token), expiresAt);
+
+        const link = `${app.config.FRONTEND_URL}/confirm-email#token=${token}`;
+        await sendEmailChangeConfirmation(app, newEmail, user.username, link, language);
+        return rep.code(202).send({message: 'Back: Confirmation link sent.'});
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Target of the link sent to the new address. Needs no session: the mail may be opened
+// on another device. The sessions stay as they are.
+export async function confirmEmailChange(app: FastifyInstance, req: FastifyRequest<forms.ConfirmEmailChangeRoute>, rep: FastifyReply<forms.ConfirmEmailChangeRoute>){
+    try{
+        const { token, language } = req.body;
+        let result;
+        try{
+            result = await authService.confirmEmailChangeWithToken(app, hashToken(token));
+        }
+        catch(error: unknown){
+            // Another account took the address after the link was sent
+            if(authService.isUniqueViolation(error))
+                return rep.code(409).send({message: forms.Messages.EMAIL_TAKEN});
+            throw error;
+        }
+        if(!result)
+            return rep.code(400).send({message: forms.Messages.EMAIL_CHANGE_TOKEN_INVALID});
+
+        // Tells the previous address, in case someone else made the change
+        try{
+            await sendEmailChangedAlert(app, result.previousEmail, result.user.email, app.config.FRONTEND_URL, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(200).send({email: result.user.email});
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+// Deletes the account after checking the password. Signs this device out (cookies) and
+// the others (the user is gone, so their session checks fail).
+export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<forms.DeleteAccountRoute>, rep: FastifyReply<forms.DeleteAccountRoute>){
+    try{
+        const { id, sessionToken } = req.user;
+        const { currentPassword, language } = req.body;
+        const user = await authService.getUserById(app, id);
+        if(!user || user.sessionToken !== sessionToken)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        if(!user.password || !(await bcrypt.compare(currentPassword, user.password)))
+            return rep.code(403).send({message: forms.Messages.WRONG_PASSWORD});
+
+        const result = await authService.deleteAccount(app, id, sessionToken);
+        if(!result)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        clearTokens(rep);
+
+        // The account is gone: what follows must not report an error
+        await notifyAccountDeleted(app, id, result.sharedConversationIds);
+        try{
+            await deleteCustomAvatar(result.user.avatar);
+            await deleteIntraAvatar(result.user.avatar);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        try{
+            await sendAccountDeletedEmail(app, result.user.email, result.user.username, app.config.FRONTEND_URL, language);
+        }
+        catch(error: unknown){
+            console.error(error);
+        }
+        return rep.code(204).send(null);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
 
 export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
     const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);
@@ -203,6 +481,37 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
 
         const intraUser = await profileResponse.json() as forms.IntraUserResponse;
         const user = await authService.upsertIntraUser(app, intraUser);
+        if(!user)
+            throw new Error('42 user could not be saved');
+
+        if (!isCustomAvatar(user.avatar)) {
+            try {
+                const avatarResponse = await fetch(intraUser.image.link, {
+                    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+                });
+                if (!avatarResponse.ok)
+                    throw new Error(`42 avatar request failed (${avatarResponse.status})`);
+
+                const avatarBuffer = Buffer.from(await avatarResponse.arrayBuffer());
+                const extension = detectAvatarExtension(avatarBuffer);
+                if (!extension)
+                    throw new Error('42 avatar response is not a supported image');
+
+                const avatar = await saveIntraAvatar(user.id, avatarBuffer, extension);
+                try {
+                    await updateAvatar(app, user.id, avatar);
+                }
+                catch(error: unknown) {
+                    await deleteIntraAvatar(avatar);
+                    throw error;
+                }
+                await deleteIntraAvatar(user.avatar);
+            }
+            catch(error: unknown) {
+                // A profile picture failure must not prevent the user from signing in.
+                console.warn('Unable to synchronize the 42 avatar:', error);
+            }
+        }
 
         await generateTokens(app, user, rep);
         return rep.redirect(`${FRONTEND_URL}/`);

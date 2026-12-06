@@ -1,6 +1,5 @@
 import { type FastifyPluginAsync } from 'fastify'
 import fp from 'fastify-plugin'
-import './04-temporal.ts';
 // import { PrismaClient } from '@prisma/client'
 
 // // TypeScript augmentation to add prisma to Fastify instance

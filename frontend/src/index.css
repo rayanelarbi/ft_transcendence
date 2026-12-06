@@ -44,3 +44,20 @@ body {
   --color-border: var(--peerly-border);
   --color-on-primary: var(--peerly-on-primary);
 } */
+
+.wordmark,
+.peer-auth-title {
+  font-family: "Titan One", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.wordmark {
+  letter-spacing: 0.03em;
+}
+
+.peer-auth-title {
+  letter-spacing: 0;
+  line-height: 1.1;
+  text-wrap: balance;
+}

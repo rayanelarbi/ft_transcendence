@@ -2,25 +2,51 @@ import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-ro
 import Login from '../pages/login.tsx'
 import Register from '../pages/register.tsx'
 import ForgotPassword from "../pages/forgotPassword.tsx";
+import ResetPassword from '../pages/resetPassword.tsx'
+import CheckEmail from '../pages/checkEmail.tsx'
+import VerifyEmail from '../pages/verifyEmail.tsx'
+import ConfirmEmail from '../pages/confirmEmail.tsx'
+import SetPassword from '../pages/setPassword.tsx'
+import Legal from '../pages/legal.tsx'
 import HomePage from '../pages/homePage.tsx'
 import UnauthorizedPage from '../pages/UnauthorizedPage.tsx'
 import Chat from '../pages/chat.tsx'
 import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
+import SchedulePage from "../pages/schedule.tsx";
 import Profile from "../pages/profile.tsx";
+import PublicProfile from "../pages/publicProfile.tsx";
 import Settings from "../pages/settings.tsx";
 import AppLayout from "../components/AppLayout.tsx";
 import { getCurrentUser, UserApiError } from "../services/userApi.ts";
 
 // Pages under AppLayout need a session. Other errors (backend down...) are left to the pages to display.
+// An account created through 42 must choose a password first (/set-password).
 async function requireAuth({ request }: LoaderFunctionArgs) {
 	try {
-		await getCurrentUser(request.signal);
+		const user = await getCurrentUser(request.signal);
+		if (!user.hasPassword)
+			throw redirect('/set-password');
 	} catch (error) {
+		if (error instanceof Response)
+			throw error;
 		if (error instanceof UserApiError && error.status === 401)
 			throw redirect('/login');
 	}
 	return null;
+}
+
+// /set-password is only for a signed-in account that has no password yet
+// accounts with password are redirected to homepage.
+async function requireAccountWithoutPassword({ request }: LoaderFunctionArgs) {
+	try {
+		const user = await getCurrentUser(request.signal);
+		if (user.hasPassword)
+			return redirect('/');
+		return null;
+	} catch (error) {
+		return redirect(error instanceof UserApiError && error.status === 401 ? '/login' : '/');
+	}
 }
 
 export const router = createBrowserRouter([
@@ -37,6 +63,49 @@ export const router = createBrowserRouter([
 	{
 		path: '/forgot-password',
 		element: <ForgotPassword/>
+	},
+
+	{
+		path: '/reset-password',
+		element: <ResetPassword/>
+	},
+
+	{
+		path: '/check-email',
+		element: <CheckEmail/>
+	},
+
+	{
+		path: '/verify-email',
+		element: <VerifyEmail/>
+	},
+
+	// Link sent to the new address of an email change: works signed in or not
+	{
+		path: '/confirm-email',
+		element: <ConfirmEmail/>
+	},
+
+	{
+		path: '/privacy',
+		element: <Legal kind="privacy"/>
+	},
+
+	{
+		path: '/terms',
+		element: <Legal kind="terms"/>
+	},
+
+	// Signed in through 42, but no password yet
+	{
+		path: '/set-password',
+		element: <SetPassword/>,
+		loader: requireAccountWithoutPassword,
+		hydrateFallbackElement: (
+			<div className="flex min-h-dvh items-center justify-center bg-base-100">
+				<span className="loading loading-spinner loading-lg text-primary" />
+			</div>
+		),
 	},
 
 
@@ -60,6 +129,11 @@ export const router = createBrowserRouter([
 			},
 
 			{
+				path: '/chat/:conversationId',
+				element: <Chat/>
+			},
+
+			{
 				path: '/friends',
 				element: <Friends/>
 			},
@@ -70,8 +144,23 @@ export const router = createBrowserRouter([
 			},
 
 			{
+				path: '/schedule',
+				element: <SchedulePage/>
+			},
+
+			{
+				path: '/schedule/:scheduleId',
+				element: <SchedulePage/>
+			},
+
+			{
 				path: '/profile',
 				element: <Profile/>
+			},
+
+			{
+				path: '/users/:userId',
+				element: <PublicProfile/>
 			},
 
 			{

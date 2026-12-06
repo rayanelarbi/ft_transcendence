@@ -1,35 +1,28 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import { Temporal } from '@js-temporal/polyfill';
-import type { Models } from "../../prisma/contract.d";
+import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
-import fastifyJwt from "@fastify/jwt";
-import { error } from "node:console";
+import * as Mutations from "../service/plannerMutations.ts"; // collab:
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
-type TasksList = Models.public_TasksList;
-
-async function isAllowedList(app: FastifyInstance, listId: number, userId: number)
+// collab: answers for a planner change the service refused
+function sendRefusal(rep: FastifyReply, reason: Mutations.RefusalReason, notFoundMessage: string)
 {
-    try {
-        const list = await Service.getListById(app, listId);
-        if(!list)
-            throw new Error("List not found");
-
-        if(userId == list.ownerId ||list.allowedToModify.includes(userId) )
-            return true;
-    return false
-    } catch (error) {
-        return false;
-    }
+    if (reason === "forbidden")
+        return rep.code(403).send({message: "You are not allowed to modify this list"})
+    if (reason === "invalid")
+        return rep.code(400).send({message: "Invalid request"})
+    if (reason === "conflict")
+        return rep.code(409).send({message: "The list changed since you loaded it."})
+    return rep.code(404).send({message: notFoundMessage})
 }
+
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
     console.log("////////// BODY RECEIVED:", req.body);
     console.log("////////// TYPE RECEIVED:", req.body.typeOfList);
     try{
-        await req.jwtVerify();
         const decoded= req.user;
 
         const newList: forms.tasksList={
@@ -77,7 +70,6 @@ export async function getListTasks(app: FastifyInstance, ids: number[])
 export async function getList(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply)
 {
     try{
-        await req.jwtVerify();
         const userId= req.user.id;
         const userList=  await Service.getListsAllowed(app, userId);
         // const userList= await Service.getListsByUserId(app, userId);
@@ -102,34 +94,24 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
 
 export async function createTask(app: FastifyInstance, req: FastifyRequest<forms.taskRoute>, rep: FastifyReply<forms.taskRoute>){
      try{
-        await req.jwtVerify();
-
-        const newTask: forms.task= {
+        // collab: one transaction creates the task, adds it to the list and dates both
+        const dueDate = Mutations.parseDueDate(req.body.dueDate ?? null);
+        if (dueDate === undefined)
+            return rep.code(400).send({message: "Invalid due date"});
+        const result = await Mutations.createTask(app, req.user.id, {
+            dueDate,
+            listId: req.body.plannerId,
             title: req.body.title,
             author: req.user.username,
             status: req.body.status,
             owner: req.user.username,
-            ownerId: req.user.id,
-            plannerId: req.body.plannerId,
-            createdAt: Temporal.Now.instant(),
-            modifiedAt: Temporal.Now.instant(),
             description: req.body.desc,
             position: req.body.position,
-            private: true, 
-            column: req.body.column
-        }
-        const list = await Service.getListById(app, req.body.plannerId);
-        if (!list) {
-            return rep.code(404).send({message: "Error creating task: List not found"});}
-        
-        const task= await Service.createTask(app, newTask);
-        const updatedTasks = [...(list.tasks ?? []), task.id];
-        const success = await Service.updateListTasks(app, list.id, updatedTasks)
-        if(!success){
-            await Service.deleteTask(app, task.id)
-            return(rep.code(412).send({message:"Error: could not create task"}))}
-        // if(!task.position || !task.column)
-        //         return (rep.code(201).send(task))
+            column: req.body.column ?? null,
+        });
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error creating task: List not found");
+        const task = result.value;
 
         return rep.code(201).send({
             id:task.id,
@@ -140,18 +122,13 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             desc: task.description,
             plannerId: task.plannerId, 
             position: task.position ? task.position :-1, 
-            column: task.column ? task.column : "none" 
+            column: task.column ? task.column : "none",
+            dueDate: task.dueDate // collab:
         });
 
      }
     catch(error: any){
         console.error("ERREUR CREATE TASK :", error);
-        console.error("ERROR CODE :", error.code);
-        console.error("ERROR MESSAGE :", error.message);
-        console.error("ERROR STACK :", error.stack);
-        if (error.code === "FST_JWT_AUTHORIZATION_TOKEN_EXPIRED")
-            {return rep.code(401).send({message: "Access token expired"});}
-
         return(rep.code(500).send({message: 'Error while creating task'}))
     }
 }
@@ -159,11 +136,11 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
 export async function completTask(app: FastifyInstance, req: FastifyRequest<{Body: {id: number}}>, rep: FastifyReply)
 {
     try {
-        const id= req.body.id
-        const task= await Service.updateTaskStatus(app, id)
-        if(!task)
-            return(rep.code(404).send({message: "Error: Couldn't update task status. Task not found."}))
-        return(rep.code(200).send(task));
+        // collab: toggled under the list transaction, with completedAt/completedBy
+        const result = await Mutations.toggleTask(app, req.user.id, req.body.id)
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error: Couldn't update task status. Task not found.")
+        return(rep.code(200).send(result.value));
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task status."}))
     }
@@ -172,19 +149,11 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
 export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<{Body: {newTitle: string, id: number}}>, rep: FastifyReply)
 {
     try {
-        await req.jwtVerify()
-        const newTitle= req.body.newTitle
-        const id = req.body.id
-        if(!(await isAllowedList(app,id, req.user.id)))
-            return(rep.code(403).send())
-        const list= await Service.updateListTitle(app, id, newTitle)
-        if(!list)
-            return(rep.code(404).send({message: "Error: Couldn't update list title. List not found."}))
-        const newTime = Temporal.Now.instant()
-        const updatedList = await Service.updateListTime(app, id, newTime)
-        if(!updatedList)
-                throw new Error("Error while updating time")
-        return(rep.code(200).send(list));
+        // collab: renames and dates the list in one transaction
+        const result = await Mutations.renameList(app, req.user.id, req.body.id, req.body.newTitle)
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error: Couldn't update list title. List not found.")
+        return(rep.code(200).send(result.value));
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating list title."}))
     }
@@ -193,13 +162,11 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
 export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
-        await req.jwtVerify();
         const id = req.body.id
-        if(!(await isAllowedList(app,id, req.user.id)))
-            return(rep.code(403).send())
-        const deletedList = await Service.deleteList(app, id);
-        if(!deletedList)
-            return(rep.code(404).send({message:"Error deleting list: No list found."}))
+        // collab: deletes the list's tasks with it, under the list lock, then tells the viewers
+        const result = await Mutations.removeList(app, req.user.id, id)
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error deleting list: No list found.")
         return(rep.code(200).send({id, message:"List has been deleted."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while deleting list."}))  
@@ -209,17 +176,11 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
 export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
-        await req.jwtVerify()
-        const id = req.body.id
-        const task = await Service.getTaskById(app, id);
-        if(!task)
-                throw new Error("Error");
-        if(!(await isAllowedList(app,task.plannerId, req.user.id)))
-            return(rep.code(403).send())
-        const deletedTask = await Service.deleteTask(app, id);
-        if(!deletedTask)
-            return(rep.code(404).send({message:"Error deleting task: No task found."}))
-        return(rep.code(200).send({id, message:"Task has been deleted."}))
+        // collab: also removes the id from the list and dates the list
+        const result = await Mutations.deleteTask(app, req.user.id, req.body.id)
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error deleting task: No task found.")
+        return(rep.code(200).send({id: result.value.id, message:"Task has been deleted."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while deleting task."}))  
     }
@@ -228,56 +189,39 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
 export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, newTitle: string}}>, rep: FastifyReply)
 {
     try {
-        await req.jwtVerify()
-        const id = req.body.id
-        const newTitle= req.body.newTitle
-        const task = await Service.getTaskById(app, id)
-        if(!task)
-            throw new Error("Error updating task");
-        if(!(await isAllowedList(app,task.plannerId, req.user.id)))
-            return(rep.code(403).send())
-        const updatedTask = await Service.updateTasktitle(app, id, newTitle);
-        if(!updatedTask)
-            return(rep.code(404).send({message:"Error updating task: No task found."}))
-        return(rep.code(200).send(updatedTask))
+        // collab: saves modifiedAt/modifiedBy and dates the list
+        const result = await Mutations.renameTask(app, req.user.id, req.body.id, req.body.newTitle)
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error updating task: No task found.")
+        return(rep.code(200).send(result.value))
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task."}))  
     }
 }
 
-export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number,desc: string, task: forms.task}}>, rep: FastifyReply)
+export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, desc?: string, task: forms.taskDetails}}>, rep: FastifyReply)
 {
     try {
-        await req.jwtVerify()
         const id= req.body.id
-        const incomingTask = req.body.task
-        const newDesc= req.body.desc
-        if(!(await isAllowedList(app,incomingTask.plannerId, req.user.id)))
-            return(rep.code(403).send())
-        if (!id || !incomingTask) {
-            return rep.code(400).send({
-                message: "Missing task ID or task data."
-            });
-        }
-        const newTask:forms.task={
-            author: incomingTask.author,
-            title: incomingTask.title,
-            status: incomingTask.status,
-            owner: incomingTask.owner,
-            ownerId: incomingTask.ownerId,
-            plannerId: incomingTask.plannerId,
-            description: newDesc,
-            position: incomingTask.position,
-            private: incomingTask.private, 
-            column: incomingTask.column, 
-            createdAt: incomingTask.createdAt,
-            modifiedAt: incomingTask.modifiedAt
-        }
-        const updatedTask = await Service.updateTaskDetails(app, id, newTask);
-        if(!updatedTask)
-            return(rep.code(404).send({message:"Error updating task: No task found."}))
-        console.log("//////UPDATING TASK: DESC==", updatedTask.description)
-        return(rep.code(200).send({id: updatedTask.id, task:updatedTask, desc: updatedTask.description}))
+        const newTask = req.body.task
+        if (!id || !newTask) {
+        return rep.code(400).send({
+            message: "Missing task ID or task data."
+        });
+    }
+        // collab: under the list lock, on the task's own list; status follows the column
+        // sarah's client sends the description beside the task, as body.desc
+        const description = typeof req.body.desc === "string" ? req.body.desc
+            : typeof newTask.desc === "string" ? newTask.desc : newTask.description
+        const result = await Mutations.updateTaskDetails(app, req.user.id, id, {
+            title: newTask.title,
+            description,
+            column: newTask.column,
+            ownerId: newTask.ownerId,
+        })
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Error updating task: No task found.")
+        return(rep.code(200).send({...result.value, desc: result.value.description}))
     } catch (error) {
         console.error("UPDATE TASK DETAILS ERROR:", error);
         return(rep.code(500).send({message:"Error while updating task."}))  
@@ -287,16 +231,14 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
 export async function updateTasksPositions(app: FastifyInstance, req: FastifyRequest<{Body: {tasks:forms.taskWithIds[]}}>, rep: FastifyReply)
 {
     try {
-        await req.jwtVerify()
-        const tasks = req.body.tasks
-        if(!(await isAllowedList(app,tasks[0].plannerId, req.user.id)))
-            return(rep.code(403).send())
-        for (const task of tasks) {
-            const update= await Service.updateTaskPosition(app, task.id, task.position, task.column)
-            if(!update)
-                return(rep.code(404).send({message: "Tasks not found"}));
-            console.log("updated task !!!!: ", update)
-        }
+        // collab: all moves of one list in one transaction; every task must be in that list
+        const moves = (req.body.tasks ?? []).map((task) => ({id: task.id, position: task.position, column: task.column, from: task.from}))
+        const result = await Mutations.moveTasks(app, req.user.id, moves)
+        // collab: another user moved first; the client shows these tasks instead
+        if (!result.ok && "tasks" in result)
+            return rep.code(409).send({message: "The list changed: someone else moved these tasks.", tasks: result.tasks})
+        if (!result.ok)
+            return sendRefusal(rep, result.reason, "Tasks not found")
         return(rep.code(200).send({message: "tasks positions updated."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating tasks positions."}))  
@@ -309,6 +251,12 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
         const username = req.body.invited;
         const listId = req.body.id;
         console.log("username and listId is: ", username, listId);
+        const list = await Service.getListById(app, listId)
+        if (!list)
+            return rep.code(404).send({message: "Error invite: List not found."})
+        if (!Service.canModifyList(list, req.user.id))
+            return rep.code(403).send({message: "You are not allowed to modify this list"})
+
         const user = await Service.searcheUserByUsername(app, username);
 
         if(!user)
@@ -319,6 +267,7 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
             await Service.addUserToReadList(app, listId, user.id);
         if(!isAllowedToModify)
             await Service.addUserToModifyList(app, listId, user.id);
+        Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
         return(rep.code(200).send());
     } catch (error) {
         return(rep.code(500).send());
@@ -333,7 +282,8 @@ export async function getUsers(app: FastifyInstance, req: FastifyRequest<{Body: 
 
         if(!user)
             return(rep.code(404).send())
-        return(rep.code(200).send(user))
+        // collab: never the password, email or session token
+        return(rep.code(200).send({id: user.id, username: user.username, avatar: user.avatar}))
     } catch (error) {
         return(rep.code(500).send("Error: user not found"))
     }
@@ -354,6 +304,75 @@ export async function getUsers(app: FastifyInstance, req: FastifyRequest<{Body: 
 //     }
 // }
 
+// export async function updatePermissions(
+//     app: FastifyInstance,
+//     req: FastifyRequest<{
+//         Body: {
+//             listId: number;
+//             userId: number;
+//             permission: "allowedToRead" | "allowedToModify";
+//             checked: boolean;
+//         }
+//     }>,
+//     rep: FastifyReply
+// ) {
+//     try {
+//         const { listId, userId, permission, checked } = req.body;
+
+//         // collab: owner only, under the list lock; the viewers then reload the list
+//         const result = await Mutations.changePermission(app, req.user.id, listId, userId, permission, checked)
+//         if (!result.ok && result.reason === "forbidden")
+//             return rep.code(403).send({error: "You are not allowed to modify these permissions"})
+//         if (!result.ok && result.reason === "invalid")
+//             return rep.code(400).send({error: "Invalid permission"})
+//         if (!result.ok)
+//             return rep.code(404).send({error: "List not found"})
+//         if (
+//             permission !== "allowedToRead" &&
+//             permission !== "allowedToModify"
+//         ) {
+//             return rep.code(400).send({
+//                 error: "Invalid permission"
+//             });
+//         }
+
+//         const existingList = await Service.getListById(app, listId);
+//         if (!existingList) {
+//             return rep.code(404).send({
+//                 error: "List not found"
+//             });
+//         }
+
+//         if (existingList.ownerId !== currentUserId) {
+//             return rep.code(403).send({
+//                 error: "You are not allowed to modify these permissions"
+//             });
+//         }
+
+//         // Change permissions
+//         let list;
+
+//         if (permission === "allowedToRead") {
+//             list = checked
+//                 ? await Service.addUserToReadList(app, listId, userId)
+//                 : await Service.removeUserFromReadList(app, listId, userId);
+//         } else {
+//             list = checked
+//                 ? await Service.addUserToModifyList(app, listId, userId)
+//                 : await Service.removeUserFromModifyList(app, listId, userId);
+//         }
+
+//         return rep.code(200).send(result.value);
+
+//     } catch (error) {
+//         console.error(error);
+
+//         return rep.code(500).send({
+//             error: "Error while updating permissions"
+//         });
+//     }
+// }
+
 export async function updatePermissions(
     app: FastifyInstance,
     req: FastifyRequest<{
@@ -367,46 +386,18 @@ export async function updatePermissions(
     rep: FastifyReply
 ) {
     try {
-        await req.jwtVerify();
-        const currentUserId = req.user.id;
         const { listId, userId, permission, checked } = req.body;
 
-        if (
-            permission !== "allowedToRead" &&
-            permission !== "allowedToModify"
-        ) {
-            return rep.code(400).send({
-                error: "Invalid permission"
-            });
-        }
+        // collab: owner only, under the list lock; the viewers then reload the list
+        const result = await Mutations.changePermission(app, req.user.id, listId, userId, permission, checked)
+        if (!result.ok && result.reason === "forbidden")
+            return rep.code(403).send({error: "You are not allowed to modify these permissions"})
+        if (!result.ok && result.reason === "invalid")
+            return rep.code(400).send({error: "Invalid permission"})
+        if (!result.ok)
+            return rep.code(404).send({error: "List not found"})
 
-        const existingList = await Service.getListById(app, listId);
-        if (!existingList) {
-            return rep.code(404).send({
-                error: "List not found"
-            });
-        }
-
-        if (existingList.ownerId !== currentUserId) {
-            return rep.code(403).send({
-                error: "You are not allowed to modify these permissions"
-            });
-        }
-
-        // Change permissions
-        let list;
-
-        if (permission === "allowedToRead") {
-            list = checked
-                ? await Service.addUserToReadList(app, listId, userId)
-                : await Service.removeUserFromReadList(app, listId, userId);
-        } else {
-            list = checked
-                ? await Service.addUserToModifyList(app, listId, userId)
-                : await Service.removeUserFromModifyList(app, listId, userId);
-        }
-
-        return rep.code(200).send(list);
+        return rep.code(200).send(result.value);
 
     } catch (error) {
         console.error(error);
@@ -417,14 +408,13 @@ export async function updatePermissions(
     }
 }
 
+
 export async function importPlanner(
     app: FastifyInstance,
     req: FastifyRequest<forms.importPlannerRoute>,
     rep: FastifyReply
 ) {
     try {
-        await req.jwtVerify();
-
         const userId = req.user.id;
         const username = req.user.username;
         const planner = req.body.planner;
