@@ -8,8 +8,12 @@ import {
   GetAnalyticsSchema,
   type GetAnalyticsRoute,
 } from '../../schema/analytics.ts'
+// autoload only picks index.ts in this folder, so the socket route is added from here
+import analyticsSocketRoutes from './ws.ts'
 
 const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
+  await fastify.register(analyticsSocketRoutes)
+
   // GET /analytics/me?from=2026-11-01&to=2026-11-30&sources=app,intra
   fastify.get<GetAnalyticsRoute>(
     '/me',

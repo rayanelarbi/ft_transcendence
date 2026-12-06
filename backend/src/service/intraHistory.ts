@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 import { TIME_ZONE } from './analytics.ts'
+import { notifyAnalyticsChanged } from './analyticsHub.ts'
 
 // /v2/me only has today's values, the history comes from 2 other routes:
 // logtime per day + correction points history
@@ -73,6 +74,7 @@ export async function syncIntraHistory(
   try {
     await syncLogtime(app, userId, intraId, get)
     await syncCorrectionPoints(app, userId, intraId, get)
+    notifyAnalyticsChanged(app, userId)
   }
   catch (err) {
     app.log.warn({ err, userId }, '42 history sync failed')

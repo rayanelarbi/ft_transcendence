@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
+import { notifyAnalyticsChanged } from './analyticsHub.ts'
 
 // we count days in Paris time, otherwise an evening session ends up on the next day
 export const TIME_ZONE = 'Europe/Paris'
@@ -30,6 +31,7 @@ export async function recordActivity(
         .where({ id: row.id })
         .update({ [counter]: Math.max(0, row[counter] + delta) })
     })
+    notifyAnalyticsChanged(app, userId)
   }
   catch (err) {
     // stats should never break the login or the planner
