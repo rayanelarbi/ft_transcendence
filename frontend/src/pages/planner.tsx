@@ -209,7 +209,6 @@ async function closeTaskDetails() {
     }
 
     try {
-
         const response = await authenticatedFetch(
             `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
             {
@@ -229,12 +228,11 @@ async function closeTaskDetails() {
         if (!response.ok) {
             throw new Error("Could not save task changes");
         }
-
         const answer = await response.json();
 
         const updatedTask: Task = {
-            ...answer.task,
-            desc: answer.task.description ?? answer.desc ?? ""
+            ...answer,
+            desc: answer.description ?? answer.desc ?? ""
         };
 
         // Mise à jour de la liste active
