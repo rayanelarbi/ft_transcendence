@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
 import * as Mutations from "../service/plannerMutations.ts"; // collab:
+import { searcheUserInDb } from "../service/auth.ts";
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
 // collab: answers for a planner change the service refused
@@ -17,11 +18,19 @@ function sendRefusal(rep: FastifyReply, reason: Mutations.RefusalReason, notFoun
     return rep.code(404).send({message: notFoundMessage})
 }
 
+async function isOwnerList(app: FastifyInstance, userId: number, listId: number)
+{
+    const list= await Service.getListById(app, listId);
+    if(!list)
+        return (false);
+
+    if(list.ownerId == userId)
+        return(true)
+    return false;
+}
 
 export async function createList(app: FastifyInstance, req: FastifyRequest<forms.listRoute>, rep: FastifyReply)
 {
-    console.log("////////// BODY RECEIVED:", req.body);
-    console.log("////////// TYPE RECEIVED:", req.body.typeOfList);
     try{
         const decoded= req.user;
 
@@ -162,7 +171,10 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
 export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
+        //update: only owner should be able to delete
         const id = req.body.id
+        if(!isOwnerList(app,req.user.id,id))
+            return(rep.code(403).send({message: "No rights to delete action."}))
         // collab: deletes the list's tasks with it, under the list lock, then tells the viewers
         const result = await Mutations.removeList(app, req.user.id, id)
         if (!result.ok)
@@ -177,6 +189,10 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
 {
     try {
         // collab: also removes the id from the list and dates the list
+        //update: only owner should be able to delete
+        const task= await Service.getTaskById(app,req.body.id);
+        if(!isOwnerList(app,req.user.id,req.body.id))
+            return(rep.code(403).send({message: "No rights to delete action."}))
         const result = await Mutations.deleteTask(app, req.user.id, req.body.id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error deleting task: No task found.")
@@ -252,7 +268,7 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
     try {
         const username = req.body.invited;
         const listId = req.body.id;
-        console.log("username and listId is: ", username, listId);
+        // console.log("username and listId is: ", username, listId);
         const list = await Service.getListById(app, listId)
         if (!list)
             return rep.code(404).send({message: "Error invite: List not found."})

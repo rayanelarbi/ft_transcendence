@@ -10,6 +10,8 @@ import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X} fr
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
+import PrivacyPolicy from "../components/PrivacyPolicy";
+import TermsOfUse from "../components/TermsOfUse";
 
 type AuthorizedUser = {
     id: number;
@@ -107,6 +109,7 @@ function Planner() {
     // const [taskSaving, setTaskSaving] = useState(false);
     const [showImportMenu, setShowImportMenu] = useState(false);
     const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
+    const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
     const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
@@ -122,9 +125,9 @@ function Planner() {
         setName(event.target.value)
     }
 
-const canEdit =
-    currentUserId === activeList.ownerId ||
-    activeList.allowedToModify.includes(currentUserId);
+    const canEdit =
+        currentUserId === activeList.ownerId ||
+        activeList.allowedToModify.includes(currentUserId);
 
     function handleDragStart(taskId: number) {
         setDraggedTaskId(taskId);
@@ -1510,19 +1513,78 @@ const displayedLists = filterList();
     </div>
     
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p className="text-sm text-gray-400">
-                    © 2026 Peerly - All rights reserved
-                </p>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
 
-                <div className="flex gap-5 text-sm">
-                    <a href="#" className="hover:text-primary">Privacy</a>
-                    <a href="#" className="hover:text-primary">Contact</a>
-                    <a href="#" className="hover:text-primary">About</a>
-                </div>
+            <p className="text-sm text-gray-400">
+                © 2026 Peerly - All rights reserved
+            </p>
+
+            <div className="flex gap-5 text-sm">
+
+                <button
+                    type="button"
+                    onClick={() => setLegalPage("privacy")}
+                    className="hover:text-primary"
+                >
+                    Privacy Policy
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setLegalPage("terms")}
+                    className="hover:text-primary"
+                >
+                    Terms of Use
+                </button>
+
+                <a href="/about" className="hover:text-primary">
+                    About
+                </a>
+
             </div>
+        </div>
     </footer>
     
+    {legalPage && (
+    <div className="fixed inset-0 z-[100] bg-black/60
+        flex items-center justify-center p-4">
+
+        <div className="bg-base-100 text-base-content
+            rounded-xl shadow-xl w-full max-w-3xl
+            max-h-[85vh] flex flex-col">
+
+            <div className="flex justify-between items-center
+                p-5 border-b">
+
+                <h2 className="text-xl font-bold">
+                    {legalPage === "privacy"
+                        ? "Privacy Policy"
+                        : "Terms of Use"}
+                </h2>
+
+                <button
+                    type="button"
+                    onClick={() => setLegalPage(null)}
+                    className="btn btn-ghost btn-sm"
+                >
+                    ✕
+                </button>
+
+            </div>
+
+            <div className="p-6 overflow-y-auto">
+
+                {legalPage === "privacy" ? (
+                    <PrivacyPolicy />
+                ) : (
+                    <TermsOfUse />
+                )}
+
+            </div>
+
+        </div>
+    </div>
+)}
 </div>);
 } 
 export default Planner
