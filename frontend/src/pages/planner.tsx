@@ -6,9 +6,10 @@ import { saveTaskMoves } from "../services/plannerMoves"; // collab:
 import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
 import ListViewers from "../components/planner/ListViewers"; // collab:
 import WeeklyView from "../components/planner/WeeklyView"; // collab:
-import { Search, ArrowDownAZ, ArrowUpZA } from "lucide-react";
-import ListPermissions from "./ListPermissions";
-import TaskDetails from "./TaskDetails";
+import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X} from "lucide-react";
+import ListPermissions from "../components/ListPermissions";
+import TaskDetails from "../components/TaskDetails";
+import ImportExportModal from "../components/ImportExportModal";
 
 type AuthorizedUser = {
     id: number;
@@ -104,6 +105,9 @@ function Planner() {
     const [showTaskDetails, setShowTaskDetails] = useState(false);
     const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
     // const [taskSaving, setTaskSaving] = useState(false);
+    const [showImportMenu, setShowImportMenu] = useState(false);
+    const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
+    const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
@@ -112,19 +116,11 @@ function Planner() {
     const inviteInputRef =  useRef<HTMLDivElement>(null);
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
-    
+    // const [, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
     }
-
-//     function canEditList(): boolean {
-//     // Le propriétaire peut toujours modifier
-//     // Remplacer currentUserId par l'identifiant réel
-//     // de l'utilisateur connecté.
-
-//     return false;
-// }
 
 const canEdit =
     currentUserId === activeList.ownerId ||
@@ -135,17 +131,74 @@ const canEdit =
     }
 
     async function openTaskDetails(task: Task) {
-        setSelectedTask({ ...task });
+        const normalizedTask: Task = {
+            ...task,
+            desc: task.desc ?? (task as any).description ?? ""
+        };
+
+        setSelectedTask(normalizedTask);
 
         try {
             const users = await getTaskAuthorizedUsers();
+
             setTaskAuthorizedUsers(users);
             setShowTaskDetails(true);
+
         } catch (error) {
             console.error("Error loading authorized users:", error);
             alert("Could not load authorized users.");
         }
     }
+
+    // async function importPlanner(planner: PeerlyPlannerFile) {
+
+    //     try {
+    //         const response = await authenticatedFetch(
+    //             `${Conf.BACKEND_URL}/planner/importPlanner`,
+    //             {
+    //                 method: "POST",
+    //                 credentials: "include",
+    //                 headers: {
+    //                     "Content-Type": "application/json"
+    //                 },
+    //                 body: JSON.stringify({
+    //                     planner: planner
+    //                 })
+    //             }
+    //         );
+
+    //         if (!response.ok) {
+    //             const error = await response.json();
+    //             throw new Error(
+    //                 error.message || "Could not import planner."
+    //             );
+    //         }
+
+    //         const result = await response.json();
+
+    //         console.log("Imported planner:", result.planner);
+
+    //         // Actualiser les listes depuis la DB
+    //         const updatedLists = await getSessionDisplay();
+
+    //         if (updatedLists) {
+    //             const importedList = updatedLists.find(
+    //                 (list: listResponse) =>
+    //                     list.id === result.planner.id
+    //             );
+
+    //             if (importedList) {
+    //                 setActiveList(importedList);
+    //             }
+    //         }
+
+    //     } catch (error) {
+    //         console.error("Import error:", error);
+    //         throw error;
+    //     }
+    // }
+
+
 
 async function closeTaskDetails() {
     // collab: read-only users have nothing to save; the server would refuse it
@@ -156,6 +209,7 @@ async function closeTaskDetails() {
     }
 
     try {
+
         const response = await authenticatedFetch(
             `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
             {
@@ -164,7 +218,11 @@ async function closeTaskDetails() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({id: selectedTask.id, task: selectedTask})
+                body: JSON.stringify({
+                    id: selectedTask.id,
+                    desc: selectedTask.desc,
+                    task: selectedTask
+                })
             }
         );
 
@@ -172,23 +230,32 @@ async function closeTaskDetails() {
             throw new Error("Could not save task changes");
         }
 
-        const updatedTask: Task = await response.json();
+        const answer = await response.json();
+
+        const updatedTask: Task = {
+            ...answer.task,
+            desc: answer.task.description ?? answer.desc ?? ""
+        };
 
         // Mise à jour de la liste active
         setActiveList(prev => ({
             ...prev,
             fullTasks: prev.fullTasks.map(task =>
-                task.id === updatedTask.id ? updatedTask : task
+                task.id === updatedTask.id
+                    ? updatedTask
+                    : task
             )
         }));
 
-        // Mise à jour des listes
+        // Mise à jour de toutes les listes
         setList(prev => prev.map(list =>
             list.id === activeList.id
                 ? {
                     ...list,
                     fullTasks: list.fullTasks.map(task =>
-                        task.id === updatedTask.id ? updatedTask : task
+                        task.id === updatedTask.id
+                            ? updatedTask
+                            : task
                     )
                 }
                 : list
@@ -198,7 +265,9 @@ async function closeTaskDetails() {
         setSelectedTask(null);
 
     } catch (error) {
+
         console.error("Task save error:", error);
+
         alert("Could not save task changes. Please try again.");
     }
 }
@@ -229,21 +298,40 @@ async function closeTaskDetails() {
     }
 }
 
-    function openMenu()
-    {
+    
+    function openMenu() {
         setShowTypeOfList(!showTypeOfList);
+        setShowImportMenu(false);
         setShowTaskInput(false);
-        setShowNewList(false)
+        setShowNewList(false);
     }
 
+    function toggleImportMenu() {
+        setShowImportMenu(current => !current);
+        setShowTypeOfList(false);
+    }
+
+    function handlePlannerAction(action: "import" | "export" | "send")
+    {
+        setPlannerAction(action);
+        setShowImportMenu(false);
+    }
+
+    function closeList() {
+        setActiveList(guardPage);
+        setIsEditingTitle(false);
+        setShowListMenu(false);
+        setShowTaskInput(false);
+        setShowInviteInput(false);
+        setShowTaskDetails(false);
+        setSelectedTask(null);
+    }
     function inputNewList(typeList: string)
     {
-        // console.log(showTaskInput)
         setTypeOfListVar(typeList)
         setShowTypeOfList(false);
         setShowTaskInput(showTaskInput);
         setShowNewList(current => !current)
-        console.log("///////////variable type of list is: ", typeOfListVar);
     }
 
     function openList(list: listResponse)
@@ -666,7 +754,9 @@ async function handlePermissionChange(
             {setShowTypeOfList(false);}
         if (inviteInputRef.current && !inviteInputRef.current.contains(event.target as Node))
             {setShowInviteInput(false);}
-          };
+        if ( importMenuRef.current && !importMenuRef.current.contains(event.target as Node))
+            {setShowImportMenu(false);}
+        };
 
         document.addEventListener("mousedown", handleClickOutside);
         return () => {document.removeEventListener("mousedown", handleClickOutside);};
@@ -1056,20 +1146,30 @@ const displayedLists = filterList();
                 </>
         )}
         </div>
-        <div className="flex flex-row items-center gap-5 shrink-0">
+        <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
             <div className="relative" ref={typeOfListRef}>
                 <div className="flex flex-row items-center justify-center gap-5" >
                     <button className="btn btn-primary" onClick={openMenu} > + New </button>
-                    <button className="btn btn-outline"> Import </button>
-                    <button className="btn btn-neutral"> Share </button> 
+                    <button className="btn btn-outline" onClick={toggleImportMenu}> Import</button>
+                    <button className="btn btn-neutral"> Agenda </button> 
                 </div>
+                
                     {showTypeOfList && (
-                    
                 <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("To-Do")}> To-do List </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Kanban")}> Kanban </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Weekly")}> Weekly Planner </button>
                     <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Personal")}> Personalized </button>
+                </div>
+            )}
+             {showImportMenu && (
+                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("import")}>
+                        Import </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
+                        onClick={() => handlePlannerAction("export")}> Export </button>
+                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
+                        onClick={() => handlePlannerAction("send")} > Send </button>
                 </div>
             )}
             </div>
@@ -1113,10 +1213,55 @@ const displayedLists = filterList();
                         </div>
                     </div>
                 )}
-                {displayedLists.map(list =>list.id === -1 ? ( <p key={list.id} className="text-xl">{list.title}</p>) 
-                :(<button  key={list.id} type="button"  onClick={() => openList(list)} 
-                className="text-2xl hover:underline cursor-pointer">
-                    {list.title}</button>)) }
+                {displayedLists.map(list => {
+                    const typeConfig = {
+                        "To-Do": {
+                            icon: <ListChecks size={18} />,
+                            color: "text-blue-500",
+                            bg: "bg-blue-500/10",
+                            label: "To-Do"
+                        },
+                        "Kanban": {
+                            icon: <Kanban size={18} />,
+                            color: "text-purple-500",
+                            bg: "bg-purple-500/10",
+                            label: "Kanban"
+                        },
+                        "Weekly": {
+                            icon: <CalendarDays size={18} />,
+                            color: "text-green-500",
+                            bg: "bg-green-500/10",
+                            label: "Weekly"
+                        }
+                    };
+
+                    const config = typeConfig[list.type as keyof typeof typeConfig];
+
+                    return (
+                        <button
+                            key={list.id}
+                            type="button"
+                            onClick={() => openList(list)}
+                            className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
+                        >
+
+                            <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
+                                {config?.icon ?? <ListChecks size={18} />}
+                            </div>
+
+                            <div className="flex flex-col min-w-0 flex-1">
+                                <span className="text-base font-semibold truncate">
+                                    {list.title}
+                                </span>
+
+                                <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
+                                    {config?.label ?? list.type}
+                                </span>
+                            </div>
+
+                        </button>
+                    );
+                })}
             </div>
         </div>
 
@@ -1138,13 +1283,15 @@ const displayedLists = filterList();
 
                 <div  className="relative" ref={listMenuRef}>
                     <button className="btn btn-primary text-2xl" onClick={toggleListMenu}> = </button>
+                    <button type="button"  className="btn btn-ghost btn-circle text-error hover:bg-error/10" onClick={closeList}
+                        title="Close list"> <X size={20} /></button>
                     {showListMenu && (
                     <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
                         <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}> Invite </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Parameters </button>
+                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Infos </button>
                     </div>)}
                 </div>
             </div>)}
@@ -1251,10 +1398,6 @@ const displayedLists = filterList();
 
                                 </div>
 
-                                <p className="text-sm text-gray-500 mt-2">
-                                    {task.desc}
-                                </p>
-
                                 {/* Open task button */}
                                 <div className="flex justify-end mt-3">
 
@@ -1297,7 +1440,6 @@ const displayedLists = filterList();
                                 {task.title}
                             </h3>
                         )}
-                        <p>{task.desc}</p>
                     </div>
                     <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-pressed={task.status}
                         className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"}`}>
@@ -1352,12 +1494,21 @@ const displayedLists = filterList();
         />
 
     </div>
-)}
+    )}
             </>
         )}
         </div>
 
-
+        {plannerAction !== null && (
+            <ImportExportModal
+                lists={userList}
+                action={plannerAction}
+                onClose={() => setPlannerAction(null)}
+                onImported={async () => {
+                    await getSessionDisplay();
+                }}
+            />
+        )}
     </div>
     
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">

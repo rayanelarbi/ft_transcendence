@@ -138,3 +138,131 @@ export const TaskSchema = {
     },
   },
 } satisfies FastifySchema;
+
+export type ImportedPlannerTask = {
+  title: string;
+  desc: string;
+  status: boolean;
+  position: number;
+  column: "todo" | "progress" | "done" | "none";
+  owner: string | null;
+  createdAt: string;
+
+  dayOfWeek?: number;
+  startTime?: string;
+  endTime?: string;
+};
+
+export type ImportedPlannerFile = {
+  format: "peerly-planner";
+  version: 1;
+  purpose: "clone";
+
+  // Choix effectué par la checkbox lors de l'envoi
+  copyMode: "exact" | "fresh";
+
+  metadata: {
+    title: string;
+    type: string;
+    author: string;
+    description?: string;
+    createdAt: string;
+    exportedAt: string;
+  };
+
+  permissions: {
+    private: boolean;
+    authorizedToRead: string[];
+    authorizedToModify: string[];
+  };
+
+  tasks: ImportedPlannerTask[];
+};
+
+export interface importPlannerRoute extends RouteGenericInterface {
+  Body: {
+    planner: ImportedPlannerFile;
+  };
+}
+
+export const ImportPlannerSchema = {
+  body: {
+    type: "object",
+    required: ["planner"],
+    additionalProperties: false,
+    properties: {
+      planner: {
+        type: "object",
+        required: [
+          "format",
+          "version",
+          "purpose",
+          "copyMode",
+          "metadata",
+          "tasks"
+        ],
+        properties: {
+          format: { type: "string", const: "peerly-planner" },
+          version: { type: "number", const: 1 },
+          purpose: { type: "string", const: "clone" },
+          copyMode: {
+            type: "string",
+            enum: ["exact", "fresh"]
+          },
+          
+        metadata: {
+            type: "object",
+            required: [
+                "title",
+                "type",
+                "author",
+                "createdAt",
+                "exportedAt"
+            ],
+            properties: {
+                title: { type: "string", minLength: 1 },
+                type: { type: "string" },
+                author: { type: "string" },
+                description: { type: "string" },
+                createdAt: { type: "string" },
+                exportedAt: { type: "string" },
+                dayOfWeek: {
+                      type: "integer",
+                      minimum: 0,
+                      maximum: 6
+                  },
+                  startTime: {
+                      type: "string"
+                  },
+                  endTime: {
+                      type: "string"
+                  }
+            },
+            additionalProperties: false
+        },
+
+        permissions: {
+            type: "object",
+            required: [
+                "private",
+                "authorizedToRead",
+                "authorizedToModify"
+            ],
+            properties: {
+                private: { type: "boolean" },
+                authorizedToRead: {
+                    type: "array",
+                    items: { type: "string" }
+                },
+                authorizedToModify: {
+                    type: "array",
+                    items: { type: "string" }
+                }
+            },
+            additionalProperties: false
+            }
+          }
+        }
+      }
+    }
+} satisfies FastifySchema;

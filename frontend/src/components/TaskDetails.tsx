@@ -161,11 +161,22 @@ export default function TaskDetails({
                     </label>
 
                     <textarea
-                        value={task.desc}
+                        value={task.desc ?? ""}
                         readOnly={!canEdit}
-                        onChange={(e) => updateField("desc", e.target.value)}
+                        // onChange={(e) => updateField("desc", e.target.value)}
+                        onChange={(e) => onChange({...task,desc: e.target.value})}
                         className="textarea textarea-bordered w-full mt-2 min-h-[130px] resize-y"
+                        placeholder="Write your task description..."
                     />
+
+                    {/* <textarea
+                        value={task.desc ?? ""}
+                        onChange={(e) => onChange({
+                            ...task,
+                            desc: e.target.value
+                        })}
+                        placeholder="Write your task description..."
+                    /> */}
 
                 </div>
 

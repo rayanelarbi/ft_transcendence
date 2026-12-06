@@ -197,7 +197,7 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
     }
 }
 
-export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, task: forms.taskDetails}}>, rep: FastifyReply)
+export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, desc?: string, task: forms.taskDetails}}>, rep: FastifyReply)
 {
     try {
         const id= req.body.id
@@ -208,7 +208,9 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
         });
     }
         // collab: under the list lock, on the task's own list; status follows the column
-        const description = typeof newTask.desc === "string" ? newTask.desc : newTask.description
+        // sarah's client sends the description beside the task, as body.desc
+        const description = typeof req.body.desc === "string" ? req.body.desc
+            : typeof newTask.desc === "string" ? newTask.desc : newTask.description
         const result = await Mutations.updateTaskDetails(app, req.user.id, id, {
             title: newTask.title,
             description,
@@ -334,5 +336,58 @@ export async function updatePermissions(
         });
     }
 }
+
+export async function importPlanner(
+    app: FastifyInstance,
+    req: FastifyRequest<forms.importPlannerRoute>,
+    rep: FastifyReply
+) {
+    try {
+        const userId = req.user.id;
+        const username = req.user.username;
+
+        const planner = req.body.planner;
+
+        console.log("////////// PLANNER IS:", planner);
+
+        // Vérification minimale
+        if (
+            planner.format !== "peerly-planner" ||
+            planner.version !== 1 
+            // planner.purpose !== "clone" ||
+            // !["exact", "fresh"].includes(planner.copyMode)
+        ) {
+            return rep.code(400).send({
+                message: "Invalid planner file"
+            });
+        }
+
+        const importedList = await Service.importPlannerData(
+            app,
+            planner,
+            userId,
+            username
+        );
+
+        return rep.code(201).send({
+            message: "Planner imported successfully",
+            planner: importedList
+        });
+
+    } catch (error: any) {
+        console.error("IMPORT PLANNER ERROR:", error);
+
+        if (error.code === "FST_JWT_AUTHORIZATION_TOKEN_EXPIRED") {
+            return rep.code(401).send({
+                message: "Access token expired"
+            });
+        }
+
+        return rep.code(500).send({
+            message: "Error while importing planner"
+        });
+    }
+}
+
 
 export default createList;
