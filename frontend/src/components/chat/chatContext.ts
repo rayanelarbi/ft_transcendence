@@ -18,6 +18,9 @@ export type ChatContextValue = {
   // The conversation on screen: its new messages are read at once
   setActiveConversation: (conversationId: number | null) => void
   unreadTotal: number
+  // Incremented whenever another user sends a message, so notification UI can
+  // refresh immediately while keeping the API as the source of truth.
+  notificationRevision: number
   // Users I blocked (null until loaded)
   blockedUsers: BlockedUser[] | null
   blockedIds: Set<number>

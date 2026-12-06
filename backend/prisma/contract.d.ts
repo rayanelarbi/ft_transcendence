@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7fc3bc8fce51e295b47677f706bbc164cc6735e8ce69975b8bb71f8afdd24c3f'>;
+  StorageHashBase<'b06dbcb5310efce1f435078b5cf452c493893dba58f2e15b05fa487d90fda9eb'>;
 export type ExecutionHash =
   ExecutionHashBase<'0f4e525370f3b3bb51d1a82158c19ffa3a89c5c7da8aec462514b89d34cca0d4'>;
 export type ProfileHash =
@@ -250,6 +250,32 @@ type FieldTypeOverrides = {
           readonly input: 'PENDING' | 'ACCEPTED';
         };
       };
+      readonly Notification: {
+        readonly type: {
+          readonly output:
+            | 'FRIEND_REQUEST_RECEIVED'
+            | 'FRIEND_REQUEST_ACCEPTED'
+            | 'FRIEND_REQUEST_REJECTED'
+            | 'FRIEND_REQUEST_CANCELLED'
+            | 'FRIEND_REMOVED'
+            | 'CHAT_MESSAGE_RECEIVED'
+            | 'PROFILE_UPDATED'
+            | 'TASK_CREATED'
+            | 'TASK_UPDATED'
+            | 'TASK_DELETED';
+          readonly input:
+            | 'FRIEND_REQUEST_RECEIVED'
+            | 'FRIEND_REQUEST_ACCEPTED'
+            | 'FRIEND_REQUEST_REJECTED'
+            | 'FRIEND_REQUEST_CANCELLED'
+            | 'FRIEND_REMOVED'
+            | 'CHAT_MESSAGE_RECEIVED'
+            | 'PROFILE_UPDATED'
+            | 'TASK_CREATED'
+            | 'TASK_UPDATED'
+            | 'TASK_DELETED';
+        };
+      };
       readonly Schedule: {
         readonly visibility: {
           readonly output: 'PRIVATE' | 'PUBLIC';
@@ -288,6 +314,32 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'PENDING' | 'ACCEPTED';
         readonly input: 'PENDING' | 'ACCEPTED';
+      };
+    };
+    readonly Notification: {
+      readonly type: {
+        readonly output:
+          | 'FRIEND_REQUEST_RECEIVED'
+          | 'FRIEND_REQUEST_ACCEPTED'
+          | 'FRIEND_REQUEST_REJECTED'
+          | 'FRIEND_REQUEST_CANCELLED'
+          | 'FRIEND_REMOVED'
+          | 'CHAT_MESSAGE_RECEIVED'
+          | 'PROFILE_UPDATED'
+          | 'TASK_CREATED'
+          | 'TASK_UPDATED'
+          | 'TASK_DELETED';
+        readonly input:
+          | 'FRIEND_REQUEST_RECEIVED'
+          | 'FRIEND_REQUEST_ACCEPTED'
+          | 'FRIEND_REQUEST_REJECTED'
+          | 'FRIEND_REQUEST_CANCELLED'
+          | 'FRIEND_REMOVED'
+          | 'CHAT_MESSAGE_RECEIVED'
+          | 'PROFILE_UPDATED'
+          | 'TASK_CREATED'
+          | 'TASK_UPDATED'
+          | 'TASK_DELETED';
       };
     };
     readonly Schedule: {
@@ -396,6 +448,19 @@ export namespace Models {
     sender: public_User;
     readonly [RelationKeys]?: 'conversation' | 'sender';
   };
+  export type public_Notification = {
+    actorId: FieldOutputTypes['public']['Notification']['actorId'];
+    createdAt: FieldOutputTypes['public']['Notification']['createdAt'];
+    id: FieldOutputTypes['public']['Notification']['id'];
+    isRead: FieldOutputTypes['public']['Notification']['isRead'];
+    recipientId: FieldOutputTypes['public']['Notification']['recipientId'];
+    resourceId: FieldOutputTypes['public']['Notification']['resourceId'];
+    resourceType: FieldOutputTypes['public']['Notification']['resourceType'];
+    type: FieldOutputTypes['public']['Notification']['type'];
+    actor: public_User | null;
+    recipient: public_User;
+    readonly [RelationKeys]?: 'actor' | 'recipient';
+  };
   export type public_PasswordResetToken = {
     createdAt: FieldOutputTypes['public']['PasswordResetToken']['createdAt'];
     expiresAt: FieldOutputTypes['public']['PasswordResetToken']['expiresAt'];
@@ -499,10 +564,12 @@ export namespace Models {
     emailChangeTokens: public_EmailChangeToken[];
     ownedSchedules: public_Schedule[];
     receivedFriendRequests: public_Friendship[];
+    receivedNotifications: public_Notification[];
     resetTokens: public_PasswordResetToken[];
     scheduleMembers: public_ScheduleMember[];
     sentFriendRequests: public_Friendship[];
     sentMessages: public_Message[];
+    triggeredNotifications: public_Notification[];
     verificationTokens: public_EmailVerificationToken[];
     readonly [RelationKeys]?:
       | 'blocksGiven'
@@ -512,10 +579,12 @@ export namespace Models {
       | 'emailChangeTokens'
       | 'ownedSchedules'
       | 'receivedFriendRequests'
+      | 'receivedNotifications'
       | 'resetTokens'
       | 'scheduleMembers'
       | 'sentFriendRequests'
       | 'sentMessages'
+      | 'triggeredNotifications'
       | 'verificationTokens';
   };
 }
@@ -529,6 +598,7 @@ export declare const models: {
     EmailVerificationToken: Models.public_EmailVerificationToken;
     Friendship: Models.public_Friendship;
     Message: Models.public_Message;
+    Notification: Models.public_Notification;
     PasswordResetToken: Models.public_PasswordResetToken;
     Schedule: Models.public_Schedule;
     ScheduleEvent: Models.public_ScheduleEvent;
@@ -1119,6 +1189,115 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Message';
                     readonly columns: readonly ['senderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Notification: {
+              columns: {
+                readonly actorId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly isRead: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly recipientId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly resourceId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly resourceType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Notification_actorId_idx_a58f6b4b';
+                  readonly prefix: 'Notification_actorId_idx';
+                  readonly columns: readonly ['actorId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Notification_recipientId_idx_c9527cf8';
+                  readonly prefix: 'Notification_recipientId_idx';
+                  readonly columns: readonly ['recipientId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Notification_recipientId_isRead_createdAt_idx_f5035d6e';
+                  readonly prefix: 'Notification_recipientId_isRead_createdAt_idx';
+                  readonly columns: readonly ['recipientId', 'isRead', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Notification';
+                    readonly columns: readonly ['recipientId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Notification';
+                    readonly columns: readonly ['actorId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1806,6 +1985,21 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'ACCEPTED'];
             };
+            readonly NotificationType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'FRIEND_REQUEST_RECEIVED',
+                'FRIEND_REQUEST_ACCEPTED',
+                'FRIEND_REQUEST_REJECTED',
+                'FRIEND_REQUEST_CANCELLED',
+                'FRIEND_REMOVED',
+                'CHAT_MESSAGE_RECEIVED',
+                'PROFILE_UPDATED',
+                'TASK_CREATED',
+                'TASK_UPDATED',
+                'TASK_DELETED',
+              ];
+            };
             readonly ScheduleVisibility: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PRIVATE', 'PUBLIC'];
@@ -1843,6 +2037,10 @@ type ContractBase = Omit<
       readonly model: 'Friendship';
     };
     readonly Message: { readonly namespace: 'public' & NamespaceId; readonly model: 'Message' };
+    readonly Notification: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Notification';
+    };
     readonly PasswordResetToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PasswordResetToken';
@@ -2320,6 +2518,79 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly senderId: { readonly column: 'senderId' };
+              };
+            };
+          };
+          readonly Notification: {
+            readonly fields: {
+              readonly actorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isRead: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly recipientId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly resourceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly resourceType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly actor: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['actorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly recipient: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['recipientId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Notification';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly actorId: { readonly column: 'actorId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly isRead: { readonly column: 'isRead' };
+                readonly recipientId: { readonly column: 'recipientId' };
+                readonly resourceId: { readonly column: 'resourceId' };
+                readonly resourceType: { readonly column: 'resourceType' };
+                readonly type: { readonly column: 'type' };
               };
             };
           };
@@ -2942,6 +3213,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['addresseeId'];
                 };
               };
+              readonly receivedNotifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Notification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['recipientId'];
+                };
+              };
               readonly resetTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2984,6 +3266,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['senderId'];
+                };
+              };
+              readonly triggeredNotifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Notification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['actorId'];
                 };
               };
               readonly verificationTokens: {
@@ -3034,6 +3327,33 @@ type ContractBase = Omit<
               { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
             ];
           };
+          readonly NotificationType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              {
+                readonly name: 'FRIEND_REQUEST_RECEIVED';
+                readonly value: 'FRIEND_REQUEST_RECEIVED';
+              },
+              {
+                readonly name: 'FRIEND_REQUEST_ACCEPTED';
+                readonly value: 'FRIEND_REQUEST_ACCEPTED';
+              },
+              {
+                readonly name: 'FRIEND_REQUEST_REJECTED';
+                readonly value: 'FRIEND_REQUEST_REJECTED';
+              },
+              {
+                readonly name: 'FRIEND_REQUEST_CANCELLED';
+                readonly value: 'FRIEND_REQUEST_CANCELLED';
+              },
+              { readonly name: 'FRIEND_REMOVED'; readonly value: 'FRIEND_REMOVED' },
+              { readonly name: 'CHAT_MESSAGE_RECEIVED'; readonly value: 'CHAT_MESSAGE_RECEIVED' },
+              { readonly name: 'PROFILE_UPDATED'; readonly value: 'PROFILE_UPDATED' },
+              { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
+              { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
+              { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+            ];
+          };
           readonly ScheduleVisibility: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -3050,6 +3370,21 @@ type ContractBase = Omit<
           readonly FriendshipStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
             { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
+          ];
+          readonly NotificationType: readonly [
+            { readonly name: 'FRIEND_REQUEST_RECEIVED'; readonly value: 'FRIEND_REQUEST_RECEIVED' },
+            { readonly name: 'FRIEND_REQUEST_ACCEPTED'; readonly value: 'FRIEND_REQUEST_ACCEPTED' },
+            { readonly name: 'FRIEND_REQUEST_REJECTED'; readonly value: 'FRIEND_REQUEST_REJECTED' },
+            {
+              readonly name: 'FRIEND_REQUEST_CANCELLED';
+              readonly value: 'FRIEND_REQUEST_CANCELLED';
+            },
+            { readonly name: 'FRIEND_REMOVED'; readonly value: 'FRIEND_REMOVED' },
+            { readonly name: 'CHAT_MESSAGE_RECEIVED'; readonly value: 'CHAT_MESSAGE_RECEIVED' },
+            { readonly name: 'PROFILE_UPDATED'; readonly value: 'PROFILE_UPDATED' },
+            { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
+            { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
+            { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
           ];
           readonly ScheduleVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },

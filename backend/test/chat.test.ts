@@ -10,6 +10,7 @@ import {
   planConversation,
   toChatMessage,
 } from '../src/service/chat.ts'
+import { messageNotificationRecipientIds } from '../src/service/chatNotify.ts'
 
 const at = (iso: string) => Temporal.Instant.from(iso)
 
@@ -158,5 +159,15 @@ describe('toChatMessage', () => {
       content: 'hello',
       createdAt: '2026-12-02T10:00:00Z',
     })
+  })
+})
+
+describe('messageNotificationRecipientIds', () => {
+  it('notifies every conversation member except the sender', () => {
+    expect(messageNotificationRecipientIds([2, 4, 7], 4)).toEqual([2, 7])
+  })
+
+  it('returns an empty list when the sender is alone', () => {
+    expect(messageNotificationRecipientIds([4], 4)).toEqual([])
   })
 })

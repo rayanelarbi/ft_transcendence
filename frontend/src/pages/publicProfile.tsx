@@ -169,7 +169,7 @@ function PublicProfile() {
               </p>
             </div>
 
-            <div className="flex flex-col items-start gap-3 sm:items-end sm:pb-2">
+            <div className="flex flex-col items-stretch gap-3 sm:items-end sm:pb-2">
               <div className="flex items-center gap-2 rounded-full border border-base-content/10 bg-base-300 px-4 py-2 text-sm">
                 <span
                   aria-hidden="true"
@@ -192,7 +192,11 @@ function PublicProfile() {
                   {t('publicProfilePage.message')}
                 </button>
               )}
-              {chatError && <p role="alert" className="text-sm text-error">{chatError}</p>}
+              {chatError && (
+                <p role="alert" className="max-w-52 text-sm text-error">
+                  {chatError}
+                </p>
+              )}
             </div>
           </div>
 
