@@ -18,6 +18,7 @@ model TasksList {
   id                     Int     @id @default(autoincrement())
   title                  String
   type                   String
+  author                 String
   ownerId                Int
   owner                  String
   createdAt              DateTime
@@ -31,6 +32,7 @@ model TasksList {
 model Tasks{
   id                    Int     @id @default(autoincrement())
   plannerId             Int
+  author                String
   owner                 String
   ownerId               Int
   title                 String

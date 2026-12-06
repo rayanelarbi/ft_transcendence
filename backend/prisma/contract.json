@@ -23,6 +23,13 @@
         "models": {
           "Tasks": {
             "fields": {
+              "author": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "column": {
                 "nullable": true,
                 "type": {
@@ -125,6 +132,9 @@
             "relations": {},
             "storage": {
               "fields": {
+                "author": {
+                  "column": "author"
+                },
                 "column": {
                   "column": "column"
                 },
@@ -191,6 +201,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "author": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -269,6 +286,9 @@
                 },
                 "allowedToRead": {
                   "column": "allowedToRead"
+                },
+                "author": {
+                  "column": "author"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -434,6 +454,11 @@
           "table": {
             "Tasks": {
               "columns": {
+                "author": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "column": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -551,6 +576,11 @@
                   "many": {
                     "elementNullable": false
                   },
+                  "nullable": false
+                },
+                "author": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "createdAt": {
@@ -721,7 +751,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8dd4f410d7381b1a58592739ebd9dadefb8f63b97559074f5c966db62243cd0d"
+    "storageHash": "2304a80800f12591f4489685094477a9eadfaad35e90cf50fbdfa3c22b0d5718"
   },
   "execution": {
     "executionHash": "69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1",

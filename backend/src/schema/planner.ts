@@ -3,6 +3,7 @@ import { Temporal } from '@js-temporal/polyfill';
 
 
 export interface tasksList {
+  author: string,
   title: string,
   type: string,
   ownerId: number,
@@ -17,6 +18,7 @@ export interface tasksList {
 
 export interface task{ 
   title: string, 
+  author: string,
   owner: string,
   ownerId: number
   status: boolean,
@@ -164,6 +166,13 @@ export type ImportedPlannerFile = {
 
 export interface importPlannerRoute extends RouteGenericInterface {
   Body: {
+    planner: ImportedPlannerFile;
+  };
+}
+
+export interface sendPlannerRoute extends RouteGenericInterface {
+  Body: {
+    recipientUsername: string;
     planner: ImportedPlannerFile;
   };
 }

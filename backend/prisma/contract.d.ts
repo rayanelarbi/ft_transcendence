@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'8dd4f410d7381b1a58592739ebd9dadefb8f63b97559074f5c966db62243cd0d'>;
+  StorageHashBase<'2304a80800f12591f4489685094477a9eadfaad35e90cf50fbdfa3c22b0d5718'>;
 export type ExecutionHash =
   ExecutionHashBase<'69b71aa97619741c209b931302d5cd05c581e18d6c5ab5117a85a874522136d1'>;
 export type ProfileHash =
@@ -271,6 +271,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Tasks = {
+    author: FieldOutputTypes['public']['Tasks']['author'];
     column: FieldOutputTypes['public']['Tasks']['column'];
     completedAt: FieldOutputTypes['public']['Tasks']['completedAt'];
     createdAt: FieldOutputTypes['public']['Tasks']['createdAt'];
@@ -290,6 +291,7 @@ export namespace Models {
   export type public_TasksList = {
     allowedToModify: FieldOutputTypes['public']['TasksList']['allowedToModify'];
     allowedToRead: FieldOutputTypes['public']['TasksList']['allowedToRead'];
+    author: FieldOutputTypes['public']['TasksList']['author'];
     createdAt: FieldOutputTypes['public']['TasksList']['createdAt'];
     id: FieldOutputTypes['public']['TasksList']['id'];
     modifiedAt: FieldOutputTypes['public']['TasksList']['modifiedAt'];
@@ -345,6 +347,12 @@ type ContractBase = Omit<
           readonly table: {
             readonly Tasks: {
               columns: {
+                readonly author: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly column: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -452,6 +460,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                   readonly many: { readonly elementNullable: false };
+                };
+                readonly author: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
                 };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
@@ -632,6 +646,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Tasks: {
             readonly fields: {
+              readonly author: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly column: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -706,6 +724,7 @@ type ContractBase = Omit<
               readonly table: 'Tasks';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly author: { readonly column: 'author' };
                 readonly column: { readonly column: 'column' };
                 readonly completedAt: { readonly column: 'completedAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
@@ -734,6 +753,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
                 readonly many: { readonly elementNullable: false };
+              };
+              readonly author: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -786,6 +809,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly allowedToModify: { readonly column: 'allowedToModify' };
                 readonly allowedToRead: { readonly column: 'allowedToRead' };
+                readonly author: { readonly column: 'author' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly modifiedAt: { readonly column: 'modifiedAt' };

@@ -47,6 +47,7 @@ function ImportExportModal({
     onImported
 }: ImportExportModalProps) {
 
+    // const [isOpen, setIsOpen] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
 
     const [selectedListId, setSelectedListId] =
@@ -70,6 +71,7 @@ function ImportExportModal({
     const selectedList = lists.find(
         list => list.id === selectedListId
     );
+    const [recipientUsername, setRecipientUsername] = useState("");
 
     // ------------------------------------
     // TITLE
@@ -173,8 +175,71 @@ function ImportExportModal({
                 );
                 break;
         }
+        onClose();
     }
 
+    async function handleSend() {
+
+    if (!selectedList || isImporting) return;
+
+    if (!recipientUsername.trim()) {
+        setImportError("Please enter a recipient username.");
+        return;
+    }
+
+    setIsImporting(true);
+    setImportError("");
+
+    try {
+
+        const planner = serializePlanner(
+            selectedList,
+            "clone",
+            exactCopy ? "exact" : "fresh"
+        );
+
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/sendPlanner`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    recipientUsername: recipientUsername.trim(),
+                    planner: planner
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Could not send planner."
+            );
+        }
+
+        // Successful send
+        onClose();
+
+    } catch (error) {
+
+        console.error("Send planner error:", error);
+
+        setImportError(
+            error instanceof Error
+                ? error.message
+                : "Could not send planner."
+        );
+
+    } finally {
+
+        setIsImporting(false);
+
+    }
+}
     // ------------------------------------
     // READ IMPORT FILE
     // ------------------------------------
@@ -439,24 +504,72 @@ function ImportExportModal({
                 {/* SEND OPTIONS */}
 
                 {action === "send" && (
+                    <div className="flex flex-col gap-4">
 
-                    <label className="flex items-center gap-3 cursor-pointer p-2">
+                        <div className="flex flex-col gap-2">
+                            <label className="font-semibold text-sm">
+                                Recipient username
+                            </label>
 
-                        <input
-                            type="checkbox"
-                            className="checkbox checkbox-primary"
-                            checked={exactCopy}
-                            onChange={e =>
-                                setExactCopy(e.target.checked)
-                            }
-                        />
+                            <input
+                                type="text"
+                                className="input input-bordered w-full"
+                                placeholder="Enter username..."
+                                value={recipientUsername}
+                                onChange={e =>
+                                    setRecipientUsername(e.target.value)
+                                }
+                            />
+                        </div>
 
-                        <span className="text-sm">
-                            Exact copy (keep task statuses and positions)
-                        </span>
+                        <div className="flex flex-col gap-3">
 
-                    </label>
+                            <p className="font-semibold text-sm">
+                                Copy mode
+                            </p>
 
+                            <label className="flex items-start gap-3 cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="copyMode"
+                                    className="radio radio-primary"
+                                    checked={exactCopy}
+                                    onChange={() => setExactCopy(true)}
+                                />
+
+                                <div>
+                                    <p className="font-semibold">
+                                        Deep Copy
+                                    </p>
+                                    <p className="text-xs opacity-60">
+                                        Keep task statuses, descriptions,
+                                        positions and Kanban columns.
+                                    </p>
+                                </div>
+                            </label>
+
+                            <label className="flex items-start gap-3 cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="copyMode"
+                                    className="radio radio-primary"
+                                    checked={!exactCopy}
+                                    onChange={() => setExactCopy(false)}
+                                />
+
+                                <div>
+                                    <p className="font-semibold">
+                                        Fresh Copy
+                                    </p>
+                                    <p className="text-xs opacity-60">
+                                        Keep all tasks but reset their statuses
+                                        and positions.
+                                    </p>
+                                </div>
+                            </label>
+
+                        </div>
+                    </div>
                 )}
 
                 {/* EXPORT AND SEND */}
@@ -573,21 +686,29 @@ function ImportExportModal({
                             <button
                                 type="button"
                                 className="btn btn-primary w-full"
-                                disabled={!selectedList}
-                                onClick={handleExport}
+                                disabled={
+                                    !selectedList ||
+                                    isImporting ||
+                                    (action === "send" && !recipientUsername.trim())
+                                }
+                                onClick={
+                                    action === "send"
+                                        ? handleSend
+                                        : handleExport
+                                }
                             >
 
                                 {action === "export" ? (
-                                    <>
-                                        <Download size={18} />
-                                        Download {exportFormat.toUpperCase()}
-                                    </>
-                                ) : (
-                                    <>
-                                        <Send size={18} />
-                                        Download planner to send
-                                    </>
-                                )}
+                                <>
+                                    <Download size={18} />
+                                    Download {exportFormat.toUpperCase()}
+                                </>
+                            ) : (
+                                <>
+                                    <Send size={18} />
+                                    {isImporting ? "Sending..." : "Send planner"}
+                                </>
+                            )}
 
                             </button>
 

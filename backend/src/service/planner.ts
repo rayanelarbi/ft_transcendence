@@ -237,6 +237,11 @@ export async function getListTasks(app: FastifyInstance, ids: number[]){
     return tasks;
 }
 
+export async function getListByPlannerMeta(app: FastifyInstance, title: string, type: string, author: string, createdAt: Temporal.Instant){
+   const list = await app.prisma.orm.public.TasksList.where({title, type, author, createdAt}).first();
+    return list;
+}
+
 export async function deleteTask(app: FastifyInstance, id: number){
     const task = await app.prisma.orm.public.Tasks.where({ id }).delete();
     return task;
@@ -306,6 +311,7 @@ export async function importPlannerData(
     const now = Temporal.Now.instant();
 
     const newList: forms.tasksList = {
+        author: planner.metadata.author,
         title: planner.metadata.title,
         type: planner.metadata.type,
         ownerId: userId,
@@ -337,7 +343,7 @@ export async function importPlannerData(
         const newTask: forms.task = {
             title: importedTask.title,
             description: importedTask.desc,
-
+            author: planner.metadata.author,
             status: isFresh ? false : importedTask.status,
 
             position: isFresh ? 0 : importedTask.position,
@@ -381,4 +387,77 @@ export async function importPlannerData(
         ownerId: createdList.ownerId,
         tasks: newTaskIds
     };
+}
+
+
+export async function sendPlannerData(
+    app: FastifyInstance,
+    planner: forms.ImportedPlannerFile,
+    receiverId: number,
+    receiverUsername: string
+) {
+    const now = Temporal.Now.instant();
+
+    const newList: forms.tasksList = {
+        author: planner.metadata.author,
+        title: planner.metadata.title,
+        type: planner.metadata.type,
+
+        ownerId: receiverId,
+        owner: receiverUsername,
+
+        createdAt: now,
+        modifiedAt: now,
+
+        private: true,
+        tasks: [],
+
+        allowedToRead: [receiverId],
+        allowedToModify: [receiverId]
+    };
+
+    const createdList = await createList(app, newList);
+    if (!createdList) {
+        throw new Error("Unable to create planner");
+    }
+
+    const newTaskIds: number[] = [];
+    for (const importedTask of planner.tasks) {
+
+        const isFresh = planner.copyMode === "fresh";
+
+        const newTask: forms.task = {
+            title: importedTask.title,
+            description: importedTask.desc,
+
+            author: planner.metadata.author,
+
+            owner: receiverUsername,
+            ownerId: receiverId,
+
+            plannerId: createdList.id,
+
+            status: isFresh ? false : importedTask.status,
+
+            position: isFresh ? 0 : importedTask.position,
+            column: isFresh ? "todo" : importedTask.column,
+
+            createdAt: Temporal.Instant.from(importedTask.createdAt),
+            modifiedAt: now,
+
+            private: true
+        };
+
+        const createdTask = await createTask(app, newTask);
+        if (!createdTask) {
+            throw new Error("Unable to create task");
+        }
+        newTaskIds.push(createdTask.id);
+    }
+
+    const updatedList = await updateListTasks(app, createdList.id, newTaskIds);
+    if (!updatedList) {
+        throw new Error("Unable to update planner tasks");
+    }
+    return createdList;
 }

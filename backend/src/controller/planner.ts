@@ -35,6 +35,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
         const newList: forms.tasksList={
             title: req.body.title,
             type: req.body.typeOfList,
+            author: decoded.username,
             ownerId: decoded.id,
             owner: decoded.username,
             createdAt: Temporal.Now.instant(),
@@ -105,6 +106,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
 
         const newTask: forms.task= {
             title: req.body.title,
+            author: req.user.username,
             status: req.body.status,
             owner: req.user.username,
             ownerId: req.user.id,
@@ -258,6 +260,7 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
             });
         }
         const newTask:forms.task={
+            author: incomingTask.author,
             title: incomingTask.title,
             status: incomingTask.status,
             owner: incomingTask.owner,
@@ -364,14 +367,10 @@ export async function updatePermissions(
     rep: FastifyReply
 ) {
     try {
-        // Vérifier le JWT et récupérer l'utilisateur connecté
         await req.jwtVerify();
-
         const currentUserId = req.user.id;
-
         const { listId, userId, permission, checked } = req.body;
 
-        // Vérifier la permission demandée
         if (
             permission !== "allowedToRead" &&
             permission !== "allowedToModify"
@@ -381,23 +380,20 @@ export async function updatePermissions(
             });
         }
 
-        // Récupérer la liste
         const existingList = await Service.getListById(app, listId);
-
         if (!existingList) {
             return rep.code(404).send({
                 error: "List not found"
             });
         }
 
-        // Vérifier que l'utilisateur connecté est propriétaire
         if (existingList.ownerId !== currentUserId) {
             return rep.code(403).send({
                 error: "You are not allowed to modify these permissions"
             });
         }
 
-        // Modifier les permissions
+        // Change permissions
         let list;
 
         if (permission === "allowedToRead") {
@@ -431,17 +427,11 @@ export async function importPlanner(
 
         const userId = req.user.id;
         const username = req.user.username;
-
         const planner = req.body.planner;
 
-        console.log("////////// PLANNER IS:", planner);
-
-        // Vérification minimale
         if (
             planner.format !== "peerly-planner" ||
             planner.version !== 1 
-            // planner.purpose !== "clone" ||
-            // !["exact", "fresh"].includes(planner.copyMode)
         ) {
             return rep.code(400).send({
                 message: "Invalid planner file"
@@ -474,6 +464,85 @@ export async function importPlanner(
         });
     }
 }
+
+// export async function sendPlanner(app: FastifyInstance, req: FastifyRequest<forms.sendPlannerRoute>, rep: FastifyReply)
+// {
+//     try {
+//         await req.jwtVerify();
+//         const username = req.body.username;
+//         const planner = req.body.planner;
+//         const senderId = req.user.id;
+//         const sender = await Service.getUserById(app, senderId);
+//         const receiver = await Service.searcheUserByUsername(app,username);
+
+//         if (!sender || !receiver) {
+//             return rep.code(404).send({message: "Sender or receiver not found."});}
+//         if (sender.id === receiver.id) {
+//             return rep.code(400).send({message: "You cannot send a planner to yourself."});}
+//         if (sender.username !== planner.metadata.author) {
+//             return rep.code(403).send({message: "User is not planner author."});
+//         }
+
+//         const importedList = await Service.importPlannerData(app,planner,receiver.id,receiver.username);
+//         return rep.code(201).send({message: "Planner successfully sent.",planner: importedList});
+//     }
+//     catch (error) {
+//         return rep.code(500).send({message: "An error occurred while sending the planner."});
+//     }
+// }
+
+
+export async function sendPlanner(
+    app: FastifyInstance,
+    req: FastifyRequest<{
+        Body: {
+            recipientUsername: string,
+            planner: forms.importPlannerRoute["Body"]["planner"]
+        }
+    }>,
+    rep: FastifyReply
+) {
+    try {
+        await req.jwtVerify();
+        const username = req.body.recipientUsername;
+        const planner = req.body.planner;
+        const senderId = req.user.id;
+
+        const usernameT = req.body.recipientUsername;
+        const receiverT = await Service.searcheUserByUsername(app, username);
+        console.log("Username reçu :", usernameT);
+        console.log("Destinataire trouvé :", receiverT?.username);
+
+        const sender = await Service.getUserById(app, senderId);
+        const receiver = await Service.searcheUserByUsername(app, username);
+        if (!sender || !receiver) {
+            return rep.code(404).send({message: "Sender or receiver not found."});
+        }
+        if (sender.username !== planner.metadata.author) 
+            {return rep.code(403).send({message: "User is not planner author."});}
+
+        if (
+            planner.format !== "peerly-planner" ||
+            planner.version !== 1 ||
+            planner.purpose !== "clone"
+        ) {
+            return rep.code(400).send({
+                message: "Invalid planner format."
+            });
+        }
+
+        const newPlanner = await Service.sendPlannerData(app,planner,receiver.id,receiver.username);
+        return rep.code(201).send({message: "Planner successfully sent.",planner: newPlanner});
+
+    } catch (error) {
+        req.log.error(error);
+
+        return rep.code(500).send({
+            message: "An error occurred while sending the planner."
+        });
+    }
+}
+
 
 
 export default createList;
