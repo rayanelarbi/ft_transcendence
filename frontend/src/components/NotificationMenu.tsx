@@ -11,6 +11,7 @@ import {
   type NotificationType,
 } from '../services/notificationApi'
 import { isAbortError } from '../services/http'
+import { showPeerlyToast } from '../services/toast'
 import UserAvatar from './UserAvatar'
 import { useChat } from './chat/chatContext'
 
@@ -41,12 +42,63 @@ function NotificationMenu() {
   const { notificationRevision } = useChat()
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement>(null)
+  const knownNotificationIdsRef = useRef<Set<number> | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isMarkingAll, setIsMarkingAll] = useState(false)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [hasError, setHasError] = useState(false)
+
+  const notificationText = useCallback(
+    (type: NotificationType, actorName: string) =>
+      t(`notifications.types.${type}`, { name: actorName }),
+    [t],
+  )
+
+  const rememberAndToastNotifications = useCallback(
+    (items: NotificationItem[]) => {
+      const knownIds = knownNotificationIdsRef.current
+
+      if (knownIds === null) {
+        knownNotificationIdsRef.current = new Set(
+          items.map((notification) => notification.id),
+        )
+        return
+      }
+
+      const newNotifications = items
+        .filter(
+          (notification) =>
+            !notification.isRead &&
+            !knownIds.has(notification.id) &&
+            notification.type !== 'CHAT_MESSAGE_RECEIVED',
+        )
+        .reverse()
+
+      newNotifications.forEach((notification) => {
+        const actorName =
+          notification.actor?.username ?? t('notifications.system')
+
+        showPeerlyToast({
+          title: t('notifications.title'),
+          message: notificationText(notification.type, actorName),
+        })
+      })
+
+      items.forEach((notification) => knownIds.add(notification.id))
+    },
+    [notificationText, t],
+  )
+
+  const refreshNotificationFeed = useCallback(
+    async (signal?: AbortSignal) => {
+      const response = await getNotifications(signal)
+      rememberAndToastNotifications(response.notifications)
+      setNotifications(response.notifications)
+    },
+    [rememberAndToastNotifications],
+  )
 
   const refreshUnreadCount = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -62,12 +114,21 @@ function NotificationMenu() {
   useEffect(() => {
     const controller = new AbortController()
 
+    const refreshNotifications = () => {
+      void refreshUnreadCount(controller.signal)
+      void refreshNotificationFeed(controller.signal).catch((error) => {
+        if (!isAbortError(error)) {
+          setHasError(true)
+        }
+      })
+    }
+
     const initialRefreshId = window.setTimeout(
-      () => refreshUnreadCount(controller.signal),
+      refreshNotifications,
       0,
     )
     const intervalId = window.setInterval(
-      () => refreshUnreadCount(controller.signal),
+      refreshNotifications,
       POLLING_INTERVAL,
     )
 
@@ -76,22 +137,26 @@ function NotificationMenu() {
       window.clearTimeout(initialRefreshId)
       window.clearInterval(intervalId)
     }
-  }, [refreshUnreadCount])
+  }, [refreshNotificationFeed, refreshUnreadCount])
 
   useEffect(() => {
     if (notificationRevision === 0) return
 
     const controller = new AbortController()
-    const refreshId = window.setTimeout(
-      () => refreshUnreadCount(controller.signal),
-      0,
-    )
+    const refreshId = window.setTimeout(() => {
+      void refreshUnreadCount(controller.signal)
+      void refreshNotificationFeed(controller.signal).catch((error) => {
+        if (!isAbortError(error)) {
+          setHasError(true)
+        }
+      })
+    }, 0)
 
     return () => {
       controller.abort()
       window.clearTimeout(refreshId)
     }
-  }, [notificationRevision, refreshUnreadCount])
+  }, [notificationRevision, refreshNotificationFeed, refreshUnreadCount])
 
   useEffect(() => {
     if (!isOpen) return
@@ -103,8 +168,7 @@ function NotificationMenu() {
       setHasError(false)
 
       try {
-        const response = await getNotifications(controller.signal)
-        setNotifications(response.notifications)
+        await refreshNotificationFeed(controller.signal)
       } catch (error) {
         if (!isAbortError(error)) {
           setHasError(true)
@@ -118,7 +182,7 @@ function NotificationMenu() {
 
     void loadNotifications()
     return () => controller.abort()
-  }, [isOpen, notificationRevision])
+  }, [isOpen, notificationRevision, refreshNotificationFeed])
 
   useEffect(() => {
     if (!isOpen) return
@@ -143,11 +207,6 @@ function NotificationMenu() {
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [isOpen])
-
-  const notificationText = (
-    type: NotificationType,
-    actorName: string,
-  ) => t(`notifications.types.${type}`, { name: actorName })
 
   const formatDate = (date: string) =>
     new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', {
