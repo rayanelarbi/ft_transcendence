@@ -15,6 +15,7 @@ export type AnalyticsDay = {
   logins: number | null
   tasksCompleted: number | null
   friendsAdded: number | null
+  messagesSent: number | null
   logtimeMinutes: number | null
 }
 
@@ -29,6 +30,7 @@ export type AnalyticsReport = {
     logins: number
     tasksCompleted: number
     friendsAdded: number
+    messagesSent: number
     logtimeMinutes: number
     activeDays: number
     correctionPointsEarned: number

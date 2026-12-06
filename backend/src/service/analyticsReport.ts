@@ -55,6 +55,7 @@ export function daysBetween(from: string, to: string) {
 export type Rows = {
   activity: { day: string; minutesOnline: number; logins: number; tasksCompleted: number }[]
   friendDays: string[]
+  messageDays: string[]
   logtime: { day: string; seconds: number }[]
   correctionPoints: { createdAt: Temporal.Instant; sum: number; total: number; reason: string }[]
 }
@@ -80,6 +81,7 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
   const activity = new Map(rows.activity.map((row) => [row.day, row]))
   const logtime = new Map(rows.logtime.map((row) => [row.day, row.seconds]))
   const friends = countByDay(rows.friendDays)
+  const messages = countByDay(rows.messageDays)
 
   const getDay = (day: string): AnalyticsDay => ({
     day,
@@ -87,6 +89,7 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
     logins: app ? activity.get(day)?.logins ?? 0 : null,
     tasksCompleted: app ? activity.get(day)?.tasksCompleted ?? 0 : null,
     friendsAdded: app ? friends.get(day) ?? 0 : null,
+    messagesSent: app ? messages.get(day) ?? 0 : null,
     logtimeMinutes: intra ? Math.round((logtime.get(day) ?? 0) / 60) : null,
   })
 
@@ -96,7 +99,7 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
   // active = anything at all that day
   const isActive = (day: AnalyticsDay) =>
     (day.minutesOnline ?? 0) + (day.logins ?? 0) + (day.tasksCompleted ?? 0)
-    + (day.friendsAdded ?? 0) + (day.logtimeMinutes ?? 0) > 0
+    + (day.friendsAdded ?? 0) + (day.messagesSent ?? 0) + (day.logtimeMinutes ?? 0) > 0
 
   const days = daysBetween(range.from, range.to).map(getDay)
   const previous = previousRange(range.from, range.to)
@@ -128,6 +131,7 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
     logins: total(days, 'logins'),
     tasksCompleted: total(days, 'tasksCompleted'),
     friendsAdded: total(days, 'friendsAdded'),
+    messagesSent: total(days, 'messagesSent'),
     logtimeMinutes: total(days, 'logtimeMinutes'),
     activeDays,
     correctionPointsEarned: correctionPoints.filter((p) => p.sum > 0).reduce((sum, p) => sum + p.sum, 0),
@@ -147,6 +151,7 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
           { key: 'logins', value: totals.logins },
           { key: 'tasksCompleted', value: totals.tasksCompleted },
           { key: 'friendsAdded', value: totals.friendsAdded },
+          { key: 'messagesSent', value: totals.messagesSent },
         ],
     insights: {
       longestStreak,
@@ -174,7 +179,7 @@ export async function getReport(app: FastifyInstance, userId: number, range: Ran
   const wantsIntra = range.sources.includes('intra')
   const db = app.prisma.orm.public
 
-  const [activity, friendships, logtime, correctionPoints] = await Promise.all([
+  const [activity, friendships, messages, logtime, correctionPoints] = await Promise.all([
     wantsApp
       ? db.UserDailyActivity
           .where((row) => and(row.userId.eq(userId), row.day.gte(from), row.day.lte(range.to)))
@@ -190,6 +195,12 @@ export async function getReport(app: FastifyInstance, userId: number, range: Ran
             row.updatedAt.lt(end),
           ))
           .select('updatedAt')
+          .all()
+      : [],
+    wantsApp
+      ? db.Message
+          .where((row) => and(row.senderId.eq(userId), row.createdAt.gte(start), row.createdAt.lt(end)))
+          .select('createdAt')
           .all()
       : [],
     wantsIntra
@@ -210,6 +221,7 @@ export async function getReport(app: FastifyInstance, userId: number, range: Ran
     activity,
     // accepting a request updates the friendship, so updatedAt = day it was accepted
     friendDays: friendships.map((row) => today(row.updatedAt)),
+    messageDays: messages.map((row) => today(row.createdAt)),
     logtime,
     correctionPoints,
   })
@@ -217,15 +229,15 @@ export async function getReport(app: FastifyInstance, userId: number, range: Ran
 
 const CSV_TITLES = {
   en: {
-    days: ['Day', 'Minutes online', 'Logins', 'Tasks completed', 'Friends added', '42 logtime (minutes)'],
+    days: ['Day', 'Minutes online', 'Logins', 'Tasks completed', 'Friends added', 'Messages sent', '42 logtime (minutes)'],
     points: ['Date', 'Correction points', 'Balance', 'Reason'],
   },
   fr: {
-    days: ['Jour', 'Minutes en ligne', 'Connexions', 'Tâches terminées', 'Amis ajoutés', 'Temps de log 42 (minutes)'],
+    days: ['Jour', 'Minutes en ligne', 'Connexions', 'Tâches terminées', 'Amis ajoutés', 'Messages envoyés', 'Temps de log 42 (minutes)'],
     points: ['Date', 'Points de correction', 'Solde', 'Raison'],
   },
   es: {
-    days: ['Día', 'Minutos en línea', 'Inicios de sesión', 'Tareas completadas', 'Amigos añadidos', 'Tiempo de log 42 (minutos)'],
+    days: ['Día', 'Minutos en línea', 'Inicios de sesión', 'Tareas completadas', 'Amigos añadidos', 'Mensajes enviados', 'Tiempo de log 42 (minutos)'],
     points: ['Fecha', 'Puntos de corrección', 'Saldo', 'Motivo'],
   },
 }
@@ -244,7 +256,7 @@ export function toCsv(report: AnalyticsReport, lang: 'en' | 'fr' | 'es' = 'en') 
   const titles = CSV_TITLES[lang]
   const lines = [csvLine(titles.days)]
   for (const d of report.days)
-    lines.push(csvLine([d.day, d.minutesOnline, d.logins, d.tasksCompleted, d.friendsAdded, d.logtimeMinutes]))
+    lines.push(csvLine([d.day, d.minutesOnline, d.logins, d.tasksCompleted, d.friendsAdded, d.messagesSent, d.logtimeMinutes]))
 
   if (report.correctionPoints.length) {
     lines.push('', csvLine(titles.points))

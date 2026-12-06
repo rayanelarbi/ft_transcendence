@@ -46,7 +46,7 @@ describe('periods', () => {
   })
 })
 
-const emptyRows: Rows = { activity: [], friendDays: [], logtime: [], correctionPoints: [] }
+const emptyRows: Rows = { activity: [], friendDays: [], messageDays: [], logtime: [], correctionPoints: [] }
 const range = { from: '2026-11-30', to: '2026-12-06', sources: ['app', 'intra'] as Array<'app' | 'intra'> }
 
 describe('buildReport', () => {
@@ -60,6 +60,7 @@ describe('buildReport', () => {
       { day: '2026-12-04', minutesOnline: 50, logins: 1, tasksCompleted: 3 },
     ],
     friendDays: ['2026-12-01', '2026-12-01'],
+    messageDays: ['2026-12-01', '2026-12-04', '2026-12-04'],
     logtime: [
       { day: '2026-12-02', seconds: 3 * 3600 },
       { day: '2026-12-04', seconds: 5 * 3600 + 29 },
@@ -76,10 +77,10 @@ describe('buildReport', () => {
   it('returns one row per day with zeros for empty days', () => {
     expect(report.days).toHaveLength(7)
     expect(report.days[1]).toEqual({
-      day: '2026-12-01', minutesOnline: 20, logins: 2, tasksCompleted: 0, friendsAdded: 2, logtimeMinutes: 0,
+      day: '2026-12-01', minutesOnline: 20, logins: 2, tasksCompleted: 0, friendsAdded: 2, messagesSent: 1, logtimeMinutes: 0,
     })
     expect(report.days[5]).toEqual({
-      day: '2026-12-05', minutesOnline: 0, logins: 0, tasksCompleted: 0, friendsAdded: 0, logtimeMinutes: 0,
+      day: '2026-12-05', minutesOnline: 0, logins: 0, tasksCompleted: 0, friendsAdded: 0, messagesSent: 0, logtimeMinutes: 0,
     })
   })
 
@@ -89,11 +90,26 @@ describe('buildReport', () => {
       logins: 4,
       tasksCompleted: 4,
       friendsAdded: 2,
+      messagesSent: 3,
       logtimeMinutes: 480,
       activeDays: 4,
       correctionPointsEarned: 1,
       correctionPointsSpent: 1,
     })
+  })
+
+  it('splits the actions for the breakdown chart', () => {
+    expect(report.breakdown).toEqual([
+      { key: 'logins', value: 4 },
+      { key: 'tasksCompleted', value: 4 },
+      { key: 'friendsAdded', value: 2 },
+      { key: 'messagesSent', value: 3 },
+    ])
+  })
+
+  it('counts a day with only messages as active', () => {
+    const messagesOnly = buildReport(range, { ...emptyRows, messageDays: ['2026-12-02'] })
+    expect(messagesOnly.totals.activeDays).toBe(1)
   })
 
   it('keeps the correction points of the period, oldest first', () => {
@@ -147,8 +163,8 @@ describe('CSV', () => {
 
     expect(csv.startsWith('\uFEFFJour;Minutes en ligne;')).toBe(true)
     expect(csv.split('\r\n')).toEqual([
-      '\uFEFFJour;Minutes en ligne;Connexions;Tâches terminées;Amis ajoutés;Temps de log 42 (minutes)',
-      '2026-12-01;12;1;0;0;0',
+      '\uFEFFJour;Minutes en ligne;Connexions;Tâches terminées;Amis ajoutés;Messages envoyés;Temps de log 42 (minutes)',
+      '2026-12-01;12;1;0;0;0;0',
       '',
       'Date;Points de correction;Solde;Raison',
       '2026-12-01 10:05;-1;4;Defense plannification',
@@ -158,6 +174,6 @@ describe('CSV', () => {
 
   it('leaves the cells of a filtered source empty', () => {
     const report = buildReport({ from: '2026-12-01', to: '2026-12-01', sources: ['intra'] }, emptyRows)
-    expect(toCsv(report).split('\r\n')[1]).toBe('2026-12-01;;;;;0')
+    expect(toCsv(report).split('\r\n')[1]).toBe('2026-12-01;;;;;;0')
   })
 })
