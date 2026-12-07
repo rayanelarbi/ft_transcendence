@@ -15,6 +15,40 @@ export type CurrentUser = {
   hasPassword: boolean
 }
 
+export type IntraSkill = {
+  name: string
+  level: number
+}
+
+export type IntraProject = {
+  projectId: number
+  name: string
+  slug: string
+  status: string
+  finalMark: number | null
+  validated: boolean | null
+  markedAt: string | null
+}
+
+export type IntraStats = {
+  campus: string | null
+  cursus: string | null
+  level: number | null
+  wallet: number | null
+  correctionPoints: number | null
+  poolMonth: string | null
+  poolYear: string | null
+  updatedAt: string
+  skills: IntraSkill[]
+  projects: IntraProject[]
+  summary: {
+    passed: number
+    failed: number
+    inProgress: number
+    averageMark: number | null
+  }
+}
+
 type CurrentUserResponse = {
   user: CurrentUser
 }
@@ -44,6 +78,10 @@ export type PublicUserProfileResponse = {
   }
 }
 
+type IntraStatsResponse = {
+  stats: IntraStats | null
+}
+
 export class UserApiError extends Error {
   status: number
 
@@ -56,6 +94,14 @@ export class UserApiError extends Error {
 
 function fetchCurrentUser(signal?: AbortSignal) {
   return fetch(`${Conf.BACKEND_URL}/users/me`, {
+    method: 'GET',
+    credentials: 'include',
+    signal,
+  })
+}
+
+function fetchCurrentUser42Stats(signal?: AbortSignal) {
+  return fetch(`${Conf.BACKEND_URL}/users/me/42-stats`, {
     method: 'GET',
     credentials: 'include',
     signal,
@@ -133,6 +179,21 @@ export async function getPublicUserProfile(
   }
 
   return response.json() as Promise<PublicUserProfileResponse>
+}
+
+export async function getCurrentUser42Stats(signal?: AbortSignal) {
+  let response = await fetchCurrentUser42Stats(signal)
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await fetchCurrentUser42Stats(signal)
+  }
+
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
+
+  const data: IntraStatsResponse = await response.json()
+  return data.stats
 }
 
 export async function updateCurrentUsername(username: string, signal?: AbortSignal) {

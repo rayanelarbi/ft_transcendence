@@ -79,7 +79,7 @@ config:
 up:
 	@printf "$(ARROW) Starting the development stack...\n"
 	@$(COMPOSE_CMD) up --build -d
-	@printf "$(CHECK) Stack started. Frontend: $(BOLD)http://localhost:8080$(RESET)\n"
+	@printf "$(CHECK) Stack started. Frontend: $(BOLD)https://localhost:8443$(RESET)\n"
 
 up-dev:
 	@printf "$(ARROW) Starting the stack in hot-reload mode...\n"

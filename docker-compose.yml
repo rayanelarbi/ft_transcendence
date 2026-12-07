@@ -1,4 +1,11 @@
 services:
+  # Local SMTP inbox used by the registration and password-reset flows.
+  # Messages are visible at http://localhost:8025 and never leave the machine.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
+
   db:
     image: postgres:18-alpine
     env_file:
@@ -27,23 +34,25 @@ services:
       COOKIE_SECRET: ${COOKIE_SECRET}
       JWT_SECRET: ${JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM: ${MAIL_FROM}
+      MAIL_FROM: ${MAIL_FROM:-Peerly <no-reply@peerly.local>}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     volumes:
       - avatar_uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
@@ -54,9 +63,12 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_BACKEND_URL: ${VITE_BACKEND_URL}
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:-/api}
     ports:
       - "8080:80"
+      - "8443:443"
+    volumes:
+      - tls_certificates:/etc/nginx/certs
     depends_on:
       backend:
         condition: service_healthy
@@ -64,3 +76,4 @@ services:
 volumes:
   postgres_data:
   avatar_uploads:
+  tls_certificates:

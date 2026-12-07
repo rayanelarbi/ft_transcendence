@@ -138,9 +138,9 @@ const es = {
       },
     },
     home: {
-      eyebrow: 'Tu espacio',
-      welcome: '¡Bienvenido de nuevo, {{name}}!',
-      subtitle: 'Aquí tienes un resumen de tu perfil de Peerly.',
+      eyebrow: 'Peerly',
+      welcome: 'De par a pera.',
+      subtitle: 'Conecta con tus pares y cultiva amistades que den fruto.',
       loading: 'Cargando tu perfil...',
       error: {
         title: 'No se ha podido cargar tu perfil',
@@ -171,9 +171,29 @@ const es = {
         authenticated: 'Autenticado con Peerly',
         notAvailable: 'No disponible',
       },
-      about: {
-        title: 'Sobre estos datos',
-        description: 'Esta información se carga de forma segura desde tu cuenta de Peerly. Más adelante se añadirán más estadísticas de 42.',
+      analytics: {
+        title: 'Estadísticas de 42',
+        skills: 'Resumen de competencias',
+        level: 'Nivel {{level}}',
+        radarTitle: 'Radar de competencias de 42',
+        radarDescription: 'Gráfico radar con tus seis mejores competencias del cursus de 42.',
+        noSkills: 'Todavía no hay suficientes datos de competencias.',
+        projectSummary: 'Resumen de proyectos de 42',
+        projects: 'Últimos proyectos de 42',
+        noProjects: 'Todavía no hay proyectos de 42 disponibles.',
+        peerlyOnly: 'Conéctate con 42 para ver las estadísticas de tu cursus.',
+        syncNeeded: 'Vuelve a conectarte con 42 para sincronizar las estadísticas de tu cursus.',
+        summary: {
+          passed: 'Aprobados',
+          failed: 'Fallidos',
+          inProgress: 'En curso',
+          average: 'Nota media',
+        },
+        status: {
+          passed: 'Aprobado',
+          failed: 'Fallido',
+          inProgress: 'En curso',
+        },
       },
     },
     friendsPage: {
@@ -314,6 +334,11 @@ const es = {
         username: 'Nombre de usuario de Peerly',
         authentication: 'Método de autenticación',
         accountStatus: 'Estado de la cuenta',
+        campus: 'Campus',
+        cursus: 'Cursus',
+        level: 'Nivel de 42',
+        wallet: 'Puntos del wallet',
+        correctionPoints: 'Puntos de corrección',
       },
       values: {
         intraAuthentication: 'OAuth de 42',

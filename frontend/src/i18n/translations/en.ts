@@ -138,9 +138,9 @@ const en = {
       },
     },
     home: {
-      eyebrow: 'Your space',
-      welcome: 'Welcome back, {{name}}!',
-      subtitle: 'Here is an overview of your Peerly profile.',
+      eyebrow: 'Peerly',
+      welcome: 'From peer to pear.',
+      subtitle: 'Connect with your peers and grow friendships that bear fruit.',
       loading: 'Loading your profile...',
       error: {
         title: 'Unable to load your profile',
@@ -171,9 +171,29 @@ const en = {
         authenticated: 'Authenticated with Peerly',
         notAvailable: 'Not available',
       },
-      about: {
-        title: 'About this data',
-        description: 'This information is loaded securely from your Peerly account. More 42 statistics will be added later.',
+      analytics: {
+        title: '42 analytics',
+        skills: 'Skill overview',
+        level: 'Level {{level}}',
+        radarTitle: '42 skill radar',
+        radarDescription: 'Radar chart showing your six strongest skills from the 42 cursus.',
+        noSkills: 'Not enough skill data is available yet.',
+        projectSummary: '42 project summary',
+        projects: 'Latest 42 projects',
+        noProjects: 'No 42 project is available yet.',
+        peerlyOnly: 'Connect with 42 to unlock your cursus statistics.',
+        syncNeeded: 'Sign in with 42 again to synchronise your cursus statistics.',
+        summary: {
+          passed: 'Passed',
+          failed: 'Failed',
+          inProgress: 'In progress',
+          average: 'Average mark',
+        },
+        status: {
+          passed: 'Passed',
+          failed: 'Failed',
+          inProgress: 'In progress',
+        },
       },
     },
     friendsPage: {
@@ -314,6 +334,11 @@ const en = {
         username: 'Peerly username',
         authentication: 'Authentication method',
         accountStatus: 'Account status',
+        campus: 'Campus',
+        cursus: 'Cursus',
+        level: '42 level',
+        wallet: 'Wallet points',
+        correctionPoints: 'Correction points',
       },
       values: {
         intraAuthentication: '42 OAuth',

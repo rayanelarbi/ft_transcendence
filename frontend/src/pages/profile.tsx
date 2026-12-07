@@ -1,6 +1,10 @@
 import {
   AtSign,
   BadgeCheck,
+  Building2,
+  Coins,
+  Gauge,
+  GraduationCap,
   Hash,
   Mail,
   Pencil,
@@ -14,17 +18,20 @@ import { useNavigate } from "react-router";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
+  getCurrentUser42Stats,
   resetCurrentAvatar,
   updateCurrentAvatar,
   updateCurrentUsername,
   UserApiError,
   type CurrentUser,
+  type IntraStats,
 } from "../services/userApi";
 
 function Profile() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [intraStats, setIntraStats] = useState<IntraStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -43,13 +50,18 @@ function Profile() {
     const controller = new AbortController();
     let ignoreResult = false;
 
-    getCurrentUser(controller.signal)
-      .then((currentUser) => {
-        if (!ignoreResult) {
-          setUser(currentUser);
-          setUsernameDraft(currentUser.username);
-        }
-      })
+    const loadProfile = async () => {
+      const currentUser = await getCurrentUser(controller.signal);
+      const stats = await getCurrentUser42Stats(controller.signal);
+
+      if (!ignoreResult) {
+        setUser(currentUser);
+        setIntraStats(stats);
+        setUsernameDraft(currentUser.username);
+      }
+    };
+
+    void loadProfile()
       .catch((error: unknown) => {
         if (
           ignoreResult ||
@@ -134,6 +146,45 @@ function Profile() {
       value: user.email,
       icon: Mail,
     },
+    ...(user.login42
+      ? [
+          {
+            label: t("profilePage.fields.campus"),
+            value: intraStats?.campus ?? notAvailable,
+            icon: Building2,
+          },
+          {
+            label: t("profilePage.fields.cursus"),
+            value: intraStats?.cursus ?? notAvailable,
+            icon: GraduationCap,
+          },
+          {
+            label: t("profilePage.fields.level"),
+            value:
+              intraStats?.level !== null && intraStats?.level !== undefined
+                ? intraStats.level.toFixed(2)
+                : notAvailable,
+            icon: Gauge,
+          },
+          {
+            label: t("profilePage.fields.wallet"),
+            value:
+              intraStats?.wallet !== null && intraStats?.wallet !== undefined
+                ? intraStats.wallet.toString()
+                : notAvailable,
+            icon: Coins,
+          },
+          {
+            label: t("profilePage.fields.correctionPoints"),
+            value:
+              intraStats?.correctionPoints !== null &&
+              intraStats?.correctionPoints !== undefined
+                ? intraStats.correctionPoints.toString()
+                : notAvailable,
+            icon: BadgeCheck,
+          },
+        ]
+      : []),
   ];
 
   const peerlyInformation = [
@@ -311,6 +362,8 @@ function Profile() {
                 </button>
 
                 <input
+                  id="profile-avatar"
+                  name="avatar"
                   ref={avatarInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -357,6 +410,7 @@ function Profile() {
                   <div className="flex flex-wrap gap-2">
                     <input
                       id="profile-username"
+                      name="username"
                       type="text"
                       className="input input-sm input-bordered min-w-52 flex-1 bg-base-300 focus:border-primary focus:outline-primary"
                       value={usernameDraft}
@@ -439,16 +493,18 @@ function Profile() {
         </div>
       </section>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 space-y-6">
         <ProfileSection
           title={t("profilePage.sections.intra")}
           description={t("profilePage.sections.intraDescription")}
           information={intraInformation}
+          columns="three"
         />
         <ProfileSection
           title={t("profilePage.sections.peerly")}
           description={t("profilePage.sections.peerlyDescription")}
           information={peerlyInformation}
+          columns="two"
         />
       </div>
     </main>
@@ -465,33 +521,46 @@ type ProfileSectionProps = {
   title: string;
   description: string;
   information: ProfileInformation[];
+  columns: "two" | "three";
 };
 
 function ProfileSection({
   title,
   description,
   information,
+  columns,
 }: ProfileSectionProps) {
   return (
-    <section className="card border border-base-content/10 bg-base-200">
-      <div className="card-body gap-5 p-6 sm:p-8">
-        <div>
-          <h2 className="card-title text-2xl">{title}</h2>
-          <p className="mt-1 text-sm text-base-content/55">{description}</p>
+    <section className="overflow-hidden rounded-3xl border border-base-content/10 bg-base-200 shadow-lg shadow-black/5">
+      <div className="p-6 sm:p-8">
+        <div className="mb-6 flex flex-col gap-2 border-b border-base-content/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-2xl sm:text-3xl">{title}</h2>
+            <p className="mt-1 text-sm text-base-content/55">{description}</p>
+          </div>
+          <span className="badge badge-outline border-primary/30 text-primary">
+            {information.length}
+          </span>
         </div>
 
-        <dl className="divide-y divide-base-content/10">
+        <dl
+          className={`grid gap-3 sm:grid-cols-2 ${
+            columns === "three" ? "xl:grid-cols-3" : "xl:grid-cols-2"
+          }`}
+        >
           {information.map(({ label, value, icon: Icon }) => (
             <div
               key={label}
-              className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
+              className="flex min-w-0 items-center gap-4 rounded-2xl border border-base-content/10 bg-base-300/35 p-4 transition-colors hover:border-primary/25 hover:bg-base-300/55"
             >
-              <div className="rounded-xl bg-primary/10 p-3 text-primary">
-                <Icon aria-hidden="true" className="size-5" />
+              <div className="shrink-0 rounded-2xl bg-primary/10 p-3.5 text-primary">
+                <Icon aria-hidden="true" className="size-6" />
               </div>
               <div className="min-w-0">
                 <dt className="text-sm text-base-content/55">{label}</dt>
-                <dd className="truncate font-semibold">{value}</dd>
+                <dd className="mt-0.5 truncate text-base font-semibold sm:text-lg">
+                  {value}
+                </dd>
               </div>
             </div>
           ))}
