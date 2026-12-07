@@ -32,7 +32,6 @@ type Task = {
     owner: string | null;
     createdAt: string;
     dueDate?: string | null; // collab: the day of the task on a Weekly list
-    // completedAt: string;
 };
 
 type listResponse ={
@@ -80,7 +79,6 @@ function Planner() {
     const [listName, setName]= useState("");
     const [userList, setList] = useState<listResponse[]>([]);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
-    // const [isEditingTask, setIsEditingTask] = useState(false);
     const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
     const [newTitle, setNewTitle] = useState(activeList.title);
     const [newTitleTask, setNewTitleTask] = useState("");
@@ -108,7 +106,6 @@ function Planner() {
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [showTaskDetails, setShowTaskDetails] = useState(false);
     const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
-    // const [taskSaving, setTaskSaving] = useState(false);
     const [showImportMenu, setShowImportMenu] = useState(false);
     const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
     const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
@@ -121,7 +118,6 @@ function Planner() {
     const inviteInputRef =  useRef<HTMLDivElement>(null);
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
-    // const [, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
@@ -154,56 +150,6 @@ function Planner() {
             alert("Could not load authorized users.");
         }
     }
-
-    // async function importPlanner(planner: PeerlyPlannerFile) {
-
-    //     try {
-    //         const response = await authenticatedFetch(
-    //             `${Conf.BACKEND_URL}/planner/importPlanner`,
-    //             {
-    //                 method: "POST",
-    //                 credentials: "include",
-    //                 headers: {
-    //                     "Content-Type": "application/json"
-    //                 },
-    //                 body: JSON.stringify({
-    //                     planner: planner
-    //                 })
-    //             }
-    //         );
-
-    //         if (!response.ok) {
-    //             const error = await response.json();
-    //             throw new Error(
-    //                 error.message || "Could not import planner."
-    //             );
-    //         }
-
-    //         const result = await response.json();
-
-    //         console.log("Imported planner:", result.planner);
-
-    //         // Actualiser les listes depuis la DB
-    //         const updatedLists = await getSessionDisplay();
-
-    //         if (updatedLists) {
-    //             const importedList = updatedLists.find(
-    //                 (list: listResponse) =>
-    //                     list.id === result.planner.id
-    //             );
-
-    //             if (importedList) {
-    //                 setActiveList(importedList);
-    //             }
-    //         }
-
-    //     } catch (error) {
-    //         console.error("Import error:", error);
-    //         throw error;
-    //     }
-    // }
-
-
 
 async function closeTaskDetails() {
     // collab: read-only users have nothing to save; the server would refuse it
@@ -240,7 +186,7 @@ async function closeTaskDetails() {
             desc: answer.description ?? answer.desc ?? ""
         };
 
-        // Mise à jour de la liste active
+        // Update active list
         setActiveList(prev => ({
             ...prev,
             fullTasks: prev.fullTasks.map(task =>
@@ -250,7 +196,7 @@ async function closeTaskDetails() {
             )
         }));
 
-        // Mise à jour de toutes les listes
+        // Updates all list
         setList(prev => prev.map(list =>
             list.id === activeList.id
                 ? {
@@ -269,7 +215,7 @@ async function closeTaskDetails() {
 
     } catch (error) {
 
-        console.error("Task save error:", error);
+        // console.error("Task save error:", error);
 
         alert("Could not save task changes. Please try again.");
     }
@@ -297,7 +243,8 @@ async function closeTaskDetails() {
         setShowListMenu(false);
 
     } catch (error) {
-        console.error("Error opening permissions:", error);
+        // console.error("Error opening permissions:", error);
+        alert("Error: Could not open permission.");
     }
 }
 
@@ -358,7 +305,7 @@ async function closeTaskDetails() {
 
     async function inviteToList()
     {
-        console.log(invitUsername);
+        // console.log(invitUsername);
         const idList= activeList.id;
         const username= invitUsername;
         try{
@@ -372,21 +319,37 @@ async function closeTaskDetails() {
                 body: JSON.stringify({id: idList, invited: username})
             });
 
-            if(!response.ok)
-                throw new Error("Could not invite user")
-
-            const updatedList = await response.json()
-            const index = userList.findIndex(list => list.id === updatedList.id);
-            if (index !== -1) {
-                const newLists = [...userList];
-                newLists[index] = updatedList;
-                setList(newLists);
-                setActiveList(updatedList)
+            console.log("///////INVITE RESPONSE: ", response);
+            if (response.status === 404) {
+                alert("List doesn't seem to exist.");
+                return;
             }
+            if (response.status === 403) {
+                alert("You don't seem to have the correct rights for this action.");
+                return;
+            }
+            if (!response.ok) {
+                alert("Could not invite user. Please try again.");
+                return;
+            }
+            // if(!response.ok)
+            //     throw new Error("Could not invite user")
 
+            // const updatedList = await response.json()
+            await getSessionDisplay();
+            // const index = userList.findIndex(list => list.id === updatedList.id);
+            // if (index !== -1) {
+            //     const newLists = [...userList];
+            //     newLists[index] = updatedList;
+            //     setList(newLists);
+            //     setActiveList(updatedList)
+            // }
+            setInvitUsername("");
+            setShowInviteInput(false);
         }
-        catch(error)
-        {console.log(error)}
+        catch(error){
+            alert("Could not invite user. Please try again.");
+        }
     }
 
     async function getAuthorizedUsers(userIds: number[]): Promise<AuthorizedUser[]>
@@ -430,26 +393,26 @@ async function handlePermissionChange(
     permission: "allowedToRead" | "allowedToModify",
     checked: boolean
 ) {
-    // Sauvegarder l'ancien état pour pouvoir faire un rollback
+    // Save old state for rollBack
     const previousList = activeList;
     const previousReadUsers = readUsers;
     const previousModifyUsers = modifyUsers;
 
-    // Récupérer les permissions actuelles
+    // Get current permission
     const currentIds = previousList[permission] ?? [];
 
-    // Ajouter ou retirer l'utilisateur
+    // Add or Remove user
     const updatedIds = checked
         ? [...new Set([...currentIds, userId])]
         : currentIds.filter(id => id !== userId);
 
-    // Construire la nouvelle liste
+    // Build new list
     const updatedList: listResponse = {
         ...previousList,
         [permission]: updatedIds
     };
 
-    // Mettre à jour les utilisateurs autorisés
+    // Update allowed user
     const updatedReadUsers =
         permission === "allowedToRead"
             ? checked
@@ -472,7 +435,7 @@ async function handlePermissionChange(
                 : previousModifyUsers.filter(u => u.id !== userId)
             : previousModifyUsers;
 
-    // Mise à jour frontend
+    //Update front
     setActiveList(updatedList);
 
     setList(prev =>
@@ -484,7 +447,7 @@ async function handlePermissionChange(
     setReadUsers(updatedReadUsers);
     setModifyUsers(updatedModifyUsers);
 
-    // Mise à jour backend
+    //Update back
     try {
         const response = await authenticatedFetch(
             `${Conf.BACKEND_URL}/planner/updatePermissions`,
@@ -503,15 +466,29 @@ async function handlePermissionChange(
             }
         );
 
+        if (response.status === 403) {
+            alert(response.statusText);
+            return;
+        }
+        if (response.status === 404) {
+            alert("List not found");
+            return;
+        }
+        if (response.status === 400) {
+            alert("Invalide Permissions.");
+            return;
+        }
+
         if (!response.ok) {
             throw new Error("Could not update permissions");
         }
 
-        console.log("Permissions successfully updated");
+        // console.log("Permissions successfully updated");
 
     } catch (error) {
-        console.error("Permission update error:", error);
-
+        // console.error("Permission update error:", error);
+        alert("Something went wrong: Couldn't update permission.");
+        
         // Rollback frontend
         setActiveList(previousList);
 
@@ -525,62 +502,6 @@ async function handlePermissionChange(
         setModifyUsers(previousModifyUsers);
     }
 }
-
-// async function saveTaskChanges(updatedTask: Task) {
-//     const previousTask = activeList.fullTasks.find(
-//         task => task.id === updatedTask.id
-//     );
-
-//     if (!previousTask) return;
-
-//     // Mise à jour immédiate de l'interface
-//     setSelectedTask(updatedTask);
-
-//     setActiveList(prev => ({
-//         ...prev,
-//         fullTasks: prev.fullTasks.map(task =>
-//             task.id === updatedTask.id ? updatedTask : task
-//         )
-//     }));
-
-//     setList(prev => prev.map(list =>
-//         list.id === activeList.id
-//             ? {
-//                 ...list,
-//                 fullTasks: list.fullTasks.map(task =>
-//                     task.id === updatedTask.id
-//                         ? updatedTask
-//                         : task
-//                 )
-//             }
-//             : list
-//     ));
-
-//     try {
-//         setTaskSaving(true);
-
-//         const response = await authenticatedFetch(
-//             `${Conf.BACKEND_URL}/planner/updateTask`,
-//             {
-//                 method: "POST",
-//                 credentials: "include",
-//                 headers: {
-//                     "Content-Type": "application/json"
-//                 },
-//                 body: JSON.stringify(updatedTask)
-//             }
-//         );
-
-//         if (!response.ok) {
-//             throw new Error("Could not update task");
-//         }
-
-//     } catch (error) {
-//         console.error(error);
-//     } finally {
-//         setTaskSaving(false);
-//     }
-// }
 
     async function getTaskAuthorizedUsers(): Promise<AuthorizedUser[]> {
         const owner: AuthorizedUser = {
@@ -653,6 +574,11 @@ async function handlePermissionChange(
                 body: JSON.stringify({id:activeId})
             });
 
+            if (response.status === 403) {
+                alert("You don't seem to have the correct rights for this action.");
+                return;
+            }
+
             if(!response.ok)
                 throw new Error("Could not delete list.")
 
@@ -663,7 +589,8 @@ async function handlePermissionChange(
         }
         catch(error)
         {
-            console.log(error)
+            // console.log(error)
+            alert("Something went wrong. Try again.");
         }
     }
 
@@ -680,6 +607,10 @@ async function handlePermissionChange(
                 body: JSON.stringify({id:taskId})
             });
 
+            if (response.status === 403) {
+                alert("You don't seem to have the correct rights for this action.");
+                return;
+            }
             if(!response.ok)
                 throw new Error("Could not delete task.")
 
@@ -697,7 +628,8 @@ async function handlePermissionChange(
         }
         catch(error)
         {
-            console.log(error)
+            // console.log(error)
+            alert("Something went wrong. Try again.")
         }
     }
 
@@ -881,14 +813,14 @@ async function handleKanbanDrop(
 
     const tasks = [...activeList.fullTasks];
 
-    // Tâche déplacée
+    // Mooved tasks
     const draggedTask = tasks.find(
         task => task.id === draggedTaskId
     );
 
     if (!draggedTask) return;
 
-    // Tâches de destination sans la tâche déplacée
+    // Task dest upon selected tasks
     const destinationTasks = tasks
         .filter(task =>
             task.column === targetColumn &&
@@ -896,7 +828,7 @@ async function handleKanbanDrop(
         )
         .sort((a, b) => a.position - b.position);
 
-    // Position d'insertion
+    // Insert position
     const targetIndex = targetTaskId !== undefined
         ? destinationTasks.findIndex(t => t.id === targetTaskId)
         : destinationTasks.length;
@@ -905,7 +837,7 @@ async function handleKanbanDrop(
         ? destinationTasks.length
         : targetIndex;
 
-    // Mise à jour des positions et de la colonne
+    // Update column position
     destinationTasks.splice(insertIndex, 0, draggedTask);
 
     const updatedTasks = tasks.map(task => {
@@ -1009,7 +941,7 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
 
 const pressEnterInvite = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
-        console.log(invitUsername);
+        // console.log(invitUsername);
         event.preventDefault();
         inviteToList();
         setInvitUsername("");
