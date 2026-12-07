@@ -19,6 +19,8 @@ The application currently provides:
 - member search, friend requests, friend removal, and presence indicators;
 - a personal planner with lists, tasks, ordering, sharing permissions, and due dates;
 - a 42 dashboard with cursus, level, skills, projects, wallet points, and correction points;
+- an activity analytics page with interactive charts, date ranges, source filters, live
+  updates, written insights, and a CSV export;
 - English, French, and Spanish interfaces;
 - responsive desktop and mobile navigation.
 
@@ -186,6 +188,9 @@ erDiagram
     User ||--o| IntraProfile : has
     User ||--o{ IntraSkill : has
     User ||--o{ IntraProject : has
+    User ||--o{ IntraLogtime : has
+    User ||--o{ IntraCorrectionPoint : has
+    User ||--o{ UserDailyActivity : has
     User ||--o{ PasswordResetToken : owns
     User ||--o{ EmailVerificationToken : owns
     User ||--o{ Friendship : requests
@@ -236,6 +241,29 @@ erDiagram
         int finalMark
         boolean validated
     }
+    IntraLogtime {
+        int id PK
+        int userId FK
+        string day
+        int seconds
+    }
+    IntraCorrectionPoint {
+        int id PK
+        int userId FK
+        int historicId UK
+        int sum
+        int total
+        string reason
+        datetime createdAt
+    }
+    UserDailyActivity {
+        int id PK
+        int userId FK
+        string day
+        int minutesOnline
+        int logins
+        int tasksCompleted
+    }
     PasswordResetToken {
         int id PK
         int userId FK
@@ -280,6 +308,7 @@ erDiagram
 | Friends and presence | Member search, pagination, requests, accept/reject/cancel, friend removal, and online status | `rlarbi`, `alrey` |
 | Planner | Lists and tasks, CRUD operations, completion, due dates, drag-and-drop ordering, search, visibility, and permissions | `sben-has`, `rlarbi` |
 | 42 analytics | Cursus level, skill radar, project history, results, wallet, and correction points | `rlarbi` |
+| Activity analytics | Daily activity tracking, 42 logtime and correction point history, charts, filters, insights, live updates, and CSV export | `eperrier` |
 | Settings | Account summary, language controls, logout, and the foundation for future preferences | `boschwie` |
 | Internationalization | English, French, and Spanish resources for authentication and the main application interfaces | `eperrier`, `rlarbi`, `boschwie` |
 | Responsive shell | Reusable header, protected layout, desktop navigation, and mobile bottom navigation | `boschwie`, `rlarbi` |
@@ -297,10 +326,29 @@ modules are worth 2 points and minor modules are worth 1 point.
 | Remote authentication | Minor | 1 | OAuth 2.0 authentication and profile synchronization through the 42 API | `alrey`, `rlarbi` |
 | ORM | Minor | 1 | Prisma contract, typed queries, authored migrations, and PostgreSQL integration | All members |
 | Custom design system | Minor | 1 | Peerly tokens plus more than ten reusable layout, form, profile, friend, navigation, and chart components | `eperrier`, `rlarbi`, `boschwie` |
-| **Total currently claimed** |  | **7** |  |  |
+| Advanced analytics dashboard with data visualization | Major | 2 | `/analytics` page: line, bar, step and donut charts with tooltips and toggles, date ranges and source filters, live updates over a WebSocket, CSV export | `eperrier`, `rlarbi` |
+| User activity analytics and insights dashboard | Minor | 1 | Daily activity per user (time online, sign-ins, tasks, friends, messages, 42 logtime) with streaks, active days, best weekday, and comparison with the previous period | `eperrier` |
+| **Total currently claimed** |  | **10** |  |  |
 
 The point list must be updated as additional modules become complete. An unfinished
 page or a partially implemented requirement is intentionally not claimed.
+
+### Analytics data and live updates
+
+- **Peerly activity**: time online (one minute per presence heartbeat, counted once
+  across tabs), sign-ins, and completed tasks are counted per user and per day
+  (`UserDailyActivity`, Paris time). Friends added and messages sent are read from
+  the existing `Friendship` and `Message` tables.
+- **42 history**: after each 42 sign-in, the backend fetches the daily cluster logtime
+  (`locations_stats`) and the correction point history (`correction_point_historics`)
+  in the background. Only new data is requested, with at most 6 calls spaced 500 ms
+  apart; a 42 API failure never blocks the sign-in.
+- **Report**: `GET /analytics/me?from&to&sources` returns the days, totals, breakdown,
+  and insights for a period of up to 366 days. `GET /analytics/me/export.csv` returns
+  the same data as a CSV file.
+- **Live updates**: the page listens on `GET /analytics/ws`. The backend sends an
+  `analytics:changed` event when the user's data changes, and the page reloads its
+  report. While the socket is down, the page polls every 30 seconds instead.
 
 ## Individual Contributions
 
@@ -336,7 +384,9 @@ page or a partially implemented requirement is intentionally not claimed.
 - implemented password reset, email confirmation, and password creation for 42 accounts;
 - implemented Nodemailer, Mailpit, localized templates, and SMTP security;
 - added rate limiting, transaction-safe token handling, password consistency, and tests;
-- implemented legal pages and authentication translations in three languages.
+- implemented legal pages and authentication translations in three languages;
+- implemented the activity analytics page: activity tracking, 42 history sync, report
+  and CSV API, charts, insights, and live updates.
 
 ### sben-has
 
@@ -381,6 +431,7 @@ the team. No secret values are intentionally included in AI prompts or committed
 - The chat page and several advanced settings are not complete and are not claimed as modules.
 - Local development currently uses HTTP. TLS termination is a remaining mandatory task.
 - The three-language module is not claimed until every planner string uses i18next.
+- The privacy policy does not yet describe the activity data used by the analytics page.
 - Planner ownership is enforced by the service; its logical task/list relation should
   later be represented by an explicit database foreign key.
 
