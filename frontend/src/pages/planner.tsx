@@ -10,6 +10,7 @@ import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X} fr
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
+import { useTranslation } from "react-i18next";
 import PrivacyPolicy from "../components/PrivacyPolicy";
 import TermsOfUse from "../components/TermsOfUse";
 
@@ -70,6 +71,7 @@ const guardPage: listResponse={
 }
 
 function Planner() {
+    const { t } = useTranslation();
     const [showNewList, setShowNewList] = useState(false)
     const [showTaskInput, setShowTaskInput] = useState(false);
     const [taskName, setTaskName] = useState("");
@@ -1136,200 +1138,308 @@ function filterList() {
 
 const displayedLists = filterList();
 
-    return(
+    
+return (
     <div className="planner-page min-h-screen flex flex-col">
         <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
-        <div className="flex flex-row items-start gap-3 min-w-0">
-            {showNewList && (
-                <>
-                <input ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
-                <button className="addList" onClick={createList}>Save</button>
-                </>
-        )}
-        </div>
-        <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
-            <div className="relative" ref={typeOfListRef}>
-                <div className="flex flex-row items-center justify-center gap-5" >
-                    <button className="btn btn-primary" onClick={openMenu} > + New </button>
-                    <button className="btn btn-outline" onClick={toggleImportMenu}> Import</button>
-                    <button className="btn btn-neutral"> Agenda </button> 
-                </div>
-                
-                    {showTypeOfList && (
-                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("To-Do")}> To-do List </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Kanban")}> Kanban </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Weekly")}> Weekly Planner </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Personal")}> Personalized </button>
-                </div>
-            )}
-             {showImportMenu && (
-                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("import")}>
-                        Import </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
-                        onClick={() => handlePlannerAction("export")}> Export </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
-                        onClick={() => handlePlannerAction("send")} > Send </button>
-                </div>
-            )}
-            </div>
-        </div>
-        </header>
+            {/* <LanguageSwitcher /> */}
 
-    <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
-        <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0" ref={listSearchRef}>
-            <div className="flex flex-row items-center gap-2" >
-                <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
-                <button type="button" onClick={() => setshowListResearch(!showListResearch)} className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors" title="Search lists">
-                <Search size={20} /> </button>
-            </div>
-
-            <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
-                 {showListResearch && (
-                    <div className="flex-col items-center gap-1 w-full">
-                        <div>
-                            <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
-                                className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
-                        </div>
-                        <div className="flex items-center gap-1 w-full">
-                            <button type="button" onClick={() => {setFilterType("To-Do"); setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="L">
-                                    L
-                            </button>
-                            <button type="button" onClick={() => {setFilterType("Kanban");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
-                                    K
-                            </button>
-                            <button type="button" onClick={() => {setFilterType("Weekly");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="W">
-                                    W
-                            </button>
-                            <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
-                                    <ArrowDownAZ size={18} />
-                                </button>
-                            <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
-                                    <ArrowUpZA size={18} />
-                                </button>
-                            <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
-                                    ∅
-                                </button>
-                        </div>
-                    </div>
-                )}
-                {displayedLists.map(list => {
-                    const typeConfig = {
-                        "To-Do": {
-                            icon: <ListChecks size={18} />,
-                            color: "text-blue-500",
-                            bg: "bg-blue-500/10",
-                            label: "To-Do"
-                        },
-                        "Kanban": {
-                            icon: <Kanban size={18} />,
-                            color: "text-purple-500",
-                            bg: "bg-purple-500/10",
-                            label: "Kanban"
-                        },
-                        "Weekly": {
-                            icon: <CalendarDays size={18} />,
-                            color: "text-green-500",
-                            bg: "bg-green-500/10",
-                            label: "Weekly"
-                        }
-                    };
-
-                    const config = typeConfig[list.type as keyof typeof typeConfig];
-
-                    return (
-                        <button
-                            key={list.id}
-                            type="button"
-                            onClick={() => openList(list)}
-                            className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
-                        >
-
-                            <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
-                                {config?.icon ?? <ListChecks size={18} />}
-                            </div>
-
-                            <div className="flex flex-col min-w-0 flex-1">
-                                <span className="text-base font-semibold truncate">
-                                    {list.title}
-                                </span>
-
-                                <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
-                                    {config?.label ?? list.type}
-                                </span>
-                            </div>
-
+            <div className="flex flex-row items-start gap-3 min-w-0">
+                {showNewList && (
+                    <>
+                        <input
+                            ref={titleRef}
+                            className="w-48 text-left box-border"
+                            type="text"
+                            placeholder={t("planner.newListName")}
+                            value={listName}
+                            onChange={handleInputChange}
+                            onKeyDown={saveListbutton}
+                        />
+                        <button className="addList" onClick={createList}>
+                            {t("planner.save")}
                         </button>
-                    );
-                })}
+                    </>
+                )}
             </div>
-        </div>
 
-        <div className="flex flex-col gap-4 p-4 flex-1">
-        {activeList && (
-            <>
-           {activeList.title.trim().length > 0 && (
-            <div className="flex items-center justify-center gap-4 mb-0">
-                    {activeList.id !== -1 && isEditingTitle ? (<input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditingTitle(false)}
-                        onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
-                        console.log("active list id: ", activeList.id)
-                    }}
-                    autoFocus className="text-3xl font-bold underline underline-offset-8"/>) : 
-                    (
-                    <button type="button" onClick={() => setIsEditingTitle(true)} className=" txt text-3xl font-bold underline underline-offset-8">
-                        {activeList.title}
-                    </button>
+            <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
+                <div className="relative" ref={typeOfListRef}>
+                    <div className="flex flex-row items-center justify-center gap-5">
+                        <button className="btn btn-primary" onClick={openMenu}>
+                            {t("planner.new")}
+                        </button>
+                        <button className="btn btn-outline" onClick={toggleImportMenu}>
+                            {t("planner.import")}
+                        </button>
+                        <button className="btn btn-neutral">
+                            {t("planner.agenda")}
+                        </button>
+                    </div>
+
+                    {showTypeOfList && (
+                        <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("To-Do")}>
+                                {t("planner.todoList")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Kanban")}>
+                                {t("planner.kanban")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Weekly")}>
+                                {t("planner.weeklyPlanner")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Personal")}>
+                                {t("planner.personalized")}
+                            </button>
+                        </div>
                     )}
 
-                <div  className="relative" ref={listMenuRef}>
-                    <button className="btn btn-primary text-2xl" onClick={toggleListMenu}> = </button>
-                    <button type="button"  className="btn btn-ghost btn-circle text-error hover:bg-error/10" onClick={closeList}
-                        title="Close list"> <X size={20} /></button>
-                    {showListMenu && (
-                    <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}> Invite </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Infos </button>
-                    </div>)}
+                    {showImportMenu && (
+                        <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("import")}>
+                                {t("planner.import")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("export")}>
+                                {t("planner.export")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("send")}>
+                                {t("planner.send")}
+                            </button>
+                        </div>
+                    )}
                 </div>
-            </div>)}
-            <ListViewers viewers={viewers} /> {/* collab: */}
-            <div ref={inviteInputRef}>
-                {showInviteInput &&(
-                    <>
-                    <input type="text" className="input input-bordered w-4/5" placeholder="Username..." value={invitUsername}
-                        onChange={(event) => setInvitUsername(event.target.value)} onKeyDown={pressEnterInvite} autoFocus /> 
-                    <button className="btn btn-primary" onClick={inviteToList}>  Invite </button>
-                </>)}
             </div>
-            <div ref={taskInputRef}>
-                {showTaskInput && (
-                <>
-                    <input
-                        type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
-                        onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
-                        autoFocus
-                    /> 
-                    <button className="btn btn-primary" onClick={addTaskButton}>
-                        Add Task
+        </header>
+
+        <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
+            <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0" ref={listSearchRef}>
+                <div className="flex flex-row items-center gap-2">
+                    <h1 className="txt text-3xl font-black whitespace-nowrap underline underline-offset-8">
+                        {t("planner.title")}:
+                    </h1>
+                    <button
+                        type="button"
+                        onClick={() => setshowListResearch(!showListResearch)}
+                        className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors"
+                        title={t("planner.searchLists")}
+                    >
+                        <Search size={20} />
                     </button>
-                </>)}
+                </div>
+
+                <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
+                    {showListResearch && (
+                        <div className="flex-col items-center gap-1 w-full">
+                            <div>
+                                <input
+                                    type="text"
+                                    placeholder={t("planner.search")}
+                                    value={searchListInput}
+                                    onChange={e => setSearchListInput(e.target.value)}
+                                    className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-1 w-full">
+                                <button type="button" onClick={() => { setFilterType("To-Do"); setSortType("NULL"); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.todoList")}>
+                                    L
+                                </button>
+                                <button type="button" onClick={() => { setFilterType("Kanban"); setSortType("NULL"); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.kanban")}>
+                                    K
+                                </button>
+                                <button type="button" onClick={() => { setFilterType("Weekly"); setSortType("NULL"); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.weeklyPlanner")}>
+                                    W
+                                </button>
+                                <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortAZ")}>
+                                    <ArrowDownAZ size={18} />
+                                </button>
+                                <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortZA")}>
+                                    <ArrowUpZA size={18} />
+                                </button>
+                                <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.resetFilters")}>
+                                    ∅
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {displayedLists.map(list => {
+                        const typeConfig = {
+                            "To-Do": {
+                                icon: <ListChecks size={18} />,
+                                color: "text-blue-500",
+                                bg: "bg-blue-500/10",
+                                label: t("planner.todoList")
+                            },
+                            "Kanban": {
+                                icon: <Kanban size={18} />,
+                                color: "text-purple-500",
+                                bg: "bg-purple-500/10",
+                                label: t("planner.kanban")
+                            },
+                            "Weekly": {
+                                icon: <CalendarDays size={18} />,
+                                color: "text-green-500",
+                                bg: "bg-green-500/10",
+                                label: t("planner.weeklyPlanner")
+                            }
+                        };
+
+                        const config = typeConfig[list.type as keyof typeof typeConfig];
+
+                        return (
+                            <button
+                                key={list.id}
+                                type="button"
+                                onClick={() => openList(list)}
+                                className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
+                            >
+                                <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
+                                    {config?.icon ?? <ListChecks size={18} />}
+                                </div>
+
+                                <div className="flex flex-col min-w-0 flex-1">
+                                    <span className="text-base font-semibold truncate">
+                                        {list.title}
+                                    </span>
+                                    <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
+                                        {config?.label ?? list.type}
+                                    </span>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
-                {activeList.type === "Weekly" ? (
-    // collab: Weekly list
-    <WeeklyView tasks={activeList.fullTasks} onToggle={toggleTaskStatus} onDelete={deleteTask}
-        onDated={(taskId, dueDate) => showServerTasks(activeList.fullTasks.map(task => task.id === taskId ? {...task, dueDate} : task))}
-        onConflict={() => setReloadKey(key => key + 1)} />
+            <div className="flex flex-col gap-4 p-4 flex-1">
+                {activeList && (
+                    <>
+                        {activeList.title.trim().length > 0 && (
+                            <div className="flex items-center justify-center gap-4 mb-0">
+                                {activeList.id !== -1 && isEditingTitle ? (
+                                    <input
+                                        type="text"
+                                        value={newTitle}
+                                        onChange={(e) => setNewTitle(e.target.value)}
+                                        onBlur={() => setIsEditingTitle(false)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                                updateListTitle(newTitle);
+                                            }
+                                            console.log("active list id: ", activeList.id);
+                                        }}
+                                        autoFocus
+                                        className="text-3xl font-bold underline underline-offset-8"
+                                    />
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingTitle(true)}
+                                        className="txt text-3xl font-bold underline underline-offset-8"
+                                    >
+                                        {activeList.title}
+                                    </button>
+                                )}
+
+                                <div className="relative" ref={listMenuRef}>
+                                    <button className="btn btn-primary text-2xl" onClick={toggleListMenu}>
+                                        =
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost btn-circle text-error hover:bg-error/10"
+                                        onClick={closeList}
+                                        title={t("planner.closeList")}
+                                    >
+                                        <X size={20} />
+                                    </button>
+
+                                    {showListMenu && (
+                                        <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}>
+                                                {t("planner.addTask")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}>
+                                                {t("planner.deleteList")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}>
+                                                {t("planner.renameList")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}>
+                                                {t("planner.invite")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}>
+                                                {t("planner.infos")}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        <ListViewers viewers={viewers} />
+
+                        <div ref={inviteInputRef}>
+                            {showInviteInput && (
+                                <>
+                                    <input
+                                        type="text"
+                                        className="input input-bordered w-4/5"
+                                        placeholder={t("planner.username")}
+                                        value={invitUsername}
+                                        onChange={(event) => setInvitUsername(event.target.value)}
+                                        onKeyDown={pressEnterInvite}
+                                        autoFocus
+                                    />
+                                    <button className="btn btn-primary" onClick={inviteToList}>
+                                        {t("planner.invite")}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+
+                        <div ref={taskInputRef}>
+                            {showTaskInput && (
+                                <>
+                                    <input
+                                        type="text"
+                                        className="input input-bordered w-4/5"
+                                        placeholder={t("planner.writeTasks")}
+                                        value={taskName}
+                                        onChange={(event) => setTaskName(event.target.value)}
+                                        onKeyDown={pressEnterTask}
+                                        autoFocus
+                                    />
+                                    <button className="btn btn-primary" onClick={addTaskButton}>
+                                        {t("planner.addTask")}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+{activeList.type === "Weekly" ? (
+    <WeeklyView
+        tasks={activeList.fullTasks}
+        onToggle={toggleTaskStatus}
+        onDelete={deleteTask}
+        onDated={(taskId, dueDate) =>
+            showServerTasks(
+                activeList.fullTasks.map(task =>
+                    task.id === taskId
+                        ? { ...task, dueDate }
+                        : task
+                )
+            )
+        }
+        onConflict={() => setReloadKey(key => key + 1)}
+    />
 ) : activeList.type === "Kanban" ? (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-[90%] mx-auto">
         {[
-            { id: "todo", title: "To Do" },
-            { id: "progress", title: "In Progress" },
-            { id: "done", title: "Done" }
+            { id: "todo", title: t("planner.toDo") },
+            { id: "progress", title: t("planner.inProgress") },
+            { id: "done", title: t("planner.done") }
         ].map(column => (
             <div
                 key={column.id}
@@ -1338,12 +1448,14 @@ const displayedLists = filterList();
                     setHoveredColumn(column.id);
                 }}
                 onDragLeave={() => setHoveredColumn(null)}
-                onDrop={() => handleKanbanDrop(column.id as Task["column"])}
+                onDrop={() =>
+                    handleKanbanDrop(column.id as Task["column"])
+                }
                 className={`rounded-xl p-4 h-[500px] overflow-y-auto transition-colors ${
-    hoveredColumn === column.id
-        ? "bg-green-500/20 border-2 border-green-500"
-        : "bg-base-200"
-}`}
+                    hoveredColumn === column.id
+                        ? "bg-green-500/20 border-2 border-green-500"
+                        : "bg-base-200"
+                }`}
             >
                 <h2 className="text-xl font-bold mb-4">
                     {column.title}
@@ -1367,7 +1479,10 @@ const displayedLists = filterList();
                                 onDrop={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    handleKanbanDrop(column.id as Task["column"], task.id);
+                                    handleKanbanDrop(
+                                        column.id as Task["column"],
+                                        task.id
+                                    );
                                 }}
                                 onDragEnd={() => {
                                     setDraggedTaskId(null);
@@ -1385,23 +1500,18 @@ const displayedLists = filterList();
                                 }`}
                             >
                                 <div className="flex justify-between items-start gap-2">
-
                                     <h3 className="font-semibold">
                                         {task.title}
                                     </h3>
 
-                                    {/* Owner logo */}
                                     <div className="w-8 h-8 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">
                                         {task.owner
                                             ? task.owner.slice(0, 2).toUpperCase()
                                             : "?"}
                                     </div>
-
                                 </div>
 
-                                {/* Open task button */}
                                 <div className="flex justify-end mt-3">
-
                                     <button
                                         type="button"
                                         onClick={(e) => {
@@ -1410,9 +1520,8 @@ const displayedLists = filterList();
                                         }}
                                         className="btn btn-sm btn-outline"
                                     >
-                                        Open task
+                                        {t("planner.openTask")}
                                     </button>
-
                                 </div>
                             </div>
                         ))}
@@ -1421,81 +1530,140 @@ const displayedLists = filterList();
         ))}
     </div>
 ) : activeList.fullTasks.length === 0 ? (
-    <p className="text-xl text-gray-500 text-center">Empty tasks list</p>
+    <p className="text-xl text-gray-500 text-center">
+        {t("planner.emptyTasks")}
+    </p>
 ) : (
     <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3 items-center">
-        {[...activeList.fullTasks].sort((a, b) => a.position - b.position).map(task => (
-            <div key={task.id} className="flex flex-row items-center gap-3 w-4/5 min-w-0">
-                <div draggable onDragStart={() => handleDragStart(task.id)}
-                    onDragOver={(e) => { e.preventDefault(); setHoveredTaskId(task.id); }}
-                    onDragLeave={() => setHoveredTaskId(null)}
-                    onDrop={() => handleDrop(task.id)}
-                    onDragEnd={() => { setDraggedTaskId(null); setHoveredTaskId(null); }}
-                    className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200 ${draggedTaskId === task.id ? "opacity-40" : "opacity-100"} ${hoveredTaskId === task.id && draggedTaskId !== task.id ? "border-green-500 bg-green-500/20 scale-[1.01]" : ""}`}>
-                    <div className="flex-1 min-w-0">
-                        {editingTaskId === task.id ? (
-                            <input type="text" value={newTitleTask} className="w-full min-w-0 px-0 py-1 text-base sm:text-xl font-semibold bg-transparent border-0 border-b border-blue-500 outline-none"
-                                onChange={(event) => setNewTitleTask(event.target.value)} onKeyDown={pressEnterTaskUpdate} autoFocus />
-                        ) : (
-                            <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
-                                {task.title}
-                            </h3>
-                        )}
-                    </div>
-                    <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-pressed={task.status}
-                        className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"}`}>
-                        {task.status && <span className="text-sm font-bold">✓</span>}
-                    </button>
-                </div>
-                <div className="text-xs">
-                    <button type="button" onClick={() => deleteTask(task.id)} className="w-10 h-10 text-red-500 text-xl">🗑️</button>
-                    delete
-                </div>
-                <div className="text-xs">
-                    <button type="button" onClick={() => updateTask(task)} className="w-10 h-10 text-red-500 text-xl">✏️</button>
-                    update
-                </div>
-            </div>
-        ))}
-    </div>)}
-   {showTaskDetails && selectedTask && (
-        <TaskDetails
-            task={selectedTask}
-            authorizedUsers={taskAuthorizedUsers}
-            canEdit={canEdit}
-            onClose={closeTaskDetails}
-            onChange={(updatedTask) => {
-                setSelectedTask(updatedTask);
-            }}
-        />
-    )}
-    {showListPermissions && activeList.id !== -1 && (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        {[...activeList.fullTasks]
+            .sort((a, b) => a.position - b.position)
+            .map(task => (
+                <div
+                    key={task.id}
+                    className="flex flex-row items-center gap-3 w-4/5 min-w-0"
+                >
+                    <div
+                        draggable
+                        onDragStart={() => handleDragStart(task.id)}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            setHoveredTaskId(task.id);
+                        }}
+                        onDragLeave={() => setHoveredTaskId(null)}
+                        onDrop={() => handleDrop(task.id)}
+                        onDragEnd={() => {
+                            setDraggedTaskId(null);
+                            setHoveredTaskId(null);
+                        }}
+                        className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200 ${
+                            draggedTaskId === task.id
+                                ? "opacity-40"
+                                : "opacity-100"
+                        } ${
+                            hoveredTaskId === task.id &&
+                            draggedTaskId !== task.id
+                                ? "border-green-500 bg-green-500/20 scale-[1.01]"
+                                : ""
+                        }`}
+                    >
+                        <div className="flex-1 min-w-0">
+                            {editingTaskId === task.id ? (
+                                <input
+                                    type="text"
+                                    value={newTitleTask}
+                                    className="w-full min-w-0 px-0 py-1 text-base sm:text-xl font-semibold bg-transparent border-0 border-b border-blue-500 outline-none"
+                                    onChange={(event) =>
+                                        setNewTitleTask(event.target.value)
+                                    }
+                                    onKeyDown={pressEnterTaskUpdate}
+                                    autoFocus
+                                />
+                            ) : (
+                                <h3
+                                    className={`txt text-base sm:text-xl font-semibold break-words ${
+                                        task.status
+                                            ? "line-through text-gray-400"
+                                            : ""
+                                    }`}
+                                >
+                                    {task.title}
+                                </h3>
+                            )}
+                        </div>
 
+                        <button
+                            type="button"
+                            onClick={() => toggleTaskStatus(task.id)}
+                            aria-pressed={task.status}
+                            className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${
+                                task.status
+                                    ? "bg-green-500 border-green-500 text-white"
+                                    : "bg-white border-gray-400 hover:border-green-500"
+                            }`}
+                        >
+                            {task.status && (
+                                <span className="text-sm font-bold">✓</span>
+                            )}
+                        </button>
+                    </div>
+
+                    <div className="text-xs">
+                        <button
+                            type="button"
+                            onClick={() => deleteTask(task.id)}
+                            className="w-10 h-10 text-red-500 text-xl"
+                        >
+                            🗑️
+                        </button>
+                        {t("planner.delete")}
+                    </div>
+
+                    <div className="text-xs">
+                        <button
+                            type="button"
+                            onClick={() => updateTask(task)}
+                            className="w-10 h-10 text-red-500 text-xl"
+                        >
+                            ✏️
+                        </button>
+                        {t("planner.update")}
+                    </div>
+                </div>
+            ))}
+    </div>
+)}
+{showTaskDetails && selectedTask && (
+    <TaskDetails
+        task={selectedTask}
+        authorizedUsers={taskAuthorizedUsers}
+        canEdit={canEdit}
+        onClose={closeTaskDetails}
+        onChange={(updatedTask) => {
+            setSelectedTask(updatedTask);
+        }}
+    />
+)}
+
+{showListPermissions && activeList.id !== -1 && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
         <ListPermissions
             listId={activeList.id}
             title={activeList.title}
             owner={activeList.owner}
             ownerId={activeList.ownerId}
-            // currentUserId={currentUserId}
             createdAt={activeList.createdAt}
             updatedAt={activeList.updatedAt}
             isPrivate={activeList.private}
-
             allowedToRead={readUsers}
             allowedToModify={modifyUsers}
-
             onClose={() => setShowListPermissions(false)}
-
             onPermissionChange={handlePermissionChange}
-
             onPrivateChange={(isPrivate) => {
                 console.log(isPrivate);
             }}
         />
-
     </div>
-    )}
+)}
             </>
         )}
         </div>
@@ -1511,55 +1679,50 @@ const displayedLists = filterList();
             />
         )}
     </div>
-    
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
 
-            <p className="text-sm text-gray-400">
-                © 2026 Peerly - All rights reserved
-            </p>
+        <p className="text-sm text-gray-400">
+            © 2026 Peerly - {t("planner.allRightsReserved")}
+        </p>
 
-            <div className="flex gap-5 text-sm">
+        <div className="flex gap-5 text-sm">
 
-                <button
-                    type="button"
-                    onClick={() => setLegalPage("privacy")}
-                    className="hover:text-primary"
-                >
-                    Privacy Policy
-                </button>
+            <button
+                type="button"
+                onClick={() => setLegalPage("privacy")}
+                className="hover:text-primary"
+            >
+                {t("planner.privacyPolicy")}
+            </button>
 
-                <button
-                    type="button"
-                    onClick={() => setLegalPage("terms")}
-                    className="hover:text-primary"
-                >
-                    Terms of Use
-                </button>
+            <button
+                type="button"
+                onClick={() => setLegalPage("terms")}
+                className="hover:text-primary"
+            >
+                {t("planner.termsOfUse")}
+            </button>
 
-                <a href="/about" className="hover:text-primary">
-                    About
-                </a>
+            <a href="/about" className="hover:text-primary">
+                {t("planner.about")}
+            </a>
 
-            </div>
         </div>
-    </footer>
-    
-    {legalPage && (
-    <div className="fixed inset-0 z-[100] bg-black/60
-        flex items-center justify-center p-4">
+    </div>
+</footer>
 
-        <div className="bg-base-100 text-base-content
-            rounded-xl shadow-xl w-full max-w-3xl
-            max-h-[85vh] flex flex-col">
+{legalPage && (
+    <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
 
-            <div className="flex justify-between items-center
-                p-5 border-b">
+        <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+
+            <div className="flex justify-between items-center p-5 border-b">
 
                 <h2 className="text-xl font-bold">
                     {legalPage === "privacy"
-                        ? "Privacy Policy"
-                        : "Terms of Use"}
+                        ? t("planner.privacyPolicy")
+                        : t("planner.termsOfUse")}
                 </h2>
 
                 <button
@@ -1585,6 +1748,9 @@ const displayedLists = filterList();
         </div>
     </div>
 )}
-</div>);
-} 
-export default Planner
+</div>
+);
+
+}
+
+export default Planner;

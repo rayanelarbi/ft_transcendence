@@ -1,29 +1,22 @@
-function TermsOfUse() {
-    return (
-        <div className="space-y-5 text-sm leading-7">
+import { useTranslation } from "react-i18next";
 
-            <p className="text-gray-500">
-                Last updated: December 6, 2026
-            </p>
+import TermsOfUseENG from "../i18n/TermsOfUse_eng";
+import TermsOfUseFR from "../i18n/TermsOfUse_fr";
+import TermsOfUseES from "../i18n/TermsOfUse_es";
 
-            <section>
-                <h3 className="font-bold text-lg">
-                    1. Introduction
-                </h3>
-                <p>
-                    Welcome to Peerly. Peerly is a collaborative
-                    planning application that allows users to
-                    create, manage, organize and share tasks.
-                    We respect your privacy and are committed
-                    to protecting your personal data.
-                </p>
-            </section>
+function PrivacyPolicy() {
+    const { i18n } = useTranslation();
 
-            {/* Ajouter ici les autres sections
-                du document Privacy Policy */}
+    const language = i18n.resolvedLanguage || i18n.language;
 
-        </div>
-    );
+    if (language.toLowerCase().startsWith("fr")) {
+        return <TermsOfUseFR />;
+    }
+    if (language.startsWith("es")) {
+        return <TermsOfUseES />;
+    }
+
+    return <TermsOfUseENG />;
 }
 
-export default TermsOfUse;
+export default PrivacyPolicy;
