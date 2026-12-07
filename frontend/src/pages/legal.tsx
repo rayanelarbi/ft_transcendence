@@ -57,7 +57,7 @@ export default function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
 
 					<section className="peer-card p-6 border border-base-300 rounded-lg">
 						<h2 className="font-semibold text-lg mb-2 text-primary">{content.contactLabel}</h2>
-						<a href={`mailto:${content.contactEmail}`} className="peer-link-strong text-sm">{content.contactEmail}</a>
+						<p className="text-sm leading-relaxed text-base-content/80">{content.contactText}</p>
 					</section>
 				</div>
 			</main>

@@ -525,10 +525,15 @@ function Friends() {
           </div>
 
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSearch}>
-            <label className="input input-lg w-full border-base-content/15 bg-base-300 focus-within:border-primary">
+            <label
+              htmlFor="friend-search"
+              className="input input-lg w-full border-base-content/15 bg-base-300 focus-within:border-primary"
+            >
               <Search aria-hidden="true" className="size-5 text-base-content/45" />
               <span className="sr-only">{t('friendsPage.search.label')}</span>
               <input
+                id="friend-search"
+                name="friendSearch"
                 type="search"
                 value={searchInput}
                 maxLength={50}

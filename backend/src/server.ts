@@ -15,7 +15,9 @@ export class Server {
 
   constructor(
   ) {
-    this.server = Fastify();
+    // Nginx terminates TLS and forwards the original protocol through
+    // X-Forwarded-Proto. Trusting that proxy lets secure cookies work correctly.
+    this.server = Fastify({ trustProxy: true });
   }
 
   private async registerPlugins(): Promise<void> {

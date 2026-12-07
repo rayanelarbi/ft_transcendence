@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  CalendarClock,
   CalendarDays,
   House,
   LogOut,
@@ -15,6 +16,7 @@ import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
 import LanguageSwitcher from "./LanguageSwitcher";
+import NotificationMenu from "./NotificationMenu";
 import { useChat } from "./chat/chatContext";
 
 type NavigationItem = {
@@ -80,6 +82,11 @@ function AppHeader() {
       icon: CalendarDays,
       path: "/planner",
     },
+    {
+      labelKey: "home.navigation.schedule",
+      icon: CalendarClock,
+      path: "/schedule",
+    },
     { labelKey: "home.navigation.profile", icon: UserRound, path: "/profile" },
     {
       labelKey: "home.navigation.settings",
@@ -108,6 +115,7 @@ function AppHeader() {
 
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
+              <NotificationMenu />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -159,7 +167,7 @@ function AppHeader() {
         aria-label={t("home.navigation.label")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-base-content/10 bg-base-200/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <ul className="mx-auto grid max-w-2xl grid-cols-6 px-1 py-1">
+        <ul className="mx-auto grid max-w-2xl grid-cols-7 px-1 py-1">
           {navigationItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
             <li key={labelKey} className="min-w-0">
               <NavLink
