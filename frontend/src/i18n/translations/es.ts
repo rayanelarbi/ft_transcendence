@@ -491,7 +491,7 @@ const es = {
     },
     analytics: {
       title: 'Estadísticas',
-      subtitle: 'Tu actividad en Peerly y en 42, actualizada cada 30 segundos mientras la página está abierta',
+      subtitle: 'Tu actividad en Peerly y en 42, actualizada en directo mientras la página está abierta',
       updatedAt: 'actualizado a las {{time}}',
       refresh: 'Actualizar ahora',
       loading: 'Cargando tus estadísticas...',
