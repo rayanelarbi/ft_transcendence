@@ -14,9 +14,9 @@ type ListPermissionsProps = {
     updatedAt: string;
     isPrivate: boolean;
     ownerId: number;
-    // currentUserId: number;
     allowedToRead: AuthorizedUser[];
     allowedToModify: AuthorizedUser[];
+    canEdit: boolean;
 
     onClose: () => void;
 
@@ -34,12 +34,12 @@ function ListPermissions({
     title,
     owner,
     ownerId,
-    // currentUserId,
     createdAt,
     updatedAt,
     isPrivate,
     allowedToRead = [],
     allowedToModify = [],
+    canEdit,
     onClose,
     onPermissionChange,
     onPrivateChange
@@ -139,6 +139,7 @@ function ListPermissions({
                     <input
                         type="checkbox"
                         checked={isPrivate}
+                        disabled={!canEdit}
                         onChange={e =>
                             onPrivateChange(e.target.checked)
                         }
@@ -179,7 +180,7 @@ function ListPermissions({
 
                 {authorizedUsers.map(user => {
                         const isOwner = user.id === ownerId;
-                        const canManagePermissions = true;
+                        const canManagePermissions = canEdit;
 
                         return (
 

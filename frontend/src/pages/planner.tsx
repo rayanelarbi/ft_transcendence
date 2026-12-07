@@ -128,6 +128,7 @@ function Planner() {
     const listSearchRef = useRef<HTMLDivElement>(null);
     const typeOfListRef = useRef<HTMLDivElement>(null);
     const inviteInputRef =  useRef<HTMLDivElement>(null);
+    const inputNewListRef = useRef<HTMLDivElement>(null);
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
 
@@ -318,6 +319,11 @@ async function closeTaskDetails() {
     async function inviteToList()
     {
         // console.log(invitUsername);
+        if (!canEdit) {
+            alert("You don't have permission to invite someone.");
+            setShowInviteInput(false);
+            return;
+        }
         const idList= activeList.id;
         const username= invitUsername;
         try{
@@ -574,6 +580,10 @@ async function handlePermissionChange(
     async function deleteList()
     {
         setShowListMenu(false)
+        if (!canEdit) {
+            alert("You don't have permission to delete list.");
+            return;
+        }
         const activeId= activeList.id
         try {
             const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/deleteList`,
@@ -608,6 +618,10 @@ async function handlePermissionChange(
 
     async function deleteTask(taskId: number)
     {
+        if (!canEdit) {
+            alert("You don't have permission to delete task.");
+            return;
+        }
         try {
             const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/deleteTask`,
             {
@@ -703,8 +717,10 @@ async function handlePermissionChange(
             {setShowInviteInput(false);}
         if ( importMenuRef.current && !importMenuRef.current.contains(event.target as Node))
             {setShowImportMenu(false);}
+        if ( inputNewListRef.current && !inputNewListRef.current.contains(event.target as Node))
+            {setShowNewList(false);}
         };
-
+        
         document.addEventListener("mousedown", handleClickOutside);
         return () => {document.removeEventListener("mousedown", handleClickOutside);};
     }, []);
@@ -1005,6 +1021,11 @@ const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>
 async function createTask() {
     if (!activeList || !taskName.trim())
         return;
+    if (!canEdit) {
+        alert("You don't have permission to create tasks in this list.");
+        setShowTaskInput(false)
+        return;
+    }
 
     const newTask ={
         id: Date.now(),
@@ -1029,7 +1050,7 @@ async function createTask() {
 
         if(response.status === 403)
         {
-            alert("You don't seem to have the correct rights for this action.");
+            alert(response.statusText);
             return;
         }
         if (!response.ok) {
@@ -1054,7 +1075,7 @@ async function createTask() {
         
     } catch (error) {
         // console.error("Erreur :", error);
-        alert(error);
+        alert("Could not create the task. Please try again.");
     }
 }
 
@@ -1094,7 +1115,7 @@ return (
         <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
             {/* <LanguageSwitcher /> */}
 
-            <div className="flex flex-row items-start gap-3 min-w-0">
+            <div className="flex flex-row items-start gap-3 min-w-0" ref={inputNewListRef}>
                 {showNewList && (
                     <>
                         <input
@@ -1606,6 +1627,7 @@ return (
             isPrivate={activeList.private}
             allowedToRead={readUsers}
             allowedToModify={modifyUsers}
+            canEdit={canEdit}
             onClose={() => setShowListPermissions(false)}
             onPermissionChange={handlePermissionChange}
             onPrivateChange={(isPrivate) => {
