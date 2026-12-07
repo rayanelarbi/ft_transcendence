@@ -69,6 +69,65 @@ const guardPage: listResponse={
     // authorizedPeople: []
 }
 
+// collab: the server names a task's description `description`; the page reads `desc`
+type ServerTask = Task & { description?: string | null };
+type ServerList = Omit<listResponse, "fullTasks"> & { fullTasks?: ServerTask[] };
+
+// Fetches the user's lists; the component stores them (no state set here, so effects may call it)
+async function fetchPlannerSession(): Promise<{userId: number, lists: listResponse[]} | undefined>
+{
+    try{
+        const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
+        {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({})
+        });
+
+        if (!response.ok) 
+            {throw new Error("Error getting user plannerInfos");}
+
+        const ret = await response.json();
+        const userId = ret.id;
+        let session = ret.list;
+
+        if (!Array.isArray(session)) {
+            session = [];
+        }
+
+        const normalizedSession: listResponse[] = session.map((list: ServerList) => ({
+            ...list,
+            allowedToRead: Array.isArray(list.allowedToRead)
+                ? list.allowedToRead
+                : [],
+            allowedToModify: Array.isArray(list.allowedToModify)
+                ? list.allowedToModify
+                : [],
+            authorizedToRead: Array.isArray(list.authorizedToRead)
+                ? list.authorizedToRead
+                : [],
+            authorizedToModify: Array.isArray(list.authorizedToModify)
+                ? list.authorizedToModify
+                : [],
+            // collab: the server names the description `description`, the page reads `desc`
+            fullTasks: Array.isArray(list.fullTasks)
+                ? list.fullTasks.map((task: ServerTask) => ({...task, desc: task.desc ?? task.description ?? ""}))
+                : [],
+            tasks: Array.isArray(list.tasks)
+                ? list.tasks
+                : []
+        }));
+
+        return {userId, lists: normalizedSession};
+    }
+    catch (error) {
+        console.error("Erreur :", error);
+    }
+}
+
 function Planner() {
     const [showNewList, setShowNewList] = useState(false)
     const [showTaskInput, setShowTaskInput] = useState(false);
@@ -136,7 +195,7 @@ function Planner() {
     async function openTaskDetails(task: Task) {
         const normalizedTask: Task = {
             ...task,
-            desc: task.desc ?? (task as any).description ?? ""
+            desc: task.desc ?? (task as ServerTask).description ?? ""
         };
 
         setSelectedTask(normalizedTask);
@@ -776,66 +835,22 @@ async function handlePermissionChange(
 
     async function getSessionDisplay()
     {
-        try{
-            const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/getList`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({})
-            });
-
-            if (!response.ok) 
-                {throw new Error("Error getting user plannerInfos");}
-
-            const ret = await response.json();
-            const userId = ret.id;
-            setCurrentUserId(userId);
-            let session = ret.list;
-
-            if (!Array.isArray(session)) {
-                session = [];
-            }
-
-            const normalizedSession: listResponse[] = session.map((list: any) => ({
-                ...list,
-                allowedToRead: Array.isArray(list.allowedToRead)
-                    ? list.allowedToRead
-                    : [],
-                allowedToModify: Array.isArray(list.allowedToModify)
-                    ? list.allowedToModify
-                    : [],
-                authorizedToRead: Array.isArray(list.authorizedToRead)
-                    ? list.authorizedToRead
-                    : [],
-                authorizedToModify: Array.isArray(list.authorizedToModify)
-                    ? list.authorizedToModify
-                    : [],
-                // collab: the server names the description `description`, the page reads `desc`
-                fullTasks: Array.isArray(list.fullTasks)
-                    ? list.fullTasks.map((task: Task & { description?: string | null }) => ({...task, desc: task.desc ?? task.description ?? ""}))
-                    : [],
-                tasks: Array.isArray(list.tasks)
-                    ? list.tasks
-                    : []
-            }));
-
-            setList(normalizedSession);
-
-            return normalizedSession;
-        }
-        catch (error) {
-            console.error("Erreur :", error);
-        }
+        const session = await fetchPlannerSession();
+        if (!session)
+            return;
+        setCurrentUserId(session.userId);
+        setList(session.lists);
+        return session.lists;
     }
 
     useEffect(() => {
         // collab: also refetched when another user changes the open list; the open list shows the fresh copy
-        void getSessionDisplay().then(session => {
-            if (session)
-                setActiveList(prev => session.find(list => list.id === prev.id) ?? prev)
+        void fetchPlannerSession().then(session => {
+            if (!session)
+                return;
+            setCurrentUserId(session.userId);
+            setList(session.lists);
+            setActiveList(prev => session.lists.find(list => list.id === prev.id) ?? prev)
         });
     }, [reloadKey]); // collab:
 
