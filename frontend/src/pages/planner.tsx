@@ -95,9 +95,21 @@ function Planner() {
     const [filterType, setFilterType] = useState("ALL")
     // collab: bumped to fetch the lists again when another user changes the open one
     const [reloadKey, setReloadKey] = useState(0);
+    // const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
+    //     onChanged: () => setReloadKey(key => key + 1),
+    //     onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
+    // });
     const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
         onChanged: () => setReloadKey(key => key + 1),
-        onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
+
+        onRemoved: () => {
+            setActiveList(guardPage);
+            setReloadKey(key => key + 1);
+        },
+
+        onInvited: () => {
+            setReloadKey(key => key + 1);
+        },
     });
     const [showListPermissions, setShowListPermissions] = useState(false);
     const [readUsers, setReadUsers] = useState<AuthorizedUser[]>([]);
@@ -319,7 +331,7 @@ async function closeTaskDetails() {
                 body: JSON.stringify({id: idList, invited: username})
             });
 
-            console.log("///////INVITE RESPONSE: ", response);
+            // console.log("///////INVITE RESPONSE: ", response);
             if (response.status === 404) {
                 alert("List doesn't seem to exist.");
                 return;
@@ -944,7 +956,7 @@ const pressEnterInvite = (event: React.KeyboardEvent<HTMLInputElement>) => {
         // console.log(invitUsername);
         event.preventDefault();
         inviteToList();
-        setInvitUsername("");
+        // setInvitUsername("");
     }
 };
 
@@ -1015,6 +1027,11 @@ async function createTask() {
             body: JSON.stringify(newTask)
         });
 
+        if(response.status === 403)
+        {
+            alert("You don't seem to have the correct rights for this action.");
+            return;
+        }
         if (!response.ok) {
             throw new Error("Error creating a task !");
         }
@@ -1036,7 +1053,8 @@ async function createTask() {
         setTaskName("");
         
     } catch (error) {
-        console.error("Erreur :", error);
+        // console.error("Erreur :", error);
+        alert(error);
     }
 }
 
@@ -1259,7 +1277,7 @@ return (
                                             if (e.key === "Enter") {
                                                 updateListTitle(newTitle);
                                             }
-                                            console.log("active list id: ", activeList.id);
+                                            // console.log("active list id: ", activeList.id);
                                         }}
                                         autoFocus
                                         className="text-3xl font-bold underline underline-offset-8"

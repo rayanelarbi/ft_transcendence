@@ -286,6 +286,8 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
         if(!isAllowedToModify)
             await Service.addUserToModifyList(app, listId, user.id);
         Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
+        // Notify the invited user, even if they haven't joined the list room
+        app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId}) //updated: for invited list user
         return(rep.code(200).send());
     } catch (error) {
         return(rep.code(500).send());
