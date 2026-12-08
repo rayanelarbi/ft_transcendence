@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'6a358122a5c2ac8a7ed36ba8e436bef98c00173a1df5cac1e6853fede6f19f9e'>;
+  StorageHashBase<'97dbb142cf6aa667c950496a54ead1849547d6a7210f7dece8a2f3ca4a8ba041'>;
 export type ExecutionHash =
   ExecutionHashBase<'0f4e525370f3b3bb51d1a82158c19ffa3a89c5c7da8aec462514b89d34cca0d4'>;
 export type ProfileHash =
@@ -242,7 +242,10 @@ type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
       readonly ConversationMember: {
-        readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+        readonly role: {
+          readonly output: 'OWNER' | 'MEMBER' | 'ADMIN';
+          readonly input: 'OWNER' | 'MEMBER' | 'ADMIN';
+        };
       };
       readonly Friendship: {
         readonly status: {
@@ -308,7 +311,10 @@ export type FieldInputTypes = FieldTypesFromDomain<
 type ColumnTypeOverrides = {
   readonly public: {
     readonly ConversationMember: {
-      readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+      readonly role: {
+        readonly output: 'OWNER' | 'MEMBER' | 'ADMIN';
+        readonly input: 'OWNER' | 'MEMBER' | 'ADMIN';
+      };
     };
     readonly Friendship: {
       readonly status: {
@@ -1993,7 +1999,7 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly ConversationRole: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['OWNER', 'MEMBER'];
+              readonly values: readonly ['OWNER', 'MEMBER', 'ADMIN'];
             };
             readonly FriendshipStatus: {
               readonly kind: 'valueSet';
@@ -3342,6 +3348,7 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'OWNER'; readonly value: 'OWNER' },
               { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             ];
           };
           readonly FriendshipStatus: {
@@ -3390,6 +3397,7 @@ type ContractBase = Omit<
           readonly ConversationRole: readonly [
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
             { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
           ];
           readonly FriendshipStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },

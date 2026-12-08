@@ -79,6 +79,10 @@
               {
                 "name": "MEMBER",
                 "value": "MEMBER"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
               }
             ]
           },
@@ -2331,8 +2335,8 @@
             "ConversationMember": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('OWNER', 'MEMBER')",
-                  "name": "ConversationMember_role_check_bbc4be0d",
+                  "expression": "\"role\" IN ('OWNER', 'MEMBER', 'ADMIN')",
+                  "name": "ConversationMember_role_check_d35599c4",
                   "prefix": "ConversationMember_role_check"
                 }
               ],
@@ -3847,7 +3851,8 @@
               "kind": "valueSet",
               "values": [
                 "OWNER",
-                "MEMBER"
+                "MEMBER",
+                "ADMIN"
               ]
             },
             "FriendshipStatus": {
@@ -3885,7 +3890,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6a358122a5c2ac8a7ed36ba8e436bef98c00173a1df5cac1e6853fede6f19f9e"
+    "storageHash": "97dbb142cf6aa667c950496a54ead1849547d6a7210f7dece8a2f3ca4a8ba041"
   },
   "execution": {
     "executionHash": "0f4e525370f3b3bb51d1a82158c19ffa3a89c5c7da8aec462514b89d34cca0d4",

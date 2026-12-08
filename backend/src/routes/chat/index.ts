@@ -19,6 +19,7 @@ import {
   markConversationRead,
   planConversation,
   renameConversation,
+  updateMemberRole
 } from '../../service/chat.ts'
 import {
   notifyConversationRead,
@@ -46,6 +47,8 @@ import {
   type RenameConversationRoute,
   SendMessageSchema,
   type SendMessageRoute,
+  UpdateMemberRoleSchema,
+type UpdateMemberRoleRoute,
 } from '../../schema/chat.ts'
 // Autoload only loads index.ts in a folder that has one: the socket route is
 // registered here
@@ -206,8 +209,11 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       await ensureGroupOwner(fastify, conversationId)
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      if (membership?.role !== 'OWNER') {
-        return reply.code(403).send({ error: 'Only the owner can rename this group' })
+      // if (membership?.role !== 'OWNER') {
+      //   return reply.code(403).send({ error: 'Only the owner can rename this group' })
+      // }
+      if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
+        return reply.code(403).send({ error: 'Insufficient permissions to rename this group' })
       }
 
       await renameConversation(fastify, conversationId, request.body.name.trim())
@@ -347,8 +353,11 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       await ensureGroupOwner(fastify, conversationId)
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      if (membership?.role !== 'OWNER') {
-        return reply.code(403).send({ error: 'Only the owner can add members' })
+      // if (membership?.role !== 'OWNER') {
+      //   return reply.code(403).send({ error: 'Only the owner can add members' })
+      // }
+      if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
+        return reply.code(403).send({ error: 'Insufficient permissions to add members' })
       }
 
       const { userIds } = request.body
@@ -379,6 +388,77 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
+
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      return reply.code(200).send({ conversation })
+    },
+  )
+
+  fastify.patch<UpdateMemberRoleRoute>(
+    '/conversations/:conversationId/members/:userId/role',
+    {
+      onRequest: [fastify.authenticate],
+      schema: UpdateMemberRoleSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
+
+      const { conversationId, userId } = request.params
+
+      const target = await findMembership(fastify, conversationId, sessionUser.id)
+        && await findConversation(fastify, conversationId)
+
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
+
+      if (!target.isGroup) {
+        return reply.code(400).send({ error: 'Only group members have roles' })
+      }
+
+      await ensureGroupOwner(fastify, conversationId)
+
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
+
+      if (membership?.role !== 'OWNER') {
+        return reply.code(403).send({ error: 'Only the owner can manage member roles' })
+      }
+
+      if (userId === sessionUser.id) {
+        return reply.code(400).send({ error: 'You cannot change your own role' })
+      }
+
+      const targetMembership = await findMembership(fastify, conversationId, userId)
+
+      if (!targetMembership) {
+        return reply.code(404).send({ error: 'Member not found' })
+      }
+
+      if (targetMembership.role === 'OWNER') {
+        return reply.code(400).send({ error: 'Cannot change the owner role' })
+      }
+
+      await updateMemberRole(
+        fastify,
+        conversationId,
+        userId,
+        request.body.role,
+      )
+
+      await notifyConversationUpdated(fastify, conversationId)
+
+      const conversation = await getConversationSummary(
+        fastify,
+        conversationId,
+        sessionUser.id,
+      )
 
       if (!conversation) {
         return reply.code(404).send({ error: NOT_FOUND })

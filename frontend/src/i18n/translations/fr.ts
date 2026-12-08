@@ -429,6 +429,9 @@ const fr = {
         leaveConfirm: 'Quitter ce groupe ? Tu ne verras plus ses messages.',
         close: 'Fermer',
         error: 'La modification n’a pas pu être enregistrée. Réessaie.',
+        "admin": "Administrateur",
+        "makeAdmin": "Promouvoir ADMIN",
+        "removeAdmin": "Retirer ADMIN"
       },
       block: {
         title: 'Bloquer {{name}} ?',

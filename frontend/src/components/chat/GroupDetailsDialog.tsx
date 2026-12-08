@@ -8,6 +8,7 @@ import {
   GROUP_MAX_INVITES,
   leaveConversation,
   renameConversation,
+  updateMemberRole,
   type ChatUser,
   type ConversationSummary,
 } from '../../services/chatApi'
@@ -42,14 +43,22 @@ function GroupDetailsDialog({
   const [name, setName] = useState(conversation.name ?? '')
   const [toAdd, setToAdd] = useState<ChatUser[]>([])
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | null>(null)
+  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | 'role' | null>(null)
   const [busyMemberId, setBusyMemberId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // const isOwner = conversation.members.some((member) =>
+  //   member.id === currentUserId && member.role === 'OWNER')
   const isOwner = conversation.members.some((member) =>
-    member.id === currentUserId && member.role === 'OWNER')
-  const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
+  member.id === currentUserId && member.role === 'OWNER')
 
-  const run = async (action: 'rename' | 'add' | 'leave' | 'block', task: () => Promise<void>) => {
+  const isAdmin = conversation.members.some((member) =>
+    member.id === currentUserId && member.role === 'ADMIN')
+
+  const canManageGroup = isOwner || isAdmin
+    const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
+
+  // const run = async (action: 'rename' | 'add' | 'leave' | 'block', task: () => Promise<void>) => {
+  const run = async (action: 'rename' | 'add' | 'leave' | 'block' | 'role',task: () => Promise<void>,) => {
     setBusy(action)
     setError(null)
     try {
@@ -90,6 +99,38 @@ function GroupDetailsDialog({
     })
   }
 
+//   const changeRole = (member: ChatUser & { role: 'OWNER' | 'ADMIN' | 'MEMBER' }) => {
+//   const newRole = member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'
+
+//   void run('role', async () => {
+//     const updated = await updateMemberRole(
+//       conversation.id,
+//       member.id,
+//       newRole,
+//     )
+
+//     onUpdated(updated)
+//   })
+// }
+
+const changeRole = (
+  member: ConversationSummary['members'][number],
+) => {
+  if (member.role === 'OWNER') return
+
+  const newRole = member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'
+
+  void run('role', async () => {
+    const updated = await updateMemberRole(
+      conversation.id,
+      member.id,
+      newRole,
+    )
+
+    onUpdated(updated)
+  })
+}
+
   const toggleBlock = (member: ChatUser) => {
     setBusyMemberId(member.id)
     void run('block', async () => {
@@ -109,7 +150,7 @@ function GroupDetailsDialog({
   return (
     <ChatDialog open={open} title={t('chatPage.details.title')} onClose={onClose}>
       <div className="flex flex-col gap-6">
-        {isOwner && (
+        {canManageGroup && (
           <form onSubmit={rename} className="flex items-end gap-2">
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-sm">{t('chatPage.details.renameLabel')}</span>
@@ -159,6 +200,29 @@ function GroupDetailsDialog({
                     {t('chatPage.details.owner')}
                   </span>
                 )}
+                {member.role === 'ADMIN' && (
+                  <span className="badge badge-secondary badge-outline badge-sm gap-1">
+                    <Crown aria-hidden="true" className="size-3" />
+                    {t('chatPage.details.admin')}
+                  </span>
+                )}
+                {isOwner && member.role !== 'OWNER' && (
+                  <button
+                    type="button"
+                    className={`btn btn-xs ${
+                      member.role === 'ADMIN' ? 'btn-outline' : 'btn-secondary'
+                    }`}
+                    disabled={busy !== null}
+                    onClick={() => changeRole(member)}
+                  >
+                    {busy === 'role' && (
+                      <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+                    )}
+                    {member.role === 'ADMIN'
+                      ? t('chatPage.details.removeAdmin')
+                      : t('chatPage.details.makeAdmin')}
+                  </button>
+                )}
                 <span
                   className={`size-2.5 rounded-full ${member.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
                   title={member.isOnline ? t('chatPage.online') : t('chatPage.offline')}
@@ -203,7 +267,7 @@ function GroupDetailsDialog({
           )}
         </section>
 
-        {isOwner && freeSlots > 0 && (
+        {canManageGroup &&  freeSlots > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-lg">{t('chatPage.details.addMembers')}</h3>
             <UserPicker

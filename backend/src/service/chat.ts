@@ -541,6 +541,21 @@ export async function ensureGroupOwner(app: FastifyInstance, conversationId: num
   })
 }
 
+//update member of groupe to ADMIN role: 
+export async function updateMemberRole(
+  app: FastifyInstance,
+  conversationId: number,
+  userId: number,
+  role: 'ADMIN' | 'MEMBER',
+) {
+  return app.prisma.orm.public.ConversationMember
+    .where({
+      memberKey: createMemberKey(conversationId, userId),
+    })
+    .update({ role })
+}
+
+
 // Removes the user from the group. The member who joined first becomes owner if
 // the owner leaves; the group is deleted when nobody is left.
 export async function leaveConversation(

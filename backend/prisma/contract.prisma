@@ -147,6 +147,7 @@ model Conversation {
 enum ConversationRole {
   OWNER
   MEMBER
+  ADMIN
 }
 
 // memberKey is "conversationId:userId" so a user is only once in a conversation.

@@ -429,6 +429,9 @@ const en = {
         leaveConfirm: 'Leave this group? You will no longer see its messages.',
         close: 'Close',
         error: 'The change could not be saved. Try again.',
+        "admin": "Administrator",
+        "makeAdmin": "Promote to ADMIN",
+        "removeAdmin": "Remove ADMIN"
       },
       block: {
         title: 'Block {{name}}?',
