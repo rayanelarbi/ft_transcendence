@@ -477,6 +477,9 @@ const en = {
         TASK_CREATED: 'A task was created.',
         TASK_UPDATED: 'A task was updated.',
         TASK_DELETED: 'A task was deleted.',
+        CHAT_MEMBER_ADDED: "{{name}} added you to a group chat.",
+        "CHAT_ADMIN_GRANTED": "{{name}} gave you ADMIN right to group chat.",
+        "TASK_MEMBER_ADDED": "{{name}} added you to a task project."
       },
     },
     settingsPage: {

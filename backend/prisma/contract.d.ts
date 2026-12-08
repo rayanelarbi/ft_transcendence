@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'97dbb142cf6aa667c950496a54ead1849547d6a7210f7dece8a2f3ca4a8ba041'>;
+  StorageHashBase<'d8d2721f60bbc298535291750539407ab799745d0dcfb3aee3c90a6a723a68a2'>;
 export type ExecutionHash =
   ExecutionHashBase<'0f4e525370f3b3bb51d1a82158c19ffa3a89c5c7da8aec462514b89d34cca0d4'>;
 export type ProfileHash =
@@ -265,7 +265,10 @@ type FieldTypeOverrides = {
             | 'PROFILE_UPDATED'
             | 'TASK_CREATED'
             | 'TASK_UPDATED'
-            | 'TASK_DELETED';
+            | 'TASK_DELETED'
+            | 'TASK_MEMBER_ADDED'
+            | 'CHAT_MEMBER_ADDED'
+            | 'CHAT_ADMIN_GRANTED';
           readonly input:
             | 'FRIEND_REQUEST_RECEIVED'
             | 'FRIEND_REQUEST_ACCEPTED'
@@ -276,7 +279,10 @@ type FieldTypeOverrides = {
             | 'PROFILE_UPDATED'
             | 'TASK_CREATED'
             | 'TASK_UPDATED'
-            | 'TASK_DELETED';
+            | 'TASK_DELETED'
+            | 'TASK_MEMBER_ADDED'
+            | 'CHAT_MEMBER_ADDED'
+            | 'CHAT_ADMIN_GRANTED';
         };
       };
       readonly Schedule: {
@@ -334,7 +340,10 @@ type ColumnTypeOverrides = {
           | 'PROFILE_UPDATED'
           | 'TASK_CREATED'
           | 'TASK_UPDATED'
-          | 'TASK_DELETED';
+          | 'TASK_DELETED'
+          | 'TASK_MEMBER_ADDED'
+          | 'CHAT_MEMBER_ADDED'
+          | 'CHAT_ADMIN_GRANTED';
         readonly input:
           | 'FRIEND_REQUEST_RECEIVED'
           | 'FRIEND_REQUEST_ACCEPTED'
@@ -345,7 +354,10 @@ type ColumnTypeOverrides = {
           | 'PROFILE_UPDATED'
           | 'TASK_CREATED'
           | 'TASK_UPDATED'
-          | 'TASK_DELETED';
+          | 'TASK_DELETED'
+          | 'TASK_MEMBER_ADDED'
+          | 'CHAT_MEMBER_ADDED'
+          | 'CHAT_ADMIN_GRANTED';
       };
     };
     readonly Schedule: {
@@ -2018,6 +2030,9 @@ type ContractBase = Omit<
                 'TASK_CREATED',
                 'TASK_UPDATED',
                 'TASK_DELETED',
+                'TASK_MEMBER_ADDED',
+                'CHAT_MEMBER_ADDED',
+                'CHAT_ADMIN_GRANTED',
               ];
             };
             readonly ScheduleVisibility: {
@@ -3383,6 +3398,9 @@ type ContractBase = Omit<
               { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
               { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
               { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+              { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+              { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+              { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
             ];
           };
           readonly ScheduleVisibility: {
@@ -3417,6 +3435,9 @@ type ContractBase = Omit<
             { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
             { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
             { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+            { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+            { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+            { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
           ];
           readonly ScheduleVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },

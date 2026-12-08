@@ -429,11 +429,11 @@ const fr = {
         leaveConfirm: 'Quitter ce groupe ? Tu ne verras plus ses messages.',
         close: 'Fermer',
         error: 'La modification n’a pas pu être enregistrée. Réessaie.',
-        "admin": "Administrateur",
-        "makeAdmin": "Promouvoir ADMIN",
-        "removeAdmin": "Retirer ADMIN",
+        "admin": "ADM",
+        "makeAdmin": "ADM",
+        "removeAdmin": "Retirer",
         "removeMember": "Exclure",
-        "confirmRemove": "Confirmer"
+        "confirmRemove": "Oui"
       },
       block: {
         title: 'Bloquer {{name}} ?',
@@ -477,6 +477,9 @@ const fr = {
         TASK_CREATED: 'Une tâche a été créée.',
         TASK_UPDATED: 'Une tâche a été mise à jour.',
         TASK_DELETED: 'Une tâche a été supprimée.',
+        "CHAT_MEMBER_ADDED": "{{name}} t'a ajouté à un groupe de discussion.",
+        "CHAT_ADMIN_GRANTED": "{{name}} t'a nommé administrateur d'un groupe.",
+        "TASK_MEMBER_ADDED": "{{name}} t'a invité dans une liste de tâches."
       },
     },
     settingsPage: {

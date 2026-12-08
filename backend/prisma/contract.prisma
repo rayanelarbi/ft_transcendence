@@ -271,6 +271,9 @@ enum NotificationType {
   TASK_CREATED
   TASK_UPDATED
   TASK_DELETED
+  TASK_MEMBER_ADDED
+  CHAT_MEMBER_ADDED
+  CHAT_ADMIN_GRANTED
 }
 
 model Notification {

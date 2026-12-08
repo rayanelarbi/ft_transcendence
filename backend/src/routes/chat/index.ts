@@ -1,6 +1,7 @@
 import { type FastifyPluginAsync, type FastifyRequest } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
 import { isBlockedEitherWay } from '../../service/blocks.ts'
+import { createNotification } from '../../service/notifications.ts'
 import {
   addMembers,
   createGroup,
@@ -387,9 +388,18 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       if (result.added.length > 0) {
+        for (const addedUserId of result.added) {
+          await createNotification(fastify, {
+            recipientId: addedUserId,
+            actorId: sessionUser.id,
+            type: 'CHAT_MEMBER_ADDED',
+            resourceType: 'chat',
+            resourceId: conversationId,
+          })
+        }
         await notifyConversationUpdated(fastify, conversationId)
       }
-
+    
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 
       if (!conversation) {
@@ -454,6 +464,16 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         userId,
         request.body.role,
       )
+
+      if (request.body.role === 'ADMIN' && targetMembership.role !== 'ADMIN') {
+        await createNotification(fastify, {
+            recipientId: userId,
+            actorId: sessionUser.id,
+            type: 'CHAT_ADMIN_GRANTED',
+            resourceType: 'chat',
+            resourceId: conversationId,
+          })
+    }
 
       await notifyConversationUpdated(fastify, conversationId)
 

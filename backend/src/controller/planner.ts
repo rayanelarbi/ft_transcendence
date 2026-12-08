@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
 import * as Mutations from "../service/plannerMutations.ts"; // collab:
+import { createNotification } from '../service/notifications.ts'
 import { searcheUserInDb } from "../service/auth.ts";
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
@@ -287,7 +288,14 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
             await Service.addUserToModifyList(app, listId, user.id);
         Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
         // Notify the invited user, even if they haven't joined the list room
-        app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId}) //updated: for invited list user
+        app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId}) //updated: for invited list user to get list without reloading page
+        await createNotification(app, {
+            recipientId: user.id,
+            actorId: req.user.id,
+            type: 'TASK_MEMBER_ADDED',
+            resourceType: 'TASK_LIST',
+            resourceId: listId,
+        })
         return(rep.code(200).send());
     } catch (error) {
         return(rep.code(500).send());
