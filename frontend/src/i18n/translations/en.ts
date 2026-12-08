@@ -662,7 +662,7 @@ const en = {
         },
       },
     },
-        planner: {
+    planner: {
       "new": "+ New",
       "import": "Import",
       "export": "Export",
@@ -685,7 +685,7 @@ const en = {
       "deleteList": "Delete list",
       "renameList": "Rename list",
       "invite": "Invite",
-      "infos": "Information",
+      "infos": "Permissions",
       "username": "Username...",
       "writeTasks": "Write tasks",
       "toDo": "To Do",

@@ -429,6 +429,11 @@ const es = {
         leaveConfirm: '¿Salir de este grupo? Ya no verás sus mensajes.',
         close: 'Cerrar',
         error: 'No se pudo guardar el cambio. Inténtalo de nuevo.',
+        "admin": "ADM",
+        "makeAdmin": "ADM",
+        "removeAdmin": "Quitar",
+        "removeMember": "Eliminar",
+        "confirmRemove": "Sí"
       },
       block: {
         title: '¿Bloquear a {{name}}?',
@@ -472,6 +477,9 @@ const es = {
         TASK_CREATED: 'Se creó una tarea.',
         TASK_UPDATED: 'Se actualizó una tarea.',
         TASK_DELETED: 'Se eliminó una tarea.',
+        "CHAT_MEMBER_ADDED": "{{name}} te ha añadido a un chat grupal.",
+        "CHAT_ADMIN_GRANTED": "{{name}} te ha concedido permisos de administrador en el chat grupal.",
+        "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea."
       },
     },
     settingsPage: {
@@ -677,7 +685,7 @@ const es = {
       "deleteList": "Eliminar lista",
       "renameList": "Renombrar lista",
       "invite": "Invitar",
-      "infos": "Información",
+      "infos": "Permisos",
       "username": "Nombre de usuario...",
       "writeTasks": "Escribir tareas",
       "toDo": "Por hacer",

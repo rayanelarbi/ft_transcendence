@@ -685,7 +685,7 @@ const fr = {
         "deleteList": "Supprimer la liste",
         "renameList": "Renommer la liste",
         "invite": "Inviter",
-        "infos": "Informations",
+        "infos": "Permissions",
         "username": "Nom d'utilisateur...",
         "writeTasks": "Écrire des tâches",
         "toDo": "À faire",
