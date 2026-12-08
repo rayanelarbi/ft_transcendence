@@ -2,11 +2,14 @@ import { AtSign, BadgeCheck, Hash, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import IntraStatsDashboard from "../components/IntraStatsDashboard";
 import UserAvatar from "../components/UserAvatar";
 import {
   getCurrentUser,
+  getCurrentUser42Stats,
   UserApiError,
   type CurrentUser,
+  type IntraStats,
 } from "../services/userApi";
 import PrivacyPolicy from "../components/PrivacyPolicy";
 import TermsOfUse from "../components/TermsOfUse";
@@ -16,6 +19,7 @@ function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [intraStats, setIntraStats] = useState<IntraStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -26,17 +30,23 @@ function HomePage() {
     const controller = new AbortController();
     let ignoreResult = false;
 
-    getCurrentUser(controller.signal)
-      .then((currentUser) => {
-        if (ignoreResult) return;
+    const loadHome = async () => {
+      const currentUser = await getCurrentUser(controller.signal);
+      if (ignoreResult) return;
 
-        if (!currentUser.registrationCompleted) {
-          navigate("/register", { replace: true });
-          return;
-        }
+      if (!currentUser.registrationCompleted) {
+        navigate("/register", { replace: true });
+        return;
+      }
 
-        setUser(currentUser);
-      })
+      const stats = await getCurrentUser42Stats(controller.signal);
+      if (ignoreResult) return;
+
+      setUser(currentUser);
+      setIntraStats(stats);
+    };
+
+    void loadHome()
       .catch((error: unknown) => {
         if (
           ignoreResult ||
@@ -130,14 +140,13 @@ function HomePage() {
   return (
     <div className="min-h-dvh bg-base-100 text-base-content">
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
-        <div className="space-y-6">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
           <section>
             <p className="mb-1 text-sm font-semibold uppercase tracking-wider text-primary">
               {t("home.eyebrow")}
             </p>
             <h1 className="text-3xl sm:text-4xl">
-              {t("home.welcome", { name: displayedLogin })}
+              {t("home.welcome")}
             </h1>
             <p className="mt-2 text-base-content/60">{t("home.subtitle")}</p>
           </section>
@@ -183,7 +192,7 @@ function HomePage() {
               </h2>
               <span className="badge badge-outline badge-primary">Peerly</span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {profileStats.map(({ label, value, icon: Icon }) => (
                 <article
                   key={label}
@@ -202,18 +211,10 @@ function HomePage() {
               ))}
             </div>
           </section>
-        </div>
-
-        <aside className="space-y-4">
-          <section className="card border border-primary/15 bg-base-200">
-            <div className="card-body p-5">
-              <h2 className="card-title text-xl">{t("home.about.title")}</h2>
-              <p className="text-sm leading-6 text-base-content/65">
-                {t("home.about.description")}
-              </p>
-            </div>
-          </section>
-        </aside>
+        <IntraStatsDashboard
+          stats={intraStats}
+          hasIntraAccount={user.login42 !== null}
+        />
       </main>
 
       <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">

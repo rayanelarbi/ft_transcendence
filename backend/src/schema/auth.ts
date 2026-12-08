@@ -130,6 +130,43 @@ export interface IntraUserResponse {
   }
   first_name: string
   last_name: string
+  wallet?: number
+  correction_point?: number
+  pool_month?: string | null
+  pool_year?: string | null
+  campus?: Array<{
+    id: number
+    name: string
+  }>
+  cursus_users?: Array<{
+    level: number
+    begin_at?: string | null
+    end_at?: string | null
+    cursus: {
+      id: number
+      name: string
+    }
+    skills?: Array<{
+      id: number
+      name: string
+      level: number
+    }>
+  }>
+  projects_users?: Array<{
+    id: number
+    status: string
+    final_mark: number | null
+    'validated?'?: boolean | null
+    marked_at?: string | null
+    created_at?: string | null
+    updated_at?: string | null
+    cursus_ids?: number[]
+    project: {
+      id: number
+      name: string
+      slug: string
+    }
+  }>
 }
 
 //////// MESSAGES: /////////

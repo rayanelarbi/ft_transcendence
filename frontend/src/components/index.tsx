@@ -4,6 +4,8 @@ export { default as FriendCard } from "./FriendCard";
 export { default as FriendUserCard } from "./FriendUserCard";
 export { default as FriendRequestCard } from "./FriendRequestCard";
 export { default as IntraAuthButton } from "./IntraAuthButton";
+export { default as IntraStatsDashboard } from "./IntraStatsDashboard";
 export { default as LabelInput } from "./labelInput";
 export { default as NotificationMenu } from "./NotificationMenu";
+export { default as SkillRadarChart } from "./SkillRadarChart";
 export { default as UserAvatar } from "./UserAvatar";
