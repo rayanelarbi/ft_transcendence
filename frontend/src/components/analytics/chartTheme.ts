@@ -1,4 +1,4 @@
-// theme colors (src/styles/default.css) in hex
+// theme colors (src/styles/default.css) but in hex, the PDF can't read css variables
 export const chartColors = {
   surface: '#0D120F',
   surfaceRaised: '#141B16',
@@ -13,7 +13,10 @@ export const chartColors = {
 // always in this order: green, blue, pink, orange (ok for color blind people)
 export const seriesColors = ['#3DAE63', '#338CED', '#D55BB8', '#E76624'] as const
 
-export const axisTick = { fill: chartColors.muted, fontSize: 12 }
+export const ACTIVITY_SERIES = ['logins', 'tasksCompleted', 'friendsAdded', 'messagesSent'] as const
+
+// font here too, the PDF doesn't see the css
+export const axisTick = { fill: chartColors.muted, fontSize: 12, fontFamily: 'DM Sans' }
 
 export const tooltipProps = {
   contentStyle: {

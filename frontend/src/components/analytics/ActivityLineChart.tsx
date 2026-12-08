@@ -1,19 +1,20 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { AnalyticsDay } from "../../services/analyticsApi";
 import ChartLegend from "./ChartLegend";
-import { axisTick, chartColors, seriesColors, tooltipProps } from "./chartTheme";
+import { ACTIVITY_SERIES, axisTick, chartColors, seriesColors, tooltipProps } from "./chartTheme";
 import { formatDay } from "./format";
 
-// always the same order so a line keeps its color
-const SERIES = ["logins", "tasksCompleted", "friendsAdded", "messagesSent"] as const;
-
 // actions per day (the time is in another chart, so we keep one y axis)
-function ActivityLineChart({ days }: { days: AnalyticsDay[] }) {
+type Props = {
+  days: AnalyticsDay[];
+  hidden: Record<string, boolean>;
+  onToggle: (key: string) => void;
+};
+
+function ActivityLineChart({ days, hidden, onToggle }: Props) {
   const { t, i18n } = useTranslation();
-  const [hidden, setHidden] = useState<Record<string, boolean>>({});
-  const series = SERIES.map((key, index) => ({
+  const series = ACTIVITY_SERIES.map((key, index) => ({
     key,
     label: t(`analytics.series.${key}`),
     color: seriesColors[index],
@@ -24,7 +25,7 @@ function ActivityLineChart({ days }: { days: AnalyticsDay[] }) {
       <ChartLegend
         items={series}
         hidden={hidden}
-        onToggle={(key) => setHidden({ ...hidden, [key]: !hidden[key] })}
+        onToggle={onToggle}
       />
       <div data-chart="activity" className="h-64">
         <ResponsiveContainer width="100%" height="100%">

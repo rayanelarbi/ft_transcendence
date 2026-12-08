@@ -20,7 +20,7 @@ The application currently provides:
 - a personal planner with lists, tasks, ordering, sharing permissions, and due dates;
 - a 42 dashboard with cursus, level, skills, projects, wallet points, and correction points;
 - an activity analytics page with interactive charts, date ranges, source filters, live
-  updates, written insights, and a CSV export;
+  updates, written insights, and PDF/CSV exports;
 - English, French, and Spanish interfaces;
 - responsive desktop and mobile navigation.
 
@@ -308,7 +308,7 @@ erDiagram
 | Friends and presence | Member search, pagination, requests, accept/reject/cancel, friend removal, and online status | `rlarbi`, `alrey` |
 | Planner | Lists and tasks, CRUD operations, completion, due dates, drag-and-drop ordering, search, visibility, and permissions | `sben-has`, `rlarbi` |
 | 42 analytics | Cursus level, skill radar, project history, results, wallet, and correction points | `rlarbi` |
-| Activity analytics | Daily activity tracking, 42 logtime and correction point history, charts, filters, insights, live updates, and CSV export | `eperrier` |
+| Activity analytics | Daily activity tracking, 42 logtime and correction point history, charts, filters, insights, live updates, and PDF/CSV exports | `eperrier` |
 | Settings | Account summary, language controls, logout, and the foundation for future preferences | `boschwie` |
 | Internationalization | English, French, and Spanish resources for authentication and the main application interfaces | `eperrier`, `rlarbi`, `boschwie` |
 | Responsive shell | Reusable header, protected layout, desktop navigation, and mobile bottom navigation | `boschwie`, `rlarbi` |
@@ -326,7 +326,7 @@ modules are worth 2 points and minor modules are worth 1 point.
 | Remote authentication | Minor | 1 | OAuth 2.0 authentication and profile synchronization through the 42 API | `alrey`, `rlarbi` |
 | ORM | Minor | 1 | Prisma contract, typed queries, authored migrations, and PostgreSQL integration | All members |
 | Custom design system | Minor | 1 | Peerly tokens plus more than ten reusable layout, form, profile, friend, navigation, and chart components | `eperrier`, `rlarbi`, `boschwie` |
-| Advanced analytics dashboard with data visualization | Major | 2 | `/analytics` page: line, bar, step and donut charts with tooltips and toggles, date ranges and source filters, live updates over a WebSocket, CSV export | `eperrier`, `rlarbi` |
+| Advanced analytics dashboard with data visualization | Major | 2 | `/analytics` page: line, bar, step and donut charts with tooltips and toggles, date ranges and source filters, live updates over a WebSocket, PDF and CSV exports | `eperrier`, `rlarbi` |
 | User activity analytics and insights dashboard | Minor | 1 | Daily activity per user (time online, sign-ins, tasks, friends, messages, 42 logtime) with streaks, active days, best weekday, and comparison with the previous period | `eperrier` |
 | **Total currently claimed** |  | **10** |  |  |
 
@@ -345,7 +345,7 @@ page or a partially implemented requirement is intentionally not claimed.
   apart; a 42 API failure never blocks the sign-in.
 - **Report**: `GET /analytics/me?from&to&sources` returns the days, totals, breakdown,
   and insights for a period of up to 366 days. `GET /analytics/me/export.csv` returns
-  the same data as a CSV file.
+  the same data as a CSV file; the PDF is built in the browser with jsPDF.
 - **Live updates**: the page listens on `GET /analytics/ws`. The backend sends an
   `analytics:changed` event when the user's data changes, and the page reloads its
   report. While the socket is down, the page polls every 30 seconds instead.
@@ -386,7 +386,7 @@ page or a partially implemented requirement is intentionally not claimed.
 - added rate limiting, transaction-safe token handling, password consistency, and tests;
 - implemented legal pages and authentication translations in three languages;
 - implemented the activity analytics page: activity tracking, 42 history sync, report
-  and CSV API, charts, insights, and live updates.
+  and CSV API, charts, insights, PDF export, and live updates.
 
 ### sben-has
 

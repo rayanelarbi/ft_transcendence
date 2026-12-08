@@ -1,11 +1,11 @@
-import { Download, RefreshCw } from "lucide-react";
+import { Download, FileText, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import ActivityLineChart from "../components/analytics/ActivityLineChart";
 import AnalyticsKpis from "../components/analytics/AnalyticsKpis";
 import ChartCard from "../components/analytics/ChartCard";
-import { chartColors, seriesColors } from "../components/analytics/chartTheme";
+import { ACTIVITY_SERIES, chartColors, seriesColors } from "../components/analytics/chartTheme";
 import CorrectionPointsChart from "../components/analytics/CorrectionPointsChart";
 import DateRangeFilter from "../components/analytics/DateRangeFilter";
 import DonutChart from "../components/analytics/DonutChart";
@@ -38,6 +38,7 @@ function Analytics() {
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [hiddenSeries, setHiddenSeries] = useState<Record<string, boolean>>({});
 
   // 42 source only if the account is linked to 42 (+ we get the projects for the pie)
   useEffect(() => {
@@ -105,6 +106,70 @@ function Analytics() {
     }
   };
 
+  // the PDF is made in the browser from the charts on screen.
+  // import() so jspdf + fonts are only downloaded when someone clicks
+  const exportPdf = async () => {
+    if (!report) return;
+    setIsExporting(true);
+    try {
+      const { analyticsPdf } = await import("../export/analyticsPdf");
+      const blob = await analyticsPdf({ report, charts: pdfCharts(report), t, language: i18n.language });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `peerly-activity-${report.from}-${report.to}.pdf`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+    catch (error: unknown) {
+      console.error("pdf export failed", error);
+      setHasError(true);
+    }
+    finally {
+      setIsExporting(false);
+    }
+  };
+
+  // charts copied in the PDF + their legend
+  const pdfCharts = (shown: AnalyticsReport) => {
+    const seriesEntry = (key: string, color: string) => ({ label: t(`analytics.series.${key}`), color });
+    return [
+      {
+        id: "activity",
+        title: t("analytics.charts.activity"),
+        legend: ACTIVITY_SERIES.map((key, index) => ({ key, ...seriesEntry(key, seriesColors[index]) }))
+          .filter(({ key }) => !hiddenSeries[key]),
+      },
+      {
+        id: "time",
+        title: t("analytics.charts.time"),
+        legend: [
+          ...(shown.sources.includes("app") ? [seriesEntry("minutesOnline", seriesColors[0])] : []),
+          ...(shown.sources.includes("intra") ? [seriesEntry("logtimeMinutes", seriesColors[1])] : []),
+        ],
+      },
+      {
+        id: "actions",
+        title: t("analytics.charts.actions"),
+        round: true,
+        legend: shown.breakdown.map(({ key, value }, index) => ({ ...seriesEntry(key, seriesColors[index]), value })),
+      },
+      { id: "correction-points", title: t("analytics.charts.correctionPoints"), legend: [] },
+      {
+        id: "projects",
+        title: t("analytics.charts.projects"),
+        round: true,
+        legend: projectSlices.map(({ label, color, value }) => ({ label, color, value })),
+      },
+    ];
+  };
+
+  const projectSlices = intraStats
+    ? [
+      { key: "passed", value: intraStats.summary.passed, color: chartColors.success },
+      { key: "failed", value: intraStats.summary.failed, color: chartColors.error },
+      { key: "inProgress", value: intraStats.summary.inProgress, color: chartColors.warning },
+    ].map((slice) => ({ ...slice, label: t(`home.analytics.summary.${slice.key}`) }))
+    : [];
   const app = report?.sources.includes("app") ?? false;
   const intra = report?.sources.includes("intra") ?? false;
 
@@ -136,6 +201,19 @@ function Analytics() {
           >
             <Download aria-hidden="true" className="size-4" />
             {t("analytics.export.csv")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm gap-2"
+            onClick={() => void exportPdf()}
+            disabled={!report || isExporting}
+          >
+            {isExporting ? (
+              <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+            ) : (
+              <FileText aria-hidden="true" className="size-4" />
+            )}
+            {t("analytics.export.pdf")}
           </button>
         </div>
       </header>
@@ -174,7 +252,11 @@ function Analytics() {
 
           {app && (
             <ChartCard title={t("analytics.charts.activity")} description={t("analytics.charts.activityHint")}>
-              <ActivityLineChart days={report.days} />
+              <ActivityLineChart
+                days={report.days}
+                hidden={hiddenSeries}
+                onToggle={(key) => setHiddenSeries({ ...hiddenSeries, [key]: !hiddenSeries[key] })}
+              />
             </ChartCard>
           )}
 
@@ -208,14 +290,7 @@ function Analytics() {
               </ChartCard>
               {intraStats && (
                 <ChartCard title={t("analytics.charts.projects")} description={t("analytics.charts.projectsHint")}>
-                  <DonutChart
-                    chartId="projects"
-                    slices={[
-                      { key: "passed", value: intraStats.summary.passed, color: chartColors.success },
-                      { key: "failed", value: intraStats.summary.failed, color: chartColors.error },
-                      { key: "inProgress", value: intraStats.summary.inProgress, color: chartColors.warning },
-                    ].map((slice) => ({ ...slice, label: t(`home.analytics.summary.${slice.key}`) }))}
-                  />
+                  <DonutChart chartId="projects" slices={projectSlices} />
                 </ChartCard>
               )}
             </div>

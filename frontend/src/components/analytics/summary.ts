@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import type { AnalyticsReport } from '../../services/analyticsApi'
 import { addDays, formatDay, formatDuration } from './format'
 
-// texts of the KPI cards and of the "in short" card
+// used by the page and the PDF
 
 export function kpiItems(report: AnalyticsReport, t: TFunction) {
   const { totals } = report

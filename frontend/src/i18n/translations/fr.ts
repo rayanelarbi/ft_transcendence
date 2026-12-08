@@ -499,6 +499,7 @@ const fr = {
       retry: 'Réessayer',
       export: {
         csv: 'Exporter en CSV',
+        pdf: 'Exporter en PDF',
       },
       filters: {
         label: 'Filtres',
@@ -560,6 +561,11 @@ const fr = {
         balance: 'Solde : {{total}}',
         projects: 'Projets 42',
         projectsHint: 'Tous tes projets, quelle que soit la période.',
+      },
+      pdf: {
+        title: 'Rapport d’activité',
+        sources: 'Sources : {{sources}}',
+        generatedOn: 'Généré le {{date}}',
       },
       table: {
         title: 'Tableau jour par jour',
