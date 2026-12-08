@@ -555,6 +555,19 @@ export async function updateMemberRole(
     .update({ role })
 }
 
+// Removes a member from a group.
+export async function removeMember(
+  app: FastifyInstance,
+  conversationId: number,
+  userId: number,
+) {
+  return app.prisma.orm.public.ConversationMember
+    .where({
+      memberKey: createMemberKey(conversationId, userId),
+    })
+    .delete()
+}
+
 
 // Removes the user from the group. The member who joined first becomes owner if
 // the owner leaves; the group is deleted when nobody is left.

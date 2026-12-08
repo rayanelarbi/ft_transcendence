@@ -136,3 +136,12 @@ export async function updateMemberRole(
   )
   return data.conversation
 }
+
+export async function removeMember(conversationId: number, userId: number) {
+  const data = await apiRequest<ConversationResponse>(
+    `/chat/conversations/${conversationId}/members/${userId}`,
+    { method: 'DELETE' },
+  )
+
+  return data.conversation
+}

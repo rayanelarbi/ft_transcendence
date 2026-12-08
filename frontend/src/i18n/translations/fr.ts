@@ -431,7 +431,9 @@ const fr = {
         error: 'La modification n’a pas pu être enregistrée. Réessaie.',
         "admin": "Administrateur",
         "makeAdmin": "Promouvoir ADMIN",
-        "removeAdmin": "Retirer ADMIN"
+        "removeAdmin": "Retirer ADMIN",
+        "removeMember": "Exclure",
+        "confirmRemove": "Confirmer"
       },
       block: {
         title: 'Bloquer {{name}} ?',

@@ -170,6 +170,19 @@ export interface UpdateMemberRoleRoute extends RouteGenericInterface {
   }
 }
 
+export interface RemoveMemberRoute extends RouteGenericInterface {
+  Params: ConversationParams & {
+    userId: number
+  }
+  Reply: {
+    200: { conversation: ConversationSummary }
+    400: ErrorReply
+    401: ErrorReply
+    403: ErrorReply
+    404: ErrorReply
+  }
+}
+
 const ErrorResponseSchema = {
   type: 'object',
   required: ['error'],
@@ -449,6 +462,25 @@ export const UpdateMemberRoleSchema = {
         type: 'string',
         enum: ['ADMIN', 'MEMBER'],
       },
+    },
+  },
+  response: {
+    200: ConversationResponseSchema,
+    400: ErrorResponseSchema,
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const RemoveMemberSchema = {
+  params: {
+    type: 'object',
+    required: ['conversationId', 'userId'],
+    additionalProperties: false,
+    properties: {
+      conversationId: { type: 'integer', minimum: 1 },
+      userId: { type: 'integer', minimum: 1 },
     },
   },
   response: {

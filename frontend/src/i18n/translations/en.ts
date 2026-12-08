@@ -429,15 +429,17 @@ const en = {
         leaveConfirm: 'Leave this group? You will no longer see its messages.',
         close: 'Close',
         error: 'The change could not be saved. Try again.',
-        "admin": "Administrator",
-        "makeAdmin": "Promote to ADMIN",
-        "removeAdmin": "Remove ADMIN"
+        "admin": "ADM",
+        "makeAdmin": "ADM",
+        "removeAdmin": "Remove",
+        "removeMember": "Delet",
+        "confirmRemove": "Yes"
       },
       block: {
         title: 'Block {{name}}?',
         description: 'You will no longer see their messages, you will not be able to message each other or add each other to groups, and your friendship or pending request will be removed.',
         confirm: 'Block',
-        block: 'Block',
+        block: 'Ø',
         unblock: 'Unblock',
         blockAria: 'Block {{name}}',
         unblockAria: 'Unblock {{name}}',

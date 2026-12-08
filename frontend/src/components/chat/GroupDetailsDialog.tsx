@@ -9,6 +9,7 @@ import {
   leaveConversation,
   renameConversation,
   updateMemberRole,
+  removeMember,
   type ChatUser,
   type ConversationSummary,
 } from '../../services/chatApi'
@@ -43,9 +44,10 @@ function GroupDetailsDialog({
   const [name, setName] = useState(conversation.name ?? '')
   const [toAdd, setToAdd] = useState<ChatUser[]>([])
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | 'role' | null>(null)
+  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | 'role' | 'remove' |null>(null)
   const [busyMemberId, setBusyMemberId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null)
   // const isOwner = conversation.members.some((member) =>
   //   member.id === currentUserId && member.role === 'OWNER')
   const isOwner = conversation.members.some((member) =>
@@ -58,7 +60,7 @@ function GroupDetailsDialog({
     const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
 
   // const run = async (action: 'rename' | 'add' | 'leave' | 'block', task: () => Promise<void>) => {
-  const run = async (action: 'rename' | 'add' | 'leave' | 'block' | 'role',task: () => Promise<void>,) => {
+  const run = async (action: 'rename' | 'add' | 'leave' | 'block' | 'role'| 'remove' ,task: () => Promise<void>,) => {
     setBusy(action)
     setError(null)
     try {
@@ -131,6 +133,15 @@ const changeRole = (
   })
 }
 
+  const remove = (member: ChatUser) => {
+    void run('remove', async () => {
+      const updated = await removeMember(conversation.id, member.id)
+
+      onUpdated(updated)
+      setConfirmRemoveId(null)
+    })
+  }
+
   const toggleBlock = (member: ChatUser) => {
     setBusyMemberId(member.id)
     void run('block', async () => {
@@ -180,8 +191,17 @@ const changeRole = (
             </span>
           </h3>
           <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
-            {conversation.members.map((member) => (
+            {conversation.members.map((member) => {
+            const canRemoveMember =
+              member.id !== currentUserId
+              && member.role !== 'OWNER'
+              && (isOwner || (isAdmin && member.role === 'MEMBER'))
+            return(
               <li key={member.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
+                  <span
+                    className={`size-2.5 rounded-full ${member.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
+                    title={member.isOnline ? t('chatPage.online') : t('chatPage.offline')}
+                  />
                 <Link
                   to={member.id === currentUserId ? '/profile' : `/users/${member.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
@@ -206,61 +226,94 @@ const changeRole = (
                     {t('chatPage.details.admin')}
                   </span>
                 )}
-                {isOwner && member.role !== 'OWNER' && (
-                  <button
-                    type="button"
-                    className={`btn btn-xs ${
-                      member.role === 'ADMIN' ? 'btn-outline' : 'btn-secondary'
-                    }`}
-                    disabled={busy !== null}
-                    onClick={() => changeRole(member)}
-                  >
-                    {busy === 'role' && (
-                      <span className="loading loading-spinner loading-xs" aria-hidden="true" />
-                    )}
-                    {member.role === 'ADMIN'
-                      ? t('chatPage.details.removeAdmin')
-                      : t('chatPage.details.makeAdmin')}
-                  </button>
-                )}
-                <span
-                  className={`size-2.5 rounded-full ${member.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
-                  title={member.isOnline ? t('chatPage.online') : t('chatPage.offline')}
-                />
-                {member.id !== currentUserId && (blockedIds.has(member.id) || confirmBlockId !== member.id ? (
-                  <button
-                    type="button"
-                    className={`btn btn-xs ${blockedIds.has(member.id) ? 'btn-outline' : 'btn-ghost text-error'}`}
-                    disabled={busy !== null}
-                    aria-label={t(blockedIds.has(member.id) ? 'chatPage.block.unblockAria' : 'chatPage.block.blockAria', { name: member.username })}
-                    onClick={() => blockedIds.has(member.id) ? toggleBlock(member) : setConfirmBlockId(member.id)}
-                  >
-                    {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
-                    {blockedIds.has(member.id) ? t('chatPage.block.unblock') : t('chatPage.block.block')}
-                  </button>
-                ) : (
-                  <span className="flex gap-1">
+                
+              {isOwner && member.role !== 'OWNER' && (
+                <button
+                  type="button"
+                  className={`btn btn-xs ${
+                    member.role === 'ADMIN' ? 'btn-outline' : 'btn-secondary'
+                  }`}
+                  disabled={busy !== null}
+                  onClick={() => changeRole(member)}
+                >
+                  {busy === 'role' && (
+                    <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+                  )}
+                  {member.role === 'ADMIN'
+                    ? t('chatPage.details.removeAdmin')
+                    : t('chatPage.details.makeAdmin')}
+                </button>
+              )}
+
+              {canRemoveMember && (
+                confirmRemoveId === member.id ? (
+                  <span className="flex items-center gap-1">
                     <button
                       type="button"
                       className="btn btn-error btn-xs"
                       disabled={busy !== null}
-                      onClick={() => toggleBlock(member)}
+                      onClick={() => remove(member)}
                     >
-                      {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
-                      {t('chatPage.block.confirm')}
+                      {busy === 'remove' && (
+                        <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+                      )}
+                      {t('chatPage.details.confirmRemove')}
                     </button>
+
                     <button
                       type="button"
                       className="btn btn-ghost btn-xs"
                       disabled={busy !== null}
-                      onClick={() => setConfirmBlockId(null)}
+                      onClick={() => setConfirmRemoveId(null)}
                     >
                       {t('chatPage.newDialog.cancel')}
                     </button>
                   </span>
-                ))}
-              </li>
-            ))}
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-error btn-outline btn-xs"
+                    disabled={busy !== null}
+                    onClick={() => setConfirmRemoveId(member.id)}
+                  >
+                    {t('chatPage.details.removeMember')}
+                  </button>
+                )
+              )}
+              {member.id !== currentUserId && (blockedIds.has(member.id) || confirmBlockId !== member.id ? (
+                    <button
+                      type="button"
+                      className={`btn btn-xs ${blockedIds.has(member.id) ? 'btn-outline' : 'btn-ghost text-error'}`}
+                      disabled={busy !== null}
+                      aria-label={t(blockedIds.has(member.id) ? 'chatPage.block.unblockAria' : 'chatPage.block.blockAria', { name: member.username })}
+                      onClick={() => blockedIds.has(member.id) ? toggleBlock(member) : setConfirmBlockId(member.id)}
+                    >
+                      {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+                      {blockedIds.has(member.id) ? t('chatPage.block.unblock') : t('chatPage.block.block')}
+                    </button>
+                  ) : (
+                    <span className="flex gap-1">
+                      <button
+                        type="button"
+                        className="btn btn-error btn-xs"
+                        disabled={busy !== null}
+                        onClick={() => toggleBlock(member)}
+                      >
+                        {busyMemberId === member.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+                        {t('chatPage.block.confirm')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs"
+                        disabled={busy !== null}
+                        onClick={() => setConfirmBlockId(null)}
+                      >
+                        {t('chatPage.newDialog.cancel')}
+                      </button>
+                    </span>
+                  ))}
+              </li>)}
+            )}
           </ul>
           {confirmBlockId !== null && (
             <p className="mt-2 text-xs text-base-content/60">{t('chatPage.block.description')}</p>

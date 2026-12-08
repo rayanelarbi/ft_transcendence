@@ -19,7 +19,8 @@ import {
   markConversationRead,
   planConversation,
   renameConversation,
-  updateMemberRole
+  updateMemberRole, 
+  removeMember
 } from '../../service/chat.ts'
 import {
   notifyConversationRead,
@@ -49,6 +50,8 @@ import {
   type SendMessageRoute,
   UpdateMemberRoleSchema,
 type UpdateMemberRoleRoute,
+RemoveMemberSchema,
+type RemoveMemberRoute,
 } from '../../schema/chat.ts'
 // Autoload only loads index.ts in a folder that has one: the socket route is
 // registered here
@@ -467,6 +470,79 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.code(200).send({ conversation })
     },
   )
+
+
+fastify.delete<RemoveMemberRoute>(
+  '/conversations/:conversationId/members/:userId',
+  {
+    onRequest: [fastify.authenticate],
+    schema: RemoveMemberSchema,
+  },
+  async (request, reply) => {
+    const sessionUser = await sessionUserOf(request)
+
+    if (!sessionUser) {
+      return reply.code(401).send({ error: 'Invalid session' })
+    }
+
+    const { conversationId, userId } = request.params
+
+    const target = await findMembership(fastify, conversationId, sessionUser.id)
+      && await findConversation(fastify, conversationId)
+
+    if (!target) {
+      return reply.code(404).send({ error: NOT_FOUND })
+    }
+
+    if (!target.isGroup) {
+      return reply.code(400).send({ error: 'Only group members can be removed' })
+    }
+
+    await ensureGroupOwner(fastify, conversationId)
+
+    const membership = await findMembership(fastify, conversationId, sessionUser.id)
+
+    if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
+      return reply.code(403).send({ error: 'Insufficient permissions to remove members' })
+    }
+
+    if (userId === sessionUser.id) {
+      return reply.code(400).send({ error: 'You cannot remove yourself' })
+    }
+
+    const targetMembership = await findMembership(fastify, conversationId, userId)
+
+    if (!targetMembership) {
+      return reply.code(404).send({ error: 'Member not found' })
+    }
+
+    if (targetMembership.role === 'OWNER') {
+      return reply.code(403).send({ error: 'Cannot remove the owner' })
+    }
+
+    if (membership.role === 'ADMIN' && targetMembership.role === 'ADMIN') {
+      return reply.code(403).send({ error: 'Admins cannot remove other admins' })
+    }
+
+    await removeMember(fastify, conversationId, userId)
+
+    await notifyConversationRemoved(fastify, conversationId, userId)
+    await notifyConversationUpdated(fastify, conversationId)
+
+    const conversation = await getConversationSummary(
+      fastify,
+      conversationId,
+      sessionUser.id,
+    )
+
+    if (!conversation) {
+      return reply.code(404).send({ error: NOT_FOUND })
+    }
+
+    return reply.code(200).send({ conversation })
+  },
+)
+
 
   fastify.delete<LeaveConversationRoute>(
     '/conversations/:conversationId/members/me',
