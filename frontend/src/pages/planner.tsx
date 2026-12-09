@@ -173,6 +173,8 @@ function Planner() {
     const [showShareMenu, setShowShareMenu] = useState(false);
     const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | "invite" |null>(null);
     const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [listsPerPage] = useState(5);
     const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
@@ -1018,8 +1020,10 @@ async function createTask() {
 
 function removeFilter()
 {
-    setFilterType("ALL")
-    setSortType("NULL")
+    setFilterType("ALL");
+    setSortType("NULL");
+    setSearchListInput("");
+    setCurrentPage(1);
 }
 
 function filterList() {
@@ -1044,7 +1048,16 @@ function filterList() {
         });
 }
 
-const displayedLists = filterList();
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchListInput, filterType, sortType]);
+
+    const filteredLists = filterList();
+    const totalPages = Math.ceil(filteredLists.length / listsPerPage);
+    const displayedLists = filteredLists.slice(
+        (currentPage - 1) * listsPerPage,
+        currentPage * listsPerPage
+    );
 
     
 return (
@@ -1224,6 +1237,35 @@ return (
                             </button>
                         );
                     })}
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex items-center justify-center gap-3 w-full mt-4">
+
+                            <button
+                                type="button"
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                disabled={currentPage === 1}
+                                className="px-3 py-2 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed hover:bg-base-200"
+                            >
+                                ←
+                            </button>
+
+                            <span className="text-sm font-medium">
+                                {currentPage} / {totalPages}
+                            </span>
+
+                            <button
+                                type="button"
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                disabled={currentPage === totalPages}
+                                className="px-3 py-2 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed hover:bg-base-200"
+                            >
+                                →
+                            </button>
+
+                        </div>
+                    )}
                 </div>
             </div>
 
