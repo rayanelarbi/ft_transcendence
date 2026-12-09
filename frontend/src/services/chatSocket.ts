@@ -13,10 +13,13 @@ export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped'
 
 // What listeners receive: server events, plus the socket's own news.
 // 'reconnected' means events may have been missed while the socket was down.
+// 'sessionEnded': the server closed the session and it cannot be renewed (signed
+// out from another device, password changed...): the socket stops for good.
 export type ChatSocketEvent =
   | ServerChatEvent
   | { type: 'status'; status: SocketStatus }
   | { type: 'reconnected' }
+  | { type: 'sessionEnded' }
 
 export const WS_CLOSE_SESSION_ENDED = 4001
 const TYPING_INTERVAL_MS = 2_000
@@ -179,9 +182,26 @@ export class ChatSocket {
 
       // The upgrade was refused (no detail is given: often an expired 15 min
       // token) or the server ended the session: renew it before retrying
-      const sessionProblem = !opened || close.code === WS_CLOSE_SESSION_ENDED
-      void this.scheduleRetry(sessionProblem)
+      if (close.code === WS_CLOSE_SESSION_ENDED) {
+        void this.renewEndedSession()
+        return
+      }
+      void this.scheduleRetry(!opened)
     }
+  }
+
+  // The server ended the session. A failed refresh means the refresh token was
+  // revoked too: nothing to reconnect to. (A refused upgrade gives no reason, so
+  // it is only retried: it may as well be the backend restarting.)
+  private async renewEndedSession() {
+    this.setStatus('reconnecting')
+    if (await this.options.refreshSession()) {
+      await this.scheduleRetry(false)
+      return
+    }
+    if (this.stopped) return
+    this.stop()
+    this.emit({ type: 'sessionEnded' })
   }
 
   private async scheduleRetry(refreshFirst: boolean) {

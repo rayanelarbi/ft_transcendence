@@ -1,13 +1,11 @@
 import {
   AtSign,
-  Bell,
-  EyeOff,
+  Eye,
   KeyRound,
   Languages,
-  LockKeyhole,
   LogOut,
   Mail,
-  Palette,
+  MonitorSmartphone,
   Pencil,
   ShieldCheck,
   Trash2,
@@ -15,8 +13,13 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { logoutApi } from "../api/auth";
+import { AuthApiError, logoutApi, logoutOtherSessionsApi } from "../api/auth";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import UserAvatar from "../components/UserAvatar";
+import BlockedUsersList from "../components/settings/BlockedUsersList";
+import ChangeEmailDialog from "../components/settings/ChangeEmailDialog";
+import ChangePasswordDialog from "../components/settings/ChangePasswordDialog";
+import DeleteAccountDialog from "../components/settings/DeleteAccountDialog";
 import {
   getCurrentUser,
   UserApiError,
@@ -31,6 +34,12 @@ function Settings() {
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [otherSessions, setOtherSessions] = useState<
+    "idle" | "pending" | "done" | "error"
+  >("idle");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +83,20 @@ function Settings() {
     }
   };
 
+  const handleSignOutOthers = async () => {
+    setOtherSessions("pending");
+    try {
+      await logoutOtherSessionsApi();
+      setOtherSessions("done");
+    } catch (error: unknown) {
+      if (error instanceof AuthApiError && error.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      setOtherSessions("error");
+    }
+  };
+
   if (isLoading) {
     return (
       <main className="flex min-h-[calc(100dvh-10rem)] items-center justify-center px-4">
@@ -107,6 +130,9 @@ function Settings() {
     );
   }
 
+  const displayName =
+    [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
+
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-8">
@@ -121,13 +147,47 @@ function Settings() {
           title={t("settingsPage.sections.account")}
           description={t("settingsPage.sections.accountDescription")}
         >
-          <SettingsRow icon={Mail} label={t("settingsPage.fields.email")}>
+          <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center">
+            <UserAvatar
+              src={user.avatar}
+              alt=""
+              className="size-16 shrink-0 rounded-2xl bg-base-300 object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xl font-semibold">{displayName}</p>
+              <p className="flex items-center gap-1 truncate text-sm text-base-content/60">
+                <AtSign aria-hidden="true" className="size-3.5 shrink-0" />
+                {user.login42 ?? user.username}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/profile" className="btn btn-sm btn-primary btn-outline">
+                <Pencil aria-hidden="true" className="size-4" />
+                {t("settingsPage.actions.editProfile")}
+              </Link>
+              <Link
+                to={`/users/${user.id}?preview`}
+                className="btn btn-sm btn-ghost"
+              >
+                <Eye aria-hidden="true" className="size-4" />
+                {t("settingsPage.actions.viewPublicProfile")}
+              </Link>
+            </div>
+          </div>
+          <SettingsRow
+            icon={Mail}
+            label={t("settingsPage.fields.email")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setIsEmailDialogOpen(true)}
+              >
+                {t("settingsPage.actions.change")}
+              </button>
+            }
+          >
             <span className="truncate font-semibold">{user.email}</span>
-          </SettingsRow>
-          <SettingsRow icon={AtSign} label={t("settingsPage.fields.username")}>
-            <span className="truncate font-semibold">
-              @{user.login42 ?? user.username}
-            </span>
           </SettingsRow>
           <SettingsRow
             icon={ShieldCheck}
@@ -139,35 +199,67 @@ function Settings() {
                 : t("settingsPage.values.peerlyAuthentication")}
             </span>
           </SettingsRow>
-          <div className="pt-4">
-            <Link to="/profile" className="btn btn-sm btn-primary btn-outline">
-              <Pencil aria-hidden="true" className="size-4" />
-              {t("settingsPage.actions.editProfile")}
-            </Link>
-          </div>
         </SettingsSection>
 
         <SettingsSection
           title={t("settingsPage.sections.security")}
           description={t("settingsPage.sections.securityDescription")}
         >
-          {!user.login42 && (
-            <SettingsRow
-              icon={KeyRound}
-              label={t("settingsPage.fields.password")}
-              action={<ComingSoon />}
-            />
-          )}
           <SettingsRow
-            icon={LockKeyhole}
-            label={t("settingsPage.fields.twoFactor")}
-            action={<ComingSoon />}
-          />
+            icon={KeyRound}
+            label={t("settingsPage.fields.password")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setIsPasswordDialogOpen(true)}
+              >
+                {t("settingsPage.actions.change")}
+              </button>
+            }
+          >
+            <span className="text-sm text-base-content/70">
+              {t("settingsPage.values.passwordHint")}
+            </span>
+          </SettingsRow>
           <SettingsRow
-            icon={Trash2}
-            label={t("settingsPage.fields.deleteAccount")}
-            action={<ComingSoon />}
-          />
+            icon={MonitorSmartphone}
+            label={t("settingsPage.fields.otherSessions")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                disabled={otherSessions === "pending"}
+                onClick={() => void handleSignOutOthers()}
+              >
+                {otherSessions === "pending" && (
+                  <span
+                    className="loading loading-spinner loading-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                {t("settingsPage.actions.signOutOthers")}
+              </button>
+            }
+          >
+            <span
+              role={otherSessions === "idle" ? undefined : "status"}
+              className={`text-sm ${
+                otherSessions === "error"
+                  ? "text-error"
+                  : otherSessions === "done"
+                    ? "text-primary"
+                    : "text-base-content/70"
+              }`}
+            >
+              {otherSessions === "done"
+                ? t("settingsPage.values.otherSessionsDone")
+                : otherSessions === "error"
+                  ? t("settingsPage.values.otherSessionsError")
+                  : t("settingsPage.values.otherSessionsHint")}
+            </span>
+          </SettingsRow>
+          <BlockedUsersList />
         </SettingsSection>
 
         <SettingsSection
@@ -178,21 +270,6 @@ function Settings() {
             icon={Languages}
             label={t("settingsPage.fields.language")}
             action={<LanguageSwitcher />}
-          />
-          <SettingsRow
-            icon={Palette}
-            label={t("settingsPage.fields.theme")}
-            action={<ComingSoon />}
-          />
-          <SettingsRow
-            icon={Bell}
-            label={t("settingsPage.fields.notifications")}
-            action={<ComingSoon />}
-          />
-          <SettingsRow
-            icon={EyeOff}
-            label={t("settingsPage.fields.privacy")}
-            action={<ComingSoon />}
           />
         </SettingsSection>
 
@@ -216,7 +293,47 @@ function Settings() {
             </button>
           </div>
         </SettingsSection>
+
+        <SettingsSection
+          title={t("settingsPage.sections.danger")}
+          description={t("settingsPage.sections.dangerDescription")}
+          danger
+        >
+          <SettingsRow
+            icon={Trash2}
+            label={t("settingsPage.fields.deleteAccount")}
+            danger
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-error"
+                onClick={() => setIsDeleteDialogOpen(true)}
+              >
+                {t("settingsPage.actions.deleteAccount")}
+              </button>
+            }
+          >
+            <span className="text-sm text-base-content/70">
+              {t("settingsPage.values.deleteAccountHint")}
+            </span>
+          </SettingsRow>
+        </SettingsSection>
       </div>
+
+      <ChangeEmailDialog
+        open={isEmailDialogOpen}
+        currentEmail={user.email}
+        onClose={() => setIsEmailDialogOpen(false)}
+      />
+      <ChangePasswordDialog
+        open={isPasswordDialogOpen}
+        onClose={() => setIsPasswordDialogOpen(false)}
+      />
+      <DeleteAccountDialog
+        open={isDeleteDialogOpen}
+        username={user.username}
+        onClose={() => setIsDeleteDialogOpen(false)}
+      />
     </main>
   );
 }
@@ -224,15 +341,22 @@ function Settings() {
 type SettingsSectionProps = {
   title: string;
   description: string;
+  danger?: boolean;
   children: ReactNode;
 };
 
-function SettingsSection({ title, description, children }: SettingsSectionProps) {
+function SettingsSection({ title, description, danger, children }: SettingsSectionProps) {
   return (
-    <section className="card border border-base-content/10 bg-base-200">
+    <section
+      className={`card border bg-base-200 ${
+        danger ? "border-error/40" : "border-base-content/10"
+      }`}
+    >
       <div className="card-body gap-5 p-6 sm:p-8">
         <div>
-          <h2 className="card-title text-2xl">{title}</h2>
+          <h2 className={`card-title text-2xl ${danger ? "text-error" : ""}`}>
+            {title}
+          </h2>
           <p className="mt-1 text-sm text-base-content/55">{description}</p>
         </div>
         <div className="divide-y divide-base-content/10">{children}</div>
@@ -246,12 +370,17 @@ type SettingsRowProps = {
   label: string;
   children?: ReactNode;
   action?: ReactNode;
+  danger?: boolean;
 };
 
-function SettingsRow({ icon: Icon, label, children, action }: SettingsRowProps) {
+function SettingsRow({ icon: Icon, label, children, action, danger }: SettingsRowProps) {
   return (
     <div className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
-      <div className="rounded-xl bg-primary/10 p-3 text-primary">
+      <div
+        className={`rounded-xl p-3 ${
+          danger ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
+        }`}
+      >
         <Icon aria-hidden="true" className="size-5" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -260,16 +389,6 @@ function SettingsRow({ icon: Icon, label, children, action }: SettingsRowProps) 
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
-  );
-}
-
-function ComingSoon() {
-  const { t } = useTranslation();
-
-  return (
-    <span className="badge badge-ghost badge-sm whitespace-nowrap">
-      {t("settingsPage.comingSoon")}
-    </span>
   );
 }
 

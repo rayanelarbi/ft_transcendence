@@ -53,6 +53,31 @@ type CurrentUserResponse = {
   user: CurrentUser
 }
 
+export type PublicUserProfile = {
+  id: number
+  username: string
+  login42: string | null
+  avatar: string
+  isOnline: boolean
+  firstName: string | null
+  lastName: string | null
+}
+
+export type UserRelationshipStatus =
+  | 'SELF'
+  | 'NONE'
+  | 'OUTGOING_PENDING'
+  | 'INCOMING_PENDING'
+  | 'FRIENDS'
+
+export type PublicUserProfileResponse = {
+  user: PublicUserProfile
+  relationship: {
+    status: UserRelationshipStatus
+    friendshipId: number | null
+  }
+}
+
 type IntraStatsResponse = {
   stats: IntraStats | null
 }
@@ -131,6 +156,29 @@ export async function getCurrentUser(signal?: AbortSignal) {
   }
 
   return parseCurrentUser(response)
+}
+
+export async function getPublicUserProfile(
+  userId: number,
+  signal?: AbortSignal,
+) {
+  const request = () => fetch(`${Conf.BACKEND_URL}/users/${userId}`, {
+    method: 'GET',
+    credentials: 'include',
+    signal,
+  })
+
+  let response = await request()
+
+  if (response.status === 401 && await refreshSession()) {
+    response = await request()
+  }
+
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
+
+  return response.json() as Promise<PublicUserProfileResponse>
 }
 
 export async function getCurrentUser42Stats(signal?: AbortSignal) {

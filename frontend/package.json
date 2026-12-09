@@ -16,7 +16,9 @@
     "@fontsource/titan-one": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "i18next": "^26.4.5",
+    "izitoast": "^1.4.0",
     "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^1.61.0",
     "react": "^19.2.8",
@@ -31,7 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^24.13.3",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",

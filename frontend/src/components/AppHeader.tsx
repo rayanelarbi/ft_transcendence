@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
+  CalendarClock,
   CalendarDays,
   House,
   LogOut,
@@ -16,6 +17,7 @@ import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
 import LanguageSwitcher from "./LanguageSwitcher";
+import NotificationMenu from "./NotificationMenu";
 import { useChat } from "./chat/chatContext";
 
 type NavigationItem = {
@@ -82,6 +84,11 @@ function AppHeader() {
       path: "/planner",
     },
     {
+      labelKey: "home.navigation.schedule",
+      icon: CalendarClock,
+      path: "/schedule",
+    },
+    {
       labelKey: "home.navigation.analytics",
       icon: BarChart3,
       path: "/analytics",
@@ -114,6 +121,7 @@ function AppHeader() {
 
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
+              <NotificationMenu />
               <button
                 type="button"
                 onClick={handleLogout}

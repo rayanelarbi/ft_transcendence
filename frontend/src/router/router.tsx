@@ -5,6 +5,7 @@ import ForgotPassword from "../pages/forgotPassword.tsx";
 import ResetPassword from '../pages/resetPassword.tsx'
 import CheckEmail from '../pages/checkEmail.tsx'
 import VerifyEmail from '../pages/verifyEmail.tsx'
+import ConfirmEmail from '../pages/confirmEmail.tsx'
 import SetPassword from '../pages/setPassword.tsx'
 import Legal from '../pages/legal.tsx'
 import HomePage from '../pages/homePage.tsx'
@@ -12,8 +13,9 @@ import UnauthorizedPage from '../pages/UnauthorizedPage.tsx'
 import Chat from '../pages/chat.tsx'
 import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
+import SchedulePage from "../pages/schedule.tsx";
 import Profile from "../pages/profile.tsx";
-import UserProfile from "../pages/userProfile.tsx";
+import PublicProfile from "../pages/publicProfile.tsx";
 import Settings from "../pages/settings.tsx";
 import Analytics from "../pages/analytics.tsx";
 import AppLayout from "../components/AppLayout.tsx";
@@ -79,6 +81,12 @@ export const router = createBrowserRouter([
 		element: <VerifyEmail/>
 	},
 
+	// Link sent to the new address of an email change: works signed in or not
+	{
+		path: '/confirm-email',
+		element: <ConfirmEmail/>
+	},
+
 	{
 		path: '/privacy',
 		element: <Legal kind="privacy"/>
@@ -137,13 +145,23 @@ export const router = createBrowserRouter([
 			},
 
 			{
+				path: '/schedule',
+				element: <SchedulePage/>
+			},
+
+			{
+				path: '/schedule/:scheduleId',
+				element: <SchedulePage/>
+			},
+
+			{
 				path: '/profile',
 				element: <Profile/>
 			},
 
 			{
 				path: '/users/:userId',
-				element: <UserProfile/>
+				element: <PublicProfile/>
 			},
 
 			{

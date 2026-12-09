@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { refreshSession } from '../../api/auth'
 import Conf from '../../config'
@@ -12,6 +13,7 @@ import {
 } from '../../services/chatApi'
 import { ChatSocket, type ChatSocketEvent, type SocketStatus } from '../../services/chatSocket'
 import { ApiError, isAbortError } from '../../services/http'
+import { showPeerlyToast } from '../../services/toast'
 import { getCurrentUser } from '../../services/userApi'
 import { chatReducer, initialChatState, totalUnread } from '../../utils/chatState'
 import { ChatContext, type ChatContextValue } from './chatContext'
@@ -26,11 +28,13 @@ type TypingExpiries = Record<number, Record<number, number>>
 // count, and the chat page keeps its conversations when the user comes back.
 function ChatProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [state, dispatch] = useReducer(chatReducer, initialChatState)
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [listError, setListError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [socketStatus, setSocketStatus] = useState<SocketStatus>('stopped')
+  const [notificationRevision, setNotificationRevision] = useState(0)
   const [typingExpiries, setTypingExpiries] = useState<TypingExpiries>({})
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null)
   const [socket] = useState(() => new ChatSocket({
@@ -173,6 +177,11 @@ function ChatProvider({ children }: { children: ReactNode }) {
           setSocketStatus(event.status)
           return
 
+        // Signed out from another device, or the password was changed there
+        case 'sessionEnded':
+          navigate('/login', { replace: true })
+          return
+
         case 'reconnected':
           // Events were missed while the socket was down: load everything again
           resync()
@@ -200,6 +209,18 @@ function ChatProvider({ children }: { children: ReactNode }) {
             currentUserId: userId,
             activeConversationId: onScreen ? message.conversationId : null,
           })
+
+          if (message.senderId !== userId) {
+            setNotificationRevision((current) => current + 1)
+            if (!onScreen) {
+              showPeerlyToast({
+                title: t('notifications.title'),
+                message: t('notifications.types.CHAT_MESSAGE_RECEIVED', {
+                  name: message.senderName,
+                }),
+              })
+            }
+          }
 
           if (!known) void refreshConversation(message.conversationId)
           if (onScreen && message.senderId !== userId) {
@@ -269,7 +290,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [socket, resync, reloadBlocks, refreshConversation])
+  }, [socket, resync, reloadBlocks, refreshConversation, navigate, t])
 
   const typing = useMemo(() => {
     const result: Record<number, number[]> = {}
@@ -299,13 +320,14 @@ function ChatProvider({ children }: { children: ReactNode }) {
       activeIdRef.current = conversationId
     },
     unreadTotal: totalUnread(state.conversations),
+    notificationRevision,
     blockedUsers,
     blockedIds,
     block,
     unblock,
   }), [
     state, currentUserId, listError, isRefreshing, reloadConversations, socketStatus, typing, socket,
-    blockedUsers, blockedIds, block, unblock,
+    notificationRevision, blockedUsers, blockedIds, block, unblock,
   ])
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>

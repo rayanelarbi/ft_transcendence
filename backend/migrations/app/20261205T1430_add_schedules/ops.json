@@ -1,0 +1,673 @@
+[
+  {
+    "id": "table.Schedule",
+    "label": "Create table \"Schedule\"",
+    "summary": "Creates table \"Schedule\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Schedule"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Schedule\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedule\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Schedule\"",
+        "sql": "CREATE TABLE \"public\".\"Schedule\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"ownerId\" int4 NOT NULL,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"visibility\" text DEFAULT 'PRIVATE' NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Schedule_visibility_check_46a08f15\" CHECK (\"visibility\" IN ('PRIVATE', 'PUBLIC'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Schedule\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedule\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.ScheduleEvent",
+    "label": "Create table \"ScheduleEvent\"",
+    "summary": "Creates table \"ScheduleEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ScheduleEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ScheduleEvent\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ScheduleEvent\"",
+        "sql": "CREATE TABLE \"public\".\"ScheduleEvent\" (\n  \"allDay\" bool DEFAULT false NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"creatorId\" int4,\n  \"description\" text,\n  \"endsAt\" timestamptz NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"scheduleId\" int4 NOT NULL,\n  \"startsAt\" timestamptz NOT NULL,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"visibility\" text DEFAULT 'PUBLIC' NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ScheduleEvent_visibility_check_46a08f15\" CHECK (\"visibility\" IN ('PRIVATE', 'PUBLIC'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ScheduleEvent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.ScheduleMember",
+    "label": "Create table \"ScheduleMember\"",
+    "summary": "Creates table \"ScheduleMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ScheduleMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ScheduleMember\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ScheduleMember\"",
+        "sql": "CREATE TABLE \"public\".\"ScheduleMember\" (\n  \"canEdit\" bool DEFAULT false NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"joinedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"memberKey\" text NOT NULL,\n  \"scheduleId\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ScheduleMember\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleMember\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ScheduleMember.ScheduleMember_memberKey_key",
+    "label": "Add unique constraint on \"ScheduleMember\" (memberKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ScheduleMember_memberKey_key",
+        "table": "ScheduleMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ScheduleMember_memberKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ScheduleMember_memberKey_key",
+          "public",
+          "\"public\".\"ScheduleMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ScheduleMember_memberKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"ScheduleMember\" ADD CONSTRAINT \"ScheduleMember_memberKey_key\" UNIQUE (\"memberKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ScheduleMember_memberKey_key\" exists on (memberKey)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ScheduleMember_memberKey_key",
+          "public",
+          "\"public\".\"ScheduleMember\"",
+          "u",
+          "[\"memberKey\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Schedule.Schedule_ownerId_idx_e2d0c1ef",
+    "label": "Create index \"Schedule_ownerId_idx_e2d0c1ef\" on \"Schedule\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Schedule_ownerId_idx_e2d0c1ef",
+        "table": "Schedule"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Schedule_ownerId_idx_e2d0c1ef\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedule_ownerId_idx_e2d0c1ef\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Schedule_ownerId_idx_e2d0c1ef\"",
+        "sql": "CREATE INDEX \"Schedule_ownerId_idx_e2d0c1ef\" ON \"public\".\"Schedule\" (\"ownerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Schedule_ownerId_idx_e2d0c1ef\" exists on \"Schedule\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedule_ownerId_idx_e2d0c1ef\"",
+          "i",
+          "I",
+          "\"public\".\"Schedule\"",
+          "btree",
+          "[\"ownerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ScheduleEvent.ScheduleEvent_creatorId_idx_3a77d800",
+    "label": "Create index \"ScheduleEvent_creatorId_idx_3a77d800\" on \"ScheduleEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ScheduleEvent_creatorId_idx_3a77d800",
+        "table": "ScheduleEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ScheduleEvent_creatorId_idx_3a77d800\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent_creatorId_idx_3a77d800\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ScheduleEvent_creatorId_idx_3a77d800\"",
+        "sql": "CREATE INDEX \"ScheduleEvent_creatorId_idx_3a77d800\" ON \"public\".\"ScheduleEvent\" (\"creatorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ScheduleEvent_creatorId_idx_3a77d800\" exists on \"ScheduleEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent_creatorId_idx_3a77d800\"",
+          "i",
+          "I",
+          "\"public\".\"ScheduleEvent\"",
+          "btree",
+          "[\"creatorId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ScheduleEvent.ScheduleEvent_scheduleId_idx_5a3bfbcb",
+    "label": "Create index \"ScheduleEvent_scheduleId_idx_5a3bfbcb\" on \"ScheduleEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ScheduleEvent_scheduleId_idx_5a3bfbcb",
+        "table": "ScheduleEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ScheduleEvent_scheduleId_idx_5a3bfbcb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent_scheduleId_idx_5a3bfbcb\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ScheduleEvent_scheduleId_idx_5a3bfbcb\"",
+        "sql": "CREATE INDEX \"ScheduleEvent_scheduleId_idx_5a3bfbcb\" ON \"public\".\"ScheduleEvent\" (\"scheduleId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ScheduleEvent_scheduleId_idx_5a3bfbcb\" exists on \"ScheduleEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent_scheduleId_idx_5a3bfbcb\"",
+          "i",
+          "I",
+          "\"public\".\"ScheduleEvent\"",
+          "btree",
+          "[\"scheduleId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ScheduleEvent.ScheduleEvent_scheduleId_startsAt_idx_3e219fc8",
+    "label": "Create index \"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\" on \"ScheduleEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ScheduleEvent_scheduleId_startsAt_idx_3e219fc8",
+        "table": "ScheduleEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\"",
+        "sql": "CREATE INDEX \"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\" ON \"public\".\"ScheduleEvent\" (\"scheduleId\", \"startsAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\" exists on \"ScheduleEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleEvent_scheduleId_startsAt_idx_3e219fc8\"",
+          "i",
+          "I",
+          "\"public\".\"ScheduleEvent\"",
+          "btree",
+          "[\"scheduleId\",\"startsAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ScheduleMember.ScheduleMember_scheduleId_idx_5a3bfbcb",
+    "label": "Create index \"ScheduleMember_scheduleId_idx_5a3bfbcb\" on \"ScheduleMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ScheduleMember_scheduleId_idx_5a3bfbcb",
+        "table": "ScheduleMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ScheduleMember_scheduleId_idx_5a3bfbcb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleMember_scheduleId_idx_5a3bfbcb\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ScheduleMember_scheduleId_idx_5a3bfbcb\"",
+        "sql": "CREATE INDEX \"ScheduleMember_scheduleId_idx_5a3bfbcb\" ON \"public\".\"ScheduleMember\" (\"scheduleId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ScheduleMember_scheduleId_idx_5a3bfbcb\" exists on \"ScheduleMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleMember_scheduleId_idx_5a3bfbcb\"",
+          "i",
+          "I",
+          "\"public\".\"ScheduleMember\"",
+          "btree",
+          "[\"scheduleId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ScheduleMember.ScheduleMember_userId_idx_a489d58a",
+    "label": "Create index \"ScheduleMember_userId_idx_a489d58a\" on \"ScheduleMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ScheduleMember_userId_idx_a489d58a",
+        "table": "ScheduleMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ScheduleMember_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleMember_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ScheduleMember_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"ScheduleMember_userId_idx_a489d58a\" ON \"public\".\"ScheduleMember\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ScheduleMember_userId_idx_a489d58a\" exists on \"ScheduleMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ScheduleMember_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"ScheduleMember\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Schedule.Schedule_ownerId_fkey",
+    "label": "Add foreign key \"Schedule_ownerId_fkey\" on \"Schedule\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Schedule_ownerId_fkey",
+        "table": "Schedule"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Schedule_ownerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Schedule_ownerId_fkey",
+          "public",
+          "\"public\".\"Schedule\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Schedule_ownerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Schedule\"\nADD CONSTRAINT \"Schedule_ownerId_fkey\"\nFOREIGN KEY (\"ownerId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Schedule_ownerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Schedule_ownerId_fkey",
+          "public",
+          "\"public\".\"Schedule\"",
+          "f",
+          "[\"ownerId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ScheduleEvent.ScheduleEvent_scheduleId_fkey",
+    "label": "Add foreign key \"ScheduleEvent_scheduleId_fkey\" on \"ScheduleEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ScheduleEvent_scheduleId_fkey",
+        "table": "ScheduleEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ScheduleEvent_scheduleId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ScheduleEvent_scheduleId_fkey",
+          "public",
+          "\"public\".\"ScheduleEvent\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ScheduleEvent_scheduleId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ScheduleEvent\"\nADD CONSTRAINT \"ScheduleEvent_scheduleId_fkey\"\nFOREIGN KEY (\"scheduleId\")\nREFERENCES \"public\".\"Schedule\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ScheduleEvent_scheduleId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ScheduleEvent_scheduleId_fkey",
+          "public",
+          "\"public\".\"ScheduleEvent\"",
+          "f",
+          "[\"scheduleId\"]",
+          "\"public\".\"Schedule\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ScheduleEvent.ScheduleEvent_creatorId_fkey",
+    "label": "Add foreign key \"ScheduleEvent_creatorId_fkey\" on \"ScheduleEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ScheduleEvent_creatorId_fkey",
+        "table": "ScheduleEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ScheduleEvent_creatorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ScheduleEvent_creatorId_fkey",
+          "public",
+          "\"public\".\"ScheduleEvent\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ScheduleEvent_creatorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ScheduleEvent\"\nADD CONSTRAINT \"ScheduleEvent_creatorId_fkey\"\nFOREIGN KEY (\"creatorId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ScheduleEvent_creatorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ScheduleEvent_creatorId_fkey",
+          "public",
+          "\"public\".\"ScheduleEvent\"",
+          "f",
+          "[\"creatorId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ScheduleMember.ScheduleMember_scheduleId_fkey",
+    "label": "Add foreign key \"ScheduleMember_scheduleId_fkey\" on \"ScheduleMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ScheduleMember_scheduleId_fkey",
+        "table": "ScheduleMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ScheduleMember_scheduleId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ScheduleMember_scheduleId_fkey",
+          "public",
+          "\"public\".\"ScheduleMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ScheduleMember_scheduleId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ScheduleMember\"\nADD CONSTRAINT \"ScheduleMember_scheduleId_fkey\"\nFOREIGN KEY (\"scheduleId\")\nREFERENCES \"public\".\"Schedule\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ScheduleMember_scheduleId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ScheduleMember_scheduleId_fkey",
+          "public",
+          "\"public\".\"ScheduleMember\"",
+          "f",
+          "[\"scheduleId\"]",
+          "\"public\".\"Schedule\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ScheduleMember.ScheduleMember_userId_fkey",
+    "label": "Add foreign key \"ScheduleMember_userId_fkey\" on \"ScheduleMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ScheduleMember_userId_fkey",
+        "table": "ScheduleMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ScheduleMember_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ScheduleMember_userId_fkey",
+          "public",
+          "\"public\".\"ScheduleMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ScheduleMember_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ScheduleMember\"\nADD CONSTRAINT \"ScheduleMember_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ScheduleMember_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ScheduleMember_userId_fkey",
+          "public",
+          "\"public\".\"ScheduleMember\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -14,6 +14,7 @@ import {
   listAcceptedFriends,
   listPendingFriendRequests,
 } from '../../service/friends.ts'
+import { createNotification } from '../../service/notifications.ts'
 import {
   AcceptFriendRequestSchema,
   type AcceptFriendRequestRoute,
@@ -120,6 +121,14 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
           addresseeId,
         )
 
+        await createNotification(fastify, {
+          recipientId: addresseeId,
+          actorId: sessionUser.id,
+          type: 'FRIEND_REQUEST_RECEIVED',
+          resourceType: 'friendship',
+          resourceId: friendRequest.id,
+        })
+
         return reply.code(201).send({ request: friendRequest })
       } catch (error: unknown) {
         if (isUniqueConstraintViolation(error)) {
@@ -174,6 +183,14 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: 'Friend request not found' })
       }
 
+      await createNotification(fastify, {
+        recipientId: friendRequest.requesterId,
+        actorId: sessionUser.id,
+        type: 'FRIEND_REQUEST_ACCEPTED',
+        resourceType: 'friendship',
+        resourceId: friendRequest.id,
+      })
+
       notifyAnalyticsChanged(fastify, friendRequest.requesterId)
       notifyAnalyticsChanged(fastify, friendRequest.addresseeId)
       return reply.code(200).send({ request: acceptedRequest })
@@ -216,6 +233,14 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
 
       await deleteFriendship(fastify, friendRequest.id)
 
+      await createNotification(fastify, {
+        recipientId: friendRequest.requesterId,
+        actorId: sessionUser.id,
+        type: 'FRIEND_REQUEST_REJECTED',
+        resourceType: 'friendship',
+        resourceId: friendRequest.id,
+      })
+
       return reply.code(200).send({ message: 'Friend request rejected' })
     },
   )
@@ -255,6 +280,14 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await deleteFriendship(fastify, friendRequest.id)
+
+      await createNotification(fastify, {
+        recipientId: friendRequest.addresseeId,
+        actorId: sessionUser.id,
+        type: 'FRIEND_REQUEST_CANCELLED',
+        resourceType: 'friendship',
+        resourceId: friendRequest.id,
+      })
 
       return reply.code(200).send({ message: 'Friend request cancelled' })
     },
@@ -298,6 +331,18 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await deleteFriendship(fastify, friendship.id)
+
+      const removedFriendId = friendship.requesterId === sessionUser.id
+        ? friendship.addresseeId
+        : friendship.requesterId
+
+      await createNotification(fastify, {
+        recipientId: removedFriendId,
+        actorId: sessionUser.id,
+        type: 'FRIEND_REMOVED',
+        resourceType: 'friendship',
+        resourceId: friendship.id,
+      })
 
       return reply.code(200).send({ message: 'Friend removed' })
     },

@@ -12,10 +12,16 @@ const authRoutes: FastifyPluginAsync = async (app) => {
   app.post<forms.VerifyEmailRoute>('/verify_email', { schema: forms.VerifyEmailSchema }, (req, rep) => controller.verifyEmail(app, req, rep));
   app.post<forms.ResendVerificationRoute>('/resend_verification', { schema: forms.ResendVerificationSchema, config: emailRateLimit }, (req, rep) => controller.resendVerification(app, req, rep));
   app.post<forms.SetPasswordRoute>('/set_password', { schema: forms.SetPasswordSchema, onRequest: [app.authenticate] }, (req, rep) => controller.setPassword(app, req, rep));
+  // Limits guesses of the current password
+  app.post<forms.ChangePasswordRoute>('/change_password', { schema: forms.ChangePasswordSchema, onRequest: [app.authenticate], config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, (req, rep) => controller.changePassword(app, req, rep));
+  app.post<forms.ChangeEmailRoute>('/change_email', { schema: forms.ChangeEmailSchema, onRequest: [app.authenticate], config: emailRateLimit }, (req, rep) => controller.changeEmail(app, req, rep));
+  app.post<forms.ConfirmEmailChangeRoute>('/confirm_email_change', { schema: forms.ConfirmEmailChangeSchema }, (req, rep) => controller.confirmEmailChange(app, req, rep));
+  // Same limit as /change_password: the password is checked
+  app.post<forms.DeleteAccountRoute>('/delete_account', { schema: forms.DeleteAccountSchema, onRequest: [app.authenticate], config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, (req, rep) => controller.deleteAccount(app, req, rep));
+  app.post('/logout_others', { onRequest: [app.authenticate] }, (req, rep) => controller.logoutOtherSessions(app, req, rep));
   app.post('/refresh', (req, rep) => controller.refreshToken(app, req, rep));
   app.post('/logout', (req, rep) => controller.logout(app, req, rep));
   app.get('/me', { onRequest: [app.authenticate] }, (req, rep) => controller.checkConection(app, req, rep));
-
   app.get('/intra', (req, rep) => controller.intraRedirect(app, req, rep));
   app.get<forms.IntraCallbackRoute>('/intra/callback', (req, rep) => controller.intraCallback(app, req, rep));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canModifyList } from '../src/service/planner.ts'
+import { canModifyList, canReadList } from '../src/service/planner.ts'
 
 describe('canModifyList', () => {
   const list = {
@@ -17,5 +17,23 @@ describe('canModifyList', () => {
 
   it('rejects another authenticated user', () => {
     expect(canModifyList(list, 42)).toBe(false)
+  })
+})
+
+describe('canReadList', () => {
+  const list = {
+    ownerId: 7,
+    allowedToRead: [7, 30],
+    allowedToModify: [7, 12],
+  }
+
+  it('allows the owner, readers and writers', () => {
+    expect(canReadList(list, 7)).toBe(true)
+    expect(canReadList(list, 30)).toBe(true)
+    expect(canReadList(list, 12)).toBe(true)
+  })
+
+  it('rejects another authenticated user', () => {
+    expect(canReadList(list, 42)).toBe(false)
   })
 })
