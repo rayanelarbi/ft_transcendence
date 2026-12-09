@@ -8,9 +8,12 @@ export const CHANGED = JSON.stringify({ type: 'analytics:changed' })
 export class AnalyticsHub {
   private sockets = new Map<number, Set<HubSocket>>()
   private timers = new Map<number, ReturnType<typeof setTimeout>>()
+  private delay: number
 
   // wait a bit before sending, a 42 sync writes a lot of rows at once
-  constructor(private delay = 1000) {}
+  constructor(delay = 1000) {
+    this.delay = delay
+  }
 
   add(userId: number, socket: HubSocket) {
     if (!this.sockets.has(userId))

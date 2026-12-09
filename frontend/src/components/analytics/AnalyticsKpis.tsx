@@ -16,10 +16,13 @@ const ICONS = {
 
 function AnalyticsKpis({ report }: { report: AnalyticsReport }) {
   const { t } = useTranslation();
+  const items = kpiItems(report, t);
+  // 8 cards with 42 -> 2 rows of 4, 6 without -> 1 row. Avoids a card alone on the last row
+  const columns = items.length > 6 ? "sm:grid-cols-4" : "sm:grid-cols-3 lg:grid-cols-6";
 
   return (
-    <section className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3" aria-label={t("analytics.kpis.label")}>
-      {kpiItems(report, t).map(({ key, value, label }) => {
+    <section className={`grid grid-cols-2 gap-3 ${columns}`} aria-label={t("analytics.kpis.label")}>
+      {items.map(({ key, value, label }) => {
         const { icon: Icon, color } = ICONS[key as keyof typeof ICONS];
         return (
           <article key={key} className="rounded-2xl border border-base-content/10 bg-base-200 p-4">

@@ -492,6 +492,7 @@ const en = {
     analytics: {
       title: 'Analytics',
       subtitle: 'Your activity on Peerly and at 42, updated live while this page is open',
+      subtitleApp: 'Your activity on Peerly, updated live while this page is open',
       updatedAt: 'updated at {{time}}',
       refresh: 'Refresh now',
       loading: 'Loading your analytics...',

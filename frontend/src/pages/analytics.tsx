@@ -179,11 +179,11 @@ function Analytics() {
         <div>
           <h1 className="text-3xl">{t("analytics.title")}</h1>
           <p className="mt-1 text-sm text-base-content/55" aria-live="polite">
-            {t("analytics.subtitle")}
+            {t(hasIntraAccount ? "analytics.subtitle" : "analytics.subtitleApp")}
             {updatedAt && ` · ${t("analytics.updatedAt", { time: updatedAt.toLocaleTimeString(i18n.language) })}`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             className="btn btn-ghost btn-sm border-base-content/15"
