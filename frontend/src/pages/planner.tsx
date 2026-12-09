@@ -648,42 +648,6 @@ async function closeTaskDetails() {
         }
     }
 
-    // async function updateTask(task: Task )
-    // {
-    //     setNewTitleTask(task.title);
-    //     if(!editingTaskId)
-    //         setEditingTaskId(task.id);
-    //     else
-    //         setEditingTaskId(null);
-
-    //     try {
-    //         const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/updateTaskTitle`,
-    //         {
-    //             method: "POST",
-    //             credentials: "include",
-    //             headers: {
-    //                 "Content-Type": "application/json"
-    //             },
-    //             body: JSON.stringify({id: task.id, newTitle: task.title})
-    //         });
-
-    //         if(!response.ok)
-    //             throw new Error("Error: Couldn't update task title.\n");
-
-    //         const updatedTask = await response.json()
-    //         setActiveList(prev => ({...prev, fullTasks: prev.fullTasks.map(t =>
-    //             t.id === updatedTask.id ? updatedTask : t)}));
-            
-    //         setList(prev =>prev.map(list =>list.id === activeList.id? {
-    //             ...list,fullTasks: list.fullTasks.map(t =>
-    //                         t.id === updatedTask.id ? updatedTask : t)
-    //                 }: list)
-    //         );
-    //     }
-    //     catch(error)
-    //     { console.error(error);}
-    // }
-
     function updateTask(task: Task) {
         setNewTitleTask(task.title);
         setEditingTaskId(task.id);
@@ -735,7 +699,6 @@ async function closeTaskDetails() {
             console.error(error);
         }
     }
-
 
     function addTaskButton()
     {
@@ -968,17 +931,6 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     }
 };
 
-
-// const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>) => {
-//    if (event.key === "Enter") {
-//     const task = activeList.fullTasks.find(t => t.id === editingTaskId);
-//     if (!task)
-//         return;
-//     await updateTask({...task,title: newTitleTask});
-//     setEditingTaskId(null);
-//     }
-// };
-
     const pressEnterTaskUpdate = async (
         event: React.KeyboardEvent<HTMLInputElement>
     ) => {
@@ -1091,6 +1043,137 @@ async function createTask() {
         alert("Could not create the task. Please try again.");
     }
 }
+
+async function createWeeklyTask(
+    title: string,
+    desc: string,
+    dueDate: string
+) {
+    if (!title.trim() || !canEdit) return;
+
+    const newTask = {
+        plannerId: activeList.id,
+        title: title.trim(),
+        desc: desc.trim(),
+        status: false,
+        column: "todo" as const,
+        position: activeList.fullTasks.filter(
+            task => task.dueDate === dueDate
+        ).length,
+        dueDate
+    };
+
+    try {
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/createTask`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newTask)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not create weekly task");
+        }
+
+        const savedTask: Task = await response.json();
+
+        const normalizedTask = {
+            ...savedTask,
+            desc: savedTask.desc ?? (savedTask as ServerTask).description ?? ""
+        };
+
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: [...prev.fullTasks, normalizedTask]
+        }));
+
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? {
+                    ...list,
+                    fullTasks: [...list.fullTasks, normalizedTask]
+                }
+                : list
+        ));
+
+    } catch (error) {
+        console.error("Weekly task creation error:", error);
+        alert("Could not create the task.");
+    }
+}
+
+
+async function updateWeeklyTask(
+    task: Task,
+    title: string,
+    desc: string
+) {
+    if (!canEdit || !title.trim()) return;
+
+    try {
+        const updatedTask = {
+            ...task,
+            title: title.trim(),
+            desc: desc.trim()
+        };
+
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    id: task.id,
+                    desc: updatedTask.desc,
+                    task: updatedTask
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not update task");
+        }
+
+        const answer = await response.json();
+
+        const savedTask: Task = {
+            ...answer,
+            desc: answer.description ?? answer.desc ?? ""
+        };
+
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: prev.fullTasks.map(t =>
+                t.id === savedTask.id ? savedTask : t
+            )
+        }));
+
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? {
+                    ...list,
+                    fullTasks: list.fullTasks.map(t =>
+                        t.id === savedTask.id ? savedTask : t
+                    )
+                }
+                : list
+        ));
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not update task.");
+    }
+}
+
+
 
 function removeFilter()
 {
@@ -1435,14 +1518,34 @@ return (
         onDelete={deleteTask}
         onDated={(taskId, dueDate) =>
             showServerTasks(
-                activeList.fullTasks.map(task =>
-                    task.id === taskId
-                        ? { ...task, dueDate }
-                        : task
+            activeList.fullTasks.map(task =>
+                task.id === taskId
+                ? { ...task, dueDate }
+                : task
                 )
             )
         }
         onConflict={() => setReloadKey(key => key + 1)}
+        onCreateTask={createWeeklyTask}
+        onUpdateTask={updateWeeklyTask}
+        canEdit={canEdit}
+        onReordered={(reorderedTasks) => {
+        const updatedTasks = activeList.fullTasks.map(task => {
+            const reordered = reorderedTasks.find(t => t.id === task.id)
+            return reordered ? { ...task, position: reordered.position } : task
+        })
+
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: updatedTasks
+        }))
+
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+            ? { ...list, fullTasks: updatedTasks }
+            : list
+        ))
+        }}
     />
 ) : activeList.type === "Kanban" ? (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-[90%] mx-auto">
