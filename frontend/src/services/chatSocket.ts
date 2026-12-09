@@ -4,6 +4,7 @@ import type { ChatMessage } from './chatApi'
 export type ServerChatEvent =
   | { type: 'message:new'; message: ChatMessage }
   | { type: 'conversation:updated'; conversationId: number }
+  | { type: 'conversation:deleted'; conversationId: number }
   | { type: 'conversation:removed'; conversationId: number }
   | { type: 'typing'; conversationId: number; userId: number }
   | { type: 'conversation:read'; conversationId: number; userId: number; lastReadAt: string }

@@ -616,3 +616,14 @@ export async function leaveConversation(
     return { deleted: false }
   })
 }
+
+export async function deleteConversation(
+  app: FastifyInstance,
+  conversationId: number,
+) {
+  return app.prisma.transaction(async (tx) => {
+    await tx.orm.public.Conversation
+      .where({ id: conversationId })
+      .delete()
+  })
+}

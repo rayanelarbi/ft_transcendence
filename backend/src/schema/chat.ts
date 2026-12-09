@@ -183,6 +183,17 @@ export interface RemoveMemberRoute extends RouteGenericInterface {
   }
 }
 
+export interface DeleteConversationRoute extends RouteGenericInterface {
+  Params: ConversationParams
+  Reply: {
+    200: { message: string }
+    400: ErrorReply
+    401: ErrorReply
+    403: ErrorReply
+    404: ErrorReply
+  }
+}
+
 const ErrorResponseSchema = {
   type: 'object',
   required: ['error'],
@@ -485,6 +496,17 @@ export const RemoveMemberSchema = {
   },
   response: {
     200: ConversationResponseSchema,
+    400: ErrorResponseSchema,
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const DeleteConversationSchema = {
+  params: ConversationParamsSchema,
+  response: {
+    200: MessageResponseSchema,
     400: ErrorResponseSchema,
     401: ErrorResponseSchema,
     403: ErrorResponseSchema,

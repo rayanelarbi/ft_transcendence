@@ -458,7 +458,9 @@ const en = {
         "makeAdmin": "ADM",
         "removeAdmin": "Remove",
         "removeMember": "Delet",
-        "confirmRemove": "Yes"
+        "confirmRemove": "Yes", 
+        "delete": "Delete",
+        "deleteConfirm": "Permanently delete this group?"
       },
       block: {
         title: 'Block {{name}}?',

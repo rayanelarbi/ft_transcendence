@@ -122,6 +122,12 @@ export async function leaveConversation(conversationId: number) {
   })
 }
 
+export async function deleteConversation(conversationId: number) {
+  await apiRequest(`/chat/conversations/${conversationId}`, {
+    method: 'DELETE',
+  })
+}
+
 export async function updateMemberRole(
   conversationId: number,
   userId: number,

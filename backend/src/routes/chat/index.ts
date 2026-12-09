@@ -21,9 +21,11 @@ import {
   planConversation,
   renameConversation,
   updateMemberRole, 
-  removeMember
+  removeMember,
+  deleteConversation
 } from '../../service/chat.ts'
 import {
+  notifyConversationDeleted,
   notifyConversationRead,
   notifyConversationRemoved,
   notifyConversationUpdated,
@@ -563,6 +565,63 @@ fastify.delete<RemoveMemberRoute>(
   },
 )
 
+  fastify.delete(
+      '/conversations/:conversationId',
+      {
+        onRequest: [fastify.authenticate],
+      },
+      async (request, reply) => {
+        const sessionUser = await sessionUserOf(request)
+
+        if (!sessionUser) {
+          return reply.code(401).send({ error: 'Invalid session' })
+        }
+
+        const { conversationId } = request.params as {
+          conversationId: number
+        }
+
+        const target = await findMembership(
+          fastify,
+          conversationId,
+          sessionUser.id,
+        ) && await findConversation(fastify, conversationId)
+
+        if (!target) {
+          return reply.code(404).send({ error: NOT_FOUND })
+        }
+
+        if (!target.isGroup) {
+          return reply.code(400).send({
+            error: 'Only groups can be deleted this way',
+          })
+        }
+
+        await ensureGroupOwner(fastify, conversationId)
+
+        const membership = await findMembership(
+          fastify,
+          conversationId,
+          sessionUser.id,
+        )
+
+        if (membership?.role !== 'OWNER') {
+          return reply.code(403).send({
+            error: 'Only the owner can delete this group',
+          })
+        }
+
+        await deleteConversation(fastify, conversationId)
+
+        await notifyConversationDeleted(fastify, conversationId)
+
+        return reply.code(200).send({
+          message: 'Group deleted successfully',
+          conversationId,
+        })
+      },
+    )
+
 
   fastify.delete<LeaveConversationRoute>(
     '/conversations/:conversationId/members/me',
@@ -600,5 +659,7 @@ fastify.delete<RemoveMemberRoute>(
     },
   )
 }
+
+  
 
 export default chatRoutes

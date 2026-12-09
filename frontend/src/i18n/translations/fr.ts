@@ -458,7 +458,9 @@ const fr = {
         "makeAdmin": "ADM",
         "removeAdmin": "Retirer",
         "removeMember": "Exclure",
-        "confirmRemove": "Oui"
+        "confirmRemove": "Oui", 
+        "delete": "Supprimer",
+        "deleteConfirm": "Supprimer définitivement ?"
       },
       block: {
         title: 'Bloquer {{name}} ?',

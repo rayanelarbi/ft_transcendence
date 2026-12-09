@@ -1,4 +1,4 @@
-import { Crown, LogOut } from 'lucide-react'
+import { Crown, LogOut, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -10,6 +10,7 @@ import {
   renameConversation,
   updateMemberRole,
   removeMember,
+  deleteConversation,
   type ChatUser,
   type ConversationSummary,
 } from '../../services/chatApi'
@@ -44,12 +45,11 @@ function GroupDetailsDialog({
   const [name, setName] = useState(conversation.name ?? '')
   const [toAdd, setToAdd] = useState<ChatUser[]>([])
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | 'role' | 'remove' |null>(null)
+  const [busy, setBusy] = useState<'rename' | 'add' | 'leave' | 'block' | 'role' | 'remove' | 'delete'| null>(null)
   const [busyMemberId, setBusyMemberId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null)
-  // const isOwner = conversation.members.some((member) =>
-  //   member.id === currentUserId && member.role === 'OWNER')
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const isOwner = conversation.members.some((member) =>
   member.id === currentUserId && member.role === 'OWNER')
 
@@ -60,7 +60,7 @@ function GroupDetailsDialog({
     const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
 
   // const run = async (action: 'rename' | 'add' | 'leave' | 'block', task: () => Promise<void>) => {
-  const run = async (action: 'rename' | 'add' | 'leave' | 'block' | 'role'| 'remove' ,task: () => Promise<void>,) => {
+  const run = async (action: 'delete' | 'rename' | 'add' | 'leave' | 'block' | 'role'| 'remove' ,task: () => Promise<void>,) => {
     setBusy(action)
     setError(null)
     try {
@@ -157,6 +157,13 @@ const changeRole = (
       onLeft(conversation.id)
     })
   }
+
+  const deleteGroup = () => {
+  void run('delete', async () => {
+    await deleteConversation(conversation.id)
+    onLeft(conversation.id)
+  })
+}
 
   return (
     <ChatDialog open={open} title={t('chatPage.details.title')} onClose={onClose}>
@@ -341,27 +348,99 @@ const changeRole = (
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
 
         <div className="modal-action mt-0 flex-wrap items-center justify-between">
-          {confirmLeave ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm">{t('chatPage.details.leaveConfirm')}</span>
-              <button type="button" className="btn btn-error btn-sm" disabled={busy !== null} onClick={leave}>
-                {busy === 'leave' && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
-                {t('chatPage.details.leave')}
-              </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmLeave(false)}>
-                {t('chatPage.newDialog.cancel')}
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="btn btn-outline btn-error" onClick={() => setConfirmLeave(true)}>
-              <LogOut aria-hidden="true" className="size-4" />
-              {t('chatPage.details.leave')}
-            </button>
+
+  <div className="flex flex-wrap items-center gap-2">
+
+    {/* Quitter le groupe */}
+    {confirmLeave ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm">
+          {t('chatPage.details.leaveConfirm')}
+        </span>
+
+        <button
+          type="button"
+          className="btn btn-error btn-sm"
+          disabled={busy !== null}
+          onClick={leave}
+        >
+          {busy === 'leave' && (
+            <span className="loading loading-spinner loading-xs" />
           )}
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            {t('chatPage.details.close')}
+          {t('chatPage.details.leave')}
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={() => setConfirmLeave(false)}
+        >
+          {t('chatPage.newDialog.cancel')}
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        className="btn btn-outline btn-error"
+        disabled={busy !== null}
+        onClick={() => setConfirmLeave(true)}
+      >
+        <LogOut aria-hidden="true" className="size-4" />
+        {t('chatPage.details.leave')}
+      </button>
+    )}
+
+    {/* Supprimer le groupe : propriétaire uniquement */}
+    {isOwner && (
+      confirmDelete ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-error">
+            {t('chatPage.details.deleteConfirm')}
+          </span>
+
+          <button
+            type="button"
+            className="btn btn-error btn-sm"
+            disabled={busy !== null}
+            onClick={deleteGroup}
+          >
+            {busy === 'delete' && (
+              <span className="loading loading-spinner loading-xs" />
+            )}
+            {t('chatPage.details.delete')}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() => setConfirmDelete(false)}
+          >
+            {t('chatPage.newDialog.cancel')}
           </button>
         </div>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-error btn-outline"
+          disabled={busy !== null}
+          onClick={() => setConfirmDelete(true)}
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+          {t('chatPage.details.delete')}
+        </button>
+      )
+    )}
+  </div>
+
+  <button
+    type="button"
+    className="btn btn-ghost"
+    onClick={onClose}
+  >
+    {t('chatPage.details.close')}
+  </button>
+</div>
       </div>
     </ChatDialog>
   )
