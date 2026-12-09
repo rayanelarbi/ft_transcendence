@@ -156,6 +156,10 @@ function ImportExportModal({
     function handleExport() {
 
         if (!selectedList) return;
+            console.log("EXPORT SELECTED LIST:", selectedList);
+            console.log("EXPORT LIST TYPE:", selectedList.type);
+            console.log("EXPORT FULL TASKS:", selectedList.fullTasks);
+            console.log("EXPORT TASK COUNT:", selectedList.fullTasks?.length);
 
         const purpose = action === "send"
             ? "clone"
