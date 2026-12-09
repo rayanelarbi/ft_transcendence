@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addDays, formatDay } from "./format";
 
 const PRESETS = [7, 30, 90] as const;
+// the backend refuses more than that
+const MAX_DAYS = 366;
 
 type Range = { from: string; to: string };
 
@@ -17,6 +20,39 @@ function DateRangeFilter({ range, today, onChange }: Props) {
   const { t, i18n } = useTranslation();
   const longDate = { day: "numeric", month: "short", year: "numeric" } as const;
 
+  // what is in the 2 inputs. Typing a year goes through 0002, 0020, 0202...
+  // so a typed date is only used once its year looks real
+  const [typed, setTyped] = useState(range);
+  const isRealDay = (day: string) => day >= "2000-01-01";
+
+  const apply = (next: Range) => {
+    setTyped(next);
+    onChange(next);
+  };
+
+  // the keyboard can go past min/max: no future date, and if the range is
+  // reversed or too long, the other date follows
+  const setFrom = (value: string) => {
+    setTyped({ ...typed, from: value });
+    if (!isRealDay(value)) return;
+    const from = value > today ? today : value;
+    const lastTo = addDays(from, MAX_DAYS - 1);
+    let to = range.to;
+    if (to < from) to = from;
+    if (to > lastTo) to = lastTo < today ? lastTo : today;
+    apply({ from, to });
+  };
+  const setTo = (value: string) => {
+    setTyped({ ...typed, to: value });
+    if (!isRealDay(value)) return;
+    const to = value > today ? today : value;
+    const firstFrom = addDays(to, -(MAX_DAYS - 1));
+    let from = range.from;
+    if (from > to) from = to;
+    if (from < firstFrom) from = firstFrom;
+    apply({ from, to });
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("analytics.filters.period")}>
       <div className="join">
@@ -29,7 +65,7 @@ function DateRangeFilter({ range, today, onChange }: Props) {
               type="button"
               aria-pressed={active}
               className={`btn btn-sm join-item ${active ? "btn-primary" : "btn-ghost border-base-content/15"}`}
-              onClick={() => onChange({ from, to: today })}
+              onClick={() => apply({ from, to: today })}
             >
               {t("analytics.filters.lastDays", { count: days })}
             </button>
@@ -42,9 +78,10 @@ function DateRangeFilter({ range, today, onChange }: Props) {
         id="analytics-from"
         type="date"
         className="input input-sm w-40"
-        value={range.from}
+        value={typed.from}
         max={range.to}
-        onChange={(event) => event.target.value && onChange({ ...range, from: event.target.value })}
+        onChange={(event) => setFrom(event.target.value)}
+        onBlur={() => setTyped(range)}
       />
       <span className="text-sm text-base-content/55" aria-hidden="true">→</span>
       <label className="sr-only" htmlFor="analytics-to">{t("analytics.filters.to")}</label>
@@ -52,10 +89,11 @@ function DateRangeFilter({ range, today, onChange }: Props) {
         id="analytics-to"
         type="date"
         className="input input-sm w-40"
-        value={range.to}
+        value={typed.to}
         min={range.from}
         max={today}
-        onChange={(event) => event.target.value && onChange({ ...range, to: event.target.value })}
+        onChange={(event) => setTo(event.target.value)}
+        onBlur={() => setTyped(range)}
       />
 
       <span className="text-sm text-base-content/55">
