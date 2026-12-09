@@ -5,6 +5,7 @@ import * as Service from "../service/planner.ts";
 import * as Mutations from "../service/plannerMutations.ts"; // collab:
 import { createNotification } from '../service/notifications.ts'
 import { searcheUserInDb } from "../service/auth.ts";
+import { resourceLimits } from "node:worker_threads";
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
 // collab: answers for a planner change the service refused
@@ -122,6 +123,22 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error creating task: List not found");
         const task = result.value;
+        const planner = await Service.getListById(app, task.plannerId);
+        if(planner && planner.allowedToRead.length > 1)
+        {
+            for(const memberId of planner.allowedToRead)
+            {
+                if (memberId === task.ownerId)
+                    continue;
+                await createNotification(app, {
+                    recipientId: memberId,
+                    actorId: task.ownerId,
+                    type: 'TASK_CREATED',
+                    resourceType: 'task',
+                    resourceId: task.id,
+                    })
+            }
+        }
 
         return rep.code(201).send({
             id:task.id,
@@ -150,6 +167,23 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
         const result = await Mutations.toggleTask(app, req.user.id, req.body.id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error: Couldn't update task status. Task not found.")
+        const planner = await Service.getListById(app, result.value.plannerId);
+        if(planner && planner.allowedToRead.length > 1)
+        {
+            for(const memberId of planner.allowedToRead)
+            {
+                if (memberId === req.user.id)
+                    continue;
+                await createNotification(app, {
+                    recipientId: memberId,
+                    actorId: req.user.id,
+                    type: 'TASK_UPDATED',
+                    resourceType: 'task',
+                    resourceId: result.value.id,
+                    })
+            }
+        }
+
         return(rep.code(200).send(result.value));
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task status."}))
@@ -210,6 +244,22 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
         const result = await Mutations.renameTask(app, req.user.id, req.body.id, req.body.newTitle)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error updating task: No task found.")
+        const planner = await Service.getListById(app, result.value.plannerId);
+        if(planner && planner.allowedToRead.length > 1)
+        {
+            for(const memberId of planner.allowedToRead)
+            {
+                if (memberId === req.user.id)
+                    continue;
+                await createNotification(app, {
+                    recipientId: memberId,
+                    actorId: req.user.id,
+                    type: 'TASK_UPDATED',
+                    resourceType: 'task',
+                    resourceId: result.value.id,
+                    })
+            }
+        }
         return(rep.code(200).send(result.value))
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task."}))  
@@ -237,9 +287,25 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
             column: newTask.column,
             ownerId: newTask.ownerId,
         })
-        console.log("MUTATION RESULT:", JSON.stringify(result, null, 2));
+        // console.log("MUTATION RESULT:", JSON.stringify(result, null, 2));
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error updating task: No task found.")
+        const planner = await Service.getListById(app, result.value.plannerId);
+        if(planner && planner.allowedToRead.length > 1)
+        {
+            for(const memberId of planner.allowedToRead)
+            {
+                if (memberId === req.user.id)
+                    continue;
+                await createNotification(app, {
+                    recipientId: memberId,
+                    actorId: req.user.id,
+                    type: 'TASK_UPDATED',
+                    resourceType: 'task',
+                    resourceId: result.value.id,
+                    })
+            }
+        }
         return(rep.code(200).send({...result.value, desc: result.value.description}))
     } catch (error) {
         console.error("UPDATE TASK DETAILS ERROR:", error);
@@ -293,7 +359,7 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
             recipientId: user.id,
             actorId: req.user.id,
             type: 'TASK_MEMBER_ADDED',
-            resourceType: 'TASK_LIST',
+            resourceType: 'task',
             resourceId: listId,
         })
         return(rep.code(200).send());

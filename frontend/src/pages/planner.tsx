@@ -648,41 +648,94 @@ async function closeTaskDetails() {
         }
     }
 
-    async function updateTask(task: Task )
-    {
+    // async function updateTask(task: Task )
+    // {
+    //     setNewTitleTask(task.title);
+    //     if(!editingTaskId)
+    //         setEditingTaskId(task.id);
+    //     else
+    //         setEditingTaskId(null);
+
+    //     try {
+    //         const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/updateTaskTitle`,
+    //         {
+    //             method: "POST",
+    //             credentials: "include",
+    //             headers: {
+    //                 "Content-Type": "application/json"
+    //             },
+    //             body: JSON.stringify({id: task.id, newTitle: task.title})
+    //         });
+
+    //         if(!response.ok)
+    //             throw new Error("Error: Couldn't update task title.\n");
+
+    //         const updatedTask = await response.json()
+    //         setActiveList(prev => ({...prev, fullTasks: prev.fullTasks.map(t =>
+    //             t.id === updatedTask.id ? updatedTask : t)}));
+            
+    //         setList(prev =>prev.map(list =>list.id === activeList.id? {
+    //             ...list,fullTasks: list.fullTasks.map(t =>
+    //                         t.id === updatedTask.id ? updatedTask : t)
+    //                 }: list)
+    //         );
+    //     }
+    //     catch(error)
+    //     { console.error(error);}
+    // }
+
+    function updateTask(task: Task) {
         setNewTitleTask(task.title);
-        if(!editingTaskId)
-            setEditingTaskId(task.id);
-        else
+        setEditingTaskId(task.id);
+    }
+
+    async function saveTaskTitle(task: Task) {
+        try {
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/updateTaskTitle`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        id: task.id,
+                        newTitle: newTitleTask
+                    })
+                }
+            );
+
+            if (!response.ok)
+                throw new Error("Error updating task title.");
+
+            const updatedTask = await response.json();
+
+            setActiveList(prev => ({
+                ...prev,
+                fullTasks: prev.fullTasks.map(t =>
+                    t.id === updatedTask.id ? updatedTask : t
+                )
+            }));
+
+            setList(prev => prev.map(list =>
+                list.id === activeList.id
+                    ? {
+                        ...list,
+                        fullTasks: list.fullTasks.map(t =>
+                            t.id === updatedTask.id ? updatedTask : t
+                        )
+                    }
+                    : list
+            ));
+
             setEditingTaskId(null);
 
-        try {
-            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/updateTaskTitle`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({id: task.id, newTitle: task.title})
-            });
-
-            if(!response.ok)
-                throw new Error("Error: Couldn't update task title.\n");
-
-            const updatedTask = await response.json()
-            setActiveList(prev => ({...prev, fullTasks: prev.fullTasks.map(t =>
-                t.id === updatedTask.id ? updatedTask : t)}));
-            
-            setList(prev =>prev.map(list =>list.id === activeList.id? {
-                ...list,fullTasks: list.fullTasks.map(t =>
-                            t.id === updatedTask.id ? updatedTask : t)
-                    }: list)
-            );
+        } catch (error) {
+            console.error(error);
         }
-        catch(error)
-        { console.error(error);}
     }
+
 
     function addTaskButton()
     {
@@ -916,16 +969,37 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
 };
 
 
-const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>) => {
-   if (event.key === "Enter") {
-    const task = activeList.fullTasks.find(t => t.id === editingTaskId);
-    if (!task)
-        return;
-    await updateTask({...task,title: newTitleTask});
-    setEditingTaskId(null);
-    }
-};
+// const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>) => {
+//    if (event.key === "Enter") {
+//     const task = activeList.fullTasks.find(t => t.id === editingTaskId);
+//     if (!task)
+//         return;
+//     await updateTask({...task,title: newTitleTask});
+//     setEditingTaskId(null);
+//     }
+// };
 
+    const pressEnterTaskUpdate = async (
+        event: React.KeyboardEvent<HTMLInputElement>
+    ) => {
+        if (event.key === "Enter") {
+            const task = activeList.fullTasks.find(
+                t => t.id === editingTaskId
+            );
+
+            if (!task)
+                return;
+
+            if (newTitleTask.trim() === task.title) {
+                setEditingTaskId(null);
+                return;
+            }
+
+            await saveTaskTitle(task);
+        }
+    };
+
+    
  const toggleTaskStatus = async (taskId: number) => {
     try {
         const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/completTask`,

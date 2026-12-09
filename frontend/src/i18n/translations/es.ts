@@ -499,9 +499,9 @@ const es = {
         FRIEND_REMOVED: '{{name}} te eliminó de sus amigos.',
         CHAT_MESSAGE_RECEIVED: '{{name}} te envió un mensaje.',
         PROFILE_UPDATED: '{{name}} actualizó su perfil.',
-        TASK_CREATED: 'Se creó una tarea.',
-        TASK_UPDATED: 'Se actualizó una tarea.',
-        TASK_DELETED: 'Se eliminó una tarea.',
+        TASK_CREATED: '{{name}} ha creado una tarea.',
+        TASK_UPDATED: '{{name}} ha actualizado una tarea.',
+        TASK_DELETED: '{{name}} ha eliminado una tarea.',
         "CHAT_MEMBER_ADDED": "{{name}} te ha añadido a un chat grupal.",
         "CHAT_ADMIN_GRANTED": "{{name}} te ha concedido permisos de administrador en el chat grupal.",
         "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea."

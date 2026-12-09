@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify'
+import { fastify, type FastifyInstance } from 'fastify'
 import { and, or } from '@prisma/orm-postgres/orm-client'
 import { Temporal } from 'temporal-polyfill'
 import type {
@@ -10,6 +10,7 @@ import type {
 import { blockedIdsOf, blockerIdsOf } from './blocks.ts'
 import { createPairKey, isUniqueConstraintViolation } from './friends.ts'
 import { toPublicUserSummary } from './presence.ts'
+import { createNotification } from './notifications.ts'
 
 //////// Pure helpers ////////
 
@@ -426,6 +427,13 @@ export async function createGroup(
         userId,
         role: 'MEMBER',
       })
+      await createNotification(app, {
+            recipientId: userId,
+            actorId: ownerId,
+            type: 'CHAT_MEMBER_ADDED',
+            resourceType: 'chat',
+            resourceId: conversation.id,
+          })
     }
 
     return conversation.id
