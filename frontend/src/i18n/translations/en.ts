@@ -689,10 +689,11 @@ const en = {
     },
     planner: {
       "new": "+ New",
+      "opt": "Transfer",
       "import": "Import",
       "export": "Export",
       "send": "Send",
-      "agenda": "Agenda",
+      "share": "Share",
       "save": "Save",
       "newListName": "New list name",
       "title": "My Lists",

@@ -1,7 +1,13 @@
 
 import Conf from "../config";
 import { authenticatedFetch } from "../utils/authenticatedFetch";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Search, Users, Check } from "lucide-react";
+
+import {
+    getFriends,
+    type AcceptedFriendship
+} from "../services/friendApi";
 
 import {
     X,
@@ -11,7 +17,8 @@ import {
     ListChecks,
     Kanban,
     CalendarDays,
-    FileUp
+    FileUp,
+    UserPlus
 } from "lucide-react";
 
 import {
@@ -35,7 +42,7 @@ type PlannerList = PlannerToExport & {
 
 type ImportExportModalProps = {
     lists: PlannerList[];
-    action: "import" | "export" | "send" | null;
+    action: "import" | "export" | "send" | "invite" | null;
     onClose: () => void;
     onImported: () => Promise<void>;
 };
@@ -47,32 +54,65 @@ function ImportExportModal({
     onImported
 }: ImportExportModalProps) {
 
-    // const [isOpen, setIsOpen] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
-
     const [selectedListId, setSelectedListId] =
         useState<number | null>(null);
-
     const [selectedFile, setSelectedFile] =
         useState<File | null>(null);
-
     const [exactCopy, setExactCopy] =
         useState(true);
-
     const [importedPlanner, setImportedPlanner] =
         useState<PeerlyPlannerFile | null>(null);
-
     const [importError, setImportError] =
         useState("");
-
     const [exportFormat, setExportFormat] =
         useState<ExportFormat>("json");
-
     const selectedList = lists.find(
         list => list.id === selectedListId
     );
     const [recipientUsername, setRecipientUsername] = useState("");
+    const [friends, setFriends] = useState<AcceptedFriendship[]>([]);
+    const [friendsLoading, setFriendsLoading] = useState(false);
+    const [selectedFriendId, setSelectedFriendId] = useState<number | null>(null);
 
+    useEffect(() => {
+        if (action !== "send" && action !== "invite") return;
+        let cancelled = false;
+        async function loadFriends() {
+            setFriendsLoading(true);
+            try {
+                const response = await getFriends();
+                if (!cancelled) {
+                    setFriends(response.friends);
+                }
+            } catch (error) {
+                // console.error("Could not load friends:", error);
+                alert("Could not load friends.")
+            } finally {
+                if (!cancelled) {
+                    setFriendsLoading(false);
+                }
+            }
+        }
+        void loadFriends();
+        return () => {
+            cancelled = true;
+        };
+    }, [action]);
+
+
+    const filteredFriends = friends.filter(friend =>
+        friend.user.username
+            .toLowerCase()
+            .includes(recipientUsername.trim().toLowerCase())
+    );
+
+    function selectFriend(friend: AcceptedFriendship) {
+        setRecipientUsername(friend.user.username);
+        setSelectedFriendId(friend.user.id);
+        setImportError("");
+
+    }
     // ------------------------------------
     // TITLE
     // ------------------------------------
@@ -85,6 +125,8 @@ function ImportExportModal({
                 return "Export a planner";
             case "send":
                 return "Send a planner";
+            case "invite":
+                return "Invite to list";
             default:
                 return "Planner";
         }
@@ -346,6 +388,61 @@ function ImportExportModal({
         }
     }
 
+
+    //////// invite to List: 
+        async function handleInvite() {
+            if (!selectedList || isImporting) return;
+            if (!recipientUsername.trim()) {
+                setImportError("Please enter a username.");
+                return;
+            }
+
+            setIsImporting(true);
+            setImportError("");
+
+            try {
+
+                const response = await authenticatedFetch(
+                    `${Conf.BACKEND_URL}/planner/invite`,
+                    {
+                        method: "POST",
+                        credentials: "include",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            id: selectedList.id,
+                            invited: recipientUsername.trim()
+                        })
+                    }
+                );
+
+                if (response.status === 404) {
+                    alert("List or user doesn't seem to exist.");
+                }
+
+                if (response.status === 403) {
+                    alert("You don't have permission to invite someone to this list.");
+                }
+
+                if (!response.ok) {
+                    alert("Could not invite user. Please try again.");
+                }
+
+                onClose();
+            } catch (error) {
+                // console.error("Invite error:", error);
+                alert("Could not invite user. Please try again.");
+                setImportError(
+                    error instanceof Error
+                        ? error.message
+                        : "Could not invite user."
+                );
+            } finally {
+                setIsImporting(false);
+            }
+        }
+
     // ------------------------------------
     // RENDER
     // ------------------------------------
@@ -370,6 +467,7 @@ function ImportExportModal({
                         {action === "import" && <Upload size={24} />}
                         {action === "export" && <Download size={24} />}
                         {action === "send" && <Send size={24} />}
+                        {action === "invite" && <UserPlus size={24} />}
 
                         <h2 className="text-2xl font-bold">
                             {getTitle()}
@@ -501,80 +599,182 @@ function ImportExportModal({
                     </div>
                 )}
 
+                
                 {/* SEND OPTIONS */}
 
-                {action === "send" && (
+                {(action === "send" || action === "invite") && (
                     <div className="flex flex-col gap-4">
 
-                        <div className="flex flex-col gap-2">
-                            <label className="font-semibold text-sm">
-                                Recipient username
-                            </label>
+                        {/* FRIEND SEARCH */}
 
-                            <input
-                                type="text"
-                                className="input input-bordered w-full"
-                                placeholder="Enter username..."
-                                value={recipientUsername}
-                                onChange={e =>
-                                    setRecipientUsername(e.target.value)
-                                }
-                            />
+                        
+{/* FRIEND SEARCH */}
+
+<div className="flex flex-col gap-2">
+
+    <label className="font-semibold text-sm">
+        Recipient username
+    </label>
+
+    <div className="relative">
+
+        <Search
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50"
+        />
+
+        <input
+            type="text"
+            className="input input-bordered w-full pl-10"
+            placeholder="Search friends or enter a username..."
+            value={recipientUsername}
+            onChange={e => {
+                setRecipientUsername(e.target.value);
+                setSelectedFriendId(null);
+                setImportError("");
+            }}
+            autoComplete="off"
+        />
+
+    </div>
+                            {/* FRIEND SUGGESTIONS */}
+
+                            {recipientUsername.trim() && (
+
+                                <div className="border border-base-300 rounded-lg max-h-40 overflow-y-auto">
+
+                                    {friendsLoading ? (
+
+                                        <div className="flex justify-center p-4">
+                                            <span className="loading loading-spinner loading-md text-primary" />
+                                        </div>
+
+                                    ) : filteredFriends.length > 0 ? (
+
+                                        filteredFriends.map(friend => (
+
+                                            <button
+                                                key={friend.id}
+                                                type="button"
+                                                onClick={() => selectFriend(friend)}
+                                                className={`w-full flex items-center justify-between p-3 hover:bg-base-200 transition-colors ${
+                                                    selectedFriendId === friend.user.id
+                                                        ? "bg-primary/10"
+                                                        : ""
+                                                }`}
+                                            >
+
+                                                <div className="flex items-center gap-3">
+
+                                                    <Users size={18} className="opacity-60" />
+
+                                                    <span className="font-medium">
+                                                        {friend.user.username}
+                                                    </span>
+
+                                                </div>
+
+                                                {selectedFriendId === friend.user.id && (
+                                                    <Check size={18} className="text-primary" />
+                                                )}
+
+                                            </button>
+
+                                        ))
+
+                                    ) : (
+
+                                        <div className="p-3 text-sm opacity-60">
+                                            No friend found. You can still send to this username.
+                                        </div>
+
+                                    )}
+
+                                </div>
+
+                            )}
+
+                            {selectedFriendId !== null && (
+                                <p className="text-sm text-success flex items-center gap-2">
+                                    <Check size={16} />
+                                    Friend selected: {recipientUsername}
+                                </p>
+                            )}
+
                         </div>
-
-                        <div className="flex flex-col gap-3">
-
-                            <p className="font-semibold text-sm">
-                                Copy mode
+                        {importError && (
+                            <p className="text-sm text-red-500">
+                                {importError}
                             </p>
+                        )}
 
-                            <label className="flex items-start gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="copyMode"
-                                    className="radio radio-primary"
-                                    checked={exactCopy}
-                                    onChange={() => setExactCopy(true)}
-                                />
+                        {/* COPY MODE */}
 
-                                <div>
-                                    <p className="font-semibold">
-                                        Deep Copy
-                                    </p>
-                                    <p className="text-xs opacity-60">
-                                        Keep task statuses, descriptions,
-                                        positions and Kanban columns.
-                                    </p>
-                                </div>
-                            </label>
+                        {action === "send" && (
 
-                            <label className="flex items-start gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="copyMode"
-                                    className="radio radio-primary"
-                                    checked={!exactCopy}
-                                    onChange={() => setExactCopy(false)}
-                                />
+                            <div className="flex flex-col gap-3">
 
-                                <div>
-                                    <p className="font-semibold">
-                                        Fresh Copy
-                                    </p>
-                                    <p className="text-xs opacity-60">
-                                        Keep all tasks but reset their statuses
-                                        and positions.
-                                    </p>
-                                </div>
-                            </label>
+                                <p className="font-semibold text-sm">
+                                    Copy mode
+                                </p>
 
-                        </div>
+                                <label className="flex items-start gap-3 cursor-pointer">
+
+                                    <input
+                                        type="radio"
+                                        name="copyMode"
+                                        className="radio radio-primary"
+                                        checked={exactCopy}
+                                        onChange={() => setExactCopy(true)}
+                                    />
+
+                                    <div>
+                                        <p className="font-semibold">
+                                            Deep Copy
+                                        </p>
+
+                                        <p className="text-xs opacity-60">
+                                            Keep task statuses, descriptions,
+                                            positions and Kanban columns.
+                                        </p>
+                                    </div>
+
+                                </label>
+
+                                <label className="flex items-start gap-3 cursor-pointer">
+
+                                    <input
+                                        type="radio"
+                                        name="copyMode"
+                                        className="radio radio-primary"
+                                        checked={!exactCopy}
+                                        onChange={() => setExactCopy(false)}
+                                    />
+
+                                    <div>
+                                        <p className="font-semibold">
+                                            Fresh Copy
+                                        </p>
+
+                                        <p className="text-xs opacity-60">
+                                            Keep all tasks but reset their statuses
+                                            and positions.
+                                        </p>
+                                    </div>
+
+                                </label>
+
+                            </div>
+
+                        )}
+
                     </div>
                 )}
 
+
                 {/* EXPORT AND SEND */}
 
-                {(action === "export" || action === "send") && (
+                {(action === "export" || action === "send" || action === "invite") && (
 
                     <div className="flex flex-col gap-3">
 
@@ -582,7 +782,9 @@ function ImportExportModal({
                             Select the planner you want to{" "}
                             {action === "export"
                                 ? "export."
-                                : "send."}
+                                : action === "send"
+                                    ? "send."
+                                    : "invite someone to."}
                         </p>
 
                         {/* EXPORT FORMAT */}
@@ -683,34 +885,42 @@ function ImportExportModal({
 
                         {lists.length > 0 && (
 
-                            <button
-                                type="button"
-                                className="btn btn-primary w-full"
-                                disabled={
-                                    !selectedList ||
-                                    isImporting ||
-                                    (action === "send" && !recipientUsername.trim())
-                                }
-                                onClick={
-                                    action === "send"
-                                        ? handleSend
+                        <button
+                            type="button"
+                            className="btn btn-primary w-full"
+                            disabled={
+                                !selectedList ||
+                                isImporting ||
+                                ((action === "send" || action === "invite") &&
+                                    !recipientUsername.trim())
+                            }
+                            onClick={
+                                action === "send"
+                                    ? handleSend
+                                    : action === "invite"
+                                        ? handleInvite
                                         : handleExport
-                                }
-                            >
+                            }
+                        >
 
-                                {action === "export" ? (
+                            {action === "export" ? (
                                 <>
                                     <Download size={18} />
                                     Download {exportFormat.toUpperCase()}
                                 </>
-                            ) : (
+                            ) : action === "send" ? (
                                 <>
                                     <Send size={18} />
                                     {isImporting ? "Sending..." : "Send planner"}
                                 </>
+                            ) : (
+                                <>
+                                    <UserPlus size={18} />
+                                    {isImporting ? "Inviting..." : "Invite to list"}
+                                </>
                             )}
 
-                            </button>
+                        </button>
 
                         )}
 

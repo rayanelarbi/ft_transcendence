@@ -133,7 +133,6 @@ function Planner() {
     const [showNewList, setShowNewList] = useState(false)
     const [showTaskInput, setShowTaskInput] = useState(false);
     const [taskName, setTaskName] = useState("");
-    const [invitUsername, setInvitUsername] = useState("");
     const [activeList, setActiveList] = useState<listResponse>(guardPage)
     const [listName, setName]= useState("");
     const [userList, setList] = useState<listResponse[]>([]);
@@ -150,22 +149,15 @@ function Planner() {
     const [showListResearch, setshowListResearch] = useState(false);
     const [searchListInput, setSearchListInput] = useState("");
     const [sortType, setSortType] = useState("NULL");
-    const [showInviteInput, setShowInviteInput] = useState(false);
     const [filterType, setFilterType] = useState("ALL")
     // collab: bumped to fetch the lists again when another user changes the open one
     const [reloadKey, setReloadKey] = useState(0);
-    // const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
-    //     onChanged: () => setReloadKey(key => key + 1),
-    //     onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
-    // });
     const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
         onChanged: () => setReloadKey(key => key + 1),
-
         onRemoved: () => {
             setActiveList(guardPage);
             setReloadKey(key => key + 1);
         },
-
         onInvited: () => {
             setReloadKey(key => key + 1);
         },
@@ -178,7 +170,8 @@ function Planner() {
     const [showTaskDetails, setShowTaskDetails] = useState(false);
     const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
     const [showImportMenu, setShowImportMenu] = useState(false);
-    const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
+    const [showShareMenu, setShowShareMenu] = useState(false);
+    const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | "invite" |null>(null);
     const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
     const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
@@ -186,8 +179,8 @@ function Planner() {
     const taskInputRef = useRef<HTMLDivElement>(null);
     const listSearchRef = useRef<HTMLDivElement>(null);
     const typeOfListRef = useRef<HTMLDivElement>(null);
-    const inviteInputRef =  useRef<HTMLDivElement>(null);
     const inputNewListRef = useRef<HTMLDivElement>(null);
+    const importShareRef = useRef<HTMLDivElement>(null);
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
 
@@ -286,9 +279,6 @@ async function closeTaskDetails() {
         setSelectedTask(null);
 
     } catch (error) {
-
-        // console.error("Task save error:", error);
-
         alert("Could not save task changes. Please try again.");
     }
 }
@@ -298,7 +288,6 @@ async function closeTaskDetails() {
         if (activeList.id === -1) {
             return;
         }
-
 
         const readIds = activeList.allowedToRead ?? [];
         const modifyIds = activeList.allowedToModify ?? [];
@@ -315,28 +304,35 @@ async function closeTaskDetails() {
         setShowListMenu(false);
 
     } catch (error) {
-        // console.error("Error opening permissions:", error);
         alert("Error: Could not open permission.");
     }
 }
 
-    
     function openMenu() {
         setShowTypeOfList(!showTypeOfList);
         setShowImportMenu(false);
         setShowTaskInput(false);
         setShowNewList(false);
+        setShowShareMenu(false)
     }
 
     function toggleImportMenu() {
         setShowImportMenu(current => !current);
         setShowTypeOfList(false);
+        setShowShareMenu(false);
     }
 
-    function handlePlannerAction(action: "import" | "export" | "send")
+    function toggleShareMenu() {
+        setShowShareMenu(current => !current);
+        setShowTypeOfList(false);
+        setShowImportMenu(false)
+    }
+
+    function handlePlannerAction(action: "import" | "export" | "send" | "invite")
     {
         setPlannerAction(action);
         setShowImportMenu(false);
+        setShowShareMenu(false);
     }
 
     function closeList() {
@@ -344,10 +340,10 @@ async function closeTaskDetails() {
         setIsEditingTitle(false);
         setShowListMenu(false);
         setShowTaskInput(false);
-        setShowInviteInput(false);
         setShowTaskDetails(false);
         setSelectedTask(null);
     }
+
     function inputNewList(typeList: string)
     {
         setTypeOfListVar(typeList)
@@ -362,71 +358,10 @@ async function closeTaskDetails() {
         setActiveList(list);
     }
 
-
     function renameList()
     {
         setShowListMenu(false)
         setIsEditingTitle(true)
-    }
-
-    function inviteList()
-    {
-        setShowListMenu(false)
-        setShowInviteInput(true);
-    }
-
-    async function inviteToList()
-    {
-        // console.log(invitUsername);
-        if (!canEdit) {
-            alert("You don't have permission to invite someone.");
-            setShowInviteInput(false);
-            return;
-        }
-        const idList= activeList.id;
-        const username= invitUsername;
-        try{
-            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/invite`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({id: idList, invited: username})
-            });
-
-            // console.log("///////INVITE RESPONSE: ", response);
-            if (response.status === 404) {
-                alert("List doesn't seem to exist.");
-                return;
-            }
-            if (response.status === 403) {
-                alert("You don't seem to have the correct rights for this action.");
-                return;
-            }
-            if (!response.ok) {
-                alert("Could not invite user. Please try again.");
-                return;
-            }
-            // if(!response.ok)
-            //     throw new Error("Could not invite user")
-
-            // const updatedList = await response.json()
-            await getSessionDisplay();
-            // const index = userList.findIndex(list => list.id === updatedList.id);
-            // if (index !== -1) {
-            //     const newLists = [...userList];
-            //     newLists[index] = updatedList;
-            //     setList(newLists);
-            //     setActiveList(updatedList)
-            // }
-            setInvitUsername("");
-            setShowInviteInput(false);
-        }
-        catch(error){
-            alert("Could not invite user. Please try again.");
-        }
     }
 
     async function getAuthorizedUsers(userIds: number[]): Promise<AuthorizedUser[]>
@@ -435,9 +370,9 @@ async function closeTaskDetails() {
         return [];
         }
 
-    const uniqueIds = [...new Set(userIds)];
-    const users = await Promise.all(
-        uniqueIds.map(async (id) => {
+        const uniqueIds = [...new Set(userIds)];
+        const users = await Promise.all(
+            uniqueIds.map(async (id) => {
             const response = await authenticatedFetch(
                 `${Conf.BACKEND_URL}/planner/getUsers`,
                 {
@@ -465,120 +400,115 @@ async function closeTaskDetails() {
         return users;
     }
 
-async function handlePermissionChange(
-    userId: number,
-    permission: "allowedToRead" | "allowedToModify",
-    checked: boolean
-) {
-    // Save old state for rollBack
-    const previousList = activeList;
-    const previousReadUsers = readUsers;
-    const previousModifyUsers = modifyUsers;
+    async function handlePermissionChange(
+        userId: number,
+        permission: "allowedToRead" | "allowedToModify",
+        checked: boolean
+    ) {
+        // Save old state for rollBack
+        const previousList = activeList;
+        const previousReadUsers = readUsers;
+        const previousModifyUsers = modifyUsers;
 
-    // Get current permission
-    const currentIds = previousList[permission] ?? [];
+        // Get current permission
+        const currentIds = previousList[permission] ?? [];
 
-    // Add or Remove user
-    const updatedIds = checked
-        ? [...new Set([...currentIds, userId])]
-        : currentIds.filter(id => id !== userId);
+        // Add or Remove user
+        const updatedIds = checked
+            ? [...new Set([...currentIds, userId])]
+            : currentIds.filter(id => id !== userId);
 
-    // Build new list
-    const updatedList: listResponse = {
-        ...previousList,
-        [permission]: updatedIds
-    };
+        // Build new list
+        const updatedList: listResponse = {
+            ...previousList,
+            [permission]: updatedIds
+        };
 
-    // Update allowed user
-    const updatedReadUsers =
-        permission === "allowedToRead"
-            ? checked
-                ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
-                    u.id === userId && !previousReadUsers.some(r => r.id === userId)
-                )].filter((u, i, arr) =>
-                    arr.findIndex(x => x.id === u.id) === i
-                )
-                : previousReadUsers.filter(u => u.id !== userId)
-            : previousReadUsers;
+        // Update allowed user
+        const updatedReadUsers =
+            permission === "allowedToRead"
+                ? checked
+                    ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
+                        u.id === userId && !previousReadUsers.some(r => r.id === userId)
+                    )].filter((u, i, arr) =>
+                        arr.findIndex(x => x.id === u.id) === i
+                    )
+                    : previousReadUsers.filter(u => u.id !== userId)
+                : previousReadUsers;
 
-    const updatedModifyUsers =
-        permission === "allowedToModify"
-            ? checked
-                ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
-                    u.id === userId && !previousModifyUsers.some(m => m.id === userId)
-                )].filter((u, i, arr) =>
-                    arr.findIndex(x => x.id === u.id) === i
-                )
-                : previousModifyUsers.filter(u => u.id !== userId)
-            : previousModifyUsers;
+        const updatedModifyUsers =
+            permission === "allowedToModify"
+                ? checked
+                    ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
+                        u.id === userId && !previousModifyUsers.some(m => m.id === userId)
+                    )].filter((u, i, arr) =>
+                        arr.findIndex(x => x.id === u.id) === i
+                    )
+                    : previousModifyUsers.filter(u => u.id !== userId)
+                : previousModifyUsers;
 
-    //Update front
-    setActiveList(updatedList);
-
-    setList(prev =>
-        prev.map(list =>
-            list.id === updatedList.id ? updatedList : list
-        )
-    );
-
-    setReadUsers(updatedReadUsers);
-    setModifyUsers(updatedModifyUsers);
-
-    //Update back
-    try {
-        const response = await authenticatedFetch(
-            `${Conf.BACKEND_URL}/planner/updatePermissions`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    listId: activeList.id,
-                    userId: userId,
-                    permission: permission,
-                    checked: checked
-                })
-            }
-        );
-
-        if (response.status === 403) {
-            alert(response.statusText);
-            return;
-        }
-        if (response.status === 404) {
-            alert("List not found");
-            return;
-        }
-        if (response.status === 400) {
-            alert("Invalide Permissions.");
-            return;
-        }
-
-        if (!response.ok) {
-            throw new Error("Could not update permissions");
-        }
-
-        // console.log("Permissions successfully updated");
-
-    } catch (error) {
-        // console.error("Permission update error:", error);
-        alert("Something went wrong: Couldn't update permission.");
-        
-        // Rollback frontend
-        setActiveList(previousList);
+        //Update front
+        setActiveList(updatedList);
 
         setList(prev =>
             prev.map(list =>
-                list.id === previousList.id ? previousList : list
+                list.id === updatedList.id ? updatedList : list
             )
         );
 
-        setReadUsers(previousReadUsers);
-        setModifyUsers(previousModifyUsers);
+        setReadUsers(updatedReadUsers);
+        setModifyUsers(updatedModifyUsers);
+
+        //Update back
+        try {
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/updatePermissions`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        listId: activeList.id,
+                        userId: userId,
+                        permission: permission,
+                        checked: checked
+                    })
+                }
+            );
+
+            if (response.status === 403) {
+                alert(response.statusText);
+                return;
+            }
+            if (response.status === 404) {
+                alert("List not found");
+                return;
+            }
+            if (response.status === 400) {
+                alert("Invalide Permissions.");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Could not update permissions");
+            }
+        } catch (error) {
+            alert("Something went wrong: Couldn't update permission.");
+            
+            // Rollback frontend
+            setActiveList(previousList);
+            setList(prev =>
+                prev.map(list =>
+                    list.id === previousList.id ? previousList : list
+                )
+            );
+
+            setReadUsers(previousReadUsers);
+            setModifyUsers(previousModifyUsers);
+        }
     }
-}
 
     async function getTaskAuthorizedUsers(): Promise<AuthorizedUser[]> {
         const owner: AuthorizedUser = {
@@ -670,7 +600,6 @@ async function handlePermissionChange(
         }
         catch(error)
         {
-            // console.log(error)
             alert("Something went wrong. Try again.");
         }
     }
@@ -713,7 +642,6 @@ async function handlePermissionChange(
         }
         catch(error)
         {
-            // console.log(error)
             alert("Something went wrong. Try again.")
         }
     }
@@ -772,10 +700,13 @@ async function handlePermissionChange(
             {setshowListResearch(false);}
         if (typeOfListRef.current && !typeOfListRef.current.contains(event.target as Node))
             {setShowTypeOfList(false);}
-        if (inviteInputRef.current && !inviteInputRef.current.contains(event.target as Node))
-            {setShowInviteInput(false);}
-        if ( importMenuRef.current && !importMenuRef.current.contains(event.target as Node))
-            {setShowImportMenu(false);}
+        if (
+            importMenuRef.current &&
+            !importMenuRef.current.contains(event.target as Node)
+        ) {
+            setShowImportMenu(false);
+            setShowShareMenu(false);
+        }
         if ( inputNewListRef.current && !inputNewListRef.current.contains(event.target as Node))
             {setShowNewList(false);}
         };
@@ -848,86 +779,86 @@ async function handlePermissionChange(
     }
 
 
-async function handleKanbanDrop(
-    targetColumn: Task["column"],
-    targetTaskId?: number
-) {
-    if (draggedTaskId === null) return;
+    async function handleKanbanDrop(
+        targetColumn: Task["column"],
+        targetTaskId?: number
+    ) {
+        if (draggedTaskId === null) return;
 
-    const tasks = [...activeList.fullTasks];
+        const tasks = [...activeList.fullTasks];
 
-    // Mooved tasks
-    const draggedTask = tasks.find(
-        task => task.id === draggedTaskId
-    );
+        // Mooved tasks
+        const draggedTask = tasks.find(
+            task => task.id === draggedTaskId
+        );
 
-    if (!draggedTask) return;
+        if (!draggedTask) return;
 
-    // Task dest upon selected tasks
-    const destinationTasks = tasks
-        .filter(task =>
-            task.column === targetColumn &&
-            task.id !== draggedTaskId
-        )
-        .sort((a, b) => a.position - b.position);
+        // Task dest upon selected tasks
+        const destinationTasks = tasks
+            .filter(task =>
+                task.column === targetColumn &&
+                task.id !== draggedTaskId
+            )
+            .sort((a, b) => a.position - b.position);
 
-    // Insert position
-    const targetIndex = targetTaskId !== undefined
-        ? destinationTasks.findIndex(t => t.id === targetTaskId)
-        : destinationTasks.length;
+        // Insert position
+        const targetIndex = targetTaskId !== undefined
+            ? destinationTasks.findIndex(t => t.id === targetTaskId)
+            : destinationTasks.length;
 
-    const insertIndex = targetIndex === -1
-        ? destinationTasks.length
-        : targetIndex;
+        const insertIndex = targetIndex === -1
+            ? destinationTasks.length
+            : targetIndex;
 
-    // Update column position
-    destinationTasks.splice(insertIndex, 0, draggedTask);
+        // Update column position
+        destinationTasks.splice(insertIndex, 0, draggedTask);
 
-    const updatedTasks = tasks.map(task => {
-        if (task.id === draggedTaskId) {
-            return {
-                ...task,
-                column: targetColumn,
-                position: insertIndex
-            };
-        }
+        const updatedTasks = tasks.map(task => {
+            if (task.id === draggedTaskId) {
+                return {
+                    ...task,
+                    column: targetColumn,
+                    position: insertIndex
+                };
+            }
 
-        if (task.column === targetColumn) {
-            const newPosition = destinationTasks.findIndex(
-                t => t.id === task.id
-            );
+            if (task.column === targetColumn) {
+                const newPosition = destinationTasks.findIndex(
+                    t => t.id === task.id
+                );
 
-            return {
-                ...task,
-                position: newPosition
-            };
-        }
+                return {
+                    ...task,
+                    position: newPosition
+                };
+            }
 
-        return task;
-    });
+            return task;
+        });
 
-    // Frontend
-    setActiveList(prev => ({
-        ...prev,
-        fullTasks: updatedTasks
-    }));
+        // Frontend
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: updatedTasks
+        }));
 
-    setList(prev => prev.map(list =>
-        list.id === activeList.id
-            ? { ...list, fullTasks: updatedTasks }
-            : list
-    ));
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? { ...list, fullTasks: updatedTasks }
+                : list
+        ));
 
-    setDraggedTaskId(null);
-    setHoveredColumn(null);
-    setHoveredTaskId(null);
+        setDraggedTaskId(null);
+        setHoveredColumn(null);
+        setHoveredTaskId(null);
 
-    // Backend
-    // collab: refused when someone else moved first; show their order instead
-    const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
-    if (saved.status === "conflict")
-        showServerTasks(saved.tasks);
-}
+        // Backend
+        // collab: refused when someone else moved first; show their order instead
+        const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
+        if (saved.status === "conflict")
+            showServerTasks(saved.tasks);
+    }
 
 
     async function createList() {
@@ -982,14 +913,6 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     }
 };
 
-const pressEnterInvite = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-        // console.log(invitUsername);
-        event.preventDefault();
-        inviteToList();
-        // setInvitUsername("");
-    }
-};
 
 const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>) => {
    if (event.key === "Enter") {
@@ -1089,7 +1012,6 @@ async function createTask() {
         setTaskName("");
         
     } catch (error) {
-        // console.error("Erreur :", error);
         alert("Could not create the task. Please try again.");
     }
 }
@@ -1152,15 +1074,15 @@ return (
 
             <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
                 <div className="relative" ref={typeOfListRef}>
-                    <div className="flex flex-row items-center justify-center gap-5">
+                    <div className="flex flex-row items-center justify-center gap-5" ref={importShareRef}>
                         <button className="btn btn-primary" onClick={openMenu}>
                             {t("planner.new")}
                         </button>
                         <button className="btn btn-outline" onClick={toggleImportMenu}>
-                            {t("planner.import")}
+                            {t("planner.opt")}
                         </button>
-                        <button className="btn btn-neutral">
-                            {t("planner.agenda")}
+                        <button className="btn btn-outline" onClick={toggleShareMenu}>
+                            {t("planner.share")}
                         </button>
                     </div>
 
@@ -1175,9 +1097,6 @@ return (
                             <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Weekly")}>
                                 {t("planner.weeklyPlanner")}
                             </button>
-                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Personal")}>
-                                {t("planner.personalized")}
-                            </button>
                         </div>
                     )}
 
@@ -1188,6 +1107,15 @@ return (
                             </button>
                             <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("export")}>
                                 {t("planner.export")}
+                            </button>
+                            
+                        </div>
+                    )}
+
+                    {showShareMenu && (
+                        <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("invite")}>
+                                {t("planner.invite")}
                             </button>
                             <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("send")}>
                                 {t("planner.send")}
@@ -1315,7 +1243,6 @@ return (
                                             if (e.key === "Enter") {
                                                 updateListTitle(newTitle);
                                             }
-                                            // console.log("active list id: ", activeList.id);
                                         }}
                                         autoFocus
                                         className="text-3xl font-bold underline underline-offset-8"
@@ -1355,9 +1282,6 @@ return (
                                             <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}>
                                                 {t("planner.renameList")}
                                             </button>
-                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}>
-                                                {t("planner.invite")}
-                                            </button>
                                             <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}>
                                                 {t("planner.infos")}
                                             </button>
@@ -1368,25 +1292,6 @@ return (
                         )}
 
                         <ListViewers viewers={viewers} />
-
-                        <div ref={inviteInputRef}>
-                            {showInviteInput && (
-                                <>
-                                    <input
-                                        type="text"
-                                        className="input input-bordered w-4/5"
-                                        placeholder={t("planner.username")}
-                                        value={invitUsername}
-                                        onChange={(event) => setInvitUsername(event.target.value)}
-                                        onKeyDown={pressEnterInvite}
-                                        autoFocus
-                                    />
-                                    <button className="btn btn-primary" onClick={inviteToList}>
-                                        {t("planner.invite")}
-                                    </button>
-                                </>
-                            )}
-                        </div>
 
                         <div ref={taskInputRef}>
                             {showTaskInput && (
