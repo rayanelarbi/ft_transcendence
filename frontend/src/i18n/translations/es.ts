@@ -728,8 +728,114 @@ const es = {
       "termsOfUse": "Términos de uso",
       "about": "Acerca de",
       "close": "Cerrar"
+    },
+    "plannerPDF": {
+    "common": {
+      "appName": "Peerly",
+      "page": "Página"
+    },
+    "todo": {
+      "documentType": "Lista de tareas",
+      "taskColumn": "TAREA",
+      "dateColumn": "FECHA",
+      "notesColumn": "NOTAS",
+      "emptyState": "Todavía no hay tareas. Utiliza este espacio para escribir tus tareas."
+    },
+    "kanban": {
+      "documentType": "Tablero Kanban",
+      "todoColumn": "POR HACER",
+      "progressColumn": "EN PROGRESO",
+      "doneColumn": "HECHO"
+    },
+    "weekly": {
+      "documentType": "Planificador semanal",
+      "monday": "Lunes",
+      "tuesday": "Martes",
+      "wednesday": "Miércoles",
+      "thursday": "Jueves",
+      "friday": "Viernes",
+      "saturday": "Sábado",
+      "sunday": "Domingo"
     }
   },
+  "ImportExport": {
+    "title": {
+      "import": "Importar planificador",
+      "export": "Exportar planificador",
+      "send": "Enviar planificador",
+      "invite": "Invitar a una lista",
+      "default": "Importar / Exportar"
+    },
+    "common": {
+      "close": "Cerrar"
+    },
+    "import": {
+      "description": "Selecciona un archivo JSON o CSV que contenga el planificador que deseas importar.",
+      "chooseFile": "Elegir un archivo",
+      "fileTypes": "Archivo Peerly JSON o CSV",
+      "selected": "Archivo seleccionado",
+      "validPlanner": "Planificador Peerly válido",
+      "title": "Título",
+      "type": "Tipo",
+      "author": "Autor",
+      "tasks": "Tareas",
+      "copyMode": "Modo de copia",
+      "backup": "Copia de seguridad",
+      "importing": "Importando...",
+      "importPlanner": "Importar planificador"
+    },
+    "send": {
+      "recipientUsername": "Nombre de usuario del destinatario",
+      "searchPlaceholder": "Buscar amigos o introducir un nombre de usuario...",
+      "loadingFriends": "Cargando amigos...",
+      "noFriendFound": "No se encontró ningún amigo. Aún puedes enviar el planificador a este nombre de usuario.",
+      "friendSelected": "Amigo seleccionado: {{username}}",
+      "copyMode": "Modo de copia",
+      "deepCopy": "Copia completa",
+      "deepCopyDescription": "Conserva los estados de las tareas, las descripciones, las posiciones y las columnas Kanban.",
+      "freshCopy": "Copia nueva",
+      "freshCopyDescription": "Conserva todas las tareas, pero restablece sus estados y posiciones.",
+      "sending": "Enviando...",
+      "sendPlanner": "Enviar planificador"
+    },
+    "export": {
+      "format": "Formato de exportación",
+      "download": "Descargar {{format}}"
+    },
+    "invite": {
+      "inviting": "Enviando invitación...",
+      "inviteToList": "Invitar a la lista"
+    },
+    "planner": {
+      "selectExport": "Selecciona el planificador que deseas exportar.",
+      "selectSend": "Selecciona el planificador que deseas enviar.",
+      "selectInvite": "Selecciona el planificador al que deseas invitar a alguien.",
+      "empty": "Todavía no tienes ningún planificador.",
+      "selected": "Planificador seleccionado"
+    },
+    "plannerTypes": {
+      "To-Do": "Lista de tareas",
+      "Kanban": "Tablero Kanban",
+      "Weekly": "Planificador semanal"
+    },
+    "copyModes": {
+      "exact": "Copia completa",
+      "fresh": "Copia nueva"
+    },
+    "errors": {
+      "loadFriends": "No se pudieron cargar los amigos.",
+      "recipientRequired": "Introduce el nombre de usuario del destinatario.",
+      "usernameRequired": "Introduce un nombre de usuario.",
+      "sendFailed": "No se pudo enviar el planificador.",
+      "unsupportedFormat": "Formato de archivo no compatible. Selecciona un archivo JSON o CSV.",
+      "readFailed": "No se pudo leer este archivo.",
+      "importFailed": "Error al importar.",
+      "inviteNotFound": "La lista o el usuario no parecen existir.",
+      "inviteForbidden": "No tienes permiso para invitar a alguien a esta lista.",
+      "inviteFailed": "No se pudo invitar al usuario. Inténtalo de nuevo."
+    }
+  }
+  }
 } as const
 
 export default es

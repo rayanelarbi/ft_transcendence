@@ -729,90 +729,112 @@ const fr = {
         "about": "À propos",
         "close": "Fermer"
       },
-      ImportExport:{
-        title: {
-          import: "Importer un planning",
-          export: "Exporter un planning",
-          send: "Envoyer un planning",
-          invite: "Inviter dans une liste",
-          default: "Planning",
-        },
-        import: {
-          description: "Sélectionnez un fichier JSON ou CSV contenant un planning à importer.",
-          chooseFile: "Choisir un fichier",
-          fileType: "Fichier JSON ou CSV Peerly",
-          selected: "Fichier sélectionné :",
-          valid: "Planning Peerly valide",
-          title: "Titre :",
-          type: "Type :",
-          author: "Auteur :",
-          tasks: "Tâches :",
-          copyMode: "Mode de copie :",
-          backup: "Sauvegarde",
-          importing: "Importation...",
-          submit: "Importer le planning",
-          failed: "Échec de l'importation.",
-          readError: "Impossible de lire ce fichier.",
-          unsupported: "Format de fichier non pris en charge. Veuillez sélectionner un fichier JSON ou CSV.",
-          couldNotImport: "Impossible d'importer le planning.",
-        },
-        recipient: {
-          label: "Nom d'utilisateur du destinataire",
-          placeholder: "Rechercher un ami ou saisir un nom d'utilisateur...",
-          noFriend: "Aucun ami trouvé. Vous pouvez tout de même envoyer à ce nom d'utilisateur.",
-          selected: "Ami sélectionné :",
-          required: "Veuillez saisir un nom d'utilisateur.",
-          usernameRequired: "Veuillez saisir le nom d'utilisateur du destinataire.",
-          friendsError: "Impossible de charger les amis.",
-        },
-        send: {
-          description: "Sélectionnez le planning que vous souhaitez envoyer.",
-          sending: "Envoi...",
-          submit: "Envoyer le planning",
-          success: "Le planning a été envoyé.",
-          failed: "Impossible d'envoyer le planning.",
-          error: "Impossible d'envoyer le planning.",
-        },
-        invite: {
-          description: "Sélectionnez le planning auquel vous souhaitez inviter quelqu'un.",
-          inviting: "Invitation...",
-          submit: "Inviter dans la liste",
-          notFound: "La liste ou l'utilisateur semble introuvable.",
-          forbidden: "Vous n'avez pas la permission d'inviter quelqu'un dans cette liste.",
-          failed: "Impossible d'inviter cet utilisateur. Veuillez réessayer.",
-          error: "Impossible d'inviter cet utilisateur.",
-        },
-        copy: {
-          label: "Mode de copie",
-          deep: "Copie complète",
-          deepDescription: "Conserver les statuts des tâches, les descriptions, les positions et les colonnes Kanban.",
-          fresh: "Nouvelle copie",
-          freshDescription: "Conserver toutes les tâches, mais réinitialiser leurs statuts et leurs positions.",
-          exact: "Exacte",
-          freshMode: "Réinitialisée",
-        },
-        export: {
-          description: "Sélectionnez le planning que vous souhaitez exporter.",
-          format: "Format d'exportation",
-          download: "Télécharger",
-          backup: "Sauvegarde",
-        },
-        planner: {
-          empty: "Vous n'avez encore aucun planning.",
-          selected: "Planning sélectionné :",
-          typeKanban: "Kanban",
-          typeWeekly: "Planning hebdomadaire",
-          typeDefault: "Liste de tâches",
-        },
-        errors: {
-          generic: "Une erreur est survenue. Veuillez réessayer.",
-          send: "Impossible d'envoyer le planning.",
-          import: "Impossible d'importer le planning.",
-          invite: "Impossible d'inviter cet utilisateur.",
-          unsupported: "Format de fichier non pris en charge. Veuillez sélectionner un fichier JSON ou CSV.",
-          noFriends: "Impossible de charger les amis.",
-        },
-      },
+      "plannerPDF": {
+    "common": {
+      "appName": "Peerly",
+      "page": "Page"
+    },
+    "todo": {
+      "documentType": "Liste de tâches",
+      "taskColumn": "TÂCHE",
+      "dateColumn": "DATE",
+      "notesColumn": "NOTES",
+      "emptyState": "Aucune tâche pour le moment. Utilisez cet espace pour écrire vos tâches."
+    },
+    "kanban": {
+      "documentType": "Tableau Kanban",
+      "todoColumn": "À FAIRE",
+      "progressColumn": "EN COURS",
+      "doneColumn": "TERMINÉ"
+    },
+    "weekly": {
+      "documentType": "Planning hebdomadaire",
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi",
+      "sunday": "Dimanche"
+    }
+  },
+  "ImportExport": {
+    "title": {
+      "import": "Importer un planner",
+      "export": "Exporter un planner",
+      "send": "Envoyer un planner",
+      "invite": "Inviter à une liste",
+      "default": "Importer / Exporter"
+    },
+    "common": {
+      "close": "Fermer"
+    },
+    "import": {
+      "description": "Sélectionnez un fichier JSON ou CSV contenant un planner que vous souhaitez importer.",
+      "chooseFile": "Choisir un fichier",
+      "fileTypes": "Fichier Peerly JSON ou CSV",
+      "selected": "Fichier sélectionné",
+      "validPlanner": "Planner Peerly valide",
+      "title": "Titre",
+      "type": "Type",
+      "author": "Auteur",
+      "tasks": "Tâches",
+      "copyMode": "Mode de copie",
+      "backup": "Sauvegarde",
+      "importing": "Importation en cours...",
+      "importPlanner": "Importer le planner"
+    },
+    "send": {
+      "recipientUsername": "Nom d'utilisateur du destinataire",
+      "searchPlaceholder": "Rechercher un ami ou saisir un nom d'utilisateur...",
+      "loadingFriends": "Chargement des amis...",
+      "noFriendFound": "Aucun ami trouvé. Vous pouvez toujours envoyer le planner à ce nom d'utilisateur.",
+      "friendSelected": "Ami sélectionné : {{username}}",
+      "copyMode": "Mode de copie",
+      "deepCopy": "Copie complète",
+      "deepCopyDescription": "Conserve les statuts des tâches, les descriptions, les positions et les colonnes Kanban.",
+      "freshCopy": "Nouvelle copie",
+      "freshCopyDescription": "Conserve toutes les tâches, mais réinitialise leurs statuts et leurs positions.",
+      "sending": "Envoi en cours...",
+      "sendPlanner": "Envoyer le planner"
+    },
+    "export": {
+      "format": "Format d'exportation",
+      "download": "Télécharger {{format}}"
+    },
+    "invite": {
+      "inviting": "Invitation en cours...",
+      "inviteToList": "Inviter à la liste"
+    },
+    "planner": {
+      "selectExport": "Sélectionnez le planner que vous souhaitez exporter.",
+      "selectSend": "Sélectionnez le planner que vous souhaitez envoyer.",
+      "selectInvite": "Sélectionnez le planner auquel vous souhaitez inviter quelqu'un.",
+      "empty": "Vous n'avez encore aucun planner.",
+      "selected": "Planner sélectionné"
+    },
+    "plannerTypes": {
+      "To-Do": "Liste de tâches",
+      "Kanban": "Tableau Kanban",
+      "Weekly": "Planning hebdomadaire"
+    },
+    "copyModes": {
+      "exact": "Copie complète",
+      "fresh": "Nouvelle copie"
+    },
+    "errors": {
+      "loadFriends": "Impossible de charger les amis.",
+      "recipientRequired": "Veuillez saisir le nom d'utilisateur du destinataire.",
+      "usernameRequired": "Veuillez saisir un nom d'utilisateur.",
+      "sendFailed": "Impossible d'envoyer le planner.",
+      "unsupportedFormat": "Format de fichier non pris en charge. Veuillez sélectionner un fichier JSON ou CSV.",
+      "readFailed": "Impossible de lire ce fichier.",
+      "importFailed": "Échec de l'importation.",
+      "inviteNotFound": "La liste ou l'utilisateur semble ne pas exister.",
+      "inviteForbidden": "Vous n'avez pas la permission d'inviter quelqu'un dans cette liste.",
+      "inviteFailed": "Impossible d'envoyer l'invitation. Veuillez réessayer."
+    }
+  }
   },
 } as const
 
