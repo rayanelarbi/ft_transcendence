@@ -444,10 +444,68 @@ function generateWeeklyPDF(
     const columnWidth =
         (pageWidth - margin * 2 - gap * 6) / 7;
 
+    // const dayColumns = days.map((day, index) => ({
+    //     day,
+    //     tasks: [...list.fullTasks]
+    //         .filter(task => task.dayOfWeek === index)
+    //         .sort((a, b) =>
+    //             (a.startTime ?? "").localeCompare(
+    //                 b.startTime ?? ""
+    //             )
+    //         )
+    // }));
+
+    // function getDayIndex(dueDate?: string | null): number | null {
+    //     if (!dueDate) return null;
+
+    //     const datePart = dueDate.slice(0, 10);
+
+    //     const date = new Date(`${datePart}T00:00:00Z`);
+
+    //     if (Number.isNaN(date.getTime())) return null;
+
+    //     // Monday = 0, Sunday = 6
+    //     return (date.getUTCDay() + 6) % 7;
+    // }
+
+    function getDayIndex(
+        dueDate?: string | null
+    ): number | null {
+        if (!dueDate) return null;
+
+        const datePart = dueDate.slice(0, 10);
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+            return null;
+        }
+
+        const date = new Date(`${datePart}T00:00:00Z`);
+
+        if (
+            Number.isNaN(date.getTime()) ||
+            date.toISOString().slice(0, 10) !== datePart
+        ) {
+            return null;
+        }
+
+        return (date.getUTCDay() + 6) % 7;
+    }
+
+    console.log(
+        "WEEKLY TASK DEBUG:",
+        list.fullTasks.map(task => ({
+            title: task.title,
+            dueDate: task.dueDate,
+            dueDateType: typeof task.dueDate,
+            startTime: task.startTime,
+            endTime: task.endTime
+        }))
+    );
+
     const dayColumns = days.map((day, index) => ({
         day,
         tasks: [...list.fullTasks]
-            .filter(task => task.dayOfWeek === index)
+            .filter(task => getDayIndex(task.dueDate) === index)
             .sort((a, b) =>
                 (a.startTime ?? "").localeCompare(
                     b.startTime ?? ""

@@ -103,6 +103,10 @@
               {
                 "name": "MEMBER",
                 "value": "MEMBER"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
               }
             ]
           },
@@ -161,6 +165,18 @@
               {
                 "name": "TASK_DELETED",
                 "value": "TASK_DELETED"
+              },
+              {
+                "name": "TASK_MEMBER_ADDED",
+                "value": "TASK_MEMBER_ADDED"
+              },
+              {
+                "name": "CHAT_MEMBER_ADDED",
+                "value": "CHAT_MEMBER_ADDED"
+              },
+              {
+                "name": "CHAT_ADMIN_GRANTED",
+                "value": "CHAT_ADMIN_GRANTED"
               }
             ]
           },
@@ -3004,8 +3020,8 @@
             "ConversationMember": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('OWNER', 'MEMBER')",
-                  "name": "ConversationMember_role_check_bbc4be0d",
+                  "expression": "\"role\" IN ('OWNER', 'MEMBER', 'ADMIN')",
+                  "name": "ConversationMember_role_check_d35599c4",
                   "prefix": "ConversationMember_role_check"
                 }
               ],
@@ -4001,8 +4017,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED')",
-                  "name": "Notification_type_check_aae544a2",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'CHAT_MEMBER_ADDED', 'CHAT_ADMIN_GRANTED')",
+                  "name": "Notification_type_check_62594140",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5033,7 +5049,8 @@
               "kind": "valueSet",
               "values": [
                 "OWNER",
-                "MEMBER"
+                "MEMBER",
+                "ADMIN"
               ]
             },
             "FriendshipStatus": {
@@ -5055,7 +5072,10 @@
                 "PROFILE_UPDATED",
                 "TASK_CREATED",
                 "TASK_UPDATED",
-                "TASK_DELETED"
+                "TASK_DELETED",
+                "TASK_MEMBER_ADDED",
+                "CHAT_MEMBER_ADDED",
+                "CHAT_ADMIN_GRANTED"
               ]
             },
             "ScheduleVisibility": {
@@ -5071,7 +5091,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f5777e637441c1a683b065bd0b5821ef405ad87686c131f9c3513256b4e1c636"
+    "storageHash": "7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

@@ -8,7 +8,7 @@ export const GROUP_MAX_INVITES = 49
 
 export type ChatUser = FriendSearchUser
 
-export type ConversationRole = 'OWNER' | 'MEMBER'
+export type ConversationRole = 'OWNER' | 'ADMIN' | 'MEMBER'
 
 export type ConversationMember = ChatUser & {
   role: ConversationRole
@@ -120,4 +120,34 @@ export async function leaveConversation(conversationId: number) {
   await apiRequest<{ message: string }>(`/chat/conversations/${conversationId}/members/me`, {
     method: 'DELETE',
   })
+}
+
+export async function deleteConversation(conversationId: number) {
+  await apiRequest(`/chat/conversations/${conversationId}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function updateMemberRole(
+  conversationId: number,
+  userId: number,
+  role: 'ADMIN' | 'MEMBER',
+) {
+  const data = await apiRequest<ConversationResponse>(
+    `/chat/conversations/${conversationId}/members/${userId}/role`,
+    {
+      method: 'PATCH',
+      body: { role },
+    },
+  )
+  return data.conversation
+}
+
+export async function removeMember(conversationId: number, userId: number) {
+  const data = await apiRequest<ConversationResponse>(
+    `/chat/conversations/${conversationId}/members/${userId}`,
+    { method: 'DELETE' },
+  )
+
+  return data.conversation
 }

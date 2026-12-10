@@ -12,7 +12,7 @@ export type PeerlyTask = {
     createdAt: string;
 
     // Weekly Planner
-    dayOfWeek?: number;
+    dueDate?: string | null;
     startTime?: string;
     endTime?: string;
 };
@@ -92,18 +92,33 @@ function downloadBlob(blob: Blob, filename: string) {
     }, 1000);
 }
 
-function getDayName(dayOfWeek?: number): string {
-    if (
-        dayOfWeek === undefined ||
-        !Number.isInteger(dayOfWeek) ||
-        dayOfWeek < 0 ||
-        dayOfWeek > 6
-    ) {
-        return "";
-    }
+// function getDayName(dueDate?: number): string {
+//     if (
+//         dueDate === undefined ||
+//         !Number.isInteger(dueDate) ||
+//         dueDate < 0 ||
+//         dueDate > 6
+//     ) {
+//         return "";
+//     }
 
-    return DAYS[dayOfWeek];
-}
+//     return DAYS[dueDate];
+// }
+    function getDayName(dueDate?: string): string {
+        if (!dueDate) return "";
+
+        const datePart = dueDate.slice(0, 10);
+
+        const date = new Date(`${datePart}T00:00:00Z`);
+
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
+
+        const dayIndex = (date.getUTCDay() + 6) % 7;
+
+        return DAYS[dayIndex];
+    }
 
 function formatTaskStatus(status: boolean): string {
     return status ? "Completed" : "Pending";
@@ -159,7 +174,7 @@ export function serializePlanner(
                 owner: isFresh ? null : task.owner,
                 createdAt: task.createdAt,
 
-                dayOfWeek: task.dayOfWeek,
+                dueDate: task.dueDate,
                 startTime: task.startTime,
                 endTime: task.endTime
             }))
@@ -187,6 +202,84 @@ export function downloadPlannerJSON(
 // ------------------------------------
 // TXT EXPORT
 // ------------------------------------
+
+// export function downloadPlannerTXT(
+//     data: PeerlyPlannerFile,
+//     filename: string
+// ) {
+//     const lines: string[] = [];
+
+//     lines.push(data.metadata.title);
+//     lines.push("=".repeat(data.metadata.title.length));
+//     lines.push("");
+
+//     lines.push(`Type: ${data.metadata.type}`);
+//     lines.push(`Author: ${data.metadata.author}`);
+//     lines.push(`Created: ${data.metadata.createdAt}`);
+//     lines.push("");
+
+//     lines.push("TASKS");
+//     lines.push("-----");
+//     lines.push("");
+
+//     const tasks = [...data.tasks].sort(
+//         (a, b) => a.position - b.position
+//     );
+
+//     tasks.forEach((task, index) => {
+//         lines.push(
+//             `${index + 1}. [${task.status ? "X" : " "}] ${task.title}`
+//         );
+
+//         if (task.desc) {
+//             lines.push(`   Description: ${task.desc}`);
+//         }
+
+//         lines.push(
+//             `   Status: ${formatTaskStatus(task.status)}`
+//         );
+
+//         lines.push(`   Column: ${task.column}`);
+
+//         if (task.owner) {
+//             lines.push(`   Owner: ${task.owner}`);
+//         }
+
+//         if (task.dueDate !== undefined) {
+//             lines.push(`   Day: ${getDayName(task.dueDate)}`);
+//         }
+
+//         if (task.startTime) {
+//             lines.push(
+//                 `   Start: ${task.startTime}`
+//             );
+//         }
+
+//         if (task.endTime) {
+//             lines.push(
+//                 `   End: ${task.endTime}`
+//             );
+//         }
+
+//         lines.push("");
+//         lines.push("----------------------------------------");
+//         lines.push("");
+//     });
+
+//     if (tasks.length === 0) {
+//         lines.push("No tasks available.");
+//     }
+
+//     const content = lines.join("\r\n");
+
+//     const blob = new Blob(
+//         ["\uFEFF", content],
+//         { type: "text/plain;charset=utf-8" }
+//     );
+
+//     downloadBlob(blob, filename);
+// }
+
 
 export function downloadPlannerTXT(
     data: PeerlyPlannerFile,
@@ -230,20 +323,25 @@ export function downloadPlannerTXT(
             lines.push(`   Owner: ${task.owner}`);
         }
 
-        if (task.dayOfWeek !== undefined) {
-            lines.push(`   Day: ${getDayName(task.dayOfWeek)}`);
+        // Weekly Planner
+        if (task.dueDate) {
+            const dayName = getDayName(task.dueDate);
+
+            lines.push(
+                `   Date: ${task.dueDate}`
+            );
+
+            if (dayName) {
+                lines.push(`   Day: ${dayName}`);
+            }
         }
 
         if (task.startTime) {
-            lines.push(
-                `   Start: ${task.startTime}`
-            );
+            lines.push(`   Start: ${task.startTime}`);
         }
 
         if (task.endTime) {
-            lines.push(
-                `   End: ${task.endTime}`
-            );
+            lines.push(`   End: ${task.endTime}`);
         }
 
         lines.push("");
@@ -265,120 +363,134 @@ export function downloadPlannerTXT(
     downloadBlob(blob, filename);
 }
 
+
 // ------------------------------------
 // CSV EXPORT
 // ------------------------------------
+    // export function downloadPlannerCSV(
+    //     data: PeerlyPlannerFile,
+    //     filename: string
+    // ) {
+    //     const headers = [
+    //         "Planner Title",
+    //         "Planner Type",
+    //         "Planner Author",
+    //         "Planner Created At",
+    //         "Title",
+    //         "Description",
+    //         "Status",
+    //         "Position",
+    //         "Column",
+    //         "Owner",
+    //         "Created At",
+    //         "Day Of Week",
+    //         "Start Time",
+    //         "End Time"
+    //     ];
 
-// export function downloadPlannerCSV(
-//     data: PeerlyPlannerFile,
-//     filename: string
-// ) {
-//     const headers = [
-//         "Title",
-//         "Description",
-//         "Status",
-//         "Position",
-//         "Column",
-//         "Owner",
-//         "Created At",
-//         "Day",
-//         "Start Time",
-//         "End Time"
-//     ];
+    //     function escapeCSV(
+    //         value: string | number | boolean | null | undefined
+    //     ) {
+    //         const text = String(value ?? "");
+    //         return `"${text.replace(/"/g, '""')}"`;
+    //     }
 
-//     const tasks = [...data.tasks].sort(
-//         (a, b) => a.position - b.position
-//     );
+    //     const rows = data.tasks.map(task => [
+    //         data.metadata.title,
+    //         data.metadata.type,
+    //         data.metadata.author,
+    //         data.metadata.createdAt,
+    //         task.title,
+    //         task.desc,
+    //         task.status ? "Completed" : "Pending",
+    //         task.position,
+    //         task.column,
+    //         task.owner,
+    //         task.createdAt,
+    //         task.dueDate,
+    //         task.startTime,
+    //         task.endTime
+    //     ]);
 
-//     const rows = tasks.map(task => [
-//         task.title,
-//         task.desc,
-//         formatTaskStatus(task.status),
-//         task.position,
-//         task.column,
-//         task.owner,
-//         task.createdAt,
-//         getDayName(task.dayOfWeek),
-//         task.startTime,
-//         task.endTime
-//     ]);
+    //     const csvContent = [
+    //         headers.map(escapeCSV).join(";"),
+    //         ...rows.map(row =>
+    //             row.map(escapeCSV).join(";")
+    //         )
+    //     ].join("\r\n");
 
-//     const csvContent = [
-//         headers.map(escapeCSV).join(";"),
+    //     const blob = new Blob(
+    //         ["\uFEFF", csvContent],
+    //         { type: "text/csv;charset=utf-8" }
+    //     );
 
-//         ...rows.map(row =>
-//             row.map(escapeCSV).join(";")
-//         )
-//     ].join("\r\n");
-
-//     const blob = new Blob(
-//         ["\uFEFF", csvContent],
-//         { type: "text/csv;charset=utf-8" }
-//     );
-
-//     downloadBlob(blob, filename);
-// }
+    //     downloadBlob(blob, filename);
+    // }
 
 
-    export function downloadPlannerCSV(
-        data: PeerlyPlannerFile,
-        filename: string
+export function downloadPlannerCSV(
+    data: PeerlyPlannerFile,
+    filename: string
+) {
+    const headers = [
+        "Planner Title",
+        "Planner Type",
+        "Planner Author",
+        "Planner Created At",
+        "Title",
+        "Description",
+        "Status",
+        "Position",
+        "Column",
+        "Owner",
+        "Created At",
+        "Due Date",
+        "Start Time",
+        "End Time"
+    ];
+
+    function escapeCSV(
+        value: string | number | boolean | null | undefined
     ) {
-        const headers = [
-            "Planner Title",
-            "Planner Type",
-            "Planner Author",
-            "Planner Created At",
-            "Title",
-            "Description",
-            "Status",
-            "Position",
-            "Column",
-            "Owner",
-            "Created At",
-            "Day Of Week",
-            "Start Time",
-            "End Time"
-        ];
-
-        function escapeCSV(
-            value: string | number | boolean | null | undefined
-        ) {
-            const text = String(value ?? "");
-            return `"${text.replace(/"/g, '""')}"`;
-        }
-
-        const rows = data.tasks.map(task => [
-            data.metadata.title,
-            data.metadata.type,
-            data.metadata.author,
-            data.metadata.createdAt,
-            task.title,
-            task.desc,
-            task.status ? "Completed" : "Pending",
-            task.position,
-            task.column,
-            task.owner,
-            task.createdAt,
-            task.dayOfWeek,
-            task.startTime,
-            task.endTime
-        ]);
-
-        const csvContent = [
-            headers.map(escapeCSV).join(";"),
-            ...rows.map(row =>
-                row.map(escapeCSV).join(";")
-            )
-        ].join("\r\n");
-
-        const blob = new Blob(
-            ["\uFEFF", csvContent],
-            { type: "text/csv;charset=utf-8" }
-        );
-
-        downloadBlob(blob, filename);
+        const text = String(value ?? "");
+        return `"${text.replace(/"/g, '""')}"`;
     }
+
+    const tasks = [...data.tasks].sort(
+        (a, b) => a.position - b.position
+    );
+
+    const rows = tasks.map(task => [
+        data.metadata.title,
+        data.metadata.type,
+        data.metadata.author,
+        data.metadata.createdAt,
+        task.title,
+        task.desc,
+        task.status ? "Completed" : "Pending",
+        task.position,
+        task.column,
+        task.owner,
+        task.createdAt,
+        task.dueDate,
+        task.startTime,
+        task.endTime
+    ]);
+
+    const csvContent = [
+        headers.map(escapeCSV).join(";"),
+        ...rows.map(row =>
+            row.map(escapeCSV).join(";")
+        )
+    ].join("\r\n");
+
+    const blob = new Blob(
+        ["\uFEFF", csvContent],
+        { type: "text/csv;charset=utf-8" }
+    );
+
+    downloadBlob(blob, filename);
+}
 
 
 
@@ -547,19 +659,22 @@ export function parsePeerlyPlannerCSV(
                 );
             }
 
-            const rawDay = getValue(values, "day of week");
-            const dayOfWeek = rawDay === ""
-                ? undefined
-                : Number(rawDay);
+            // const rawDay = getValue(values, "day of week");
+            // const dueDate = rawDay === ""
+            //     ? undefined
+            //     : Number(rawDay);
+            const rawDueDate =
+                getValue(values, "due date") ||
+                getValue(values, "day of week");
+
+            const dueDate = rawDueDate || undefined;
 
             if (
-                dayOfWeek !== undefined &&
-                (!Number.isInteger(dayOfWeek) ||
-                    dayOfWeek < 0 ||
-                    dayOfWeek > 6)
+                dueDate !== undefined &&
+                Number.isNaN(Date.parse(dueDate))
             ) {
                 throw new Error(
-                    `Task ${index + 1}: invalid day of week.`
+                    `Task ${index + 1}: invalid due date.`
                 );
             }
 
@@ -571,7 +686,7 @@ export function parsePeerlyPlannerCSV(
                 column: rawColumn as PeerlyTask["column"],
                 owner: rawOwner || null,
                 createdAt,
-                dayOfWeek,
+                dueDate,
                 startTime: getValue(values, "start time") || undefined,
                 endTime: getValue(values, "end time") || undefined
             };
@@ -607,7 +722,7 @@ export function parsePeerlyPlannerCSV(
         .replace(/_/g, " ");
 
     const inferredType = tasks.some(task =>
-        task.dayOfWeek !== undefined ||
+        task.dueDate !== undefined ||
         task.startTime ||
         task.endTime
     )
@@ -722,16 +837,11 @@ export function parsePeerlyPlannerJSON(
             throw new Error("Invalid task information.");
         }
 
-        if (
-            task.dayOfWeek !== undefined &&
-            (
-                !Number.isInteger(task.dayOfWeek) ||
-                task.dayOfWeek < 0 ||
-                task.dayOfWeek > 6
-            )
-        ) {
-            throw new Error("Invalid task day.");
-        }
+        if (task.dueDate !== undefined &&(
+            typeof task.dueDate !== "string" ||
+            Number.isNaN(Date.parse(task.dueDate))
+        ))
+        {throw new Error("Invalid task due date.");}
 
         if (
             task.startTime !== undefined &&

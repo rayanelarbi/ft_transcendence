@@ -10,6 +10,7 @@ import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X} fr
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
+import { useTranslation } from "react-i18next";
 import PrivacyPolicy from "../components/PrivacyPolicy";
 import TermsOfUse from "../components/TermsOfUse";
 
@@ -31,7 +32,6 @@ type Task = {
     owner: string | null;
     createdAt: string;
     dueDate?: string | null; // collab: the day of the task on a Weekly list
-    // completedAt: string;
 };
 
 type listResponse ={
@@ -129,15 +129,14 @@ async function fetchPlannerSession(): Promise<{userId: number, lists: listRespon
 }
 
 function Planner() {
+    const { t } = useTranslation();
     const [showNewList, setShowNewList] = useState(false)
     const [showTaskInput, setShowTaskInput] = useState(false);
     const [taskName, setTaskName] = useState("");
-    const [invitUsername, setInvitUsername] = useState("");
     const [activeList, setActiveList] = useState<listResponse>(guardPage)
     const [listName, setName]= useState("");
     const [userList, setList] = useState<listResponse[]>([]);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
-    // const [isEditingTask, setIsEditingTask] = useState(false);
     const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
     const [newTitle, setNewTitle] = useState(activeList.title);
     const [newTitleTask, setNewTitleTask] = useState("");
@@ -150,13 +149,18 @@ function Planner() {
     const [showListResearch, setshowListResearch] = useState(false);
     const [searchListInput, setSearchListInput] = useState("");
     const [sortType, setSortType] = useState("NULL");
-    const [showInviteInput, setShowInviteInput] = useState(false);
     const [filterType, setFilterType] = useState("ALL")
     // collab: bumped to fetch the lists again when another user changes the open one
     const [reloadKey, setReloadKey] = useState(0);
     const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
         onChanged: () => setReloadKey(key => key + 1),
-        onRemoved: () => { setActiveList(guardPage); setReloadKey(key => key + 1); },
+        onRemoved: () => {
+            setActiveList(guardPage);
+            setReloadKey(key => key + 1);
+        },
+        onInvited: () => {
+            setReloadKey(key => key + 1);
+        },
     });
     const [showListPermissions, setShowListPermissions] = useState(false);
     const [readUsers, setReadUsers] = useState<AuthorizedUser[]>([]);
@@ -165,20 +169,22 @@ function Planner() {
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [showTaskDetails, setShowTaskDetails] = useState(false);
     const [taskAuthorizedUsers, setTaskAuthorizedUsers] = useState<AuthorizedUser[]>([]);
-    // const [taskSaving, setTaskSaving] = useState(false);
     const [showImportMenu, setShowImportMenu] = useState(false);
-    const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
+    const [showShareMenu, setShowShareMenu] = useState(false);
+    const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | "invite" |null>(null);
     const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [listsPerPage] = useState(5);
     const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
     const listMenuRef = useRef<HTMLDivElement>(null);
     const taskInputRef = useRef<HTMLDivElement>(null);
     const listSearchRef = useRef<HTMLDivElement>(null);
     const typeOfListRef = useRef<HTMLDivElement>(null);
-    const inviteInputRef =  useRef<HTMLDivElement>(null);
+    const inputNewListRef = useRef<HTMLDivElement>(null);
+    const importShareRef = useRef<HTMLDivElement>(null);
 
     const toggleListMenu = () => {setShowListMenu(!showListMenu)};
-    // const [, setPlannerAction] = useState<"import" | "export" | "send" | null>(null);
 
     function handleInputChange(event: React.ChangeEvent<HTMLInputElement>){
         setName(event.target.value)
@@ -211,56 +217,6 @@ function Planner() {
             alert("Could not load authorized users.");
         }
     }
-
-    // async function importPlanner(planner: PeerlyPlannerFile) {
-
-    //     try {
-    //         const response = await authenticatedFetch(
-    //             `${Conf.BACKEND_URL}/planner/importPlanner`,
-    //             {
-    //                 method: "POST",
-    //                 credentials: "include",
-    //                 headers: {
-    //                     "Content-Type": "application/json"
-    //                 },
-    //                 body: JSON.stringify({
-    //                     planner: planner
-    //                 })
-    //             }
-    //         );
-
-    //         if (!response.ok) {
-    //             const error = await response.json();
-    //             throw new Error(
-    //                 error.message || "Could not import planner."
-    //             );
-    //         }
-
-    //         const result = await response.json();
-
-    //         console.log("Imported planner:", result.planner);
-
-    //         // Actualiser les listes depuis la DB
-    //         const updatedLists = await getSessionDisplay();
-
-    //         if (updatedLists) {
-    //             const importedList = updatedLists.find(
-    //                 (list: listResponse) =>
-    //                     list.id === result.planner.id
-    //             );
-
-    //             if (importedList) {
-    //                 setActiveList(importedList);
-    //             }
-    //         }
-
-    //     } catch (error) {
-    //         console.error("Import error:", error);
-    //         throw error;
-    //     }
-    // }
-
-
 
 async function closeTaskDetails() {
     // collab: read-only users have nothing to save; the server would refuse it
@@ -297,7 +253,7 @@ async function closeTaskDetails() {
             desc: answer.description ?? answer.desc ?? ""
         };
 
-        // Mise à jour de la liste active
+        // Update active list
         setActiveList(prev => ({
             ...prev,
             fullTasks: prev.fullTasks.map(task =>
@@ -307,7 +263,7 @@ async function closeTaskDetails() {
             )
         }));
 
-        // Mise à jour de toutes les listes
+        // Updates all list
         setList(prev => prev.map(list =>
             list.id === activeList.id
                 ? {
@@ -324,10 +280,7 @@ async function closeTaskDetails() {
         setShowTaskDetails(false);
         setSelectedTask(null);
 
-    } catch (error) {
-
-        console.error("Task save error:", error);
-
+    } catch {
         alert("Could not save task changes. Please try again.");
     }
 }
@@ -337,7 +290,6 @@ async function closeTaskDetails() {
         if (activeList.id === -1) {
             return;
         }
-
 
         const readIds = activeList.allowedToRead ?? [];
         const modifyIds = activeList.allowedToModify ?? [];
@@ -353,28 +305,36 @@ async function closeTaskDetails() {
         setShowListPermissions(true);
         setShowListMenu(false);
 
-    } catch (error) {
-        console.error("Error opening permissions:", error);
+    } catch {
+        alert("Error: Could not open permission.");
     }
 }
 
-    
     function openMenu() {
         setShowTypeOfList(!showTypeOfList);
         setShowImportMenu(false);
         setShowTaskInput(false);
         setShowNewList(false);
+        setShowShareMenu(false)
     }
 
     function toggleImportMenu() {
         setShowImportMenu(current => !current);
         setShowTypeOfList(false);
+        setShowShareMenu(false);
     }
 
-    function handlePlannerAction(action: "import" | "export" | "send")
+    function toggleShareMenu() {
+        setShowShareMenu(current => !current);
+        setShowTypeOfList(false);
+        setShowImportMenu(false)
+    }
+
+    function handlePlannerAction(action: "import" | "export" | "send" | "invite")
     {
         setPlannerAction(action);
         setShowImportMenu(false);
+        setShowShareMenu(false);
     }
 
     function closeList() {
@@ -382,10 +342,10 @@ async function closeTaskDetails() {
         setIsEditingTitle(false);
         setShowListMenu(false);
         setShowTaskInput(false);
-        setShowInviteInput(false);
         setShowTaskDetails(false);
         setSelectedTask(null);
     }
+
     function inputNewList(typeList: string)
     {
         setTypeOfListVar(typeList)
@@ -400,50 +360,10 @@ async function closeTaskDetails() {
         setActiveList(list);
     }
 
-
     function renameList()
     {
         setShowListMenu(false)
         setIsEditingTitle(true)
-    }
-
-    function inviteList()
-    {
-        setShowListMenu(false)
-        setShowInviteInput(true);
-    }
-
-    async function inviteToList()
-    {
-        console.log(invitUsername);
-        const idList= activeList.id;
-        const username= invitUsername;
-        try{
-            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/invite`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({id: idList, invited: username})
-            });
-
-            if(!response.ok)
-                throw new Error("Could not invite user")
-
-            const updatedList = await response.json()
-            const index = userList.findIndex(list => list.id === updatedList.id);
-            if (index !== -1) {
-                const newLists = [...userList];
-                newLists[index] = updatedList;
-                setList(newLists);
-                setActiveList(updatedList)
-            }
-
-        }
-        catch(error)
-        {console.log(error)}
     }
 
     async function getAuthorizedUsers(userIds: number[]): Promise<AuthorizedUser[]>
@@ -452,9 +372,9 @@ async function closeTaskDetails() {
         return [];
         }
 
-    const uniqueIds = [...new Set(userIds)];
-    const users = await Promise.all(
-        uniqueIds.map(async (id) => {
+        const uniqueIds = [...new Set(userIds)];
+        const users = await Promise.all(
+            uniqueIds.map(async (id) => {
             const response = await authenticatedFetch(
                 `${Conf.BACKEND_URL}/planner/getUsers`,
                 {
@@ -482,162 +402,115 @@ async function closeTaskDetails() {
         return users;
     }
 
-async function handlePermissionChange(
-    userId: number,
-    permission: "allowedToRead" | "allowedToModify",
-    checked: boolean
-) {
-    // Sauvegarder l'ancien état pour pouvoir faire un rollback
-    const previousList = activeList;
-    const previousReadUsers = readUsers;
-    const previousModifyUsers = modifyUsers;
+    async function handlePermissionChange(
+        userId: number,
+        permission: "allowedToRead" | "allowedToModify",
+        checked: boolean
+    ) {
+        // Save old state for rollBack
+        const previousList = activeList;
+        const previousReadUsers = readUsers;
+        const previousModifyUsers = modifyUsers;
 
-    // Récupérer les permissions actuelles
-    const currentIds = previousList[permission] ?? [];
+        // Get current permission
+        const currentIds = previousList[permission] ?? [];
 
-    // Ajouter ou retirer l'utilisateur
-    const updatedIds = checked
-        ? [...new Set([...currentIds, userId])]
-        : currentIds.filter(id => id !== userId);
+        // Add or Remove user
+        const updatedIds = checked
+            ? [...new Set([...currentIds, userId])]
+            : currentIds.filter(id => id !== userId);
 
-    // Construire la nouvelle liste
-    const updatedList: listResponse = {
-        ...previousList,
-        [permission]: updatedIds
-    };
+        // Build new list
+        const updatedList: listResponse = {
+            ...previousList,
+            [permission]: updatedIds
+        };
 
-    // Mettre à jour les utilisateurs autorisés
-    const updatedReadUsers =
-        permission === "allowedToRead"
-            ? checked
-                ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
-                    u.id === userId && !previousReadUsers.some(r => r.id === userId)
-                )].filter((u, i, arr) =>
-                    arr.findIndex(x => x.id === u.id) === i
-                )
-                : previousReadUsers.filter(u => u.id !== userId)
-            : previousReadUsers;
+        // Update allowed user
+        const updatedReadUsers =
+            permission === "allowedToRead"
+                ? checked
+                    ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
+                        u.id === userId && !previousReadUsers.some(r => r.id === userId)
+                    )].filter((u, i, arr) =>
+                        arr.findIndex(x => x.id === u.id) === i
+                    )
+                    : previousReadUsers.filter(u => u.id !== userId)
+                : previousReadUsers;
 
-    const updatedModifyUsers =
-        permission === "allowedToModify"
-            ? checked
-                ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
-                    u.id === userId && !previousModifyUsers.some(m => m.id === userId)
-                )].filter((u, i, arr) =>
-                    arr.findIndex(x => x.id === u.id) === i
-                )
-                : previousModifyUsers.filter(u => u.id !== userId)
-            : previousModifyUsers;
+        const updatedModifyUsers =
+            permission === "allowedToModify"
+                ? checked
+                    ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
+                        u.id === userId && !previousModifyUsers.some(m => m.id === userId)
+                    )].filter((u, i, arr) =>
+                        arr.findIndex(x => x.id === u.id) === i
+                    )
+                    : previousModifyUsers.filter(u => u.id !== userId)
+                : previousModifyUsers;
 
-    // Mise à jour frontend
-    setActiveList(updatedList);
-
-    setList(prev =>
-        prev.map(list =>
-            list.id === updatedList.id ? updatedList : list
-        )
-    );
-
-    setReadUsers(updatedReadUsers);
-    setModifyUsers(updatedModifyUsers);
-
-    // Mise à jour backend
-    try {
-        const response = await authenticatedFetch(
-            `${Conf.BACKEND_URL}/planner/updatePermissions`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    listId: activeList.id,
-                    userId: userId,
-                    permission: permission,
-                    checked: checked
-                })
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error("Could not update permissions");
-        }
-
-        console.log("Permissions successfully updated");
-
-    } catch (error) {
-        console.error("Permission update error:", error);
-
-        // Rollback frontend
-        setActiveList(previousList);
+        //Update front
+        setActiveList(updatedList);
 
         setList(prev =>
             prev.map(list =>
-                list.id === previousList.id ? previousList : list
+                list.id === updatedList.id ? updatedList : list
             )
         );
 
-        setReadUsers(previousReadUsers);
-        setModifyUsers(previousModifyUsers);
+        setReadUsers(updatedReadUsers);
+        setModifyUsers(updatedModifyUsers);
+
+        //Update back
+        try {
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/updatePermissions`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        listId: activeList.id,
+                        userId: userId,
+                        permission: permission,
+                        checked: checked
+                    })
+                }
+            );
+
+            if (response.status === 403) {
+                alert(response.statusText);
+                return;
+            }
+            if (response.status === 404) {
+                alert("List not found");
+                return;
+            }
+            if (response.status === 400) {
+                alert("Invalide Permissions.");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Could not update permissions");
+            }
+        } catch {
+            alert("Something went wrong: Couldn't update permission.");
+            
+            // Rollback frontend
+            setActiveList(previousList);
+            setList(prev =>
+                prev.map(list =>
+                    list.id === previousList.id ? previousList : list
+                )
+            );
+
+            setReadUsers(previousReadUsers);
+            setModifyUsers(previousModifyUsers);
+        }
     }
-}
-
-// async function saveTaskChanges(updatedTask: Task) {
-//     const previousTask = activeList.fullTasks.find(
-//         task => task.id === updatedTask.id
-//     );
-
-//     if (!previousTask) return;
-
-//     // Mise à jour immédiate de l'interface
-//     setSelectedTask(updatedTask);
-
-//     setActiveList(prev => ({
-//         ...prev,
-//         fullTasks: prev.fullTasks.map(task =>
-//             task.id === updatedTask.id ? updatedTask : task
-//         )
-//     }));
-
-//     setList(prev => prev.map(list =>
-//         list.id === activeList.id
-//             ? {
-//                 ...list,
-//                 fullTasks: list.fullTasks.map(task =>
-//                     task.id === updatedTask.id
-//                         ? updatedTask
-//                         : task
-//                 )
-//             }
-//             : list
-//     ));
-
-//     try {
-//         setTaskSaving(true);
-
-//         const response = await authenticatedFetch(
-//             `${Conf.BACKEND_URL}/planner/updateTask`,
-//             {
-//                 method: "POST",
-//                 credentials: "include",
-//                 headers: {
-//                     "Content-Type": "application/json"
-//                 },
-//                 body: JSON.stringify(updatedTask)
-//             }
-//         );
-
-//         if (!response.ok) {
-//             throw new Error("Could not update task");
-//         }
-
-//     } catch (error) {
-//         console.error(error);
-//     } finally {
-//         setTaskSaving(false);
-//     }
-// }
 
     async function getTaskAuthorizedUsers(): Promise<AuthorizedUser[]> {
         const owner: AuthorizedUser = {
@@ -698,6 +571,10 @@ async function handlePermissionChange(
     async function deleteList()
     {
         setShowListMenu(false)
+        if (!canEdit) {
+            alert("You don't have permission to delete list.");
+            return;
+        }
         const activeId= activeList.id
         try {
             const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/deleteList`,
@@ -710,6 +587,11 @@ async function handlePermissionChange(
                 body: JSON.stringify({id:activeId})
             });
 
+            if (response.status === 403) {
+                alert("You don't seem to have the correct rights for this action.");
+                return;
+            }
+
             if(!response.ok)
                 throw new Error("Could not delete list.")
 
@@ -718,14 +600,18 @@ async function handlePermissionChange(
             setActiveList(guardPage)
             setList(updatedList)
         }
-        catch(error)
+        catch
         {
-            console.log(error)
+            alert("Something went wrong. Try again.");
         }
     }
 
     async function deleteTask(taskId: number)
     {
+        if (!canEdit) {
+            alert("You don't have permission to delete task.");
+            return;
+        }
         try {
             const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/deleteTask`,
             {
@@ -737,6 +623,10 @@ async function handlePermissionChange(
                 body: JSON.stringify({id:taskId})
             });
 
+            if (response.status === 403) {
+                alert("You don't seem to have the correct rights for this action.");
+                return;
+            }
             if(!response.ok)
                 throw new Error("Could not delete task.")
 
@@ -752,46 +642,62 @@ async function handlePermissionChange(
                 setList(newLists);
             }
         }
-        catch(error)
+        catch
         {
-            console.log(error)
+            alert("Something went wrong. Try again.")
         }
     }
 
-    async function updateTask(task: Task )
-    {
+    function updateTask(task: Task) {
         setNewTitleTask(task.title);
-        if(!editingTaskId)
-            setEditingTaskId(task.id);
-        else
+        setEditingTaskId(task.id);
+    }
+
+    async function saveTaskTitle(task: Task) {
+        try {
+            const response = await authenticatedFetch(
+                `${Conf.BACKEND_URL}/planner/updateTaskTitle`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        id: task.id,
+                        newTitle: newTitleTask
+                    })
+                }
+            );
+
+            if (!response.ok)
+                throw new Error("Error updating task title.");
+
+            const updatedTask = await response.json();
+
+            setActiveList(prev => ({
+                ...prev,
+                fullTasks: prev.fullTasks.map(t =>
+                    t.id === updatedTask.id ? updatedTask : t
+                )
+            }));
+
+            setList(prev => prev.map(list =>
+                list.id === activeList.id
+                    ? {
+                        ...list,
+                        fullTasks: list.fullTasks.map(t =>
+                            t.id === updatedTask.id ? updatedTask : t
+                        )
+                    }
+                    : list
+            ));
+
             setEditingTaskId(null);
 
-        try {
-            const response= await authenticatedFetch(`${Conf.BACKEND_URL}/planner/updateTaskTitle`,
-            {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({id: task.id, newTitle: task.title})
-            });
-
-            if(!response.ok)
-                throw new Error("Error: Couldn't update task title.\n");
-
-            const updatedTask = await response.json()
-            setActiveList(prev => ({...prev, fullTasks: prev.fullTasks.map(t =>
-                t.id === updatedTask.id ? updatedTask : t)}));
-            
-            setList(prev =>prev.map(list =>list.id === activeList.id? {
-                ...list,fullTasks: list.fullTasks.map(t =>
-                            t.id === updatedTask.id ? updatedTask : t)
-                    }: list)
-            );
+        } catch (error) {
+            console.error(error);
         }
-        catch(error)
-        { console.error(error);}
     }
 
     function addTaskButton()
@@ -812,12 +718,17 @@ async function handlePermissionChange(
             {setshowListResearch(false);}
         if (typeOfListRef.current && !typeOfListRef.current.contains(event.target as Node))
             {setShowTypeOfList(false);}
-        if (inviteInputRef.current && !inviteInputRef.current.contains(event.target as Node))
-            {setShowInviteInput(false);}
-        if ( importMenuRef.current && !importMenuRef.current.contains(event.target as Node))
-            {setShowImportMenu(false);}
+        if (
+            importMenuRef.current &&
+            !importMenuRef.current.contains(event.target as Node)
+        ) {
+            setShowImportMenu(false);
+            setShowShareMenu(false);
+        }
+        if ( inputNewListRef.current && !inputNewListRef.current.contains(event.target as Node))
+            {setShowNewList(false);}
         };
-
+        
         document.addEventListener("mousedown", handleClickOutside);
         return () => {document.removeEventListener("mousedown", handleClickOutside);};
     }, []);
@@ -886,86 +797,86 @@ async function handlePermissionChange(
     }
 
 
-async function handleKanbanDrop(
-    targetColumn: Task["column"],
-    targetTaskId?: number
-) {
-    if (draggedTaskId === null) return;
+    async function handleKanbanDrop(
+        targetColumn: Task["column"],
+        targetTaskId?: number
+    ) {
+        if (draggedTaskId === null) return;
 
-    const tasks = [...activeList.fullTasks];
+        const tasks = [...activeList.fullTasks];
 
-    // Tâche déplacée
-    const draggedTask = tasks.find(
-        task => task.id === draggedTaskId
-    );
+        // Mooved tasks
+        const draggedTask = tasks.find(
+            task => task.id === draggedTaskId
+        );
 
-    if (!draggedTask) return;
+        if (!draggedTask) return;
 
-    // Tâches de destination sans la tâche déplacée
-    const destinationTasks = tasks
-        .filter(task =>
-            task.column === targetColumn &&
-            task.id !== draggedTaskId
-        )
-        .sort((a, b) => a.position - b.position);
+        // Task dest upon selected tasks
+        const destinationTasks = tasks
+            .filter(task =>
+                task.column === targetColumn &&
+                task.id !== draggedTaskId
+            )
+            .sort((a, b) => a.position - b.position);
 
-    // Position d'insertion
-    const targetIndex = targetTaskId !== undefined
-        ? destinationTasks.findIndex(t => t.id === targetTaskId)
-        : destinationTasks.length;
+        // Insert position
+        const targetIndex = targetTaskId !== undefined
+            ? destinationTasks.findIndex(t => t.id === targetTaskId)
+            : destinationTasks.length;
 
-    const insertIndex = targetIndex === -1
-        ? destinationTasks.length
-        : targetIndex;
+        const insertIndex = targetIndex === -1
+            ? destinationTasks.length
+            : targetIndex;
 
-    // Mise à jour des positions et de la colonne
-    destinationTasks.splice(insertIndex, 0, draggedTask);
+        // Update column position
+        destinationTasks.splice(insertIndex, 0, draggedTask);
 
-    const updatedTasks = tasks.map(task => {
-        if (task.id === draggedTaskId) {
-            return {
-                ...task,
-                column: targetColumn,
-                position: insertIndex
-            };
-        }
+        const updatedTasks = tasks.map(task => {
+            if (task.id === draggedTaskId) {
+                return {
+                    ...task,
+                    column: targetColumn,
+                    position: insertIndex
+                };
+            }
 
-        if (task.column === targetColumn) {
-            const newPosition = destinationTasks.findIndex(
-                t => t.id === task.id
-            );
+            if (task.column === targetColumn) {
+                const newPosition = destinationTasks.findIndex(
+                    t => t.id === task.id
+                );
 
-            return {
-                ...task,
-                position: newPosition
-            };
-        }
+                return {
+                    ...task,
+                    position: newPosition
+                };
+            }
 
-        return task;
-    });
+            return task;
+        });
 
-    // Frontend
-    setActiveList(prev => ({
-        ...prev,
-        fullTasks: updatedTasks
-    }));
+        // Frontend
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: updatedTasks
+        }));
 
-    setList(prev => prev.map(list =>
-        list.id === activeList.id
-            ? { ...list, fullTasks: updatedTasks }
-            : list
-    ));
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? { ...list, fullTasks: updatedTasks }
+                : list
+        ));
 
-    setDraggedTaskId(null);
-    setHoveredColumn(null);
-    setHoveredTaskId(null);
+        setDraggedTaskId(null);
+        setHoveredColumn(null);
+        setHoveredTaskId(null);
 
-    // Backend
-    // collab: refused when someone else moved first; show their order instead
-    const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
-    if (saved.status === "conflict")
-        showServerTasks(saved.tasks);
-}
+        // Backend
+        // collab: refused when someone else moved first; show their order instead
+        const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
+        if (saved.status === "conflict")
+            showServerTasks(saved.tasks);
+    }
 
 
     async function createList() {
@@ -1020,25 +931,27 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     }
 };
 
-const pressEnterInvite = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-        console.log(invitUsername);
-        event.preventDefault();
-        inviteToList();
-        setInvitUsername("");
-    }
-};
+    const pressEnterTaskUpdate = async (
+        event: React.KeyboardEvent<HTMLInputElement>
+    ) => {
+        if (event.key === "Enter") {
+            const task = activeList.fullTasks.find(
+                t => t.id === editingTaskId
+            );
 
-const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>) => {
-   if (event.key === "Enter") {
-    const task = activeList.fullTasks.find(t => t.id === editingTaskId);
-    if (!task)
-        return;
-    await updateTask({...task,title: newTitleTask});
-    setEditingTaskId(null);
-    }
-};
+            if (!task)
+                return;
 
+            if (newTitleTask.trim() === task.title) {
+                setEditingTaskId(null);
+                return;
+            }
+
+            await saveTaskTitle(task);
+        }
+    };
+
+    
  const toggleTaskStatus = async (taskId: number) => {
     try {
         const response = await authenticatedFetch(`${Conf.BACKEND_URL}/planner/completTask`,
@@ -1074,6 +987,11 @@ const pressEnterTaskUpdate = async (event: React.KeyboardEvent<HTMLInputElement>
 async function createTask() {
     if (!activeList || !taskName.trim())
         return;
+    if (!canEdit) {
+        alert("You don't have permission to create tasks in this list.");
+        setShowTaskInput(false)
+        return;
+    }
 
     const newTask ={
         id: Date.now(),
@@ -1096,6 +1014,11 @@ async function createTask() {
             body: JSON.stringify(newTask)
         });
 
+        if(response.status === 403)
+        {
+            alert(response.statusText);
+            return;
+        }
         if (!response.ok) {
             throw new Error("Error creating a task !");
         }
@@ -1116,15 +1039,148 @@ async function createTask() {
         }
         setTaskName("");
         
-    } catch (error) {
-        console.error("Erreur :", error);
+    } catch {
+        alert("Could not create the task. Please try again.");
     }
 }
 
+async function createWeeklyTask(
+    title: string,
+    desc: string,
+    dueDate: string
+) {
+    if (!title.trim() || !canEdit) return;
+
+    const newTask = {
+        plannerId: activeList.id,
+        title: title.trim(),
+        desc: desc.trim(),
+        status: false,
+        column: "todo" as const,
+        position: activeList.fullTasks.filter(
+            task => task.dueDate === dueDate
+        ).length,
+        dueDate
+    };
+
+    try {
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/createTask`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newTask)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not create weekly task");
+        }
+
+        const savedTask: Task = await response.json();
+
+        const normalizedTask = {
+            ...savedTask,
+            desc: savedTask.desc ?? (savedTask as ServerTask).description ?? ""
+        };
+
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: [...prev.fullTasks, normalizedTask]
+        }));
+
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? {
+                    ...list,
+                    fullTasks: [...list.fullTasks, normalizedTask]
+                }
+                : list
+        ));
+
+    } catch (error) {
+        console.error("Weekly task creation error:", error);
+        alert("Could not create the task.");
+    }
+}
+
+
+async function updateWeeklyTask(
+    task: Task,
+    title: string,
+    desc: string
+) {
+    if (!canEdit || !title.trim()) return;
+
+    try {
+        const updatedTask = {
+            ...task,
+            title: title.trim(),
+            desc: desc.trim()
+        };
+
+        const response = await authenticatedFetch(
+            `${Conf.BACKEND_URL}/planner/updateTaskDetails`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    id: task.id,
+                    desc: updatedTask.desc,
+                    task: updatedTask
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not update task");
+        }
+
+        const answer = await response.json();
+
+        const savedTask: Task = {
+            ...answer,
+            desc: answer.description ?? answer.desc ?? ""
+        };
+
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: prev.fullTasks.map(t =>
+                t.id === savedTask.id ? savedTask : t
+            )
+        }));
+
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+                ? {
+                    ...list,
+                    fullTasks: list.fullTasks.map(t =>
+                        t.id === savedTask.id ? savedTask : t
+                    )
+                }
+                : list
+        ));
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not update task.");
+    }
+}
+
+
+
 function removeFilter()
 {
-    setFilterType("ALL")
-    setSortType("NULL")
+    setFilterType("ALL");
+    setSortType("NULL");
+    setSearchListInput("");
+    setCurrentPage(1);
 }
 
 function filterList() {
@@ -1149,202 +1205,351 @@ function filterList() {
         });
 }
 
-const displayedLists = filterList();
 
-    return(
+    const filteredLists = filterList();
+    const totalPages = Math.ceil(filteredLists.length / listsPerPage);
+    const displayedLists = filteredLists.slice(
+        (currentPage - 1) * listsPerPage,
+        currentPage * listsPerPage
+    );
+
+    
+return (
     <div className="planner-page min-h-screen flex flex-col">
         <header className="navbar px-4 sm:px-8 shadow-sm flex flex-row items-center justify-end gap-4 sm:gap-20 py-6">
-        <div className="flex flex-row items-start gap-3 min-w-0">
-            {showNewList && (
-                <>
-                <input id="planner-new-list" name="listName" ref={titleRef} className="w-48 text-left box-border" type="text" placeholder="New_list_name" value={listName} onChange={handleInputChange} onKeyDown={saveListbutton}/>
-                <button className="addList" onClick={createList}>Save</button>
-                </>
-        )}
-        </div>
-        <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
-            <div className="relative" ref={typeOfListRef}>
-                <div className="flex flex-row items-center justify-center gap-5" >
-                    <button className="btn btn-primary" onClick={openMenu} > + New </button>
-                    <button className="btn btn-outline" onClick={toggleImportMenu}> Import</button>
-                    <button className="btn btn-neutral"> Agenda </button> 
-                </div>
-                
-                    {showTypeOfList && (
-                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("To-Do")}> To-do List </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Kanban")}> Kanban </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Weekly")}> Weekly Planner </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() =>inputNewList("Personal")}> Personalized </button>
-                </div>
-            )}
-             {showImportMenu && (
-                <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("import")}>
-                        Import </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
-                        onClick={() => handlePlannerAction("export")}> Export </button>
-                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors"
-                        onClick={() => handlePlannerAction("send")} > Send </button>
-                </div>
-            )}
-            </div>
-        </div>
-        </header>
+            {/* <LanguageSwitcher /> */}
 
-    <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
-        <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0" ref={listSearchRef}>
-            <div className="flex flex-row items-center gap-2" >
-                <h1 className=" txt text-3xl font-black whitespace-nowrap underline underline-offset-8">Planner Lists:</h1>
-                <button type="button" onClick={() => setshowListResearch(!showListResearch)} className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors" title="Search lists">
-                <Search size={20} /> </button>
-            </div>
-
-            <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
-                 {showListResearch && (
-                    <div className="flex-col items-center gap-1 w-full">
-                        <div>
-                            <input type="text" placeholder="Search..." value={searchListInput} onChange={e => setSearchListInput(e.target.value)} 
-                                className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500" />
-                        </div>
-                        <div className="flex items-center gap-1 w-full">
-                            <button type="button" onClick={() => {setFilterType("To-Do"); setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="L">
-                                    L
-                            </button>
-                            <button type="button" onClick={() => {setFilterType("Kanban");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="K">
-                                    K
-                            </button>
-                            <button type="button" onClick={() => {setFilterType("Weekly");setSortType("NULL");}} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="W">
-                                    W
-                            </button>
-                            <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="A to Z">
-                                    <ArrowDownAZ size={18} />
-                                </button>
-                            <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="Z to A">
-                                    <ArrowUpZA size={18} />
-                                </button>
-                            <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title="X">
-                                    ∅
-                                </button>
-                        </div>
-                    </div>
-                )}
-                {displayedLists.map(list => {
-                    const typeConfig = {
-                        "To-Do": {
-                            icon: <ListChecks size={18} />,
-                            color: "text-blue-500",
-                            bg: "bg-blue-500/10",
-                            label: "To-Do"
-                        },
-                        "Kanban": {
-                            icon: <Kanban size={18} />,
-                            color: "text-purple-500",
-                            bg: "bg-purple-500/10",
-                            label: "Kanban"
-                        },
-                        "Weekly": {
-                            icon: <CalendarDays size={18} />,
-                            color: "text-green-500",
-                            bg: "bg-green-500/10",
-                            label: "Weekly"
-                        }
-                    };
-
-                    const config = typeConfig[list.type as keyof typeof typeConfig];
-
-                    return (
-                        <button
-                            key={list.id}
-                            type="button"
-                            onClick={() => openList(list)}
-                            className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
-                        >
-
-                            <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
-                                {config?.icon ?? <ListChecks size={18} />}
-                            </div>
-
-                            <div className="flex flex-col min-w-0 flex-1">
-                                <span className="text-base font-semibold truncate">
-                                    {list.title}
-                                </span>
-
-                                <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
-                                    {config?.label ?? list.type}
-                                </span>
-                            </div>
-
+            <div className="flex flex-row items-start gap-3 min-w-0" ref={inputNewListRef}>
+                {showNewList && (
+                    <>
+                        <input
+                            id="planner-new-list" name="listName" 
+                            ref={titleRef}
+                            className="w-48 text-left box-border"
+                            type="text"
+                            placeholder={t("planner.newListName")}
+                            value={listName}
+                            onChange={handleInputChange}
+                            onKeyDown={saveListbutton}
+                        />
+                        <button className="addList" onClick={createList}>
+                            {t("planner.save")}
                         </button>
-                    );
-                })}
+                    </>
+                )}
             </div>
-        </div>
 
-        <div className="flex flex-col gap-4 p-4 flex-1">
-        {activeList && (
-            <>
-           {activeList.title.trim().length > 0 && (
-            <div className="flex items-center justify-center gap-4 mb-0">
-                    {activeList.id !== -1 && isEditingTitle ? (<input id="planner-list-title" name="listTitle" type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => setIsEditingTitle(false)}
-                        onKeyDown={(e) => { if (e.key === "Enter") {updateListTitle(newTitle);}
-                        console.log("active list id: ", activeList.id)
-                    }}
-                    autoFocus className="text-3xl font-bold underline underline-offset-8"/>) : 
-                    (
-                    <button type="button" onClick={() => setIsEditingTitle(true)} className=" txt text-3xl font-bold underline underline-offset-8">
-                        {activeList.title}
-                    </button>
+            <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
+                <div className="relative" ref={typeOfListRef}>
+                    <div className="flex flex-row items-center justify-center gap-5" ref={importShareRef}>
+                        <button className="btn btn-primary" onClick={openMenu}>
+                            {t("planner.new")}
+                        </button>
+                        <button className="btn btn-outline" onClick={toggleImportMenu}>
+                            {t("planner.opt")}
+                        </button>
+                        <button className="btn btn-outline" onClick={toggleShareMenu}>
+                            {t("planner.share")}
+                        </button>
+                    </div>
+
+                    {showTypeOfList && (
+                        <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("To-Do")}>
+                                {t("planner.todoList")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Kanban")}>
+                                {t("planner.kanban")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => inputNewList("Weekly")}>
+                                {t("planner.weeklyPlanner")}
+                            </button>
+                        </div>
                     )}
 
-                <div  className="relative" ref={listMenuRef}>
-                    <button className="btn btn-primary text-2xl" onClick={toggleListMenu}> = </button>
-                    <button type="button"  className="btn btn-ghost btn-circle text-error hover:bg-error/10" onClick={closeList}
-                        title="Close list"> <X size={20} /></button>
-                    {showListMenu && (
-                    <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}> Add task </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}> Delete list </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}> Rename List </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={inviteList}> Invite </button>
-                        <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}> Infos </button>
-                    </div>)}
+                    {showImportMenu && (
+                        <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("import")}>
+                                {t("planner.import")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("export")}>
+                                {t("planner.export")}
+                            </button>
+                            
+                        </div>
+                    )}
+
+                    {showShareMenu && (
+                        <div className="absolute top-full left-0 mt-2 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("invite")}>
+                                {t("planner.invite")}
+                            </button>
+                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={() => handlePlannerAction("send")}>
+                                {t("planner.send")}
+                            </button>
+                        </div>
+                    )}
                 </div>
-            </div>)}
-            <ListViewers viewers={viewers} /> {/* collab: */}
-            <div ref={inviteInputRef}>
-                {showInviteInput &&(
-                    <>
-                    <input type="text" className="input input-bordered w-4/5" placeholder="Username..." value={invitUsername}
-                        onChange={(event) => setInvitUsername(event.target.value)} onKeyDown={pressEnterInvite} autoFocus /> 
-                    <button className="btn btn-primary" onClick={inviteToList}>  Invite </button>
-                </>)}
             </div>
-            <div ref={taskInputRef}>
-                {showTaskInput && (
-                <>
-                    <input
-                        id="planner-task-title" name="taskTitle" type="text" className="input input-bordered w-4/5" placeholder="Write tasks" value={taskName}
-                        onChange={(event) => setTaskName(event.target.value)} onKeyDown={pressEnterTask}
-                        autoFocus
-                    /> 
-                    <button className="btn btn-primary" onClick={addTaskButton}>
-                        Add Task
+        </header>
+
+        <div className="flex flex-row gap-8 ml-[50px] w-full min-w-0">
+            <div className="flex flex-col gap-3 pl-2 pr-4 py-4 items-start w-[250px] shrink-0" ref={listSearchRef}>
+                <div className="flex flex-row items-center gap-2">
+                    <h1 className="txt text-3xl font-black whitespace-nowrap underline underline-offset-8">
+                        {t("planner.title")}:
+                    </h1>
+                    <button
+                        type="button"
+                        onClick={() => setshowListResearch(!showListResearch)}
+                        className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors"
+                        title={t("planner.searchLists")}
+                    >
+                        <Search size={20} />
                     </button>
-                </>)}
+                </div>
+
+                <div className="flex flex-col gap-4 pl-2 pr-6 py-4 items-start border-r-2 border-gray-400 h-[500px] w-[250px] overflow-y-auto">
+                    {showListResearch && (
+                        <div className="flex-col items-center gap-1 w-full">
+                            <div>
+                                <input
+                                    type="text"
+                                    placeholder={t("planner.search")}
+                                    value={searchListInput}
+                                    onChange={e => { setSearchListInput(e.target.value); setCurrentPage(1); }}
+                                    className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-1 w-full">
+                                <button type="button" onClick={() => { setFilterType("To-Do"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.todoList")}>
+                                    L
+                                </button>
+                                <button type="button" onClick={() => { setFilterType("Kanban"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.kanban")}>
+                                    K
+                                </button>
+                                <button type="button" onClick={() => { setFilterType("Weekly"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.weeklyPlanner")}>
+                                    W
+                                </button>
+                                <button type="button" onClick={() => { setSortType("AZ"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortAZ")}>
+                                    <ArrowDownAZ size={18} />
+                                </button>
+                                <button type="button" onClick={() => { setSortType("ZA"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortZA")}>
+                                    <ArrowUpZA size={18} />
+                                </button>
+                                <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.resetFilters")}>
+                                    ∅
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {displayedLists.map(list => {
+                        const typeConfig = {
+                            "To-Do": {
+                                icon: <ListChecks size={18} />,
+                                color: "text-blue-500",
+                                bg: "bg-blue-500/10",
+                                label: t("planner.todoList")
+                            },
+                            "Kanban": {
+                                icon: <Kanban size={18} />,
+                                color: "text-purple-500",
+                                bg: "bg-purple-500/10",
+                                label: t("planner.kanban")
+                            },
+                            "Weekly": {
+                                icon: <CalendarDays size={18} />,
+                                color: "text-green-500",
+                                bg: "bg-green-500/10",
+                                label: t("planner.weeklyPlanner")
+                            }
+                        };
+
+                        const config = typeConfig[list.type as keyof typeof typeConfig];
+
+                        return (
+                            <button
+                                key={list.id}
+                                type="button"
+                                onClick={() => openList(list)}
+                                className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
+                            >
+                                <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
+                                    {config?.icon ?? <ListChecks size={18} />}
+                                </div>
+
+                                <div className="flex flex-col min-w-0 flex-1">
+                                    <span className="text-base font-semibold truncate">
+                                        {list.title}
+                                    </span>
+                                    <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
+                                        {config?.label ?? list.type}
+                                    </span>
+                                </div>
+                            </button>
+                        );
+                    })}
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex items-center justify-center gap-3 w-full mt-4">
+
+                            <button
+                                type="button"
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                disabled={currentPage === 1}
+                                className="px-3 py-2 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed hover:bg-base-200"
+                            >
+                                ←
+                            </button>
+
+                            <span className="text-sm font-medium">
+                                {currentPage} / {totalPages}
+                            </span>
+
+                            <button
+                                type="button"
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                disabled={currentPage === totalPages}
+                                className="px-3 py-2 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed hover:bg-base-200"
+                            >
+                                →
+                            </button>
+
+                        </div>
+                    )}
+                </div>
             </div>
 
-                {activeList.type === "Weekly" ? (
-    // collab: Weekly list
-    <WeeklyView tasks={activeList.fullTasks} onToggle={toggleTaskStatus} onDelete={deleteTask}
-        onDated={(taskId, dueDate) => showServerTasks(activeList.fullTasks.map(task => task.id === taskId ? {...task, dueDate} : task))}
-        onConflict={() => setReloadKey(key => key + 1)} />
+            <div className="flex flex-col gap-4 p-4 flex-1">
+                {activeList && (
+                    <>
+                        {activeList.title.trim().length > 0 && (
+                            <div className="flex items-center justify-center gap-4 mb-0">
+                                {activeList.id !== -1 && isEditingTitle ? (
+                                    <input
+                                        id="planner-list-title" name="listTitle"
+                                        type="text"
+                                        value={newTitle}
+                                        onChange={(e) => setNewTitle(e.target.value)}
+                                        onBlur={() => setIsEditingTitle(false)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                                updateListTitle(newTitle);
+                                            }
+                                        }}
+                                        autoFocus
+                                        className="text-3xl font-bold underline underline-offset-8"
+                                    />
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingTitle(true)}
+                                        className="txt text-3xl font-bold underline underline-offset-8"
+                                    >
+                                        {activeList.title}
+                                    </button>
+                                )}
+
+                                <div className="relative" ref={listMenuRef}>
+                                    <button className="btn btn-primary text-2xl" onClick={toggleListMenu}>
+                                        =
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost btn-circle text-error hover:bg-error/10"
+                                        onClick={closeList}
+                                        title={t("planner.closeList")}
+                                    >
+                                        <X size={20} />
+                                    </button>
+
+                                    {showListMenu && (
+                                        <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}>
+                                                {t("planner.addTask")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}>
+                                                {t("planner.deleteList")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}>
+                                                {t("planner.renameList")}
+                                            </button>
+                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}>
+                                                {t("planner.infos")}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        <ListViewers viewers={viewers} />
+
+                        <div ref={taskInputRef}>
+                            {showTaskInput && (
+                                <>
+                                    <input
+                                        id="planner-task-title" name="taskTitle"
+                                        type="text"
+                                        className="input input-bordered w-4/5"
+                                        placeholder={t("planner.writeTasks")}
+                                        value={taskName}
+                                        onChange={(event) => setTaskName(event.target.value)}
+                                        onKeyDown={pressEnterTask}
+                                        autoFocus
+                                    />
+                                    <button className="btn btn-primary" onClick={addTaskButton}>
+                                        {t("planner.addTask")}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+{activeList.type === "Weekly" ? (
+    <WeeklyView
+        tasks={activeList.fullTasks}
+        onToggle={toggleTaskStatus}
+        onDelete={deleteTask}
+        onDated={(taskId, dueDate) =>
+            showServerTasks(
+            activeList.fullTasks.map(task =>
+                task.id === taskId
+                ? { ...task, dueDate }
+                : task
+                )
+            )
+        }
+        onConflict={() => setReloadKey(key => key + 1)}
+        onCreateTask={createWeeklyTask}
+        onUpdateTask={updateWeeklyTask}
+        canEdit={canEdit}
+        onReordered={(reorderedTasks) => {
+        const updatedTasks = activeList.fullTasks.map(task => {
+            const reordered = reorderedTasks.find(t => t.id === task.id)
+            return reordered ? { ...task, position: reordered.position } : task
+        })
+
+        setActiveList(prev => ({
+            ...prev,
+            fullTasks: updatedTasks
+        }))
+
+        setList(prev => prev.map(list =>
+            list.id === activeList.id
+            ? { ...list, fullTasks: updatedTasks }
+            : list
+        ))
+        }}
+    />
 ) : activeList.type === "Kanban" ? (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-[90%] mx-auto">
         {[
-            { id: "todo", title: "To Do" },
-            { id: "progress", title: "In Progress" },
-            { id: "done", title: "Done" }
+            { id: "todo", title: t("planner.toDo") },
+            { id: "progress", title: t("planner.inProgress") },
+            { id: "done", title: t("planner.done") }
         ].map(column => (
             <div
                 key={column.id}
@@ -1353,12 +1558,14 @@ const displayedLists = filterList();
                     setHoveredColumn(column.id);
                 }}
                 onDragLeave={() => setHoveredColumn(null)}
-                onDrop={() => handleKanbanDrop(column.id as Task["column"])}
+                onDrop={() =>
+                    handleKanbanDrop(column.id as Task["column"])
+                }
                 className={`rounded-xl p-4 h-[500px] overflow-y-auto transition-colors ${
-    hoveredColumn === column.id
-        ? "bg-green-500/20 border-2 border-green-500"
-        : "bg-base-200"
-}`}
+                    hoveredColumn === column.id
+                        ? "bg-green-500/20 border-2 border-green-500"
+                        : "bg-base-200"
+                }`}
             >
                 <h2 className="text-xl font-bold mb-4">
                     {column.title}
@@ -1382,7 +1589,10 @@ const displayedLists = filterList();
                                 onDrop={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    handleKanbanDrop(column.id as Task["column"], task.id);
+                                    handleKanbanDrop(
+                                        column.id as Task["column"],
+                                        task.id
+                                    );
                                 }}
                                 onDragEnd={() => {
                                     setDraggedTaskId(null);
@@ -1400,23 +1610,18 @@ const displayedLists = filterList();
                                 }`}
                             >
                                 <div className="flex justify-between items-start gap-2">
-
                                     <h3 className="font-semibold">
                                         {task.title}
                                     </h3>
 
-                                    {/* Owner logo */}
                                     <div className="w-8 h-8 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">
                                         {task.owner
                                             ? task.owner.slice(0, 2).toUpperCase()
                                             : "?"}
                                     </div>
-
                                 </div>
 
-                                {/* Open task button */}
                                 <div className="flex justify-end mt-3">
-
                                     <button
                                         type="button"
                                         onClick={(e) => {
@@ -1425,9 +1630,8 @@ const displayedLists = filterList();
                                         }}
                                         className="btn btn-sm btn-outline"
                                     >
-                                        Open task
+                                        {t("planner.openTask")}
                                     </button>
-
                                 </div>
                             </div>
                         ))}
@@ -1436,81 +1640,141 @@ const displayedLists = filterList();
         ))}
     </div>
 ) : activeList.fullTasks.length === 0 ? (
-    <p className="text-xl text-gray-500 text-center">Empty tasks list</p>
+    <p className="text-xl text-gray-500 text-center">
+        {t("planner.emptyTasks")}
+    </p>
 ) : (
     <div className="flex flex-col gap-3 w-full min-w-0 max-h-[500px] overflow-y-auto pr-3 items-center">
-        {[...activeList.fullTasks].sort((a, b) => a.position - b.position).map(task => (
-            <div key={task.id} className="flex flex-row items-center gap-3 w-4/5 min-w-0">
-                <div draggable onDragStart={() => handleDragStart(task.id)}
-                    onDragOver={(e) => { e.preventDefault(); setHoveredTaskId(task.id); }}
-                    onDragLeave={() => setHoveredTaskId(null)}
-                    onDrop={() => handleDrop(task.id)}
-                    onDragEnd={() => { setDraggedTaskId(null); setHoveredTaskId(null); }}
-                    className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200 ${draggedTaskId === task.id ? "opacity-40" : "opacity-100"} ${hoveredTaskId === task.id && draggedTaskId !== task.id ? "border-green-500 bg-green-500/20 scale-[1.01]" : ""}`}>
-                    <div className="flex-1 min-w-0">
-                        {editingTaskId === task.id ? (
-                            <input type="text" value={newTitleTask} className="w-full min-w-0 px-0 py-1 text-base sm:text-xl font-semibold bg-transparent border-0 border-b border-blue-500 outline-none"
-                                onChange={(event) => setNewTitleTask(event.target.value)} onKeyDown={pressEnterTaskUpdate} autoFocus />
-                        ) : (
-                            <h3 className={`txt text-base sm:text-xl font-semibold break-words ${task.status ? "line-through text-gray-400" : ""}`}>
-                                {task.title}
-                            </h3>
-                        )}
-                    </div>
-                    <button type="button" onClick={() => toggleTaskStatus(task.id)} aria-pressed={task.status}
-                        className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${task.status ? "bg-green-500 border-green-500 text-white" : "bg-white border-gray-400 hover:border-green-500"}`}>
-                        {task.status && <span className="text-sm font-bold">✓</span>}
-                    </button>
-                </div>
-                <div className="text-xs">
-                    <button type="button" onClick={() => deleteTask(task.id)} className="w-10 h-10 text-red-500 text-xl">🗑️</button>
-                    delete
-                </div>
-                <div className="text-xs">
-                    <button type="button" onClick={() => updateTask(task)} className="w-10 h-10 text-red-500 text-xl">✏️</button>
-                    update
-                </div>
-            </div>
-        ))}
-    </div>)}
-   {showTaskDetails && selectedTask && (
-        <TaskDetails
-            task={selectedTask}
-            authorizedUsers={taskAuthorizedUsers}
-            canEdit={canEdit}
-            onClose={closeTaskDetails}
-            onChange={(updatedTask) => {
-                setSelectedTask(updatedTask);
-            }}
-        />
-    )}
-    {showListPermissions && activeList.id !== -1 && (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        {[...activeList.fullTasks]
+            .sort((a, b) => a.position - b.position)
+            .map(task => (
+                <div
+                    key={task.id}
+                    className="flex flex-row items-center gap-3 w-4/5 min-w-0"
+                >
+                    <div
+                        draggable
+                        onDragStart={() => handleDragStart(task.id)}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            setHoveredTaskId(task.id);
+                        }}
+                        onDragLeave={() => setHoveredTaskId(null)}
+                        onDrop={() => handleDrop(task.id)}
+                        onDragEnd={() => {
+                            setDraggedTaskId(null);
+                            setHoveredTaskId(null);
+                        }}
+                        className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200 ${
+                            draggedTaskId === task.id
+                                ? "opacity-40"
+                                : "opacity-100"
+                        } ${
+                            hoveredTaskId === task.id &&
+                            draggedTaskId !== task.id
+                                ? "border-green-500 bg-green-500/20 scale-[1.01]"
+                                : ""
+                        }`}
+                    >
+                        <div className="flex-1 min-w-0">
+                            {editingTaskId === task.id ? (
+                                <input
+                                    type="text"
+                                    value={newTitleTask}
+                                    className="w-full min-w-0 px-0 py-1 text-base sm:text-xl font-semibold bg-transparent border-0 border-b border-blue-500 outline-none"
+                                    onChange={(event) =>
+                                        setNewTitleTask(event.target.value)
+                                    }
+                                    onKeyDown={pressEnterTaskUpdate}
+                                    autoFocus
+                                />
+                            ) : (
+                                <h3
+                                    className={`txt text-base sm:text-xl font-semibold break-words ${
+                                        task.status
+                                            ? "line-through text-gray-400"
+                                            : ""
+                                    }`}
+                                >
+                                    {task.title}
+                                </h3>
+                            )}
+                        </div>
 
+                        <button
+                            type="button"
+                            onClick={() => toggleTaskStatus(task.id)}
+                            aria-pressed={task.status}
+                            className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${
+                                task.status
+                                    ? "bg-green-500 border-green-500 text-white"
+                                    : "bg-white border-gray-400 hover:border-green-500"
+                            }`}
+                        >
+                            {task.status && (
+                                <span className="text-sm font-bold">✓</span>
+                            )}
+                        </button>
+                    </div>
+
+                    <div className="text-xs">
+                        <button
+                            type="button"
+                            onClick={() => deleteTask(task.id)}
+                            className="w-10 h-10 text-red-500 text-xl"
+                        >
+                            🗑️
+                        </button>
+                        {t("planner.delete")}
+                    </div>
+
+                    <div className="text-xs">
+                        <button
+                            type="button"
+                            onClick={() => updateTask(task)}
+                            className="w-10 h-10 text-red-500 text-xl"
+                        >
+                            ✏️
+                        </button>
+                        {t("planner.update")}
+                    </div>
+                </div>
+            ))}
+    </div>
+)}
+{showTaskDetails && selectedTask && (
+    <TaskDetails
+        task={selectedTask}
+        authorizedUsers={taskAuthorizedUsers}
+        canEdit={canEdit}
+        onClose={closeTaskDetails}
+        onChange={(updatedTask) => {
+            setSelectedTask(updatedTask);
+        }}
+    />
+)}
+
+{showListPermissions && activeList.id !== -1 && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
         <ListPermissions
             listId={activeList.id}
             title={activeList.title}
             owner={activeList.owner}
             ownerId={activeList.ownerId}
-            // currentUserId={currentUserId}
             createdAt={activeList.createdAt}
             updatedAt={activeList.updatedAt}
             isPrivate={activeList.private}
-
             allowedToRead={readUsers}
             allowedToModify={modifyUsers}
-
+            canEdit={canEdit}
             onClose={() => setShowListPermissions(false)}
-
             onPermissionChange={handlePermissionChange}
-
             onPrivateChange={(isPrivate) => {
                 console.log(isPrivate);
             }}
         />
-
     </div>
-    )}
+)}
             </>
         )}
         </div>
@@ -1526,12 +1790,11 @@ const displayedLists = filterList();
             />
         )}
     </div>
-    
     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
 
             <p className="text-sm text-gray-400">
-                © 2026 Peerly - All rights reserved
+                © 2026 Peerly - {t("planner.allRightsReserved")}
             </p>
 
             <div className="flex gap-5 text-sm">
@@ -1541,7 +1804,7 @@ const displayedLists = filterList();
                     onClick={() => setLegalPage("privacy")}
                     className="hover:text-primary"
                 >
-                    Privacy Policy
+                    {t("planner.privacyPolicy")}
                 </button>
 
                 <button
@@ -1549,57 +1812,52 @@ const displayedLists = filterList();
                     onClick={() => setLegalPage("terms")}
                     className="hover:text-primary"
                 >
-                    Terms of Use
+                    {t("planner.termsOfUse")}
                 </button>
-
-                <a href="/about" className="hover:text-primary">
-                    About
-                </a>
 
             </div>
         </div>
     </footer>
-    
+
     {legalPage && (
-    <div className="fixed inset-0 z-[100] bg-black/60
-        flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
 
-        <div className="bg-base-100 text-base-content
-            rounded-xl shadow-xl w-full max-w-3xl
-            max-h-[85vh] flex flex-col">
+            <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
 
-            <div className="flex justify-between items-center
-                p-5 border-b">
+                <div className="flex justify-between items-center p-5 border-b">
 
-                <h2 className="text-xl font-bold">
-                    {legalPage === "privacy"
-                        ? "Privacy Policy"
-                        : "Terms of Use"}
-                </h2>
+                    <h2 className="text-xl font-bold">
+                        {legalPage === "privacy"
+                            ? t("planner.privacyPolicy")
+                            : t("planner.termsOfUse")}
+                    </h2>
 
-                <button
-                    type="button"
-                    onClick={() => setLegalPage(null)}
-                    className="btn btn-ghost btn-sm"
-                >
-                    ✕
-                </button>
+                    <button
+                        type="button"
+                        onClick={() => setLegalPage(null)}
+                        className="btn btn-ghost btn-sm"
+                    >
+                        ✕
+                    </button>
 
-            </div>
+                </div>
 
-            <div className="p-6 overflow-y-auto">
+                <div className="p-6 overflow-y-auto">
 
-                {legalPage === "privacy" ? (
-                    <PrivacyPolicy />
-                ) : (
-                    <TermsOfUse />
-                )}
+                    {legalPage === "privacy" ? (
+                        <PrivacyPolicy />
+                    ) : (
+                        <TermsOfUse />
+                    )}
+
+                </div>
 
             </div>
-
         </div>
-    </div>
-)}
-</div>);
-} 
-export default Planner
+    )}
+</div>
+);
+
+}
+
+export default Planner;
