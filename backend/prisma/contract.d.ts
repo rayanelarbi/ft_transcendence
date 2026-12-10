@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f5777e637441c1a683b065bd0b5821ef405ad87686c131f9c3513256b4e1c636'>;
+  StorageHashBase<'7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -242,7 +242,10 @@ type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
       readonly ConversationMember: {
-        readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+        readonly role: {
+          readonly output: 'OWNER' | 'MEMBER' | 'ADMIN';
+          readonly input: 'OWNER' | 'MEMBER' | 'ADMIN';
+        };
       };
       readonly Friendship: {
         readonly status: {
@@ -262,7 +265,10 @@ type FieldTypeOverrides = {
             | 'PROFILE_UPDATED'
             | 'TASK_CREATED'
             | 'TASK_UPDATED'
-            | 'TASK_DELETED';
+            | 'TASK_DELETED'
+            | 'TASK_MEMBER_ADDED'
+            | 'CHAT_MEMBER_ADDED'
+            | 'CHAT_ADMIN_GRANTED';
           readonly input:
             | 'FRIEND_REQUEST_RECEIVED'
             | 'FRIEND_REQUEST_ACCEPTED'
@@ -273,7 +279,10 @@ type FieldTypeOverrides = {
             | 'PROFILE_UPDATED'
             | 'TASK_CREATED'
             | 'TASK_UPDATED'
-            | 'TASK_DELETED';
+            | 'TASK_DELETED'
+            | 'TASK_MEMBER_ADDED'
+            | 'CHAT_MEMBER_ADDED'
+            | 'CHAT_ADMIN_GRANTED';
         };
       };
       readonly Schedule: {
@@ -308,7 +317,10 @@ export type FieldInputTypes = FieldTypesFromDomain<
 type ColumnTypeOverrides = {
   readonly public: {
     readonly ConversationMember: {
-      readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+      readonly role: {
+        readonly output: 'OWNER' | 'MEMBER' | 'ADMIN';
+        readonly input: 'OWNER' | 'MEMBER' | 'ADMIN';
+      };
     };
     readonly Friendship: {
       readonly status: {
@@ -328,7 +340,10 @@ type ColumnTypeOverrides = {
           | 'PROFILE_UPDATED'
           | 'TASK_CREATED'
           | 'TASK_UPDATED'
-          | 'TASK_DELETED';
+          | 'TASK_DELETED'
+          | 'TASK_MEMBER_ADDED'
+          | 'CHAT_MEMBER_ADDED'
+          | 'CHAT_ADMIN_GRANTED';
         readonly input:
           | 'FRIEND_REQUEST_RECEIVED'
           | 'FRIEND_REQUEST_ACCEPTED'
@@ -339,7 +354,10 @@ type ColumnTypeOverrides = {
           | 'PROFILE_UPDATED'
           | 'TASK_CREATED'
           | 'TASK_UPDATED'
-          | 'TASK_DELETED';
+          | 'TASK_DELETED'
+          | 'TASK_MEMBER_ADDED'
+          | 'CHAT_MEMBER_ADDED'
+          | 'CHAT_ADMIN_GRANTED';
       };
     };
     readonly Schedule: {
@@ -2507,7 +2525,7 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly ConversationRole: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['OWNER', 'MEMBER'];
+              readonly values: readonly ['OWNER', 'MEMBER', 'ADMIN'];
             };
             readonly FriendshipStatus: {
               readonly kind: 'valueSet';
@@ -2526,6 +2544,9 @@ type ContractBase = Omit<
                 'TASK_CREATED',
                 'TASK_UPDATED',
                 'TASK_DELETED',
+                'TASK_MEMBER_ADDED',
+                'CHAT_MEMBER_ADDED',
+                'CHAT_ADMIN_GRANTED',
               ];
             };
             readonly ScheduleVisibility: {
@@ -4277,6 +4298,7 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'OWNER'; readonly value: 'OWNER' },
               { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             ];
           };
           readonly FriendshipStatus: {
@@ -4311,6 +4333,9 @@ type ContractBase = Omit<
               { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
               { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
               { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+              { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+              { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+              { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
             ];
           };
           readonly ScheduleVisibility: {
@@ -4325,6 +4350,7 @@ type ContractBase = Omit<
           readonly ConversationRole: readonly [
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
             { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
           ];
           readonly FriendshipStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
@@ -4344,6 +4370,9 @@ type ContractBase = Omit<
             { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
             { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
             { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+            { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+            { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+            { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
           ];
           readonly ScheduleVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },

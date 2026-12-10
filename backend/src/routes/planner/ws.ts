@@ -52,6 +52,7 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
       const { id: userId, sessionToken } = request.user
       const viewer = viewerOf.get(request) ?? { id: userId, username: '', avatar: '' }
       const hub = fastify.plannerHub
+      hub.registerUser(userId, socket)
       let alive = true
       let closed = false
 
@@ -132,9 +133,16 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
       socket.on('close', () => {
         closed = true
         clearInterval(heartbeat)
-        for (const listId of hub.leaveAll(socket)) hub.sendPresence(listId)
+
+        for (const listId of hub.leaveAll(socket)) {
+            hub.sendPresence(listId)
+        }
+
         fastify.scheduleHub.leaveAll(socket)
-      })
+
+        // Remove this socket from the user's connections
+        hub.unregisterUser(socket)
+    })
 
       socket.on('error', (error) => {
         fastify.log.warn({ err: error }, 'planner socket error')

@@ -16,6 +16,8 @@ import {
   type ConversationSummary,
 } from '../services/chatApi'
 import { ApiError, isAbortError } from '../services/http'
+import PrivacyPolicy from "../components/PrivacyPolicy";
+import TermsOfUse from "../components/TermsOfUse";
 
 const PAGE_SIZE = 50
 
@@ -25,6 +27,8 @@ function Chat() {
   const params = useParams()
   const parsedId = Number(params.conversationId)
   const activeId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null
+  const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
+
 
   const {
     state,
@@ -164,7 +168,8 @@ function Chat() {
   }
 
   return (
-    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-7xl gap-4 px-2 py-3 sm:px-6 lg:h-[calc(100dvh-8.5rem)] lg:px-8 lg:py-6">
+    <div className="h-[calc(100dvh-9.5rem)] w-full flex flex-col min-h-0">
+    <main className="flex flex-1 min-h-0 min-w-0 w-full gap-4 px-2 py-3 sm:px-6 lg:px-8 lg:py-6">
       <h1 className="sr-only">{t('chatPage.title')}</h1>
 
       {/* On small screens, the list or the conversation: never both */}
@@ -284,6 +289,73 @@ function Chat() {
         />
       )}
     </main>
+
+    <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+
+            <p className="text-sm text-gray-400">
+                © 2026 Peerly - {t("planner.allRightsReserved")}
+            </p>
+
+            <div className="flex gap-5 text-sm">
+
+                <button
+                    type="button"
+                    onClick={() => setLegalPage("privacy")}
+                    className="hover:text-primary"
+                >
+                    {t("planner.privacyPolicy")}
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setLegalPage("terms")}
+                    className="hover:text-primary"
+                >
+                    {t("planner.termsOfUse")}
+                </button>
+
+            </div>
+        </div>
+    </footer>
+
+    {legalPage && (
+        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
+
+            <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+
+                <div className="flex justify-between items-center p-5 border-b">
+
+                    <h2 className="text-xl font-bold">
+                        {legalPage === "privacy"
+                            ? t("planner.privacyPolicy")
+                            : t("planner.termsOfUse")}
+                    </h2>
+
+                    <button
+                        type="button"
+                        onClick={() => setLegalPage(null)}
+                        className="btn btn-ghost btn-sm"
+                    >
+                        ✕
+                    </button>
+
+                </div>
+
+                <div className="p-6 overflow-y-auto">
+
+                    {legalPage === "privacy" ? (
+                        <PrivacyPolicy />
+                    ) : (
+                        <TermsOfUse />
+                    )}
+
+                </div>
+
+            </div>
+        </div>
+    )}
+    </div>
   )
 }
 

@@ -70,6 +70,13 @@ export async function notifyConversationUpdated(app: FastifyInstance, conversati
   })
 }
 
+export async function notifyConversationDeleted(app: FastifyInstance, conversationId: number) {
+  await safely(app, async () => {
+    const recipients = await listMemberIds(app, conversationId)
+    app.chatHub.send(recipients, { type: 'conversation:deleted', conversationId })
+  })
+}
+
 // To every member: the others update their read receipts, the reader's other
 // tabs clear the unread count
 export async function notifyConversationRead(
