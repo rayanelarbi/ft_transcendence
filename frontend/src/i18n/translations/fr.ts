@@ -160,6 +160,7 @@ const fr = {
         settings: 'Paramètres',
         logout: 'Se déconnecter',
         comingSoon: 'Bientôt disponible',
+        admin: 'Admin',
       },
       profile: {
         title: 'Ton profil',
@@ -813,7 +814,54 @@ const fr = {
         "termsOfUse": "Conditions d'utilisation",
         "about": "À propos",
         "close": "Fermer"
-      }
+      },
+    adminPage: {
+      title: 'Administration',
+      subtitle: 'Gère les comptes Peerly et leurs permissions.',
+      searchLabel: 'Rechercher des utilisateurs',
+      searchPlaceholder: "Nom d'utilisateur, e-mail ou login 42",
+      loading: 'Chargement des utilisateurs…',
+      loadError: "Les utilisateurs n'ont pas pu être chargés.",
+      retry: 'Réessayer',
+      empty: 'Aucun utilisateur ne correspond à cette recherche.',
+      total_one: '{{count}} utilisateur',
+      total_other: '{{count}} utilisateurs',
+      you: 'Toi',
+      columns: {
+        user: 'Utilisateur',
+        email: 'E-mail',
+        role: 'Rôle',
+        status: 'Statut',
+        lastSeen: 'Dernière activité',
+        actions: 'Actions',
+      },
+      roles: {
+        USER: 'Utilisateur',
+        ADMIN: 'Admin',
+      },
+      status: {
+        verified: 'Vérifié',
+        unverified: 'Non vérifié',
+        intra: 'Compte 42',
+      },
+      never: 'Jamais',
+      roleLabel: 'Rôle de {{username}}',
+      revoke: 'Déconnecter partout',
+      delete: 'Supprimer',
+      previous: 'Précédent',
+      next: 'Suivant',
+      page: 'Page {{page}} sur {{pages}}',
+      actionError: "L'action a échoué. Réessaie.",
+      revoked: '{{username}} a été déconnecté partout.',
+      roleChanged: '{{username}} est maintenant {{role}}.',
+      deleted: 'Le compte de {{username}} a été supprimé.',
+      confirmDelete: {
+        title: 'Supprimer ce compte ?',
+        description: 'Le compte de {{username}} et tout ce qui lui appartient seront supprimés. Cette action est irréversible.',
+        cancel: 'Annuler',
+        confirm: 'Supprimer le compte',
+      },
+    },
   },
 } as const
 

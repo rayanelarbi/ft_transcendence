@@ -160,6 +160,7 @@ const en = {
         settings: 'Settings',
         logout: 'Sign out',
         comingSoon: 'Coming soon',
+        admin: 'Admin',
       },
       profile: {
         title: 'Your profile',
@@ -814,7 +815,54 @@ const en = {
       "termsOfUse": "Terms of Use",
       "about": "About",
       "close": "Close"
-    }
+    },
+    adminPage: {
+      title: 'Administration',
+      subtitle: 'Manage Peerly accounts and their permissions.',
+      searchLabel: 'Search users',
+      searchPlaceholder: 'Username, email or 42 login',
+      loading: 'Loading users…',
+      loadError: 'The users could not be loaded.',
+      retry: 'Retry',
+      empty: 'No user matches this search.',
+      total_one: '{{count}} user',
+      total_other: '{{count}} users',
+      you: 'You',
+      columns: {
+        user: 'User',
+        email: 'Email',
+        role: 'Role',
+        status: 'Status',
+        lastSeen: 'Last seen',
+        actions: 'Actions',
+      },
+      roles: {
+        USER: 'User',
+        ADMIN: 'Admin',
+      },
+      status: {
+        verified: 'Verified',
+        unverified: 'Unverified',
+        intra: '42 account',
+      },
+      never: 'Never',
+      roleLabel: 'Role of {{username}}',
+      revoke: 'Sign out everywhere',
+      delete: 'Delete',
+      previous: 'Previous',
+      next: 'Next',
+      page: 'Page {{page}} of {{pages}}',
+      actionError: 'The action failed. Please try again.',
+      revoked: '{{username}} was signed out everywhere.',
+      roleChanged: '{{username}} is now {{role}}.',
+      deleted: 'The account of {{username}} was deleted.',
+      confirmDelete: {
+        title: 'Delete this account?',
+        description: 'The account of {{username}} and everything it owns will be deleted. This cannot be undone.',
+        cancel: 'Cancel',
+        confirm: 'Delete the account',
+      },
+    },
   },
 } as const
 

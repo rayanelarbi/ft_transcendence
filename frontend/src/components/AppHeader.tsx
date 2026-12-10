@@ -7,6 +7,7 @@ import {
   LogOut,
   MessageCircle,
   Settings,
+  ShieldCheck,
   UserRound,
   Users,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { NavLink, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
+import { getCurrentUser } from "../services/userApi";
 import LanguageSwitcher from "./LanguageSwitcher";
 import NotificationMenu from "./NotificationMenu";
 import { useChat } from "./chat/chatContext";
@@ -31,6 +33,7 @@ function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [incomingRequestCount, setIncomingRequestCount] = useState<number>(0);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { unreadTotal } = useChat();
 
   const handleLogout = async () => {
@@ -58,6 +61,13 @@ function AppHeader() {
     };
 
     fetchIncomingRequests();
+
+    // Only shows the link: /admin and the API check the role themselves
+    getCurrentUser()
+      .then((user) => {
+        if (!cancelled) setIsAdmin(user.role === "ADMIN");
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -99,6 +109,9 @@ function AppHeader() {
       icon: Settings,
       path: "/settings",
     },
+    ...(isAdmin
+      ? [{ labelKey: "home.navigation.admin", icon: ShieldCheck, path: "/admin" }]
+      : []),
   ];
 
   return (
@@ -173,7 +186,10 @@ function AppHeader() {
         aria-label={t("home.navigation.label")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-base-content/10 bg-base-200/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <ul className="mx-auto grid max-w-2xl grid-cols-7 px-1 py-1">
+        <ul
+          className="mx-auto grid max-w-2xl px-1 py-1"
+          style={{ gridTemplateColumns: `repeat(${navigationItems.length}, minmax(0, 1fr))` }}
+        >
           {navigationItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
             <li key={labelKey} className="min-w-0">
               <NavLink

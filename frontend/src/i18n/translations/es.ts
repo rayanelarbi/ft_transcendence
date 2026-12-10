@@ -160,6 +160,7 @@ const es = {
         settings: 'Ajustes',
         logout: 'Cerrar sesión',
         comingSoon: 'Próximamente',
+        admin: 'Admin',
       },
       profile: {
         title: 'Tu perfil',
@@ -811,7 +812,54 @@ const es = {
       "termsOfUse": "Términos de uso",
       "about": "Acerca de",
       "close": "Cerrar"
-    }
+    },
+    adminPage: {
+      title: 'Administración',
+      subtitle: 'Gestiona las cuentas de Peerly y sus permisos.',
+      searchLabel: 'Buscar usuarios',
+      searchPlaceholder: 'Nombre de usuario, correo o login 42',
+      loading: 'Cargando usuarios…',
+      loadError: 'No se han podido cargar los usuarios.',
+      retry: 'Reintentar',
+      empty: 'Ningún usuario coincide con esta búsqueda.',
+      total_one: '{{count}} usuario',
+      total_other: '{{count}} usuarios',
+      you: 'Tú',
+      columns: {
+        user: 'Usuario',
+        email: 'Correo',
+        role: 'Rol',
+        status: 'Estado',
+        lastSeen: 'Última actividad',
+        actions: 'Acciones',
+      },
+      roles: {
+        USER: 'Usuario',
+        ADMIN: 'Admin',
+      },
+      status: {
+        verified: 'Verificado',
+        unverified: 'No verificado',
+        intra: 'Cuenta 42',
+      },
+      never: 'Nunca',
+      roleLabel: 'Rol de {{username}}',
+      revoke: 'Cerrar sesión en todas partes',
+      delete: 'Eliminar',
+      previous: 'Anterior',
+      next: 'Siguiente',
+      page: 'Página {{page}} de {{pages}}',
+      actionError: 'La acción ha fallado. Inténtalo de nuevo.',
+      revoked: 'Se ha cerrado la sesión de {{username}} en todas partes.',
+      roleChanged: '{{username}} ahora es {{role}}.',
+      deleted: 'La cuenta de {{username}} ha sido eliminada.',
+      confirmDelete: {
+        title: '¿Eliminar esta cuenta?',
+        description: 'Se eliminará la cuenta de {{username}} y todo lo que le pertenece. Esta acción es irreversible.',
+        cancel: 'Cancelar',
+        confirm: 'Eliminar la cuenta',
+      },
+    },
   },
 } as const
 
