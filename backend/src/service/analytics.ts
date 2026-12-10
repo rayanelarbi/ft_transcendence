@@ -39,18 +39,21 @@ export async function recordActivity(
   }
 }
 
-// heartbeat every 60s, but with 2 tabs open we would get 2 per minute
-export function isNewMinute(lastSeenAt: Temporal.Instant | null, now: Temporal.Instant) {
-  return !lastSeenAt || now.epochMilliseconds - lastSeenAt.epochMilliseconds >= 50_000
+// last minute counted for each user (epoch ms). Not lastSeenAt: every heartbeat
+// moves it, even the ones we skip, so with 2 tabs 30 s apart nothing was counted
+const lastCounted = new Map<number, number>()
+
+// heartbeat every 60 s per tab: counts at most one minute every 50 s,
+// whatever the number of tabs open
+export function isNewMinute(counted: Map<number, number>, userId: number, now: number) {
+  const last = counted.get(userId)
+  if (last !== undefined && now - last < 50_000) return false
+  counted.set(userId, now)
+  return true
 }
 
-// called on the presence heartbeat, before lastSeenAt is updated
+// called on the presence heartbeat
 export async function recordOnlineMinute(app: FastifyInstance, userId: number) {
-  const user = await app.prisma.orm.public.User
-    .where({ id: userId })
-    .select('lastSeenAt')
-    .first()
-
-  if (user && isNewMinute(user.lastSeenAt, Temporal.Now.instant()))
+  if (isNewMinute(lastCounted, userId, Temporal.Now.instant().epochMilliseconds))
     await recordActivity(app, userId, 'minutesOnline')
 }

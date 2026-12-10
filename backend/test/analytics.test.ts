@@ -18,21 +18,37 @@ describe('today', () => {
 })
 
 describe('isNewMinute', () => {
-  const now = at('2026-12-04T12:00:00Z')
+  const t = (seconds: number) => seconds * 1000
 
-  it('counts the first heartbeat of a user never seen', () => {
-    expect(isNewMinute(null, now)).toBe(true)
+  it('counts the first heartbeat of a user', () => {
+    expect(isNewMinute(new Map(), 1, t(0))).toBe(true)
   })
 
-  it('counts a heartbeat 60 s after the previous one', () => {
-    expect(isNewMinute(at('2026-12-04T11:59:00Z'), now)).toBe(true)
-  })
-
-  it('counts a heartbeat at exactly 50 s', () => {
-    expect(isNewMinute(at('2026-12-04T11:59:10Z'), now)).toBe(true)
+  it('counts a heartbeat 60 s after the previous one, and at exactly 50 s', () => {
+    const counted = new Map<number, number>()
+    expect(isNewMinute(counted, 1, t(0))).toBe(true)
+    expect(isNewMinute(counted, 1, t(60))).toBe(true)
+    expect(isNewMinute(counted, 1, t(110))).toBe(true)
   })
 
   it('ignores the heartbeat of a second tab sent a few seconds later', () => {
-    expect(isNewMinute(at('2026-12-04T11:59:55Z'), now)).toBe(false)
+    const counted = new Map<number, number>()
+    expect(isNewMinute(counted, 1, t(0))).toBe(true)
+    expect(isNewMinute(counted, 1, t(5))).toBe(false)
+  })
+
+  it('keeps counting one minute per minute with 2 tabs 30 s apart', () => {
+    const counted = new Map<number, number>()
+    // tab A at 0, 60, 120…, tab B at 30, 90, 150…
+    const beats = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270]
+    const results = beats.map((s) => isNewMinute(counted, 1, t(s)))
+    expect(results).toEqual([true, false, true, false, true, false, true, false, true, false])
+  })
+
+  it('counts each user on their own', () => {
+    const counted = new Map<number, number>()
+    expect(isNewMinute(counted, 1, t(0))).toBe(true)
+    expect(isNewMinute(counted, 2, t(10))).toBe(true)
+    expect(isNewMinute(counted, 1, t(20))).toBe(false)
   })
 })
