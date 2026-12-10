@@ -17,8 +17,18 @@ export function analyticsSocketUrl() {
   return Conf.BACKEND_URL.replace(/^http/, 'ws') + '/analytics/ws'
 }
 
+// read as JSON: spaces, field order or extra fields don't matter, only the type
 export function isChangedEvent(data: unknown) {
-  return data === '{"type":"analytics:changed"}'
+  if (typeof data !== 'string')
+    return false
+  try {
+    const event: unknown = JSON.parse(data)
+    return typeof event === 'object' && event !== null
+      && (event as { type?: unknown }).type === 'analytics:changed'
+  }
+  catch {
+    return false
+  }
 }
 
 // keeps /analytics/ws open (reconnects like the chat) until we call the returned function
