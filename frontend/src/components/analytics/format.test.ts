@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalyticsDay } from '../../services/analyticsApi'
-import { addDays, formatDuration, parseDay, timeBuckets, weekStart } from './format'
+import { addDays, formatDuration, parisToday, parseDay, timeBuckets, weekStart } from './format'
 
 const day = (date: string, minutesOnline: number | null, logtimeMinutes: number | null): AnalyticsDay => ({
   day: date, minutesOnline, logins: 0, tasksCompleted: 0, friendsAdded: 0, messagesSent: 0, logtimeMinutes,
 })
 
 describe('dates', () => {
+  it('gives today in Paris, whatever the browser time zone', () => {
+    // 23:30 UTC in winter is already the next day in Paris
+    expect(parisToday(new Date('2026-12-03T23:30:00Z'))).toBe('2026-12-04')
+    expect(parisToday(new Date('2026-12-03T22:59:59Z'))).toBe('2026-12-03')
+    // Tokyo is ahead: at 02:00 there on the 10th, it is still the 9th in Paris
+    expect(parisToday(new Date('2026-12-09T17:00:00Z'))).toBe('2026-12-09')
+    // summer time
+    expect(parisToday(new Date('2026-07-14T22:30:00Z'))).toBe('2026-07-15')
+  })
+
   it('reads a day as local midnight', () => {
     const date = parseDay('2026-12-04')
     expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([2026, 11, 4, 0])

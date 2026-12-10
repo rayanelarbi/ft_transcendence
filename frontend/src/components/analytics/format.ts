@@ -11,6 +11,16 @@ export function toDayKey(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+// the backend counts days in Paris time and refuses a date after its today:
+// using the browser date, a user ahead of Paris would ask for tomorrow
+export function parisToday(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now)
+  const part = (type: string) => parts.find((p) => p.type === type)?.value
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
 export function addDays(day: string, days: number) {
   const date = parseDay(day)
   date.setDate(date.getDate() + days)

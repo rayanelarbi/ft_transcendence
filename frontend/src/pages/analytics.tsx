@@ -9,7 +9,7 @@ import { ACTIVITY_SERIES, chartColors, seriesColors } from "../components/analyt
 import CorrectionPointsChart from "../components/analytics/CorrectionPointsChart";
 import DateRangeFilter from "../components/analytics/DateRangeFilter";
 import DonutChart from "../components/analytics/DonutChart";
-import { addDays, formatDay, formatDuration, toDayKey } from "../components/analytics/format";
+import { addDays, formatDay, formatDuration, parisToday } from "../components/analytics/format";
 import InsightsCard from "../components/analytics/InsightsCard";
 import SourceFilter from "../components/analytics/SourceFilter";
 import TimeBarChart from "../components/analytics/TimeBarChart";
@@ -25,7 +25,8 @@ import {
 function Analytics() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const [today] = useState(() => toDayKey(new Date()));
+  // Paris date, like the backend: it refuses a date after its own today
+  const [today] = useState(() => parisToday());
   const [filters, setFilters] = useState<Filters>(() => ({
     from: addDays(today, -29),
     to: today,
