@@ -448,7 +448,8 @@ export async function checkConection(app: FastifyInstance, req: FastifyRequest, 
     const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);
     if(!user)
         return rep.code(401).send({message: 'Back: Invalid session'});
-    return rep.code(200).send(user);
+    // Same shape as GET /users/me
+    return rep.code(200).send({ user });
 }
 
 const INTRA_STATE_COOKIE = 'intraState42';
