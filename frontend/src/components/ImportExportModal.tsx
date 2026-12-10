@@ -85,7 +85,7 @@ function ImportExportModal({
                 if (!cancelled) {
                     setFriends(response.friends);
                 }
-            } catch (error) {
+            } catch {
                 // console.error("Could not load friends:", error);
                 alert("Could not load friends.")
             } finally {

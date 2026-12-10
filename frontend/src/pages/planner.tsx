@@ -280,7 +280,7 @@ async function closeTaskDetails() {
         setShowTaskDetails(false);
         setSelectedTask(null);
 
-    } catch (error) {
+    } catch {
         alert("Could not save task changes. Please try again.");
     }
 }
@@ -305,7 +305,7 @@ async function closeTaskDetails() {
         setShowListPermissions(true);
         setShowListMenu(false);
 
-    } catch (error) {
+    } catch {
         alert("Error: Could not open permission.");
     }
 }
@@ -496,7 +496,7 @@ async function closeTaskDetails() {
             if (!response.ok) {
                 throw new Error("Could not update permissions");
             }
-        } catch (error) {
+        } catch {
             alert("Something went wrong: Couldn't update permission.");
             
             // Rollback frontend
@@ -600,7 +600,7 @@ async function closeTaskDetails() {
             setActiveList(guardPage)
             setList(updatedList)
         }
-        catch(error)
+        catch
         {
             alert("Something went wrong. Try again.");
         }
@@ -642,7 +642,7 @@ async function closeTaskDetails() {
                 setList(newLists);
             }
         }
-        catch(error)
+        catch
         {
             alert("Something went wrong. Try again.")
         }
@@ -1039,7 +1039,7 @@ async function createTask() {
         }
         setTaskName("");
         
-    } catch (error) {
+    } catch {
         alert("Could not create the task. Please try again.");
     }
 }
@@ -1205,9 +1205,6 @@ function filterList() {
         });
 }
 
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [searchListInput, filterType, sortType]);
 
     const filteredLists = filterList();
     const totalPages = Math.ceil(filteredLists.length / listsPerPage);
@@ -1320,25 +1317,25 @@ return (
                                     type="text"
                                     placeholder={t("planner.search")}
                                     value={searchListInput}
-                                    onChange={e => setSearchListInput(e.target.value)}
+                                    onChange={e => { setSearchListInput(e.target.value); setCurrentPage(1); }}
                                     className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500"
                                 />
                             </div>
 
                             <div className="flex items-center gap-1 w-full">
-                                <button type="button" onClick={() => { setFilterType("To-Do"); setSortType("NULL"); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.todoList")}>
+                                <button type="button" onClick={() => { setFilterType("To-Do"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.todoList")}>
                                     L
                                 </button>
-                                <button type="button" onClick={() => { setFilterType("Kanban"); setSortType("NULL"); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.kanban")}>
+                                <button type="button" onClick={() => { setFilterType("Kanban"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.kanban")}>
                                     K
                                 </button>
-                                <button type="button" onClick={() => { setFilterType("Weekly"); setSortType("NULL"); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.weeklyPlanner")}>
+                                <button type="button" onClick={() => { setFilterType("Weekly"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.weeklyPlanner")}>
                                     W
                                 </button>
-                                <button type="button" onClick={() => setSortType("AZ")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortAZ")}>
+                                <button type="button" onClick={() => { setSortType("AZ"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortAZ")}>
                                     <ArrowDownAZ size={18} />
                                 </button>
-                                <button type="button" onClick={() => setSortType("ZA")} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortZA")}>
+                                <button type="button" onClick={() => { setSortType("ZA"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortZA")}>
                                     <ArrowUpZA size={18} />
                                 </button>
                                 <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.resetFilters")}>
