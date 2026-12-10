@@ -1,17 +1,8 @@
-import { randomBytes, scryptSync } from 'node:crypto';
 import { db } from './db.ts';
 import bcrypt from "bcrypt"
 
 const developmentPassword = '12345678';
 const SALT_ROUNDS = 12;
-
-// function hashPassword(password: string) {
-
-//   const salt = randomBytes(16).toString('hex');
-//   const hash = scryptSync(password, salt, 64).toString('hex');
-
-//   return `scrypt$${salt}$${hash}`;
-// }
 
 const users = [
   {
@@ -36,8 +27,7 @@ const users = [
 
 async function seed() {
   for (const user of users) {
-    // const password = hashPassword(developmentPassword);
-	const password = await bcrypt.hash(developmentPassword, SALT_ROUNDS);
+    const password = await bcrypt.hash(developmentPassword, SALT_ROUNDS);
 
     const seededUser = await db.orm.public.User.upsert({
       conflictOn: { email: user.email },

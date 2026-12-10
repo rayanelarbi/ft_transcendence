@@ -108,6 +108,9 @@ backend. The 42 Redirect URI, `CALLBACK_URL`, `FRONTEND_URL` and cookies are the
 the same as in the production stack. Mailpit captures development emails at
 <http://localhost:8025>.
 
+Once either stack is running, `make seed` creates the test users `alice`, `bob` and
+`cedric` (`<name>@peerly.local`, password `12345678`).
+
 ### Validation and tests
 
 ```sh

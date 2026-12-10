@@ -6,6 +6,10 @@ services:
         - path: ./backend/src
           target: /app/src
           action: sync
+        # Lets `make seed` pick up edits to prisma/seed.ts without a rebuild
+        - path: ./backend/prisma/seed.ts
+          target: /app/prisma/seed.ts
+          action: sync
         - path: ./backend/package.json
           action: rebuild
         - path: ./backend/package-lock.json

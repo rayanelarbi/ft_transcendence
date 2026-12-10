@@ -31,7 +31,7 @@ MAKEFLAGS += --no-print-directory
 DEV_COMPOSE_FILE ?= docker-compose.dev.yml
 DEV_COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE) -f $(DEV_COMPOSE_FILE)
 
-.PHONY: help install dev build config up up-dev watch-dev down down-dev restart logs ps clean \
+.PHONY: help install dev build config up up-dev watch-dev down down-dev restart seed logs ps clean \
 	check test backend-test frontend-test backend-check frontend-check doctor
 
 help:
@@ -44,7 +44,7 @@ help:
 	@printf "  $(CYAN)make build$(RESET)                    Build Docker images without starting them\n"
 	@printf "  $(CYAN)make down$(RESET)                     Stop and remove containers\n"
 	@printf "  $(CYAN)make restart$(RESET)                  Restart running services\n"
-	@printf "  $(CYAN)make seed$(RESET)                     Seed the database with test users\n"
+	@printf "  $(CYAN)make seed$(RESET)                     Seed test users (stack must be running, dev or prod)\n"
 	@printf "  $(CYAN)make logs$(RESET)                     Follow logs for all services\n"
 	@printf "  $(CYAN)make logs SERVICE=backend$(RESET)     Follow one service's logs\n"
 	@printf "  $(CYAN)make ps$(RESET)                       Show service status\n"
@@ -105,9 +105,15 @@ restart:
 	@$(COMPOSE_CMD) restart
 	@printf "$(CHECK) Services restarted.\n"
 
+# Works with both stacks (make up / make up-dev): they share the same project and services.
 seed:
-	@$(COMPOSE) exec backend node prisma/seed.ts
-	@printf "$(CHECK) Database seeded successfully.\n"
+	@if ! $(COMPOSE_CMD) ps --status running --services 2>/dev/null | grep -qx backend; then \
+		printf "$(WARN) The backend is not running. Start the stack first: $(BOLD)make up$(RESET) or $(BOLD)make up-dev$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(ARROW) Seeding the database...\n"
+	@$(COMPOSE_CMD) exec backend npm run --silent seed
+	@printf "$(CHECK) Database seeded. Test users: alice, bob, cedric @peerly.local / 12345678\n"
 
 logs:
 	@$(COMPOSE_CMD) logs -f $(SERVICE)
