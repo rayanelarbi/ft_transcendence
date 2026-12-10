@@ -13,6 +13,7 @@ import {
   listMessages,
   markConversationRead,
   sendMessage,
+  deleteDirectConversation,
   type ConversationSummary,
 } from '../services/chatApi'
 import { ApiError, isAbortError } from '../services/http'
@@ -167,6 +168,28 @@ function Chat() {
     setDetailsOpen(false)
   }
 
+  const handleDelete = async (conversationId: number): Promise<boolean> => {
+    try {
+      await deleteDirectConversation(conversationId)
+
+      // Remove conversation from local state
+      dispatch({
+        type: 'conversationRemoved',
+        conversationId,
+      })
+
+      // Close details if necessary and return to chat list
+      setDetailsOpen(false)
+      navigate('/chat', { replace: true })
+
+      return true
+    } catch (error: unknown) {
+      if (handleSessionError(error)) return false
+
+      return false
+    }
+  }
+
   return (
     <div className="h-[calc(100dvh-9.5rem)] w-full flex flex-col min-h-0">
     <main className="flex flex-1 min-h-0 min-w-0 w-full gap-4 px-2 py-3 sm:px-6 lg:px-8 lg:py-6">
@@ -252,6 +275,7 @@ function Chat() {
               .filter((name): name is string => name !== undefined)}
             isOffline={socketStatus === 'reconnecting'}
             onOpenDetails={() => setDetailsOpen(true)}
+            onDelete={handleDelete}
           />
         ) : activeId !== null ? (
           <div className="flex flex-1 items-center justify-center">

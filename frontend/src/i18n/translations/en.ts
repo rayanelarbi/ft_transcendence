@@ -482,6 +482,11 @@ const en = {
         empty: 'You have not blocked anyone.',
         since: 'Blocked on {{date}}',
       },
+      delete: {
+        button: "Delete conversation",
+        confirm: "Are you sure you want to delete this conversation? This action cannot be undone.",
+        error: "Unable to delete the conversation.",
+      },
     },
     notifications: {
       title: 'Notifications',

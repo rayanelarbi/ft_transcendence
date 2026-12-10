@@ -482,6 +482,11 @@ const es = {
         empty: 'No has bloqueado a nadie.',
         since: 'Bloqueado el {{date}}',
       },
+      delete: {
+        button: "Eliminar conversación",
+        confirm: "¿Seguro que quieres eliminar esta conversación? Esta acción no se puede deshacer.",
+        error: "No se pudo eliminar la conversación.",
+      },
     },
     notifications: {
       title: 'Notificaciones',

@@ -482,6 +482,11 @@ const fr = {
         empty: 'Tu n’as bloqué personne.',
         since: 'Bloqué le {{date}}',
       },
+      delete: {
+        button: "Supprimer la conversation",
+        confirm: "Voulez-vous vraiment supprimer cette conversation ? Cette action est irréversible.",
+        error: "Impossible de supprimer la conversation.",
+      },
     },
     notifications: {
       title: 'Notifications',

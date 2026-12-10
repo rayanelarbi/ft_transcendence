@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, Info } from 'lucide-react'
+import { ArrowLeft, Ban, Info, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +26,7 @@ type ConversationViewProps = {
   // The live connection is down: new messages show up after it comes back
   isOffline: boolean
   onOpenDetails: () => void
+  onDelete: (conversationId: number) => Promise<boolean>
 }
 
 function ConversationView({
@@ -42,6 +43,7 @@ function ConversationView({
   typingNames,
   isOffline,
   onOpenDetails,
+  onDelete
 }: ConversationViewProps) {
   const { t } = useTranslation()
   const { blockedIds, unblock } = useChat()
@@ -50,6 +52,8 @@ function ConversationView({
   const [unblockError, setUnblockError] = useState(false)
   const partner = conversationPartner(conversation, currentUserId)
   const partnerBlocked = partner !== null && blockedIds.has(partner.id)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
 
   const handleUnblock = async () => {
     if (!partner) return
@@ -63,6 +67,28 @@ function ConversationView({
       setIsUnblocking(false)
     }
   }
+
+  const handleDelete = async () => {
+    const confirmed = window.confirm(t('chatPage.delete.confirm'))
+
+    if (!confirmed) return
+
+    setIsDeleting(true)
+    setDeleteError(false)
+
+    try {
+      const success = await onDelete(conversation.id)
+
+      if (!success) {
+        setDeleteError(true)
+      }
+    } catch {
+      setDeleteError(true)
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const subtitle = partner
     ? (partner.isOnline ? t('chatPage.online') : t('chatPage.offline'))
     : t('chatPage.membersCount', { count: conversation.members.length })
@@ -106,6 +132,24 @@ function ConversationView({
             <Ban aria-hidden="true" className="size-5" />
           </button>
         )}
+
+        {partner && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-circle text-error"
+            aria-label={t('chatPage.delete.button')}
+            title={t('chatPage.delete.button')}
+            disabled={isDeleting}
+            onClick={() => void handleDelete()}
+          >
+            {isDeleting ? (
+              <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+            ) : (
+              <Trash2 aria-hidden="true" className="size-5" />
+            )}
+          </button>
+        )}
+
         {conversation.isGroup && (
           <button
             type="button"
@@ -118,6 +162,11 @@ function ConversationView({
         )}
       </header>
 
+      {deleteError && (
+        <p role="alert" className="px-5 py-2 text-sm text-error">
+          {t('chatPage.delete.error')}
+        </p>
+      )}
       {loadError && !thread ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <p className="text-base-content/70">{t('chatPage.messages.error')}</p>
