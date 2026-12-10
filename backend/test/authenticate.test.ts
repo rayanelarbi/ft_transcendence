@@ -15,6 +15,7 @@ beforeAll(async () => {
   await app.register(cookiePlugin)
   await app.register(jwtPlugin)
   app.get('/private', { onRequest: [app.authenticate] }, async (request) => ({ id: request.user.id }))
+  app.get('/admin-only', { onRequest: [app.requireAdmin] }, async () => ({ ok: true }))
   await app.ready()
 })
 
@@ -54,5 +55,30 @@ describe('authenticate', () => {
 
     expect(response.statusCode).toBe(401)
     expect(where).not.toHaveBeenCalled()
+  })
+})
+
+describe('requireAdmin', () => {
+  it('lets an ADMIN through', async () => {
+    first.mockResolvedValueOnce({ id: 7 }).mockResolvedValueOnce({ role: 'ADMIN' })
+
+    const response = await app.inject({ url: '/admin-only', headers: { cookie: sessionCookie() } })
+
+    expect(response.statusCode).toBe(200)
+  })
+
+  it('answers 403 to a regular user', async () => {
+    first.mockResolvedValueOnce({ id: 7 }).mockResolvedValueOnce({ role: 'USER' })
+
+    const response = await app.inject({ url: '/admin-only', headers: { cookie: sessionCookie() } })
+
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('answers 401 without a session, before checking the role', async () => {
+    const response = await app.inject({ url: '/admin-only' })
+
+    expect(response.statusCode).toBe(401)
+    expect(first).not.toHaveBeenCalled()
   })
 })

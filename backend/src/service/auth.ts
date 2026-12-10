@@ -38,7 +38,7 @@ export async function changePassword(app: FastifyInstance, email: string, passwo
 export async function getSessionUser(app: FastifyInstance, id: number, sessionToken: string){
     const user = await app.prisma.orm.public.User
         .where({ id, sessionToken })
-        .select('id', 'id42', 'login42', 'email', 'avatar', 'firstName', 'lastName', 'username', 'registrationCompleted', 'password')
+        .select('id', 'id42', 'login42', 'email', 'avatar', 'firstName', 'lastName', 'username', 'registrationCompleted', 'role', 'password')
         .first();
     if (!user)
         return null;
@@ -288,15 +288,17 @@ export async function confirmEmailChangeWithToken(app: FastifyInstance, tokenHas
 //////// Account deletion ////////
 
 /**
- * Deletes the account if the session is still the one the request was made with.
+ * Deletes the account if the session is still the one the request was made with
+ * (no sessionToken: an admin deletes it, whatever the session).
  * The database removes what belongs to it (friendships, blocks, tokens, chat
  * memberships and messages). Groups left without members are deleted here, and so are the
  * planner lists the user owns, which have no foreign key.
  * Returns the deleted user and the conversations other members still have, or null.
  */
-export async function deleteAccount(app: FastifyInstance, userId: number, sessionToken: string){
+export async function deleteAccount(app: FastifyInstance, userId: number, sessionToken?: string){
     return app.prisma.transaction(async (tx) => {
-        const user = await tx.orm.public.User.where({ id: userId, sessionToken }).forNoKeyUpdate().first();
+        const owner = sessionToken === undefined ? { id: userId } : { id: userId, sessionToken };
+        const user = await tx.orm.public.User.where(owner).forNoKeyUpdate().first();
         if (!user)
             return null;
 

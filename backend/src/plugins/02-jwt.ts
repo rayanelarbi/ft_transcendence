@@ -7,6 +7,7 @@ export const SESSION_COOKIE = 'sessionToken42'
 declare module 'fastify' {
   interface FastifyInstance {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>
+    requireAdmin: (request: FastifyRequest, reply: FastifyReply) => Promise<void>
   }
 }
 
@@ -55,6 +56,25 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
         .first()
       if (!session) {
         reply.code(401).send({ error: 'Unauthorized' })
+        return
+      }
+    }
+  )
+
+  // authenticate, then 403 unless the account has the ADMIN role
+  fastify.decorate(
+    'requireAdmin',
+    async function (request: FastifyRequest, reply: FastifyReply) {
+      await fastify.authenticate(request, reply)
+      if (reply.sent)
+        return
+
+      const user = await fastify.prisma.orm.public.User
+        .where({ id: request.user.id })
+        .select('role')
+        .first()
+      if (user?.role !== 'ADMIN') {
+        reply.code(403).send({ error: 'Forbidden' })
         return
       }
     }

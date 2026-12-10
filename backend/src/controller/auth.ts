@@ -25,6 +25,7 @@ import { hashToken } from "../service/token.ts";
 import { syncIntraStats } from '../service/intraStats.ts'
 import { recordActivity } from '../service/analytics.ts'
 import { syncIntraHistory } from '../service/intraHistory.ts'
+import { promoteConfiguredAdmin } from '../service/admin.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -61,6 +62,7 @@ export function getPayload(user: User, sessionToken: string)
 async function generateTokens(app: FastifyInstance, user: User, rep: FastifyReply)
 {
     const session = newSession();
+    await promoteConfiguredAdmin(app, user.email);
     await authService.startSession(app, user.email, session.tokenHashed);
     setSessionCookies(app, user, session, rep);
 }
@@ -422,14 +424,7 @@ export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<fo
         clearTokens(rep);
 
         // The account is gone: what follows must not report an error
-        await notifyAccountDeleted(app, id, result.sharedConversationIds);
-        try{
-            await deleteCustomAvatar(result.user.avatar);
-            await deleteIntraAvatar(result.user.avatar);
-        }
-        catch(error: unknown){
-            console.error(error);
-        }
+        await cleanUpDeletedAccount(app, id, result);
         try{
             await sendAccountDeletedEmail(app, result.user.email, result.user.username, app.config.FRONTEND_URL, language);
         }
@@ -441,6 +436,21 @@ export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<fo
     catch(error: unknown){
         console.error(error);
         return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
+}
+
+type DeletedAccount = NonNullable<Awaited<ReturnType<typeof authService.deleteAccount>>>;
+
+// After the deletion: tells the other chat members and removes the avatar files.
+// Also used when an admin deletes an account.
+export async function cleanUpDeletedAccount(app: FastifyInstance, userId: number, result: DeletedAccount){
+    await notifyAccountDeleted(app, userId, result.sharedConversationIds);
+    try{
+        await deleteCustomAvatar(result.user.avatar);
+        await deleteIntraAvatar(result.user.avatar);
+    }
+    catch(error: unknown){
+        console.error(error);
     }
 }
 
