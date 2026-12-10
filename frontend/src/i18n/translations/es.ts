@@ -39,6 +39,7 @@ const es = {
         invalidCredentials: 'Correo o contraseña incorrectos.',
         userExists: 'Ya existe una cuenta con este correo o nombre de usuario.',
         emailNotVerified: 'Confirma tu correo antes de iniciar sesión.',
+        intraFailed: 'El inicio de sesión con 42 ha fallado. Inténtalo de nuevo.',
       },
       passwordVisibility: {
         show: 'Mostrar la contraseña',

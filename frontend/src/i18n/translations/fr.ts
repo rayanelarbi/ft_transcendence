@@ -39,6 +39,7 @@ const fr = {
         invalidCredentials: 'E-mail ou mot de passe incorrect.',
         userExists: "Un compte avec cet e-mail ou ce nom d'utilisateur existe déjà.",
         emailNotVerified: 'Confirmez votre adresse e-mail avant de vous connecter.',
+        intraFailed: 'La connexion avec 42 a échoué. Réessayez.',
       },
       passwordVisibility: {
         show: 'Afficher le mot de passe',

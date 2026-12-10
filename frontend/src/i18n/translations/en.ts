@@ -39,6 +39,7 @@ const en = {
         invalidCredentials: 'Incorrect email or password.',
         userExists: 'An account with this email or username already exists.',
         emailNotVerified: 'Confirm your email address before signing in.',
+        intraFailed: 'Sign-in with 42 failed. Please try again.',
       },
       passwordVisibility: {
         show: 'Show password',
