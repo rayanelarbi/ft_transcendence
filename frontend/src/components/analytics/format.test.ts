@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalyticsDay } from '../../services/analyticsApi'
-import { addDays, formatDuration, parisToday, parseDay, timeBuckets, weekStart } from './format'
+import { addDays, daysBetween, formatDuration, parisToday, parseDay, timeBuckets, weekStart } from './format'
 
 const day = (date: string, minutesOnline: number | null, logtimeMinutes: number | null): AnalyticsDay => ({
   day: date, minutesOnline, logins: 0, tasksCompleted: 0, friendsAdded: 0, messagesSent: 0, logtimeMinutes,
@@ -15,6 +15,13 @@ describe('dates', () => {
     expect(parisToday(new Date('2026-12-09T17:00:00Z'))).toBe('2026-12-09')
     // summer time
     expect(parisToday(new Date('2026-07-14T22:30:00Z'))).toBe('2026-07-15')
+  })
+
+  it('counts the days between two days', () => {
+    expect(daysBetween('2026-12-09', '2026-12-10')).toBe(1)
+    expect(daysBetween('2026-12-30', '2027-01-02')).toBe(3)
+    expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2)
+    expect(daysBetween('2026-12-10', '2026-12-09')).toBe(-1)
   })
 
   it('reads a day as local midnight', () => {

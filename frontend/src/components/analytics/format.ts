@@ -21,6 +21,11 @@ export function parisToday(now = new Date()) {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
+// number of days from one day to another (negative if `to` is before)
+export function daysBetween(from: string, to: string) {
+  return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000)
+}
+
 export function addDays(day: string, days: number) {
   const date = parseDay(day)
   date.setDate(date.getDate() + days)

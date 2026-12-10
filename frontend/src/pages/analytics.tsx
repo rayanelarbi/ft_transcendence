@@ -9,7 +9,7 @@ import { ACTIVITY_SERIES, chartColors, seriesColors } from "../components/analyt
 import CorrectionPointsChart from "../components/analytics/CorrectionPointsChart";
 import DateRangeFilter from "../components/analytics/DateRangeFilter";
 import DonutChart from "../components/analytics/DonutChart";
-import { addDays, formatDay, formatDuration, parisToday } from "../components/analytics/format";
+import { addDays, daysBetween, formatDay, formatDuration, parisToday } from "../components/analytics/format";
 import InsightsCard from "../components/analytics/InsightsCard";
 import SourceFilter from "../components/analytics/SourceFilter";
 import TimeBarChart from "../components/analytics/TimeBarChart";
@@ -25,13 +25,27 @@ import {
 function Analytics() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  // Paris date, like the backend: it refuses a date after its own today
-  const [today] = useState(() => parisToday());
+  // Paris date, like the backend. Checked again every minute: a page left open
+  // over midnight moves to the new day
+  const [today, setToday] = useState(() => parisToday());
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(parisToday()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [filters, setFilters] = useState<Filters>(() => ({
     from: addDays(today, -29),
     to: today,
     sources: ["app", "intra"],
   }));
+  // a range that ended on the old day follows the new one, with the same length
+  const [rangeToday, setRangeToday] = useState(today);
+  if (rangeToday !== today) {
+    setRangeToday(today);
+    if (filters.to === rangeToday) {
+      const shift = daysBetween(rangeToday, today);
+      setFilters({ ...filters, from: addDays(filters.from, shift), to: today });
+    }
+  }
   const [hasIntraAccount, setHasIntraAccount] = useState(false);
   const [intraStats, setIntraStats] = useState<IntraStats | null>(null);
   const [report, setReport] = useState<AnalyticsReport | null>(null);
