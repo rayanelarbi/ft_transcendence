@@ -1490,7 +1490,7 @@ return (
                             </div>
                         )}
 
-                        <ListViewers viewers={viewers} />
+                        <ListViewers viewers={viewers} currentUserId={ currentUserId} />
 
                         <div ref={taskInputRef}>
                             {showTaskInput && (

@@ -444,30 +444,6 @@ function generateWeeklyPDF(
     const columnWidth =
         (pageWidth - margin * 2 - gap * 6) / 7;
 
-    // const dayColumns = days.map((day, index) => ({
-    //     day,
-    //     tasks: [...list.fullTasks]
-    //         .filter(task => task.dayOfWeek === index)
-    //         .sort((a, b) =>
-    //             (a.startTime ?? "").localeCompare(
-    //                 b.startTime ?? ""
-    //             )
-    //         )
-    // }));
-
-    // function getDayIndex(dueDate?: string | null): number | null {
-    //     if (!dueDate) return null;
-
-    //     const datePart = dueDate.slice(0, 10);
-
-    //     const date = new Date(`${datePart}T00:00:00Z`);
-
-    //     if (Number.isNaN(date.getTime())) return null;
-
-    //     // Monday = 0, Sunday = 6
-    //     return (date.getUTCDay() + 6) % 7;
-    // }
-
     function getDayIndex(
         dueDate?: string | null
     ): number | null {

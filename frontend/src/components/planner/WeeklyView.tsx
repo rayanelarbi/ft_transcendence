@@ -3,14 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { saveTaskDueDate, saveTaskMoves } from '../../services/plannerMoves'
 import { addDays, dayOf, dueDateFor, formatDay, startOfWeek, today, weekDays, type Day } from '../../utils/week'
 
-// export type WeeklyTask = {
-//   id: number
-//   title: string
-//   desc?: string
-//   status: boolean
-//   dueDate?: string | null
-// }
-
 export type WeeklyTask = {
   id: number
   plannerId: number
@@ -59,9 +51,6 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
 
   const days = weekDays(monday)
   const currentDay = today()
-  // const tasksOf = (zone: DropZone) => tasks
-  //   .filter((task) => (dayOf(task.dueDate) ?? UNSCHEDULED) === zone)
-  //   .sort((a, b) => Number(a.status) - Number(b.status) || a.id - b.id)
   const tasksOf = (zone: DropZone) => tasks
     .filter((task) => (dayOf(task.dueDate) ?? UNSCHEDULED) === zone)
     .sort((a, b) =>Number(a.status) - Number(b.status) || (a.position ?? 0) - (b.position ?? 0)
@@ -101,10 +90,10 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
       position: index
     }))
 
-    // Mise à jour visuelle immédiate
+    // update visually
     onReordered(reordered)
 
-    // Sauvegarde backend
+    // save in the back
     const saved = await saveTaskMoves(reordered, before)
 
     if (saved.status === 'conflict') {
@@ -211,78 +200,8 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
           </p>
         )}
       </div>
-      {/* <button
-        type="button"
-        onClick={() => onDelete(task.id)}
-        aria-label={t('plannerPage.weekly.delete', { title: task.title })}
-        className="shrink-0 text-red-500"
-      >
-        🗑️
-      </button> */}
     </div>
   )
-
-
-//   const renderTask = (task: WeeklyTask) => (
-//   <div
-//     key={task.id}
-//     draggable
-//     onDragStart={() => setDraggedId(task.id)}
-//     onDragEnd={() => {
-//       setDraggedId(null)
-//       setHovered(null)
-//       setHoveredTaskId(null)
-//     }}
-//     onDragOver={(e) => {
-//       e.preventDefault()
-//       e.stopPropagation()
-//       setHoveredTaskId(task.id)
-//     }}
-//     onDragLeave={() => setHoveredTaskId(null)}
-//     onDrop={(e) => {
-//       e.preventDefault()
-//       e.stopPropagation()
-//       void handleTaskDrop(
-//         dayOf(task.dueDate) ?? UNSCHEDULED,
-//         task.id
-//       )
-//     }}
-//     className={`flex items-center gap-3 bg-base-100 p-3 rounded-xl shadow cursor-grab transition-all ${
-//       draggedId === task.id ? 'opacity-40' : ''
-//     } ${
-//       hoveredTaskId === task.id ? 'border-2 border-green-500' : ''
-//     }`}
-//   >
-//     <button
-//       type="button"
-//       onClick={() => onToggle(task.id)}
-//       aria-pressed={task.status}
-//       aria-label={t('plannerPage.weekly.toggle', { title: task.title })}
-//       className={`shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center ${
-//         task.status
-//           ? 'bg-green-500 border-green-500 text-white'
-//           : 'bg-white border-gray-400 hover:border-green-500'
-//       }`}
-//     >
-//       {task.status && <span className="text-sm font-bold">✓</span>}
-//     </button>
-
-//     <span className={`flex-1 min-w-0 break-words text-base font-medium ${
-//       task.status ? 'line-through text-gray-400' : ''
-//     }`}>
-//       {task.title}
-//     </span>
-
-//     <button
-//       type="button"
-//       onClick={() => onDelete(task.id)}
-//       aria-label={t('plannerPage.weekly.delete', { title: task.title })}
-//       className="shrink-0 text-red-500 hover:text-red-700 text-lg"
-//     >
-//       🗑️
-//     </button>
-//   </div>
-// )
 
   const unscheduled = tasksOf(UNSCHEDULED)
 

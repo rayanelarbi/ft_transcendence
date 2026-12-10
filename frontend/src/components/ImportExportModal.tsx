@@ -1,4 +1,4 @@
-
+import { useTranslation } from 'react-i18next'
 import Conf from "../config";
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { useState, useEffect } from "react";
@@ -53,7 +53,7 @@ function ImportExportModal({
     onClose,
     onImported
 }: ImportExportModalProps) {
-
+    const { t } = useTranslation();
     const [isImporting, setIsImporting] = useState(false);
     const [selectedListId, setSelectedListId] =
         useState<number | null>(null);
@@ -117,20 +117,20 @@ function ImportExportModal({
     // TITLE
     // ------------------------------------
 
-    function getTitle() {
-        switch (action) {
-            case "import":
-                return "Import a planner";
-            case "export":
-                return "Export a planner";
-            case "send":
-                return "Send a planner";
-            case "invite":
-                return "Invite to list";
-            default:
-                return "Planner";
-        }
+   function getTitle() {
+    switch (action) {
+        case "import":
+            return t("ImprtExport.title.import");
+        case "export":
+            return t("ImprtExport.title.export");
+        case "send":
+            return t("ImprtExport.title.send");
+        case "invite":
+            return t("ImprtExport.title.invite");
+        default:
+            return t("ImprtExport.title.default");
     }
+}
 
     // ------------------------------------
     // ICON
@@ -156,10 +156,6 @@ function ImportExportModal({
     function handleExport() {
 
         if (!selectedList) return;
-            console.log("EXPORT SELECTED LIST:", selectedList);
-            console.log("EXPORT LIST TYPE:", selectedList.type);
-            console.log("EXPORT FULL TASKS:", selectedList.fullTasks);
-            console.log("EXPORT TASK COUNT:", selectedList.fullTasks?.length);
 
         const purpose = action === "send"
             ? "clone"

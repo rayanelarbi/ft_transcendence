@@ -457,7 +457,7 @@ const en = {
         "admin": "ADM",
         "makeAdmin": "ADM",
         "removeAdmin": "Remove",
-        "removeMember": "Delet",
+        "removeMember": "Delete",
         "confirmRemove": "Yes", 
         "delete": "Delete",
         "deleteConfirm": "Permanently delete this group?"
