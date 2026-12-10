@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   CalendarClock,
   CalendarDays,
   House,
@@ -86,6 +87,11 @@ function AppHeader() {
       labelKey: "home.navigation.schedule",
       icon: CalendarClock,
       path: "/schedule",
+    },
+    {
+      labelKey: "home.navigation.analytics",
+      icon: BarChart3,
+      path: "/analytics",
     },
     { labelKey: "home.navigation.profile", icon: UserRound, path: "/profile" },
     {

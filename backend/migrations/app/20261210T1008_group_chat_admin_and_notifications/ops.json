@@ -1,0 +1,172 @@
+[
+  {
+    "id": "dropCheckConstraint.ConversationMember.ConversationMember_role_check_bbc4be0d",
+    "label": "Drop check constraint \"ConversationMember_role_check_bbc4be0d\" on \"ConversationMember\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ConversationMember_role_check_bbc4be0d",
+        "table": "ConversationMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ConversationMember_role_check_bbc4be0d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ConversationMember_role_check_bbc4be0d",
+          "public",
+          "\"public\".\"ConversationMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"ConversationMember_role_check_bbc4be0d\"",
+        "sql": "ALTER TABLE \"public\".\"ConversationMember\" DROP CONSTRAINT \"ConversationMember_role_check_bbc4be0d\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ConversationMember_role_check_bbc4be0d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ConversationMember_role_check_bbc4be0d",
+          "public",
+          "\"public\".\"ConversationMember\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.Notification.Notification_type_check_aae544a2",
+    "label": "Drop check constraint \"Notification_type_check_aae544a2\" on \"Notification\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Notification_type_check_aae544a2",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Notification_type_check_aae544a2\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_type_check_aae544a2",
+          "public",
+          "\"public\".\"Notification\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"Notification_type_check_aae544a2\"",
+        "sql": "ALTER TABLE \"public\".\"Notification\" DROP CONSTRAINT \"Notification_type_check_aae544a2\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Notification_type_check_aae544a2\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_type_check_aae544a2",
+          "public",
+          "\"public\".\"Notification\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ConversationMember.ConversationMember_role_check_d35599c4",
+    "label": "Add check constraint \"ConversationMember_role_check_d35599c4\" on \"ConversationMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ConversationMember_role_check_d35599c4",
+        "table": "ConversationMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ConversationMember_role_check_d35599c4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ConversationMember_role_check_d35599c4",
+          "public",
+          "\"public\".\"ConversationMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"ConversationMember_role_check_d35599c4\"",
+        "sql": "ALTER TABLE \"public\".\"ConversationMember\" ADD CONSTRAINT \"ConversationMember_role_check_d35599c4\" CHECK (\"role\" IN ('OWNER', 'MEMBER', 'ADMIN'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"ConversationMember_role_check_d35599c4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "ConversationMember_role_check_d35599c4",
+          "public",
+          "\"public\".\"ConversationMember\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Notification.Notification_type_check_62594140",
+    "label": "Add check constraint \"Notification_type_check_62594140\" on \"Notification\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Notification_type_check_62594140",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Notification_type_check_62594140\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_type_check_62594140",
+          "public",
+          "\"public\".\"Notification\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Notification_type_check_62594140\"",
+        "sql": "ALTER TABLE \"public\".\"Notification\" ADD CONSTRAINT \"Notification_type_check_62594140\" CHECK (\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'CHAT_MEMBER_ADDED', 'CHAT_ADMIN_GRANTED'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Notification_type_check_62594140\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Notification_type_check_62594140",
+          "public",
+          "\"public\".\"Notification\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

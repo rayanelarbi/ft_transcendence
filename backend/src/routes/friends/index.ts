@@ -1,5 +1,6 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
+import { notifyAnalyticsChanged } from '../../service/analyticsHub.ts'
 import { isBlockedEitherWay } from '../../service/blocks.ts'
 import {
   acceptFriendRequest,
@@ -190,6 +191,8 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendRequest.id,
       })
 
+      notifyAnalyticsChanged(fastify, friendRequest.requesterId)
+      notifyAnalyticsChanged(fastify, friendRequest.addresseeId)
       return reply.code(200).send({ request: acceptedRequest })
     },
   )

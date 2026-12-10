@@ -22,6 +22,7 @@ import {
   saveAvatar,
 } from '../../service/avatar.ts'
 import { touchUserPresence } from '../../service/presence.ts'
+import { recordOnlineMinute } from '../../service/analytics.ts'
 import {
   createPairKey,
   findFriendshipByPairKey,
@@ -121,6 +122,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
+      await recordOnlineMinute(fastify, sessionUser.id)
       await touchUserPresence(fastify, sessionUser.id)
       return reply.code(204).send()
     },

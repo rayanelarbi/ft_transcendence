@@ -12,6 +12,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/titan-one": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "i18next": "^26.4.5",
     "izitoast": "^1.4.0",
@@ -25,6 +27,8 @@
     "react-i18next": "^17.0.16",
     "react-jwt": "^2.1.1",
     "react-router": "^8.4.0",
+    "recharts": "^3.11.3",
+    "svg2pdf.js": "^2.9.0",
     "universal-cookie": "^8.1.2"
   },
   "devDependencies": {

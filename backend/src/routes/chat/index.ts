@@ -59,6 +59,7 @@ type RemoveMemberRoute,
 // Autoload only loads index.ts in a folder that has one: the socket route is
 // registered here
 import chatSocketRoutes from './ws.ts'
+import { notifyAnalyticsChanged } from '../../service/analyticsHub.ts'
 
 const MESSAGES_PAGE_DEFAULT = 50
 const NOT_FOUND = 'Conversation not found'
@@ -302,6 +303,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       )
 
       await notifyNewMessage(fastify, message)
+      notifyAnalyticsChanged(fastify, sessionUser.id)
       return reply.code(201).send({ message })
     },
   )
