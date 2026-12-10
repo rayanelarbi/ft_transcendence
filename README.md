@@ -102,8 +102,11 @@ Start the stack with Vite and backend hot reload:
 make up-dev
 ```
 
-The development frontend is available at <http://localhost:5173>. Mailpit captures
-development emails at <http://localhost:8025>.
+The development frontend is also served at <https://localhost:8443>: nginx stays in
+front and proxies pages to the Vite dev server (hot reload included) and `/api` to the
+backend. The 42 Redirect URI, `CALLBACK_URL`, `FRONTEND_URL` and cookies are therefore
+the same as in the production stack. Mailpit captures development emails at
+<http://localhost:8025>.
 
 ### Validation and tests
 

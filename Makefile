@@ -84,7 +84,7 @@ up:
 up-dev:
 	@printf "$(ARROW) Starting the stack in hot-reload mode...\n"
 	@$(DEV_COMPOSE_CMD) up --build -d
-	@printf "$(CHECK) Dev stack started. Frontend: $(BOLD)http://localhost:5173$(RESET)\n"
+	@printf "$(CHECK) Dev stack started. Frontend: $(BOLD)https://localhost:8443$(RESET)\n"
 
 watch-dev:
 	@printf "$(ARROW) Starting Docker Compose watch/sync loop...\n"
