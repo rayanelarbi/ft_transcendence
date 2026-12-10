@@ -171,12 +171,28 @@
                 "value": "TASK_MEMBER_ADDED"
               },
               {
+                "name": "LIST_DELETED",
+                "value": "LIST_DELETED"
+              },
+              {
                 "name": "CHAT_MEMBER_ADDED",
                 "value": "CHAT_MEMBER_ADDED"
               },
               {
+                "name": "CHAT_MEMBER_DELETED",
+                "value": "CHAT_MEMBER_DELETED"
+              },
+              {
                 "name": "CHAT_ADMIN_GRANTED",
                 "value": "CHAT_ADMIN_GRANTED"
+              },
+              {
+                "name": "CHAT_GROUP_DELETED",
+                "value": "CHAT_GROUP_DELETED"
+              },
+              {
+                "name": "CHAT_CONV_DELETED",
+                "value": "CHAT_CONV_DELETED"
               }
             ]
           },
@@ -4017,8 +4033,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'CHAT_MEMBER_ADDED', 'CHAT_ADMIN_GRANTED')",
-                  "name": "Notification_type_check_62594140",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
+                  "name": "Notification_type_check_657aaab4",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5074,8 +5090,12 @@
                 "TASK_UPDATED",
                 "TASK_DELETED",
                 "TASK_MEMBER_ADDED",
+                "LIST_DELETED",
                 "CHAT_MEMBER_ADDED",
-                "CHAT_ADMIN_GRANTED"
+                "CHAT_MEMBER_DELETED",
+                "CHAT_ADMIN_GRANTED",
+                "CHAT_GROUP_DELETED",
+                "CHAT_CONV_DELETED"
               ]
             },
             "ScheduleVisibility": {
@@ -5091,7 +5111,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779"
+    "storageHash": "d5dec598e288036aad1ce58dc6bf89219589ee94b7a2cbbc5ef076a1d9036306"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

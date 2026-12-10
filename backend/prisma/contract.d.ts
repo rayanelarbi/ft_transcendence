@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779'>;
+  StorageHashBase<'d5dec598e288036aad1ce58dc6bf89219589ee94b7a2cbbc5ef076a1d9036306'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -267,8 +267,12 @@ type FieldTypeOverrides = {
             | 'TASK_UPDATED'
             | 'TASK_DELETED'
             | 'TASK_MEMBER_ADDED'
+            | 'LIST_DELETED'
             | 'CHAT_MEMBER_ADDED'
-            | 'CHAT_ADMIN_GRANTED';
+            | 'CHAT_MEMBER_DELETED'
+            | 'CHAT_ADMIN_GRANTED'
+            | 'CHAT_GROUP_DELETED'
+            | 'CHAT_CONV_DELETED';
           readonly input:
             | 'FRIEND_REQUEST_RECEIVED'
             | 'FRIEND_REQUEST_ACCEPTED'
@@ -281,8 +285,12 @@ type FieldTypeOverrides = {
             | 'TASK_UPDATED'
             | 'TASK_DELETED'
             | 'TASK_MEMBER_ADDED'
+            | 'LIST_DELETED'
             | 'CHAT_MEMBER_ADDED'
-            | 'CHAT_ADMIN_GRANTED';
+            | 'CHAT_MEMBER_DELETED'
+            | 'CHAT_ADMIN_GRANTED'
+            | 'CHAT_GROUP_DELETED'
+            | 'CHAT_CONV_DELETED';
         };
       };
       readonly Schedule: {
@@ -342,8 +350,12 @@ type ColumnTypeOverrides = {
           | 'TASK_UPDATED'
           | 'TASK_DELETED'
           | 'TASK_MEMBER_ADDED'
+          | 'LIST_DELETED'
           | 'CHAT_MEMBER_ADDED'
-          | 'CHAT_ADMIN_GRANTED';
+          | 'CHAT_MEMBER_DELETED'
+          | 'CHAT_ADMIN_GRANTED'
+          | 'CHAT_GROUP_DELETED'
+          | 'CHAT_CONV_DELETED';
         readonly input:
           | 'FRIEND_REQUEST_RECEIVED'
           | 'FRIEND_REQUEST_ACCEPTED'
@@ -356,8 +368,12 @@ type ColumnTypeOverrides = {
           | 'TASK_UPDATED'
           | 'TASK_DELETED'
           | 'TASK_MEMBER_ADDED'
+          | 'LIST_DELETED'
           | 'CHAT_MEMBER_ADDED'
-          | 'CHAT_ADMIN_GRANTED';
+          | 'CHAT_MEMBER_DELETED'
+          | 'CHAT_ADMIN_GRANTED'
+          | 'CHAT_GROUP_DELETED'
+          | 'CHAT_CONV_DELETED';
       };
     };
     readonly Schedule: {
@@ -2545,8 +2561,12 @@ type ContractBase = Omit<
                 'TASK_UPDATED',
                 'TASK_DELETED',
                 'TASK_MEMBER_ADDED',
+                'LIST_DELETED',
                 'CHAT_MEMBER_ADDED',
+                'CHAT_MEMBER_DELETED',
                 'CHAT_ADMIN_GRANTED',
+                'CHAT_GROUP_DELETED',
+                'CHAT_CONV_DELETED',
               ];
             };
             readonly ScheduleVisibility: {
@@ -4334,8 +4354,12 @@ type ContractBase = Omit<
               { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
               { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
               { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+              { readonly name: 'LIST_DELETED'; readonly value: 'LIST_DELETED' },
               { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+              { readonly name: 'CHAT_MEMBER_DELETED'; readonly value: 'CHAT_MEMBER_DELETED' },
               { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
+              { readonly name: 'CHAT_GROUP_DELETED'; readonly value: 'CHAT_GROUP_DELETED' },
+              { readonly name: 'CHAT_CONV_DELETED'; readonly value: 'CHAT_CONV_DELETED' },
             ];
           };
           readonly ScheduleVisibility: {
@@ -4371,8 +4395,12 @@ type ContractBase = Omit<
             { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
             { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
             { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+            { readonly name: 'LIST_DELETED'; readonly value: 'LIST_DELETED' },
             { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+            { readonly name: 'CHAT_MEMBER_DELETED'; readonly value: 'CHAT_MEMBER_DELETED' },
             { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
+            { readonly name: 'CHAT_GROUP_DELETED'; readonly value: 'CHAT_GROUP_DELETED' },
+            { readonly name: 'CHAT_CONV_DELETED'; readonly value: 'CHAT_CONV_DELETED' },
           ];
           readonly ScheduleVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },

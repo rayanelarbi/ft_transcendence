@@ -507,7 +507,11 @@ const en = {
         TASK_DELETED: '{{name}} deleted a task.',
         CHAT_MEMBER_ADDED: "{{name}} added you to a group chat.",
         "CHAT_ADMIN_GRANTED": "{{name}} gave you ADMIN right to group chat.",
-        "TASK_MEMBER_ADDED": "{{name}} added you to a task project."
+        "TASK_MEMBER_ADDED": "{{name}} added you to a task project.",
+        LIST_DELETED: '{{name}} deleted a list.',
+        CHAT_MEMBER_DELETED: "{{name}} removed you from a group.",
+        CHAT_GROUP_DELETED: "{{name}} deleted a group.",
+        CHAT_CONV_DELETED: "{{name}} deleted a conversation.",
       },
     },
     settingsPage: {

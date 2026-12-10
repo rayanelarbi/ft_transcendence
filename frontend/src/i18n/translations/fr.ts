@@ -507,7 +507,11 @@ const fr = {
         TASK_DELETED: '{{name}} a supprimé une tâche.',
         "CHAT_MEMBER_ADDED": "{{name}} t'a ajouté à un groupe de discussion.",
         "CHAT_ADMIN_GRANTED": "{{name}} t'a nommé administrateur d'un groupe.",
-        "TASK_MEMBER_ADDED": "{{name}} t'a invité dans une liste de tâches."
+        "TASK_MEMBER_ADDED": "{{name}} t'a invité dans une liste de tâches.",
+        LIST_DELETED: '{{name}} a supprimé une liste.',
+        CHAT_MEMBER_DELETED: "{{name}} t'a supprimé d'un groupe.",
+        CHAT_GROUP_DELETED: "{{name}} a supprimé un groupe.",
+        CHAT_CONV_DELETED: "{{name}} a supprimé une conversation.",
       },
     },
     settingsPage: {

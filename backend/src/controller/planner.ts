@@ -209,12 +209,29 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
     try {
         //update: only owner should be able to delete
         const id = req.body.id
-        if(!isOwnerList(app,req.user.id,id))
+        const isOwner = await isOwnerList(app,req.user.id,id)
+        if(!isOwner)
             return(rep.code(403).send({message: "No rights to delete action."}))
+        const planner = await Service.getListById(app, id);
         // collab: deletes the list's tasks with it, under the list lock, then tells the viewers
         const result = await Mutations.removeList(app, req.user.id, id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error deleting list: No list found.")
+        if(planner && planner.allowedToRead.length > 1)
+        {
+            for(const memberId of planner.allowedToRead)
+            {
+                if (memberId === req.user.id)
+                    continue;
+                await createNotification(app, {
+                    recipientId: memberId,
+                    actorId: req.user.id,
+                    type: 'LIST_DELETED',
+                    resourceType: 'list',
+                    resourceId: result.value.id,
+                    })
+            }
+        }
         return(rep.code(200).send({id, message:"List has been deleted."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while deleting list."}))  
@@ -227,11 +244,27 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
         // collab: also removes the id from the list and dates the list
         //update: only owner should be able to delete
         const task= await Service.getTaskById(app,req.body.id);
-        if(!isOwnerList(app,req.user.id,req.body.id))
+        if(!(await isOwnerList(app,req.user.id,req.body.id)))
             return(rep.code(403).send({message: "No rights to delete action."}))
         const result = await Mutations.deleteTask(app, req.user.id, req.body.id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error deleting task: No task found.")
+        const planner = await Service.getListById(app, result.listId);
+        if(planner && planner.allowedToRead.length > 1)
+        {
+            for(const memberId of planner.allowedToRead)
+            {
+                if (memberId === req.user.id)
+                    continue;
+                await createNotification(app, {
+                    recipientId: memberId,
+                    actorId: req.user.id,
+                    type: 'TASK_DELETED',
+                    resourceType: 'task',
+                    resourceId: result.value.id,
+                    })
+            }
+        }
         return(rep.code(200).send({id: result.value.id, message:"Task has been deleted."}))
     } catch (error) {
         return(rep.code(500).send({message:"Error while deleting task."}))  
@@ -388,90 +421,6 @@ export async function getUsers(app: FastifyInstance, req: FastifyRequest<{Body: 
     }
 }
 
-// export async function isOwner(app: FastifyInstance, req: FastifyRequest<{Body: {id: number}}>, rep: FastifyReply)
-// {
-//     try {
-//         await req.jwtVerify();
-//         const currentUserId = req.user.id;
-//         const listId = req.body.id;
-
-//         if(currentUserId == listId)
-//             return(rep.code(200).send(true))
-//         return(rep.code(200).send(false))
-//     } catch (error) {
-//         return(rep.code(500).send("Error: can't define user"))
-//     }
-// }
-
-// export async function updatePermissions(
-//     app: FastifyInstance,
-//     req: FastifyRequest<{
-//         Body: {
-//             listId: number;
-//             userId: number;
-//             permission: "allowedToRead" | "allowedToModify";
-//             checked: boolean;
-//         }
-//     }>,
-//     rep: FastifyReply
-// ) {
-//     try {
-//         const { listId, userId, permission, checked } = req.body;
-
-//         // collab: owner only, under the list lock; the viewers then reload the list
-//         const result = await Mutations.changePermission(app, req.user.id, listId, userId, permission, checked)
-//         if (!result.ok && result.reason === "forbidden")
-//             return rep.code(403).send({error: "You are not allowed to modify these permissions"})
-//         if (!result.ok && result.reason === "invalid")
-//             return rep.code(400).send({error: "Invalid permission"})
-//         if (!result.ok)
-//             return rep.code(404).send({error: "List not found"})
-//         if (
-//             permission !== "allowedToRead" &&
-//             permission !== "allowedToModify"
-//         ) {
-//             return rep.code(400).send({
-//                 error: "Invalid permission"
-//             });
-//         }
-
-//         const existingList = await Service.getListById(app, listId);
-//         if (!existingList) {
-//             return rep.code(404).send({
-//                 error: "List not found"
-//             });
-//         }
-
-//         if (existingList.ownerId !== currentUserId) {
-//             return rep.code(403).send({
-//                 error: "You are not allowed to modify these permissions"
-//             });
-//         }
-
-//         // Change permissions
-//         let list;
-
-//         if (permission === "allowedToRead") {
-//             list = checked
-//                 ? await Service.addUserToReadList(app, listId, userId)
-//                 : await Service.removeUserFromReadList(app, listId, userId);
-//         } else {
-//             list = checked
-//                 ? await Service.addUserToModifyList(app, listId, userId)
-//                 : await Service.removeUserFromModifyList(app, listId, userId);
-//         }
-
-//         return rep.code(200).send(result.value);
-
-//     } catch (error) {
-//         console.error(error);
-
-//         return rep.code(500).send({
-//             error: "Error while updating permissions"
-//         });
-//     }
-// }
-
 export async function updatePermissions(
     app: FastifyInstance,
     req: FastifyRequest<{
@@ -506,7 +455,6 @@ export async function updatePermissions(
         });
     }
 }
-
 
 export async function importPlanner(
     app: FastifyInstance,
@@ -553,33 +501,6 @@ export async function importPlanner(
         });
     }
 }
-
-// export async function sendPlanner(app: FastifyInstance, req: FastifyRequest<forms.sendPlannerRoute>, rep: FastifyReply)
-// {
-//     try {
-//         await req.jwtVerify();
-//         const username = req.body.username;
-//         const planner = req.body.planner;
-//         const senderId = req.user.id;
-//         const sender = await Service.getUserById(app, senderId);
-//         const receiver = await Service.searcheUserByUsername(app,username);
-
-//         if (!sender || !receiver) {
-//             return rep.code(404).send({message: "Sender or receiver not found."});}
-//         if (sender.id === receiver.id) {
-//             return rep.code(400).send({message: "You cannot send a planner to yourself."});}
-//         if (sender.username !== planner.metadata.author) {
-//             return rep.code(403).send({message: "User is not planner author."});
-//         }
-
-//         const importedList = await Service.importPlannerData(app,planner,receiver.id,receiver.username);
-//         return rep.code(201).send({message: "Planner successfully sent.",planner: importedList});
-//     }
-//     catch (error) {
-//         return rep.code(500).send({message: "An error occurred while sending the planner."});
-//     }
-// }
-
 
 export async function sendPlanner(
     app: FastifyInstance,
@@ -631,7 +552,5 @@ export async function sendPlanner(
         });
     }
 }
-
-
 
 export default createList;

@@ -507,7 +507,11 @@ const es = {
         TASK_DELETED: '{{name}} ha eliminado una tarea.',
         "CHAT_MEMBER_ADDED": "{{name}} te ha añadido a un chat grupal.",
         "CHAT_ADMIN_GRANTED": "{{name}} te ha concedido permisos de administrador en el chat grupal.",
-        "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea."
+        "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea.",
+        LIST_DELETED: '{{name}} ha eliminado una lista.',
+        CHAT_MEMBER_DELETED: "{{name}} te ha eliminado de un grupo.",
+        CHAT_GROUP_DELETED: "{{name}} ha eliminado un grupo.",
+        CHAT_CONV_DELETED: "{{name}} ha eliminado una conversación.",
       },
     },
     settingsPage: {

@@ -11,9 +11,13 @@ export const notificationTypes = [
   'TASK_CREATED',
   'TASK_UPDATED',
   'TASK_DELETED',
+  'LIST_DELETED',
   'TASK_MEMBER_ADDED',
   'CHAT_MEMBER_ADDED',
-  'CHAT_ADMIN_GRANTED'
+  'CHAT_MEMBER_DELETED',
+  'CHAT_ADMIN_GRANTED',
+  'CHAT_GROUP_DELETED',
+  'CHAT_CONV_DELETED'
 ] as const
 
 export type NotificationType = (typeof notificationTypes)[number]
