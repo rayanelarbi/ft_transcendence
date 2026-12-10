@@ -514,7 +514,7 @@ export function parsePeerlyPlannerCSV(
                 getValue(values, "due date") ||
                 getValue(values, "day of week");
 
-            const dueDate = rawDueDate || undefined;
+            const dueDate = rawDueDate || null;
 
             if (
                 dueDate !== undefined &&
@@ -684,11 +684,14 @@ export function parsePeerlyPlannerJSON(
             throw new Error("Invalid task information.");
         }
 
-        if (task.dueDate !== undefined &&(
+        if ( task.dueDate !== undefined && task.dueDate !== null &&
+        (
             typeof task.dueDate !== "string" ||
             Number.isNaN(Date.parse(task.dueDate))
-        ))
-        {throw new Error("Invalid task due date.");}
+        )
+        ) {
+            throw new Error("Invalid task due date.");
+        }
 
         if (
             task.startTime !== undefined &&
