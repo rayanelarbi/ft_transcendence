@@ -517,7 +517,7 @@ export function parsePeerlyPlannerCSV(
             const dueDate = rawDueDate || null;
 
             if (
-                dueDate !== undefined &&
+                dueDate !== null && 
                 Number.isNaN(Date.parse(dueDate))
             ) {
                 throw new Error(
