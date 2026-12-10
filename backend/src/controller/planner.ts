@@ -520,8 +520,8 @@ export async function sendPlanner(
 
         const usernameT = req.body.recipientUsername;
         const receiverT = await Service.searcheUserByUsername(app, username);
-        console.log("Username reçu :", usernameT);
-        console.log("Destinataire trouvé :", receiverT?.username);
+        // console.log("Username reçu :", usernameT);
+        // console.log("Destinataire trouvé :", receiverT?.username);
 
         const sender = await Service.getUserById(app, senderId);
         const receiver = await Service.searcheUserByUsername(app, username);
@@ -542,6 +542,15 @@ export async function sendPlanner(
         }
 
         const newPlanner = await Service.sendPlannerData(app,planner,receiver.id,receiver.username);
+        const listId= newPlanner.id;
+        app.plannerHub.sendToUser(sender.id, {type: 'list:send',listId}) //updated: for send list to get list without reloading page
+        await createNotification(app, {
+            recipientId: receiver.id,
+            actorId: sender.id,
+            type: 'LIST_SEND',
+            resourceType: 'list',
+            resourceId: listId,
+        })
         return rep.code(201).send({message: "Planner successfully sent.",planner: newPlanner});
 
     } catch (error) {

@@ -12,6 +12,7 @@ export const notificationTypes = [
   'TASK_UPDATED',
   'TASK_DELETED',
   'LIST_DELETED',
+  'LIST_SEND',
   'TASK_MEMBER_ADDED',
   'CHAT_MEMBER_ADDED',
   'CHAT_MEMBER_DELETED',

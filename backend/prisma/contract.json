@@ -175,6 +175,10 @@
                 "value": "LIST_DELETED"
               },
               {
+                "name": "LIST_SEND",
+                "value": "LIST_SEND"
+              },
+              {
                 "name": "CHAT_MEMBER_ADDED",
                 "value": "CHAT_MEMBER_ADDED"
               },
@@ -4033,8 +4037,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
-                  "name": "Notification_type_check_657aaab4",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'LIST_SEND', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
+                  "name": "Notification_type_check_a8372d8a",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5091,6 +5095,7 @@
                 "TASK_DELETED",
                 "TASK_MEMBER_ADDED",
                 "LIST_DELETED",
+                "LIST_SEND",
                 "CHAT_MEMBER_ADDED",
                 "CHAT_MEMBER_DELETED",
                 "CHAT_ADMIN_GRANTED",
@@ -5111,7 +5116,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d5dec598e288036aad1ce58dc6bf89219589ee94b7a2cbbc5ef076a1d9036306"
+    "storageHash": "78aecf7d6ad4749c28f33cfa2a0d16a463d0f1f6545edecdd6caf0e9e2d948f8"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",
