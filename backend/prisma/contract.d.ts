@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779'>;
+  StorageHashBase<'8a1efa5a5363a9fa1ebf7d28979135453c0e4cccc19ae1317cf032455d857dcc'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -297,6 +297,9 @@ type FieldTypeOverrides = {
           readonly input: 'PRIVATE' | 'PUBLIC';
         };
       };
+      readonly User: {
+        readonly role: { readonly output: 'USER' | 'ADMIN'; readonly input: 'USER' | 'ADMIN' };
+      };
     };
   };
 };
@@ -371,6 +374,9 @@ type ColumnTypeOverrides = {
         readonly output: 'PRIVATE' | 'PUBLIC';
         readonly input: 'PRIVATE' | 'PUBLIC';
       };
+    };
+    readonly User: {
+      readonly role: { readonly output: 'USER' | 'ADMIN'; readonly input: 'USER' | 'ADMIN' };
     };
   };
 };
@@ -628,6 +634,7 @@ export namespace Models {
     login42: FieldOutputTypes['public']['User']['login42'];
     password: FieldOutputTypes['public']['User']['password'];
     registrationCompleted: FieldOutputTypes['public']['User']['registrationCompleted'];
+    role: FieldOutputTypes['public']['User']['role'];
     sessionToken: FieldOutputTypes['public']['User']['sessionToken'];
     username: FieldOutputTypes['public']['User']['username'];
     blocksGiven: public_Block[];
@@ -2418,6 +2425,16 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'USER'>;
+                  };
+                  readonly many: false;
+                };
                 readonly sessionToken: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2552,6 +2569,10 @@ type ContractBase = Omit<
             readonly ScheduleVisibility: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PRIVATE', 'PUBLIC'];
+            };
+            readonly UserRole: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['USER', 'ADMIN'];
             };
           };
         };
@@ -3988,6 +4009,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly sessionToken: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4235,6 +4260,7 @@ type ContractBase = Omit<
                 readonly login42: { readonly column: 'login42' };
                 readonly password: { readonly column: 'password' };
                 readonly registrationCompleted: { readonly column: 'registrationCompleted' };
+                readonly role: { readonly column: 'role' };
                 readonly sessionToken: { readonly column: 'sessionToken' };
                 readonly username: { readonly column: 'username' };
               };
@@ -4345,6 +4371,13 @@ type ContractBase = Omit<
               { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
             ];
           };
+          readonly UserRole: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'USER'; readonly value: 'USER' },
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly ConversationRole: readonly [
@@ -4377,6 +4410,10 @@ type ContractBase = Omit<
           readonly ScheduleVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
             { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
+          ];
+          readonly UserRole: readonly [
+            { readonly name: 'USER'; readonly value: 'USER' },
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
           ];
         };
       };

@@ -192,6 +192,19 @@
                 "value": "PUBLIC"
               }
             ]
+          },
+          "UserRole": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "USER",
+                "value": "USER"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
+              }
+            ]
           }
         },
         "models": {
@@ -2387,6 +2400,19 @@
                   "kind": "scalar"
                 }
               },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "UserRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "sessionToken": {
                 "nullable": false,
                 "type": {
@@ -2739,6 +2765,9 @@
                 },
                 "registrationCompleted": {
                   "column": "registrationCompleted"
+                },
+                "role": {
+                  "column": "role"
                 },
                 "sessionToken": {
                   "column": "sessionToken"
@@ -4835,6 +4864,13 @@
               "uniques": []
             },
             "User": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('USER', 'ADMIN')",
+                  "name": "User_role_check_1954e8c0",
+                  "prefix": "User_role_check"
+                }
+              ],
               "columns": {
                 "avatar": {
                   "codecId": "pg/text@1",
@@ -4906,6 +4942,21 @@
                     "value": false
                   },
                   "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "USER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "UserRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "sessionToken": {
                   "codecId": "pg/text@1",
@@ -5084,6 +5135,13 @@
                 "PRIVATE",
                 "PUBLIC"
               ]
+            },
+            "UserRole": {
+              "kind": "valueSet",
+              "values": [
+                "USER",
+                "ADMIN"
+              ]
             }
           }
         },
@@ -5091,7 +5149,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779"
+    "storageHash": "8a1efa5a5363a9fa1ebf7d28979135453c0e4cccc19ae1317cf032455d857dcc"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

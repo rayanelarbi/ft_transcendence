@@ -23,6 +23,13 @@ const users = [
     firstName: 'Cedric',
     lastName: 'Martin',
   },
+  {
+    email: 'admin@peerly.local',
+    username: 'admin',
+    firstName: 'Admin',
+    lastName: 'Peerly',
+    role: 'ADMIN' as const,
+  },
 ];
 
 async function seed() {
@@ -38,6 +45,7 @@ async function seed() {
       },
       update: {
         username: user.username,
+        role: user.role ?? 'USER',
         firstName: user.firstName,
         lastName: user.lastName,
         password,
