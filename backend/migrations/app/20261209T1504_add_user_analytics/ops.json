@@ -1,0 +1,577 @@
+[
+  {
+    "id": "table.IntraCorrectionPoint",
+    "label": "Create table \"IntraCorrectionPoint\"",
+    "summary": "Creates table \"IntraCorrectionPoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IntraCorrectionPoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IntraCorrectionPoint\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IntraCorrectionPoint\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IntraCorrectionPoint\"",
+        "sql": "CREATE TABLE \"public\".\"IntraCorrectionPoint\" (\n  \"createdAt\" timestamptz NOT NULL,\n  \"historicId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"reason\" text NOT NULL,\n  \"sum\" int4 NOT NULL,\n  \"total\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IntraCorrectionPoint\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"IntraCorrectionPoint\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.IntraLogtime",
+    "label": "Create table \"IntraLogtime\"",
+    "summary": "Creates table \"IntraLogtime\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IntraLogtime"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IntraLogtime\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IntraLogtime\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IntraLogtime\"",
+        "sql": "CREATE TABLE \"public\".\"IntraLogtime\" (\n  \"day\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"seconds\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IntraLogtime\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"IntraLogtime\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.UserDailyActivity",
+    "label": "Create table \"UserDailyActivity\"",
+    "summary": "Creates table \"UserDailyActivity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "UserDailyActivity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"UserDailyActivity\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserDailyActivity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"UserDailyActivity\"",
+        "sql": "CREATE TABLE \"public\".\"UserDailyActivity\" (\n  \"day\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"logins\" int4 DEFAULT 0 NOT NULL,\n  \"minutesOnline\" int4 DEFAULT 0 NOT NULL,\n  \"tasksCompleted\" int4 DEFAULT 0 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"UserDailyActivity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"UserDailyActivity\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.IntraCorrectionPoint.IntraCorrectionPoint_historicId_key",
+    "label": "Add unique constraint on \"IntraCorrectionPoint\" (historicId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "IntraCorrectionPoint_historicId_key",
+        "table": "IntraCorrectionPoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"IntraCorrectionPoint_historicId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IntraCorrectionPoint_historicId_key",
+          "public",
+          "\"public\".\"IntraCorrectionPoint\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"IntraCorrectionPoint_historicId_key\"",
+        "sql": "ALTER TABLE \"public\".\"IntraCorrectionPoint\" ADD CONSTRAINT \"IntraCorrectionPoint_historicId_key\" UNIQUE (\"historicId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"IntraCorrectionPoint_historicId_key\" exists on (historicId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "IntraCorrectionPoint_historicId_key",
+          "public",
+          "\"public\".\"IntraCorrectionPoint\"",
+          "u",
+          "[\"historicId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.IntraLogtime.IntraLogtime_userId_day_key",
+    "label": "Add unique constraint on \"IntraLogtime\" (userId, day)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "IntraLogtime_userId_day_key",
+        "table": "IntraLogtime"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"IntraLogtime_userId_day_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IntraLogtime_userId_day_key",
+          "public",
+          "\"public\".\"IntraLogtime\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"IntraLogtime_userId_day_key\"",
+        "sql": "ALTER TABLE \"public\".\"IntraLogtime\" ADD CONSTRAINT \"IntraLogtime_userId_day_key\" UNIQUE (\"userId\", \"day\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"IntraLogtime_userId_day_key\" exists on (userId, day)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "IntraLogtime_userId_day_key",
+          "public",
+          "\"public\".\"IntraLogtime\"",
+          "u",
+          "[\"userId\",\"day\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.UserDailyActivity.UserDailyActivity_userId_day_key",
+    "label": "Add unique constraint on \"UserDailyActivity\" (userId, day)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "UserDailyActivity_userId_day_key",
+        "table": "UserDailyActivity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"UserDailyActivity_userId_day_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserDailyActivity_userId_day_key",
+          "public",
+          "\"public\".\"UserDailyActivity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"UserDailyActivity_userId_day_key\"",
+        "sql": "ALTER TABLE \"public\".\"UserDailyActivity\" ADD CONSTRAINT \"UserDailyActivity_userId_day_key\" UNIQUE (\"userId\", \"day\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"UserDailyActivity_userId_day_key\" exists on (userId, day)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "UserDailyActivity_userId_day_key",
+          "public",
+          "\"public\".\"UserDailyActivity\"",
+          "u",
+          "[\"userId\",\"day\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IntraCorrectionPoint.IntraCorrectionPoint_userId_createdAt_idx_f726f04a",
+    "label": "Create index \"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\" on \"IntraCorrectionPoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IntraCorrectionPoint_userId_createdAt_idx_f726f04a",
+        "table": "IntraCorrectionPoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\"",
+        "sql": "CREATE INDEX \"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\" ON \"public\".\"IntraCorrectionPoint\" (\"userId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\" exists on \"IntraCorrectionPoint\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"IntraCorrectionPoint_userId_createdAt_idx_f726f04a\"",
+          "i",
+          "I",
+          "\"public\".\"IntraCorrectionPoint\"",
+          "btree",
+          "[\"userId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IntraCorrectionPoint.IntraCorrectionPoint_userId_idx_a489d58a",
+    "label": "Create index \"IntraCorrectionPoint_userId_idx_a489d58a\" on \"IntraCorrectionPoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IntraCorrectionPoint_userId_idx_a489d58a",
+        "table": "IntraCorrectionPoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IntraCorrectionPoint_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IntraCorrectionPoint_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IntraCorrectionPoint_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"IntraCorrectionPoint_userId_idx_a489d58a\" ON \"public\".\"IntraCorrectionPoint\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IntraCorrectionPoint_userId_idx_a489d58a\" exists on \"IntraCorrectionPoint\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"IntraCorrectionPoint_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"IntraCorrectionPoint\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IntraLogtime.IntraLogtime_userId_idx_a489d58a",
+    "label": "Create index \"IntraLogtime_userId_idx_a489d58a\" on \"IntraLogtime\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IntraLogtime_userId_idx_a489d58a",
+        "table": "IntraLogtime"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IntraLogtime_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IntraLogtime_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IntraLogtime_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"IntraLogtime_userId_idx_a489d58a\" ON \"public\".\"IntraLogtime\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IntraLogtime_userId_idx_a489d58a\" exists on \"IntraLogtime\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"IntraLogtime_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"IntraLogtime\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserDailyActivity.UserDailyActivity_userId_idx_a489d58a",
+    "label": "Create index \"UserDailyActivity_userId_idx_a489d58a\" on \"UserDailyActivity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserDailyActivity_userId_idx_a489d58a",
+        "table": "UserDailyActivity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserDailyActivity_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserDailyActivity_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserDailyActivity_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"UserDailyActivity_userId_idx_a489d58a\" ON \"public\".\"UserDailyActivity\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserDailyActivity_userId_idx_a489d58a\" exists on \"UserDailyActivity\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"UserDailyActivity_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"UserDailyActivity\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IntraCorrectionPoint.IntraCorrectionPoint_userId_fkey",
+    "label": "Add foreign key \"IntraCorrectionPoint_userId_fkey\" on \"IntraCorrectionPoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IntraCorrectionPoint_userId_fkey",
+        "table": "IntraCorrectionPoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IntraCorrectionPoint_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IntraCorrectionPoint_userId_fkey",
+          "public",
+          "\"public\".\"IntraCorrectionPoint\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IntraCorrectionPoint_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IntraCorrectionPoint\"\nADD CONSTRAINT \"IntraCorrectionPoint_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IntraCorrectionPoint_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "IntraCorrectionPoint_userId_fkey",
+          "public",
+          "\"public\".\"IntraCorrectionPoint\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IntraLogtime.IntraLogtime_userId_fkey",
+    "label": "Add foreign key \"IntraLogtime_userId_fkey\" on \"IntraLogtime\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IntraLogtime_userId_fkey",
+        "table": "IntraLogtime"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IntraLogtime_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IntraLogtime_userId_fkey",
+          "public",
+          "\"public\".\"IntraLogtime\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IntraLogtime_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IntraLogtime\"\nADD CONSTRAINT \"IntraLogtime_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IntraLogtime_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "IntraLogtime_userId_fkey",
+          "public",
+          "\"public\".\"IntraLogtime\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserDailyActivity.UserDailyActivity_userId_fkey",
+    "label": "Add foreign key \"UserDailyActivity_userId_fkey\" on \"UserDailyActivity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserDailyActivity_userId_fkey",
+        "table": "UserDailyActivity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserDailyActivity_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserDailyActivity_userId_fkey",
+          "public",
+          "\"public\".\"UserDailyActivity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserDailyActivity_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserDailyActivity\"\nADD CONSTRAINT \"UserDailyActivity_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserDailyActivity_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "UserDailyActivity_userId_fkey",
+          "public",
+          "\"public\".\"UserDailyActivity\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

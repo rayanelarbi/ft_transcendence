@@ -23,6 +23,8 @@ import {
 } from "../service/mail.ts";
 import { hashToken } from "../service/token.ts";
 import { syncIntraStats } from '../service/intraStats.ts'
+import { recordActivity } from '../service/analytics.ts'
+import { syncIntraHistory } from '../service/intraHistory.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -180,6 +182,7 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
             return rep.code(403).send({message: forms.Messages.EMAIL_NOT_VERIFIED})
 
         await generateTokens(app, user, rep);
+        await recordActivity(app, user.id, 'logins');
         const response=forms.userResponseAuth(user, forms.Messages.USER_LOGGED);
         return rep.code(202).send(response)
     }
@@ -238,6 +241,7 @@ export async function verifyEmail(app: FastifyInstance, req: FastifyRequest<form
         if(!user)
             return rep.code(400).send({message: forms.Messages.VERIFICATION_TOKEN_INVALID});
         setSessionCookies(app, user, session, rep);
+        await recordActivity(app, user.id, 'logins');
         return rep.code(200).send(forms.userResponseAuth(user, forms.Messages.USER_LOGGED));
     }
     catch(error: unknown){
@@ -486,6 +490,8 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
             throw new Error('42 user could not be saved');
 
         await syncIntraStats(app, user.id, intraUser);
+        // no need to wait for this one
+        void syncIntraHistory(app, user.id, intraUser.id, tokenData.access_token);
 
         if (!isCustomAvatar(user.avatar)) {
             try {
@@ -517,6 +523,7 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
         }
 
         await generateTokens(app, user, rep);
+        await recordActivity(app, user.id, 'logins');
         return rep.redirect(`${FRONTEND_URL}/`);
     }
     catch(error: unknown){

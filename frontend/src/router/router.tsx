@@ -17,6 +17,7 @@ import SchedulePage from "../pages/schedule.tsx";
 import Profile from "../pages/profile.tsx";
 import PublicProfile from "../pages/publicProfile.tsx";
 import Settings from "../pages/settings.tsx";
+import Analytics from "../pages/analytics.tsx";
 import AppLayout from "../components/AppLayout.tsx";
 import { getCurrentUser, UserApiError } from "../services/userApi.ts";
 
@@ -161,6 +162,11 @@ export const router = createBrowserRouter([
 			{
 				path: '/users/:userId',
 				element: <PublicProfile/>
+			},
+
+			{
+				path: '/analytics',
+				element: <Analytics/>
 			},
 
 			{

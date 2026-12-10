@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
+import { recordActivity } from "../service/analytics.ts";
 import * as Mutations from "../service/plannerMutations.ts"; // collab:
 import { searcheUserInDb } from "../service/auth.ts";
 // import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
@@ -149,6 +150,7 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
         const result = await Mutations.toggleTask(app, req.user.id, req.body.id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error: Couldn't update task status. Task not found.")
+        await recordActivity(app, req.user.id, 'tasksCompleted', result.value.status ? 1 : -1);
         return(rep.code(200).send(result.value));
     } catch (error) {
         return(rep.code(500).send({message:"Error while updating task status."}))
@@ -230,6 +232,8 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
         // sarah's client sends the description beside the task, as body.desc
         const description = typeof req.body.desc === "string" ? req.body.desc
             : typeof newTask.desc === "string" ? newTask.desc : newTask.description
+        // moving a task in or out of the "done" column also counts in the stats
+        const before = await Service.getTaskById(app, id)
         const result = await Mutations.updateTaskDetails(app, req.user.id, id, {
             title: newTask.title,
             description,
@@ -239,6 +243,8 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
         console.log("MUTATION RESULT:", JSON.stringify(result, null, 2));
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error updating task: No task found.")
+        if (before && before.status !== result.value.status)
+            await recordActivity(app, req.user.id, 'tasksCompleted', result.value.status ? 1 : -1);
         return(rep.code(200).send({...result.value, desc: result.value.description}))
     } catch (error) {
         console.error("UPDATE TASK DETAILS ERROR:", error);

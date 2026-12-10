@@ -39,6 +39,10 @@ model User {
   intraProfile          IntraProfile?
   intraSkills           IntraSkill[]
   intraProjects         IntraProject[]
+
+  intraLogtimes         IntraLogtime[]
+  intraCorrectionPoints IntraCorrectionPoint[]
+  dailyActivities       UserDailyActivity[]
 }
 
 // Snapshot of the useful public data returned by the 42 API. It is refreshed
@@ -83,6 +87,51 @@ model IntraProject {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, projectId])
+  @@index([userId])
+}
+
+// Hours spent on the 42 cluster computers, one row per day (42 API locations_stats).
+// day is the local date "YYYY-MM-DD", as the 42 API returns it.
+model IntraLogtime {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  day     String
+  seconds Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([userId])
+}
+
+// History of the 42 correction points (42 API correction_point_historics):
+// sum is the change, total the balance after it.
+model IntraCorrectionPoint {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  historicId Int      @unique
+  sum        Int
+  total      Int
+  reason     String
+  createdAt  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Activity on Peerly, counted per user and per day (Paris time, "YYYY-MM-DD").
+model UserDailyActivity {
+  id             Int    @id @default(autoincrement())
+  userId         Int
+  day            String
+  minutesOnline  Int    @default(0)
+  logins         Int    @default(0)
+  tasksCompleted Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
   @@index([userId])
 }
 
