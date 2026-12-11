@@ -60,6 +60,21 @@ services:
       timeout: 5s
       retries: 10
 
+  # Docker admin UI, only reachable through nginx at /portainer/, and only by Peerly
+  # admins (auth_request to /api/admin/check). Portainer then asks for its own login.
+  # The Docker socket gives full control of the host's Docker: never publish this port.
+  portainer:
+    image: portainer/portainer-ce:2.45.5
+    command:
+      - --base-url=/portainer
+      - --http-enabled
+      - --trusted-origins=https://localhost:8443
+    expose:
+      - "9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
   frontend:
     build:
       context: ./frontend
@@ -73,8 +88,11 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+      portainer:
+        condition: service_started
 
 volumes:
   postgres_data:
   avatar_uploads:
   tls_certificates:
+  portainer_data:

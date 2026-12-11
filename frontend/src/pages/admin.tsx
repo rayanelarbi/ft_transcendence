@@ -1,4 +1,4 @@
-import { LogOut, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { Container, ExternalLink, LogOut, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -153,6 +153,20 @@ function Admin() {
           />
         </label>
       </header>
+
+      <a
+        href="/portainer/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mb-6 flex items-center gap-4 rounded-2xl border border-base-content/10 bg-base-200 p-4 transition-colors hover:bg-base-300"
+      >
+        <Container aria-hidden="true" className="size-8 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("adminPage.portainer.title")}</p>
+          <p className="text-sm text-base-content/60">{t("adminPage.portainer.description")}</p>
+        </div>
+        <ExternalLink aria-hidden="true" className="size-5 shrink-0 opacity-60" />
+      </a>
 
       {feedback && (
         <div

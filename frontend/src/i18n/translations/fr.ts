@@ -816,6 +816,10 @@ const fr = {
         "close": "Fermer"
       },
     adminPage: {
+      portainer: {
+        title: 'Portainer',
+        description: 'Gère les conteneurs Docker de la stack. Portainer demande sa propre connexion.',
+      },
       title: 'Administration',
       subtitle: 'Gère les comptes Peerly et leurs permissions.',
       searchLabel: 'Rechercher des utilisateurs',

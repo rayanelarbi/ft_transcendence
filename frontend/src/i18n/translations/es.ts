@@ -814,6 +814,10 @@ const es = {
       "close": "Cerrar"
     },
     adminPage: {
+      portainer: {
+        title: 'Portainer',
+        description: 'Gestiona los contenedores Docker de la stack. Portainer pide su propio inicio de sesión.',
+      },
       title: 'Administración',
       subtitle: 'Gestiona las cuentas de Peerly y sus permisos.',
       searchLabel: 'Buscar usuarios',
