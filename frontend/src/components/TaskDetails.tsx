@@ -1,23 +1,13 @@
 
 import { X, CalendarDays, UserRound } from "lucide-react";
+import type { PlannerTask } from "../types/planner";
 
 type AuthorizedUser = {
     id: number;
     username: string;
 };
 
-type Task = {
-    id: number;
-    plannerId: number;
-    title: string;
-    desc: string;
-    status: boolean;
-    position: number;
-    column: "todo" | "progress" | "done" | "none";
-    ownerId: number | null;
-    owner: string | null;
-    createdAt: string;
-};
+type Task = PlannerTask;
 
 type Props = {
     task: Task;
