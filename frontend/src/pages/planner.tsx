@@ -6,7 +6,7 @@ import { saveTaskMoves } from "../services/plannerMoves"; // collab:
 import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
 import ListViewers from "../components/planner/ListViewers"; // collab:
 import WeeklyView from "../components/planner/WeeklyView"; // collab:
-import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X, FilterX, EllipsisVertical, Pencil, Trash2, Plus } from "lucide-react";
+import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X, FilterX, EllipsisVertical, Pencil, Trash2, Plus, ChevronLeft, ChevronRight, GripVertical, Users } from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
@@ -685,12 +685,16 @@ async function closeTaskDetails() {
         }
     }
 
-    function addTaskButton()
+    function openTaskInput()
     {
-        createTask()
+        setShowTaskInput(true);
+        setShowListMenu(false);
+    }
+
+    function submitNewTask()
+    {
+        void createTask();
         setTaskName("");
-        setShowTaskInput(current => !current)
-        setShowListMenu(false)
     }
 
     useEffect(() => {
@@ -916,14 +920,6 @@ const saveListbutton = (event: React.KeyboardEvent<HTMLInputElement>) => {
             event.preventDefault();
         }
     };
-
-const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-        event.preventDefault();
-        createTask();
-        setTaskName("");
-    }
-};
 
     const pressEnterTaskUpdate = async (
         event: React.KeyboardEvent<HTMLInputElement>
@@ -1167,6 +1163,18 @@ async function updateWeeklyTask(
 
 
 
+function toggleFilterType(type: string)
+{
+    setFilterType(current => current === type ? "ALL" : type);
+    setCurrentPage(1);
+}
+
+function toggleSort(sort: string)
+{
+    setSortType(current => current === sort ? "NULL" : sort);
+    setCurrentPage(1);
+}
+
 function removeFilter()
 {
     setFilterType("ALL");
@@ -1190,19 +1198,21 @@ function filterList() {
             if (sortType === "ZA")
                 return b.title.localeCompare(a.title);
 
-            if(sortType==="NULL")
-                    return 0;
-
             return 0;
         });
 }
 
 
     const listTypes = [
-        { id: "To-Do", icon: <ListChecks size={20} />, color: "text-blue-500", bg: "bg-blue-500/10", label: t("planner.todoList"), hint: t("planner.landing.todoHint") },
-        { id: "Kanban", icon: <Kanban size={20} />, color: "text-purple-500", bg: "bg-purple-500/10", label: t("planner.kanban"), hint: t("planner.landing.kanbanHint") },
-        { id: "Weekly", icon: <CalendarDays size={20} />, color: "text-green-500", bg: "bg-green-500/10", label: t("planner.weeklyPlanner"), hint: t("planner.landing.weeklyHint") },
+        { id: "To-Do", Icon: ListChecks, color: "text-blue-500", bg: "bg-blue-500/10", label: t("planner.todoList"), hint: t("planner.landing.todoHint") },
+        { id: "Kanban", Icon: Kanban, color: "text-purple-500", bg: "bg-purple-500/10", label: t("planner.kanban"), hint: t("planner.landing.kanbanHint") },
+        { id: "Weekly", Icon: CalendarDays, color: "text-green-500", bg: "bg-green-500/10", label: t("planner.weeklyPlanner"), hint: t("planner.landing.weeklyHint") },
     ];
+    const typeOf = (id: string) => listTypes.find(item => item.id === id);
+    const filtersActive = filterType !== "ALL" || sortType !== "NULL" || searchListInput !== "";
+    const openTasks = activeList.fullTasks;
+    const doneCount = openTasks.filter(task => task.status).length;
+
     const recentLists = [...userList]
         .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
         .slice(0, 5);
@@ -1293,136 +1303,125 @@ return (
         </div>
 
         <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 sm:px-6 lg:flex-row lg:gap-8 lg:px-8">
-            <div className="flex flex-col gap-3 py-4 items-start w-full lg:w-[260px] shrink-0" ref={listSearchRef}>
-                <div className="flex flex-row items-center gap-2">
-                    <h1 className="txt text-3xl font-black whitespace-nowrap underline underline-offset-8">
-                        {t("planner.title")}:
+            <aside className="flex w-full shrink-0 flex-col gap-3 py-4 lg:w-[280px] lg:border-r lg:border-base-content/10 lg:pr-6" ref={listSearchRef}>
+                <div className="flex items-center justify-between gap-2">
+                    <h1 className="txt flex items-center gap-2 text-2xl font-black">
+                        {t("planner.title")}
+                        <span className="badge badge-ghost badge-sm">{userList.length}</span>
                     </h1>
                     <button
                         type="button"
                         onClick={() => setshowListResearch(!showListResearch)}
-                        className="p-2 rounded-lg hover:bg-gray-500/15 transition-colors"
+                        className={`btn btn-ghost btn-sm btn-square ${filtersActive ? "text-primary" : ""}`}
                         title={t("planner.searchLists")}
                         aria-label={t("planner.searchLists")}
                         aria-expanded={showListResearch}
                     >
-                        <Search size={20} />
+                        <Search size={18} />
                     </button>
                 </div>
 
-                <div className="flex flex-col gap-4 pl-2 pr-4 py-4 items-start w-full max-h-[50vh] overflow-y-auto lg:max-h-[calc(100dvh-16rem)] lg:border-r-2 lg:border-base-content/20">
-                    {showListResearch && (
-                        <div className="flex-col items-center gap-1 w-full">
-                            <div>
-                                <input
-                                    type="text"
-                                    placeholder={t("planner.search")}
-                                    value={searchListInput}
-                                    onChange={e => { setSearchListInput(e.target.value); setCurrentPage(1); }}
-                                    className="min-w-0 w-full p-2 text-sm rounded-lg border border-gray-400/40 bg-gray-500/10 outline-none focus:border-blue-500"
-                                />
+                {showListResearch && (
+                    <div className="flex flex-col gap-2 rounded-xl bg-base-200 p-3">
+                        <label className="input input-sm input-bordered flex w-full items-center gap-2">
+                            <Search size={14} className="opacity-50" aria-hidden="true" />
+                            <input
+                                type="search"
+                                className="grow"
+                                placeholder={t("planner.search")}
+                                aria-label={t("planner.searchLists")}
+                                value={searchListInput}
+                                onChange={e => { setSearchListInput(e.target.value); setCurrentPage(1); }}
+                                autoFocus
+                            />
+                        </label>
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="join">
+                                {listTypes.map(type => (
+                                    <button
+                                        key={type.id}
+                                        type="button"
+                                        onClick={() => toggleFilterType(type.id)}
+                                        className={`btn btn-xs join-item ${filterType === type.id ? "btn-primary" : "btn-ghost"}`}
+                                        title={type.label}
+                                        aria-label={type.label}
+                                        aria-pressed={filterType === type.id}
+                                    >
+                                        <type.Icon size={14} />
+                                    </button>
+                                ))}
                             </div>
-
-                            <div className="flex items-center gap-1 w-full">
-                                <button type="button" onClick={() => { setFilterType("To-Do"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "To-Do" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.todoList")} aria-label={t("planner.todoList")} aria-pressed={filterType === "To-Do"}>
-                                    <ListChecks size={18} />
+                            <div className="join">
+                                <button type="button" onClick={() => toggleSort("AZ")} className={`btn btn-xs join-item ${sortType === "AZ" ? "btn-primary" : "btn-ghost"}`} title={t("planner.sortAZ")} aria-label={t("planner.sortAZ")} aria-pressed={sortType === "AZ"}>
+                                    <ArrowDownAZ size={14} />
                                 </button>
-                                <button type="button" onClick={() => { setFilterType("Kanban"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Kanban" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.kanban")} aria-label={t("planner.kanban")} aria-pressed={filterType === "Kanban"}>
-                                    <Kanban size={18} />
-                                </button>
-                                <button type="button" onClick={() => { setFilterType("Weekly"); setSortType("NULL"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${filterType === "Weekly" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.weeklyPlanner")} aria-label={t("planner.weeklyPlanner")} aria-pressed={filterType === "Weekly"}>
-                                    <CalendarDays size={18} />
-                                </button>
-                                <button type="button" onClick={() => { setSortType("AZ"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "AZ" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortAZ")} aria-label={t("planner.sortAZ")}>
-                                    <ArrowDownAZ size={18} />
-                                </button>
-                                <button type="button" onClick={() => { setSortType("ZA"); setCurrentPage(1); }} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "ZA" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.sortZA")} aria-label={t("planner.sortZA")}>
-                                    <ArrowUpZA size={18} />
-                                </button>
-                                <button type="button" onClick={removeFilter} className={`p-2 rounded-lg transition-colors shrink-0 ${sortType === "NULL" ? "bg-blue-500/20 text-blue-500" : "hover:bg-gray-500/15"}`} title={t("planner.resetFilters")} aria-label={t("planner.resetFilters")}>
-                                    <FilterX size={18} />
+                                <button type="button" onClick={() => toggleSort("ZA")} className={`btn btn-xs join-item ${sortType === "ZA" ? "btn-primary" : "btn-ghost"}`} title={t("planner.sortZA")} aria-label={t("planner.sortZA")} aria-pressed={sortType === "ZA"}>
+                                    <ArrowUpZA size={14} />
                                 </button>
                             </div>
+                            <button type="button" onClick={removeFilter} disabled={!filtersActive} className="btn btn-ghost btn-xs" title={t("planner.resetFilters")} aria-label={t("planner.resetFilters")}>
+                                <FilterX size={14} />
+                            </button>
                         </div>
-                    )}
+                    </div>
+                )}
 
-                    {displayedLists.map(list => {
-                        const typeConfig = {
-                            "To-Do": {
-                                icon: <ListChecks size={18} />,
-                                color: "text-blue-500",
-                                bg: "bg-blue-500/10",
-                                label: t("planner.todoList")
-                            },
-                            "Kanban": {
-                                icon: <Kanban size={18} />,
-                                color: "text-purple-500",
-                                bg: "bg-purple-500/10",
-                                label: t("planner.kanban")
-                            },
-                            "Weekly": {
-                                icon: <CalendarDays size={18} />,
-                                color: "text-green-500",
-                                bg: "bg-green-500/10",
-                                label: t("planner.weeklyPlanner")
-                            }
-                        };
-
-                        const config = typeConfig[list.type as keyof typeof typeConfig];
-
+                <nav className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto lg:max-h-[calc(100dvh-18rem)]" aria-label={t("planner.title")}>
+                    {displayedLists.length === 0 ? (
+                        <p className="px-2 py-6 text-center text-sm text-base-content/50">
+                            {userList.length === 0 ? t("planner.noLists") : t("planner.noMatch")}
+                        </p>
+                    ) : displayedLists.map(list => {
+                        const type = typeOf(list.type);
+                        const isOpen = list.id === activeList.id;
                         return (
                             <button
                                 key={list.id}
                                 type="button"
                                 onClick={() => openList(list)}
-                                className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-base-200 transition-colors text-left"
+                                aria-current={isOpen ? "page" : undefined}
+                                className={`flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors ${isOpen ? "bg-primary/10 ring-1 ring-primary/30" : "hover:bg-base-200"}`}
                             >
-                                <div className={`p-2 rounded-lg ${config?.bg ?? "bg-base-200"} ${config?.color ?? ""}`}>
-                                    {config?.icon ?? <ListChecks size={18} />}
-                                </div>
-
-                                <div className="flex flex-col min-w-0 flex-1">
-                                    <span className="text-base font-semibold truncate">
-                                        {list.title}
+                                <span className={`shrink-0 rounded-lg p-2 ${type?.bg ?? "bg-base-200"} ${type?.color ?? ""}`}>
+                                    {type ? <type.Icon size={18} /> : <ListChecks size={18} />}
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="truncate text-sm font-semibold">{list.title}</span>
+                                    <span className="truncate text-xs text-base-content/60">
+                                        {type?.label ?? list.type} · {t("planner.landing.tasks", { count: list.fullTasks.length })}
                                     </span>
-                                    <span className={`text-xs ${config?.color ?? "text-base-content/50"}`}>
-                                        {config?.label ?? list.type}
-                                    </span>
-                                </div>
+                                </span>
                             </button>
                         );
                     })}
+                </nav>
 
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-3 w-full mt-4">
-
-                            <button
-                                type="button"
-                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                disabled={currentPage === 1}
-                                className="px-3 py-2 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed hover:bg-base-200"
-                            >
-                                ←
-                            </button>
-
-                            <span className="text-sm font-medium">
-                                {currentPage} / {totalPages}
-                            </span>
-
-                            <button
-                                type="button"
-                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                                disabled={currentPage === totalPages}
-                                className="px-3 py-2 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed hover:bg-base-200"
-                            >
-                                →
-                            </button>
-
-                        </div>
-                    )}
-                </div>
-            </div>
+                {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                            disabled={currentPage === 1}
+                            className="btn btn-ghost btn-sm btn-square"
+                            aria-label={t("planner.previousPage")}
+                            title={t("planner.previousPage")}
+                        >
+                            <ChevronLeft size={18} />
+                        </button>
+                        <span className="text-sm font-medium tabular-nums">{currentPage} / {totalPages}</span>
+                        <button
+                            type="button"
+                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                            disabled={currentPage === totalPages}
+                            className="btn btn-ghost btn-sm btn-square"
+                            aria-label={t("planner.nextPage")}
+                            title={t("planner.nextPage")}
+                        >
+                            <ChevronRight size={18} />
+                        </button>
+                    </div>
+                )}
+            </aside>
 
             <div className="flex flex-col gap-4 py-4 flex-1 min-w-0">
                 {activeList.id === -1 && (
@@ -1447,7 +1446,7 @@ return (
                                         className="flex flex-col items-start gap-2 rounded-2xl border border-base-content/10 bg-base-200 p-4 text-left transition-colors hover:border-primary hover:bg-base-300"
                                     >
                                         <span className="flex w-full items-center justify-between">
-                                            <span className={`rounded-lg p-2 ${type.bg} ${type.color}`}>{type.icon}</span>
+                                            <span className={`rounded-lg p-2 ${type.bg} ${type.color}`}><type.Icon size={20} /></span>
                                             <Plus aria-hidden="true" size={18} className="opacity-50" />
                                         </span>
                                         <span className="font-semibold">{type.label}</span>
@@ -1473,7 +1472,7 @@ return (
                                                     className="flex w-full items-center gap-3 rounded-xl border border-base-content/10 p-3 text-left transition-colors hover:bg-base-200"
                                                 >
                                                     <span className={`rounded-lg p-2 ${type?.bg ?? "bg-base-200"} ${type?.color ?? ""}`}>
-                                                        {type?.icon ?? <ListChecks size={20} />}
+                                                        {type ? <type.Icon size={20} /> : <ListChecks size={20} />}
                                                     </span>
                                                     <span className="min-w-0 flex-1">
                                                         <span className="block truncate font-semibold">{list.title}</span>
@@ -1494,99 +1493,116 @@ return (
 
                 {activeList.id !== -1 && (
                     <>
-                        {activeList.title.trim().length > 0 && (
-                            <div className="flex items-center justify-center gap-4 mb-0">
-                                {activeList.id !== -1 && isEditingTitle ? (
-                                    <input
-                                        id="planner-list-title" name="listTitle"
-                                        type="text"
-                                        value={newTitle}
-                                        onChange={(e) => setNewTitle(e.target.value)}
-                                        onBlur={() => setIsEditingTitle(false)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === "Enter") {
-                                                updateListTitle(newTitle);
-                                            }
-                                        }}
-                                        autoFocus
-                                        className="text-3xl font-bold underline underline-offset-8"
-                                    />
-                                ) : (
+                        <div className="flex items-center gap-3 border-b border-base-content/10 pb-3">
+                            {(() => {
+                                const type = typeOf(activeList.type);
+                                return (
+                                    <span className={`shrink-0 rounded-lg p-2 ${type?.bg ?? "bg-base-200"} ${type?.color ?? ""}`} title={type?.label}>
+                                        {type ? <type.Icon size={22} /> : <ListChecks size={22} />}
+                                    </span>
+                                );
+                            })()}
+                            {isEditingTitle ? (
+                                <input
+                                    id="planner-list-title" name="listTitle"
+                                    type="text"
+                                    value={newTitle}
+                                    onChange={(e) => setNewTitle(e.target.value)}
+                                    onBlur={() => setIsEditingTitle(false)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter")
+                                            updateListTitle(newTitle);
+                                        if (e.key === "Escape")
+                                            setIsEditingTitle(false);
+                                    }}
+                                    aria-label={t("planner.renameList")}
+                                    autoFocus
+                                    className="input input-bordered min-w-0 flex-1 text-xl font-bold"
+                                />
+                            ) : (
+                                <h2 className="min-w-0 flex-1">
                                     <button
                                         type="button"
                                         onClick={() => { if (canEdit) setIsEditingTitle(true); }}
-                                        className={`txt text-3xl font-bold underline underline-offset-8 ${canEdit ? "" : "cursor-default"}`}
+                                        className={`txt block max-w-full truncate text-left text-2xl font-bold sm:text-3xl ${canEdit ? "hover:text-primary" : "cursor-default"}`}
+                                        title={canEdit ? t("planner.renameList") : undefined}
                                     >
                                         {activeList.title}
                                     </button>
+                                </h2>
+                            )}
+
+                            <div className="relative flex shrink-0 items-center gap-1" ref={listMenuRef}>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm btn-square"
+                                    onClick={toggleListMenu}
+                                    title={t("planner.listMenu")}
+                                    aria-label={t("planner.listMenu")}
+                                    aria-expanded={showListMenu}
+                                >
+                                    <EllipsisVertical size={20} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm btn-square"
+                                    onClick={closeList}
+                                    title={t("planner.closeList")}
+                                    aria-label={t("planner.closeList")}
+                                >
+                                    <X size={20} />
+                                </button>
+
+                                {showListMenu && (
+                                    <ul className="menu absolute right-0 top-full z-50 mt-2 w-52 rounded-box border border-base-content/10 bg-base-100 p-2 shadow-lg">
+                                        {canEdit && (
+                                            <>
+                                                <li><button type="button" onClick={openTaskInput}><Plus size={16} />{t("planner.addTask")}</button></li>
+                                                <li><button type="button" onClick={renameList}><Pencil size={16} />{t("planner.renameList")}</button></li>
+                                            </>
+                                        )}
+                                        <li><button type="button" onClick={openListPermissions}><Users size={16} />{t("planner.infos")}</button></li>
+                                        {canEdit && (
+                                            <li><button type="button" className="text-error" onClick={deleteList}><Trash2 size={16} />{t("planner.deleteList")}</button></li>
+                                        )}
+                                    </ul>
                                 )}
-
-                                <div className="relative" ref={listMenuRef}>
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost btn-square"
-                                        onClick={toggleListMenu}
-                                        title={t("planner.listMenu")}
-                                        aria-label={t("planner.listMenu")}
-                                        aria-expanded={showListMenu}
-                                    >
-                                        <EllipsisVertical size={20} />
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost btn-circle text-error hover:bg-error/10"
-                                        onClick={closeList}
-                                        title={t("planner.closeList")}
-                                    >
-                                        <X size={20} />
-                                    </button>
-
-                                    {showListMenu && (
-                                        <div className="absolute left-full top-0 ml-3 flex flex-col bg-base-100 shadow-lg rounded-lg border p-2 z-50 min-w-[170px]">
-                                            {canEdit && (
-                                                <>
-                                                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={addTaskButton}>
-                                                        {t("planner.addTask")}
-                                                    </button>
-                                                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={deleteList}>
-                                                        {t("planner.deleteList")}
-                                                    </button>
-                                                    <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={renameList}>
-                                                        {t("planner.renameList")}
-                                                    </button>
-                                                </>
-                                            )}
-                                            <button className="btn btn-ghost justify-start hover:bg-[#42DE7B] hover:text-white transition-colors" onClick={openListPermissions}>
-                                                {t("planner.infos")}
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
                             </div>
-                        )}
+                        </div>
 
                         <ListViewers viewers={viewers} />
 
-                        <div ref={taskInputRef}>
-                            {showTaskInput && (
-                                <>
-                                    <input
-                                        id="planner-task-title" name="taskTitle"
-                                        type="text"
-                                        className="input input-bordered w-4/5"
-                                        placeholder={t("planner.writeTasks")}
-                                        value={taskName}
-                                        onChange={(event) => setTaskName(event.target.value)}
-                                        onKeyDown={pressEnterTask}
-                                        autoFocus
-                                    />
-                                    <button className="btn btn-primary" onClick={addTaskButton}>
+                        {canEdit && (
+                            <div ref={taskInputRef}>
+                                {showTaskInput ? (
+                                    <form
+                                        className="flex w-full gap-2"
+                                        onSubmit={(event) => { event.preventDefault(); submitNewTask(); }}
+                                    >
+                                        <input
+                                            id="planner-task-title" name="taskTitle"
+                                            type="text"
+                                            className="input input-bordered min-w-0 flex-1"
+                                            placeholder={t("planner.writeTasks")}
+                                            aria-label={t("planner.writeTasks")}
+                                            value={taskName}
+                                            onChange={(event) => setTaskName(event.target.value)}
+                                            onKeyDown={(event) => { if (event.key === "Escape") setShowTaskInput(false); }}
+                                            autoFocus
+                                        />
+                                        <button type="submit" className="btn btn-primary" disabled={!taskName.trim()}>
+                                            <Plus size={18} />
+                                            <span className="hidden sm:inline">{t("planner.addTask")}</span>
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <button type="button" className="btn btn-ghost btn-sm gap-2 text-base-content/70" onClick={openTaskInput}>
+                                        <Plus size={16} />
                                         {t("planner.addTask")}
                                     </button>
-                                </>
-                            )}
-                        </div>
+                                )}
+                            </div>
+                        )}
 {activeList.type === "Weekly" ? (
     <WeeklyView
         tasks={activeList.fullTasks}
@@ -1703,23 +1719,27 @@ return (
             </div>
         ))}
     </div>
-) : activeList.fullTasks.length === 0 ? (
-    <p className="text-xl text-gray-500 text-center">
+) : openTasks.length === 0 ? (
+    <p className="py-12 text-center text-base-content/50">
         {t("planner.emptyTasks")}
     </p>
 ) : (
-    <div className="flex flex-col gap-3 w-full min-w-0 max-h-[65vh] overflow-y-auto pr-3 items-center">
-        {[...activeList.fullTasks]
-            .sort((a, b) => a.position - b.position)
-            .map(task => (
-                <div
-                    key={task.id}
-                    className="flex flex-row items-center gap-3 w-4/5 min-w-0"
-                >
-                    <div
-                        draggable
+    <div className="flex w-full min-w-0 flex-col gap-3">
+        <div className="flex items-center gap-3 text-sm text-base-content/60">
+            <progress className="progress progress-success w-full" value={doneCount} max={openTasks.length} />
+            <span className="shrink-0 tabular-nums">{t("planner.progress", { done: doneCount, total: openTasks.length })}</span>
+        </div>
+        <ul className="flex max-h-[65vh] w-full flex-col gap-2 overflow-y-auto pr-1">
+            {[...openTasks]
+                .sort((a, b) => a.position - b.position)
+                .map(task => (
+                    <li
+                        key={task.id}
+                        draggable={canEdit && editingTaskId !== task.id}
                         onDragStart={() => handleDragStart(task.id)}
                         onDragOver={(e) => {
+                            if (!canEdit)
+                                return;
                             e.preventDefault();
                             setHoveredTaskId(task.id);
                         }}
@@ -1729,84 +1749,82 @@ return (
                             setDraggedTaskId(null);
                             setHoveredTaskId(null);
                         }}
-                        className={`flex items-center justify-between gap-4 p-3 border rounded-lg w-4/5 min-w-0 shrink-0 cursor-grab transition-all duration-200 ${
-                            draggedTaskId === task.id
-                                ? "opacity-40"
-                                : "opacity-100"
+                        className={`group flex min-w-0 items-center gap-3 rounded-lg border bg-base-100 p-3 shadow-sm transition-all ${
+                            canEdit ? "cursor-grab" : ""
                         } ${
-                            hoveredTaskId === task.id &&
-                            draggedTaskId !== task.id
-                                ? "border-green-500 bg-green-500/20 scale-[1.01]"
-                                : ""
-                        }`}
+                            hoveredTaskId === task.id && draggedTaskId !== task.id
+                                ? "border-green-500 bg-green-500/10"
+                                : "border-base-content/10 hover:border-primary/40"
+                        } ${draggedTaskId === task.id ? "opacity-40" : ""}`}
                     >
-                        <div className="flex-1 min-w-0">
-                            {editingTaskId === task.id ? (
-                                <input
-                                    type="text"
-                                    value={newTitleTask}
-                                    className="w-full min-w-0 px-0 py-1 text-base sm:text-xl font-semibold bg-transparent border-0 border-b border-blue-500 outline-none"
-                                    onChange={(event) =>
-                                        setNewTitleTask(event.target.value)
-                                    }
-                                    onKeyDown={pressEnterTaskUpdate}
-                                    autoFocus
-                                />
-                            ) : (
-                                <h3
-                                    className={`txt text-base sm:text-xl font-semibold break-words ${
-                                        task.status
-                                            ? "line-through text-gray-400"
-                                            : ""
-                                    }`}
-                                >
-                                    {task.title}
-                                </h3>
-                            )}
-                        </div>
+                        {canEdit && <GripVertical aria-hidden="true" size={16} className="shrink-0 text-base-content/30" />}
 
                         <button
                             type="button"
                             onClick={() => toggleTaskStatus(task.id)}
+                            disabled={!canEdit}
                             aria-pressed={task.status}
-                            className={`shrink-0 w-7 h-7 rounded-md border-2 flex items-center justify-center ${
+                            aria-label={t("plannerPage.weekly.toggle", { title: task.title })}
+                            className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors disabled:cursor-default ${
                                 task.status
-                                    ? "bg-green-500 border-green-500 text-white"
-                                    : "bg-white border-gray-400 hover:border-green-500"
+                                    ? "border-green-500 bg-green-500 text-white"
+                                    : "border-base-content/30 bg-base-100 hover:border-green-500"
                             }`}
                         >
-                            {task.status && (
-                                <span className="text-sm font-bold">✓</span>
-                            )}
+                            {task.status && <span className="text-xs font-bold">✓</span>}
                         </button>
-                    </div>
 
-                    {canEdit && (
-                        <div className="flex shrink-0 gap-1">
-                            <button
-                                type="button"
-                                onClick={() => updateTask(task)}
-                                className="btn btn-ghost btn-sm btn-square"
-                                title={t("planner.update")}
-                                aria-label={`${t("planner.update")}: ${task.title}`}
-                            >
-                                <Pencil size={18} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => deleteTask(task.id)}
-                                className="btn btn-ghost btn-sm btn-square text-error"
-                                title={t("planner.delete")}
-                                aria-label={`${t("planner.delete")}: ${task.title}`}
-                            >
-                                <Trash2 size={18} />
-                            </button>
+                        <div className="min-w-0 flex-1">
+                            {editingTaskId === task.id ? (
+                                <input
+                                    type="text"
+                                    value={newTitleTask}
+                                    className="w-full min-w-0 border-0 border-b border-primary bg-transparent px-0 py-1 text-base font-semibold outline-none"
+                                    onChange={(event) => setNewTitleTask(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Escape")
+                                            setEditingTaskId(null);
+                                        else
+                                            void pressEnterTaskUpdate(event);
+                                    }}
+                                    aria-label={`${t("planner.update")}: ${task.title}`}
+                                    autoFocus
+                                />
+                            ) : (
+                                <span className={`txt block break-words text-base font-semibold ${task.status ? "text-base-content/40 line-through" : ""}`}>
+                                    {task.title}
+                                </span>
+                            )}
                         </div>
-                    )}
-                </div>
-            ))}
+
+                        {canEdit && (
+                            <div className="flex shrink-0 gap-1 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                                <button
+                                    type="button"
+                                    onClick={() => updateTask(task)}
+                                    className="btn btn-ghost btn-sm btn-square"
+                                    title={t("planner.update")}
+                                    aria-label={`${t("planner.update")}: ${task.title}`}
+                                >
+                                    <Pencil size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => deleteTask(task.id)}
+                                    className="btn btn-ghost btn-sm btn-square text-error"
+                                    title={t("planner.delete")}
+                                    aria-label={`${t("planner.delete")}: ${task.title}`}
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+                        )}
+                    </li>
+                ))}
+        </ul>
     </div>
 )}
+
 {showTaskDetails && selectedTask && (
     <TaskDetails
         task={selectedTask}
