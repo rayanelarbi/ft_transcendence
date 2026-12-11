@@ -25,6 +25,15 @@ model User {
   verificationTokens    EmailVerificationToken[]
   emailChangeTokens     EmailChangeToken[]
 
+  // Two-factor authentication (see service/twoFactor.ts)
+  twoFactorEmail        Boolean @default(false)
+  // Secret of the authenticator app. Saved by the setup, used once totpEnabled is true.
+  totpSecret            String?
+  totpEnabled           Boolean @default(false)
+  // Last 30-second step accepted, so that a TOTP code cannot be used twice
+  totpLastStep          Int?
+  twoFactorChallenges   TwoFactorChallenge[]
+
   conversationMembers    ConversationMember[]
   sentMessages           Message[]
   blocksGiven            Block[]              @relation("BlocksGiven")
@@ -168,6 +177,22 @@ model EmailChangeToken {
   expiresAt TimestamptzJsDate
   usedAt    TimestamptzJsDate?
   createdAt TimestamptzJsDate  @default(now())
+}
+
+// Second step of a sign-in: created once the password (or 42) is checked, for an account
+// with two-factor authentication. Its token is in a cookie; the session starts when it is used.
+model TwoFactorChallenge {
+  id              Int                @id @default(autoincrement())
+  userId          Int
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash       String             @unique
+  emailCodeHash   String?
+  emailCodeSentAt TimestamptzJsDate?
+  emailCodesSent  Int                @default(0)
+  attempts        Int                @default(0)
+  expiresAt       TimestamptzJsDate
+  usedAt          TimestamptzJsDate?
+  createdAt       TimestamptzJsDate  @default(now())
 }
 
 model PasswordResetToken {
