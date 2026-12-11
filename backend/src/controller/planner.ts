@@ -49,7 +49,6 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             allowedToModify:[decoded.id],
             allowedToRead:[decoded.id]
         }
-        console.log("///////// input for type is: ", newList.type);
         const list= await Service.createList(app, newList);
         return rep.code(201).send({
             message: "List created successfully",
@@ -83,16 +82,11 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
     try{
         const userId= req.user.id;
         const userList=  await Service.getListsAllowed(app, userId);
-        // const userList= await Service.getListsByUserId(app, userId);
-
-        // const test = await Service.getListsAllowed(app, userId);
-        // console.log("/////// test query is: ", test);
 
         const listsWithTasks = await Promise.all(userList.map(async (list) => {
                 const tasks = await getListTasks(app,[...(list.tasks ?? [])]);
             return {...list,fullTasks: tasks};
         }));
-        // console.log("Return of getList:\n", listsWithTasks);
         return rep.code(200).send({id:userId,list:listsWithTasks});
     }
     catch(error){
@@ -305,7 +299,6 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
     try {
         const id= req.body.id
         const newTask = req.body.task
-        console.log("UPDATE TASK BODY:", JSON.stringify(req.body, null, 2));
         if (!id || !newTask) {
         return rep.code(400).send({
             message: "Missing task ID or task data."
@@ -323,7 +316,6 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
             column: newTask.column,
             ownerId: newTask.ownerId,
         })
-        // console.log("MUTATION RESULT:", JSON.stringify(result, null, 2));
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error updating task: No task found.")
         if (before && before.status !== result.value.status)
@@ -373,7 +365,6 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
     try {
         const username = req.body.invited;
         const listId = req.body.id;
-        // console.log("username and listId is: ", username, listId);
         const list = await Service.getListById(app, listId)
         if (!list)
             return rep.code(404).send({message: "Error invite: List not found."})
@@ -520,8 +511,6 @@ export async function sendPlanner(
 
         const usernameT = req.body.recipientUsername;
         const receiverT = await Service.searcheUserByUsername(app, username);
-        // console.log("Username reçu :", usernameT);
-        // console.log("Destinataire trouvé :", receiverT?.username);
 
         const sender = await Service.getUserById(app, senderId);
         const receiver = await Service.searcheUserByUsername(app, username);

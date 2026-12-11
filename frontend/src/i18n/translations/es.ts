@@ -823,7 +823,7 @@ const es = {
       "update": "Modificar",
       "allRightsReserved": "Todos los derechos reservados",
       "privacyPolicy": "Política de privacidad",
-      "termsOfUse": "Términos de uso",
+      "termsOfUse": "Términos de servicio",
       "about": "Acerca de",
       "close": "Cerrar"
     },

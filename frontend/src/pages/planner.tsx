@@ -562,9 +562,8 @@ async function closeTaskDetails() {
                 setActiveList(newLists[index]);
             }
             setIsEditingTitle(false);
-            console.log("finishjed changing title");
         } catch (error) {
-            console.log(error)
+            alert(error);
         }
     }
 
@@ -595,7 +594,6 @@ async function closeTaskDetails() {
             if(!response.ok)
                 throw new Error("Could not delete list.")
 
-            console.log("list id have been deleted:",activeId)
             const updatedList = userList.filter(item => item.id !== activeId);
             setActiveList(guardPage)
             setList(updatedList)
@@ -968,7 +966,6 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
             throw new Error("Error while completing task.");
 
         const updatedTask = await response.json()
-        console.log(updatedTask)
         setActiveList(prev => {
         if (!prev) return prev;
 
@@ -980,7 +977,7 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
     });
         
     } catch (error) {
-        console.log(error)
+        alert(error)
     }
 };
 
@@ -1769,9 +1766,8 @@ return (
             canEdit={canEdit}
             onClose={() => setShowListPermissions(false)}
             onPermissionChange={handlePermissionChange}
-            onPrivateChange={(isPrivate) => {
-                console.log(isPrivate);
-            }}
+            onPrivateChange={(isPrivate) => { !isPrivate}
+            }
         />
     </div>
 )}
