@@ -1,0 +1,308 @@
+import bcrypt from 'bcrypt'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { login } from '../src/controller/auth.ts'
+import * as tfa from '../src/controller/twoFactor.ts'
+import * as authService from '../src/service/auth.ts'
+import * as tfaService from '../src/service/twoFactor.ts'
+import * as mail from '../src/service/mail.ts'
+import { generate } from 'otplib'
+import { generateTotpSecret } from '../src/service/totp.ts'
+import { hashToken } from '../src/service/token.ts'
+
+vi.mock('../src/service/auth.ts')
+vi.mock('../src/service/mail.ts')
+vi.mock('../src/service/analytics.ts')
+// Only the database functions are faked; enabledMethods and the limits stay real
+vi.mock('../src/service/twoFactor.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/service/twoFactor.ts')>()
+  const faked = Object.fromEntries(Object.entries(real).map(([name, value]) => [name, typeof value === 'function' ? vi.fn() : value]))
+  return { ...faked, enabledMethods: real.enabledMethods }
+})
+
+const SECRET = generateTotpSecret()
+const currentCode = () => generate({ secret: SECRET })
+const PASSWORD = 'correct-password'
+const PASSWORD_HASH = bcrypt.hashSync(PASSWORD, 4)
+const SESSION = 'current-session'
+
+const app = {
+  jwt: { sign: () => 'signed-jwt' },
+  config: { FRONTEND_URL: 'https://peerly.test' },
+} as never
+
+const baseUser = {
+  id: 7,
+  email: 'ada@peerly.test',
+  username: 'ada',
+  password: PASSWORD_HASH,
+  emailVerified: true,
+  sessionToken: SESSION,
+  twoFactorEmail: false,
+  totpEnabled: false,
+  totpSecret: null as string | null,
+  totpLastStep: null as number | null,
+}
+
+// Records what the controller answers
+function fakeReply() {
+  const reply = {
+    status: 0,
+    body: undefined as unknown,
+    cookies: [] as string[],
+    cleared: [] as string[],
+    code(status: number) { reply.status = status; return reply },
+    send(body?: unknown) { reply.body = body; return reply },
+    setCookie(name: string) { reply.cookies.push(name); return reply },
+    clearCookie(name: string) { reply.cleared.push(name); return reply },
+  }
+  return reply
+}
+
+const challenge = { id: 3, userId: 7, attempts: 0, emailCodeHash: null as string | null, emailCodeSentAt: null as Date | null, emailCodesSent: 0 }
+const withChallenge = (body: object = {}) => ({ cookies: { [tfa.CHALLENGE_COOKIE]: 'challenge-token' }, body }) as never
+const withSession = (body: object = {}) => ({ user: { id: 7, sessionToken: SESSION }, body }) as never
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+describe('login', () => {
+  it('starts a challenge instead of a session when two-factor authentication is on', async () => {
+    vi.mocked(authService.getUserByEmail).mockResolvedValue({ ...baseUser, totpEnabled: true, twoFactorEmail: true } as never)
+    const reply = fakeReply()
+    await login(app, { body: { email: baseUser.email, password: PASSWORD } } as never, reply as never)
+
+    expect(reply.status).toBe(200)
+    expect(reply.body).toMatchObject({ twoFactor: { methods: ['totp', 'email'] } })
+    expect(reply.cookies).toEqual([tfa.CHALLENGE_COOKIE])
+    expect(authService.startSession).not.toHaveBeenCalled()
+    const [, userId, tokenHash] = vi.mocked(tfaService.createChallenge).mock.calls[0]
+    expect(userId).toBe(7)
+    expect(tokenHash).toMatch(/^[0-9a-f]{64}$/)
+  })
+
+  it('asks nothing more of a wrong password', async () => {
+    vi.mocked(authService.getUserByEmail).mockResolvedValue({ ...baseUser, totpEnabled: true } as never)
+    const reply = fakeReply()
+    await login(app, { body: { email: baseUser.email, password: 'wrong' } } as never, reply as never)
+
+    expect(reply.status).toBe(401)
+    expect(tfaService.createChallenge).not.toHaveBeenCalled()
+  })
+
+  it('signs in directly without two-factor authentication', async () => {
+    vi.mocked(authService.getUserByEmail).mockResolvedValue(baseUser as never)
+    const reply = fakeReply()
+    await login(app, { body: { email: baseUser.email, password: PASSWORD } } as never, reply as never)
+
+    expect(reply.status).toBe(202)
+    expect(tfaService.createChallenge).not.toHaveBeenCalled()
+  })
+})
+
+describe('verify', () => {
+  const totpUser = { ...baseUser, totpEnabled: true, totpSecret: SECRET }
+
+  it('refuses a request without a valid challenge', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue(null)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: '123456' }), reply as never)
+
+    expect(reply.status).toBe(401)
+    expect(reply.cleared).toContain(tfa.CHALLENGE_COOKIE)
+    expect(reply.cookies).toEqual([])
+  })
+
+  it('starts the session with a valid TOTP code', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.completeChallenge).mockResolvedValue(totpUser as never)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: await currentCode() }), reply as never)
+
+    expect(reply.status).toBe(202)
+    expect(reply.cookies).toEqual(['sessionToken42', 'refreshToken42'])
+    expect(reply.cleared).toContain(tfa.CHALLENGE_COOKIE)
+    const [, challengeId, proof] = vi.mocked(tfaService.completeChallenge).mock.calls[0]
+    expect(challengeId).toBe(challenge.id)
+    expect(proof).toEqual({ method: 'totp', step: expect.any(Number) })
+  })
+
+  it('counts a wrong code and says how many attempts are left', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: '000000' }), reply as never)
+
+    expect(reply.status).toBe(400)
+    expect(reply.body).toMatchObject({ attemptsLeft: 4 })
+    expect(tfaService.completeChallenge).not.toHaveBeenCalled()
+    expect(reply.cookies).toEqual([])
+  })
+
+  it('ends the sign-in at the last failed attempt', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 5 } as never)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: '000000' }), reply as never)
+
+    expect(reply.status).toBe(401)
+    expect(reply.cleared).toContain(tfa.CHALLENGE_COOKIE)
+  })
+
+  it('counts a code the database refuses (already used) as a failure', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.completeChallenge).mockResolvedValue(null)
+    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: await currentCode() }), reply as never)
+
+    expect(reply.status).toBe(400)
+    expect(reply.cookies).toEqual([])
+  })
+
+  it('checks an email code against the hash of the challenge', async () => {
+    const emailUser = { ...baseUser, twoFactorEmail: true }
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: hashToken('482913') }, user: emailUser } as never)
+    vi.mocked(tfaService.completeChallenge).mockResolvedValue(emailUser as never)
+    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
+
+    const wrong = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'email', code: '482914' }), wrong as never)
+    expect(wrong.status).toBe(400)
+
+    const right = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'email', code: '482913' }), right as never)
+    expect(right.status).toBe(202)
+  })
+
+  it('refuses a method the user has not enabled', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: hashToken('482913') }, user: totpUser } as never)
+    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'email', code: '482913' }), reply as never)
+
+    expect(reply.status).toBe(400)
+    expect(tfaService.completeChallenge).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendEmailCode', () => {
+  const emailUser = { ...baseUser, twoFactorEmail: true }
+
+  it('emails a new code and keeps only its hash', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
+    const reply = fakeReply()
+    await tfa.sendEmailCode(app, withChallenge({ language: 'fr' }), reply as never)
+
+    expect(reply.status).toBe(204)
+    const [, to, , code, language] = vi.mocked(mail.sendTwoFactorCode).mock.calls[0]
+    expect(to).toBe(emailUser.email)
+    expect(language).toBe('fr')
+    expect(vi.mocked(tfaService.setEmailCode).mock.calls[0]).toEqual([app, challenge.id, hashToken(code), 1])
+  })
+
+  it('waits 30 seconds between two codes', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeSentAt: new Date(Date.now() - 5000), emailCodesSent: 1 }, user: emailUser } as never)
+    const reply = fakeReply()
+    await tfa.sendEmailCode(app, withChallenge(), reply as never)
+
+    expect(reply.status).toBe(429)
+    expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
+  })
+
+  it('sends at most 3 codes per sign-in', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeSentAt: new Date(0), emailCodesSent: 3 }, user: emailUser } as never)
+    const reply = fakeReply()
+    await tfa.sendEmailCode(app, withChallenge(), reply as never)
+
+    expect(reply.status).toBe(429)
+  })
+
+  it('sends nothing for an account without the email method', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: { ...baseUser, totpEnabled: true } } as never)
+    const reply = fakeReply()
+    await tfa.sendEmailCode(app, withChallenge(), reply as never)
+
+    expect(reply.status).toBe(400)
+    expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
+  })
+})
+
+describe('settings', () => {
+  beforeEach(() => {
+    vi.mocked(authService.getUserById).mockResolvedValue(baseUser as never)
+  })
+
+  it('refuses a session that was replaced meanwhile', async () => {
+    vi.mocked(authService.getUserById).mockResolvedValue({ ...baseUser, sessionToken: 'other' } as never)
+    const reply = fakeReply()
+    await tfa.totpSetup(app, withSession({ currentPassword: PASSWORD }), reply as never)
+
+    expect(reply.status).toBe(401)
+  })
+
+  it('needs the password to start the authenticator setup', async () => {
+    const reply = fakeReply()
+    await tfa.totpSetup(app, withSession({ currentPassword: 'wrong' }), reply as never)
+
+    expect(reply.status).toBe(403)
+    expect(tfaService.saveTotpSecret).not.toHaveBeenCalled()
+  })
+
+  it('saves the secret and returns it with its QR link', async () => {
+    vi.mocked(tfaService.saveTotpSecret).mockResolvedValue(baseUser as never)
+    const reply = fakeReply()
+    await tfa.totpSetup(app, withSession({ currentPassword: PASSWORD }), reply as never)
+
+    expect(reply.status).toBe(200)
+    const { secret, uri } = reply.body as { secret: string; uri: string }
+    expect(uri).toContain(`secret=${secret}`)
+    expect(vi.mocked(tfaService.saveTotpSecret).mock.calls[0][3]).toBe(secret)
+  })
+
+  it('turns TOTP on with a code from the app', async () => {
+    vi.mocked(authService.getUserById).mockResolvedValue({ ...baseUser, totpSecret: SECRET } as never)
+    vi.mocked(tfaService.enableTotp).mockResolvedValue(baseUser as never)
+    const reply = fakeReply()
+    await tfa.totpConfirm(app, withSession({ code: await currentCode() }), reply as never)
+
+    expect(reply.status).toBe(204)
+    expect(tfaService.enableTotp).toHaveBeenCalledOnce()
+  })
+
+  it('refuses a wrong confirmation code', async () => {
+    vi.mocked(authService.getUserById).mockResolvedValue({ ...baseUser, totpSecret: SECRET } as never)
+    const reply = fakeReply()
+    await tfa.totpConfirm(app, withSession({ code: '000000' }), reply as never)
+
+    expect(reply.status).toBe(400)
+    expect(tfaService.enableTotp).not.toHaveBeenCalled()
+  })
+
+  it('emails the owner when two-factor authentication ends up off', async () => {
+    vi.mocked(tfaService.disableMethod).mockResolvedValue(baseUser as never)
+    const reply = fakeReply()
+    await tfa.disable(app, withSession({ method: 'email', currentPassword: PASSWORD, language: 'es' }), reply as never)
+
+    expect(reply.status).toBe(204)
+    expect(mail.sendTwoFactorDisabledEmail).toHaveBeenCalledOnce()
+  })
+
+  it('sends no email while another method is still on', async () => {
+    vi.mocked(tfaService.disableMethod).mockResolvedValue({ ...baseUser, totpEnabled: true } as never)
+    const reply = fakeReply()
+    await tfa.disable(app, withSession({ method: 'email', currentPassword: PASSWORD }), reply as never)
+
+    expect(reply.status).toBe(204)
+    expect(mail.sendTwoFactorDisabledEmail).not.toHaveBeenCalled()
+  })
+
+  it('needs the password to turn a method off', async () => {
+    const reply = fakeReply()
+    await tfa.disable(app, withSession({ method: 'totp', currentPassword: 'wrong' }), reply as never)
+
+    expect(reply.status).toBe(403)
+    expect(tfaService.disableMethod).not.toHaveBeenCalled()
+  })
+})
