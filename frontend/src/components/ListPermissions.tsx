@@ -26,7 +26,8 @@ type ListPermissionsProps = {
         checked: boolean
     ) => void;
 
-    onPrivateChange: (isPrivate: boolean) => void;
+    // No toggle when left out: lists have no private/public switch on the server yet
+    onPrivateChange?: (isPrivate: boolean) => void;
 };
 
 function ListPermissions({
@@ -124,6 +125,7 @@ function ListPermissions({
                 </div>
 
                 {/* PRIVATE LIST */}
+                {onPrivateChange && (
                 <div className="flex items-center justify-between mt-2">
 
                     <div>
@@ -148,6 +150,7 @@ function ListPermissions({
                     />
 
                 </div>
+                )}
 
             </div>
 
