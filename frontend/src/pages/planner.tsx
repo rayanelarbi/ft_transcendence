@@ -12,6 +12,7 @@ import TaskDetails from "../components/TaskDetails";
 import ImportExportModal from "../components/ImportExportModal";
 import { useTranslation } from "react-i18next";
 import PrivacyPolicy from "../components/PrivacyPolicy";
+import type { PlannerTask } from "../types/planner";
 import TermsOfUse from "../components/TermsOfUse";
 
 type AuthorizedUser = {
@@ -19,20 +20,7 @@ type AuthorizedUser = {
     username: string;
 };
 
-type Task = {
-    id: number;
-    plannerId: number;
-    title: string;
-    desc: string;
-    status: boolean;
-    position: number;
-    column: "todo" | "progress" | "done" | "none";
-
-    ownerId: number | null;
-    owner: string | null;
-    createdAt: string;
-    dueDate?: string | null; // collab: the day of the task on a Weekly list
-};
+type Task = PlannerTask;
 
 type listResponse ={
   id: number,
@@ -736,6 +724,14 @@ async function closeTaskDetails() {
         }, [showNewList]);
     
     // collab: the list as the server has it, after another user's move won
+    // Changes the tasks of the open list in both copies (the open list and the
+    // sidebar's). Functional: several changes in a row each see the previous one.
+    function updateOpenTasks(change: (tasks: Task[]) => Task[]) {
+        const listId = activeList.id;
+        setActiveList(prev => prev.id === listId ? { ...prev, fullTasks: change(prev.fullTasks) } : prev);
+        setList(prev => prev.map(list => list.id === listId ? { ...list, fullTasks: change(list.fullTasks) } : list));
+    }
+
     function showServerTasks(tasks: Task[]) {
         setActiveList(prev => ({...prev, fullTasks: tasks}));
         setList(prev => prev.map(list => list.id === activeList.id ? {...list, fullTasks: tasks} : list));
@@ -1597,34 +1593,19 @@ return (
         onToggle={toggleTaskStatus}
         onDelete={deleteTask}
         onDated={(taskId, dueDate) =>
-            showServerTasks(
-            activeList.fullTasks.map(task =>
-                task.id === taskId
-                ? { ...task, dueDate }
-                : task
-                )
-            )
+            updateOpenTasks(tasks => tasks.map(task =>
+                task.id === taskId ? { ...task, dueDate } : task
+            ))
         }
         onConflict={() => setReloadKey(key => key + 1)}
         onCreateTask={createWeeklyTask}
         onUpdateTask={updateWeeklyTask}
         canEdit={canEdit}
         onReordered={(reorderedTasks) => {
-        const updatedTasks = activeList.fullTasks.map(task => {
-            const reordered = reorderedTasks.find(t => t.id === task.id)
-            return reordered ? { ...task, position: reordered.position } : task
-        })
-
-        setActiveList(prev => ({
-            ...prev,
-            fullTasks: updatedTasks
-        }))
-
-        setList(prev => prev.map(list =>
-            list.id === activeList.id
-            ? { ...list, fullTasks: updatedTasks }
-            : list
-        ))
+            const positions = new Map(reorderedTasks.map(task => [task.id, task.position]));
+            updateOpenTasks(tasks => tasks.map(task =>
+                positions.has(task.id) ? { ...task, position: positions.get(task.id)! } : task
+            ));
         }}
     />
 ) : activeList.type === "Kanban" ? (
