@@ -1,6 +1,8 @@
 import { type FastifyPluginAsync } from 'fastify'
 import * as controller from '../../controller/auth.ts'
 import * as forms from '../../schema/auth.ts'
+import * as tfa from '../../controller/twoFactor.ts'
+import * as tfaForms from '../../schema/twoFactor.ts'
 
 const authRoutes: FastifyPluginAsync = async (app) => {
   // Every route that sends an email
@@ -24,6 +26,19 @@ const authRoutes: FastifyPluginAsync = async (app) => {
   app.get('/me', { onRequest: [app.authenticate] }, (req, rep) => controller.checkConection(app, req, rep));
   app.get('/intra', (req, rep) => controller.intraRedirect(app, req, rep));
   app.get<forms.IntraCallbackRoute>('/intra/callback', (req, rep) => controller.intraCallback(app, req, rep));
+
+  // Two-factor authentication. Sign-in: the challenge of the cookie set by /login or the 42 callback.
+  // Each challenge also has its own limits (attempts, email codes); these are per address.
+  const checkLimit = { rateLimit: { max: 10, timeWindow: '15 minutes' } };
+  app.get<tfaForms.ChallengeRoute>('/2fa/challenge', (req, rep) => tfa.getChallenge(app, req, rep));
+  app.post<tfaForms.SendEmailCodeRoute>('/2fa/email_code', { schema: tfaForms.SendEmailCodeSchema, config: emailRateLimit }, (req, rep) => tfa.sendEmailCode(app, req, rep));
+  app.post<tfaForms.VerifyRoute>('/2fa/verify', { schema: tfaForms.VerifySchema, config: { rateLimit: { max: 30, timeWindow: '15 minutes' } } }, (req, rep) => tfa.verify(app, req, rep));
+  // Settings
+  app.get<tfaForms.StatusRoute>('/2fa', { onRequest: [app.authenticate] }, (req, rep) => tfa.status(app, req, rep));
+  app.post<tfaForms.TotpSetupRoute>('/2fa/totp/setup', { schema: tfaForms.PasswordSchema, onRequest: [app.authenticate], config: checkLimit }, (req, rep) => tfa.totpSetup(app, req, rep));
+  app.post<tfaForms.TotpConfirmRoute>('/2fa/totp/confirm', { schema: tfaForms.TotpConfirmSchema, onRequest: [app.authenticate], config: checkLimit }, (req, rep) => tfa.totpConfirm(app, req, rep));
+  app.post<tfaForms.EnableEmailRoute>('/2fa/email/enable', { schema: tfaForms.PasswordSchema, onRequest: [app.authenticate], config: checkLimit }, (req, rep) => tfa.enableEmail(app, req, rep));
+  app.post<tfaForms.DisableRoute>('/2fa/disable', { schema: tfaForms.DisableSchema, onRequest: [app.authenticate], config: checkLimit }, (req, rep) => tfa.disable(app, req, rep));
 }
 
 export default authRoutes

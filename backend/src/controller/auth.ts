@@ -36,7 +36,7 @@ const REFRESH_COOKIE = 'refreshToken42';
 const REFRESH_COOKIE_PATH = '/auth';
 type User = Omit<AuthToken, 'sessionToken'>;
 
-const cookieOptions = {
+export const cookieOptions = {
     httpOnly: true,
     secure: 'auto',
     sameSite: 'lax',
@@ -65,14 +65,14 @@ async function generateTokens(app: FastifyInstance, user: User, rep: FastifyRepl
     setSessionCookies(app, user, session, rep);
 }
 
-function newSession()
+export function newSession()
 {
     const refreshToken = crypto.randomBytes(64).toString('hex');
     return { refreshToken, tokenHashed: hashToken(refreshToken) };
 }
 
 // Sends the cookies of a session already saved in the database
-function setSessionCookies(app: FastifyInstance, user: User, { refreshToken, tokenHashed }: ReturnType<typeof newSession>, rep: FastifyReply)
+export function setSessionCookies(app: FastifyInstance, user: User, { refreshToken, tokenHashed }: ReturnType<typeof newSession>, rep: FastifyReply)
 {
     rep.setCookie(SESSION_COOKIE, app.jwt.sign(getPayload(user, tokenHashed)), {
         ...cookieOptions,
