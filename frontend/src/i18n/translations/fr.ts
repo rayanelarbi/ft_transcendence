@@ -540,6 +540,8 @@ const fr = {
         sessionDescription: 'Te déconnecter de Peerly sur cet appareil.',
         danger: 'Zone de danger',
         dangerDescription: 'Des actions irréversibles.',
+        "legal": "Informations légales",
+        "legalDescription": "Consultez les conditions d'utilisation et la politique de confidentialité de Peerly."
       },
       fields: {
         password: 'Mot de passe',
@@ -621,6 +623,7 @@ const fr = {
         viewPublicProfile: 'Voir le profil public',
         editProfile: 'Modifier le profil',
         signOut: 'Se déconnecter',
+        "view": "Consulter"
       },
     },
     analytics: {

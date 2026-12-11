@@ -16,6 +16,8 @@ import TimeBarChart from "../components/analytics/TimeBarChart";
 import { useAnalyticsLive } from "../hooks/useAnalyticsLive";
 import { downloadCsv, getAnalytics, type AnalyticsReport, type Filters } from "../services/analyticsApi";
 import { ApiError, isAbortError } from "../services/http";
+import PrivacyPolicy from "../components/PrivacyPolicy";
+import TermsOfUse from "../components/TermsOfUse";
 import {
   getCurrentUser,
   getCurrentUser42Stats,
@@ -39,6 +41,7 @@ function Analytics() {
   const [hasError, setHasError] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [hiddenSeries, setHiddenSeries] = useState<Record<string, boolean>>({});
+  const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
 
   // 42 source only if the account is linked to 42 (+ we get the projects for the pie)
   useEffect(() => {
@@ -174,6 +177,7 @@ function Analytics() {
   const intra = report?.sources.includes("intra") ?? false;
 
   return (
+    <div>
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -330,6 +334,73 @@ function Analytics() {
         </>
       )}
     </main>
+
+     <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+    
+                <p className="text-sm text-gray-400">
+                    © 2026 Peerly - {t("planner.allRightsReserved")}
+                </p>
+    
+                <div className="flex gap-5 text-sm">
+    
+                    <button
+                        type="button"
+                        onClick={() => setLegalPage("privacy")}
+                        className="hover:text-primary"
+                    >
+                        {t("planner.privacyPolicy")}
+                    </button>
+    
+                    <button
+                        type="button"
+                        onClick={() => setLegalPage("terms")}
+                        className="hover:text-primary"
+                    >
+                        {t("planner.termsOfUse")}
+                    </button>
+    
+                </div>
+            </div>
+        </footer>
+    
+        {legalPage && (
+            <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
+    
+                <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+    
+                    <div className="flex justify-between items-center p-5 border-b">
+    
+                        <h2 className="text-xl font-bold">
+                            {legalPage === "privacy"
+                                ? t("planner.privacyPolicy")
+                                : t("planner.termsOfUse")}
+                        </h2>
+    
+                        <button
+                            type="button"
+                            onClick={() => setLegalPage(null)}
+                            className="btn btn-ghost btn-sm"
+                        >
+                            ✕
+                        </button>
+    
+                    </div>
+    
+                    <div className="p-6 overflow-y-auto">
+    
+                        {legalPage === "privacy" ? (
+                            <PrivacyPolicy />
+                        ) : (
+                            <TermsOfUse />
+                        )}
+    
+                    </div>
+    
+                </div>
+            </div>
+        )}
+    </div>
   );
 }
 

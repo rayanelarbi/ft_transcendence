@@ -277,6 +277,41 @@ function Settings() {
           />
         </SettingsSection>
 
+
+        <SettingsSection
+          title={t("settingsPage.sections.legal")}
+          description={t("settingsPage.sections.legalDescription")}
+        >
+          <SettingsRow
+            icon={ShieldCheck}
+            label={t("planner.termsOfUse")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setLegalPage("terms")}
+              >
+                {t("settingsPage.actions.view")}
+              </button>
+            }
+          />
+
+          <SettingsRow
+            icon={ShieldCheck}
+            label={t("planner.privacyPolicy")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setLegalPage("privacy")}
+              >
+                {t("settingsPage.actions.view")}
+              </button>
+            }
+          />
+        </SettingsSection>
+
+
         <SettingsSection
           title={t("settingsPage.sections.session")}
           description={t("settingsPage.sections.sessionDescription")}

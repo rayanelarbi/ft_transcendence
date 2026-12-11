@@ -540,6 +540,8 @@ const en = {
         sessionDescription: 'Sign out of Peerly on this device.',
         danger: 'Danger zone',
         dangerDescription: 'Actions that cannot be undone.',
+        "legal": "Legal information",
+        "legalDescription": "Read Peerly's terms and privacy policy."
       },
       fields: {
         password: 'Password',
@@ -621,6 +623,7 @@ const en = {
         viewPublicProfile: 'View public profile',
         editProfile: 'Edit profile',
         signOut: 'Sign out',
+        "view": "View"
       },
     },
     analytics: {

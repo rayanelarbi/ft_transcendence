@@ -24,7 +24,7 @@ const en: LegalContent = {
 		sections: [
 			{
 				heading: 'Publisher and data controller',
-				body: 'Peerly is a non-commercial academic project published by the 42 students rlarbi, boschwie, alrey, eperrier and sben-has for ft_transcendence at 42 Nice. This team jointly determines how data is processed in the evaluation instance. There is no separate company or commercial publisher.',
+				body: 'Peerly is a non-commercial academic project published by the 42 students rlarbi, boschwie, eperrier and sben-has for ft_transcendence at 42 Nice. This team jointly determines how data is processed in the evaluation instance. There is no separate company or commercial publisher.',
 			},
 			{
 				heading: 'Data we collect',
@@ -75,7 +75,7 @@ const en: LegalContent = {
 			},
 		],
 		contactLabel: 'Contact the project team',
-		contactText: '42 Intra: rlarbi, boschwie, alrey, eperrier, sben-has',
+		contactText: '42 Intra: rlarbi, boschwie, eperrier, sben-has',
 	},
 	terms: {
 		meta: 'Version 1.0 · Effective December 1, 2026',
@@ -129,7 +129,7 @@ const en: LegalContent = {
 			},
 		],
 		contactLabel: 'Contact the project team',
-		contactText: '42 Intra: rlarbi, boschwie, alrey, eperrier, sben-has',
+		contactText: '42 Intra: rlarbi, boschwie, eperrier, sben-has',
 	},
 }
 
@@ -140,7 +140,7 @@ const fr: LegalContent = {
 		sections: [
 			{
 				heading: 'Éditeur et responsable du traitement',
-				body: 'Peerly est un projet étudiant non commercial édité par les étudiants 42 rlarbi, boschwie, alrey, eperrier et sben-has dans le cadre de ft_transcendence à 42 Nice. Cette équipe détermine conjointement le traitement des données de l’instance d’évaluation. Il n’existe aucune société ni aucun éditeur commercial distinct.',
+				body: 'Peerly est un projet étudiant non commercial édité par les étudiants 42 rlarbi, boschwie, eperrier et sben-has dans le cadre de ft_transcendence à 42 Nice. Cette équipe détermine conjointement le traitement des données de l’instance d’évaluation. Il n’existe aucune société ni aucun éditeur commercial distinct.',
 			},
 			{
 				heading: 'Données collectées',
@@ -191,7 +191,7 @@ const fr: LegalContent = {
 			},
 		],
 		contactLabel: 'Contacter l’équipe du projet',
-		contactText: 'Intra 42 : rlarbi, boschwie, alrey, eperrier, sben-has',
+		contactText: 'Intra 42 : rlarbi, boschwie, eperrier, sben-has',
 	},
 	terms: {
 		meta: 'Version 1.0 · En vigueur au 1er décembre 2026',
@@ -245,7 +245,7 @@ const fr: LegalContent = {
 			},
 		],
 		contactLabel: 'Contacter l’équipe du projet',
-		contactText: 'Intra 42 : rlarbi, boschwie, alrey, eperrier, sben-has',
+		contactText: 'Intra 42 : rlarbi, boschwie, eperrier, sben-has',
 	},
 }
 
@@ -256,7 +256,7 @@ const es: LegalContent = {
 		sections: [
 			{
 				heading: 'Editor y responsable del tratamiento',
-				body: 'Peerly es un proyecto académico no comercial publicado por los estudiantes de 42 rlarbi, boschwie, alrey, eperrier y sben-has para ft_transcendence en 42 Nice. El equipo determina conjuntamente cómo se tratan los datos en la instancia de evaluación. No existe una empresa ni un editor comercial independiente.',
+				body: 'Peerly es un proyecto académico no comercial publicado por los estudiantes de 42 rlarbi, boschwie, eperrier y sben-has para ft_transcendence en 42 Nice. El equipo determina conjuntamente cómo se tratan los datos en la instancia de evaluación. No existe una empresa ni un editor comercial independiente.',
 			},
 			{
 				heading: 'Datos que recopilamos',
@@ -307,7 +307,7 @@ const es: LegalContent = {
 			},
 		],
 		contactLabel: 'Contactar con el equipo del proyecto',
-		contactText: 'Intra 42: rlarbi, boschwie, alrey, eperrier, sben-has',
+		contactText: 'Intra 42: rlarbi, boschwie, eperrier, sben-has',
 	},
 	terms: {
 		meta: 'Versión 1.0 · En vigor desde el 1 de diciembre de 2026',
@@ -361,7 +361,7 @@ const es: LegalContent = {
 			},
 		],
 		contactLabel: 'Contactar con el equipo del proyecto',
-		contactText: 'Intra 42: rlarbi, boschwie, alrey, eperrier, sben-has',
+		contactText: 'Intra 42: rlarbi, boschwie, eperrier, sben-has',
 	},
 }
 
