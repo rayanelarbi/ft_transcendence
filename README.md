@@ -108,8 +108,9 @@ backend. The 42 Redirect URI, `CALLBACK_URL`, `FRONTEND_URL` and cookies are the
 the same as in the production stack. Mailpit captures development emails at
 <http://localhost:8025>.
 
-Once either stack is running, `make seed` creates the test users `alice`, `bob`,
-`cedric` and the admin `admin` (`<name>@peerly.local`, password `12345678`).
+`make up-dev` also seeds the test users `alice`, `bob`, `cedric` and the admin
+`admin` (`<name>@peerly.local`, password `12345678`). With `make up`, run `make seed`
+once the stack is running. Seeding again is safe: it only creates or resets these users.
 
 ### Administration and Portainer
 
@@ -123,7 +124,12 @@ including through 42. Admins can then promote others from the panel.
 in both stacks. nginx lets only signed-in Peerly admins through (it asks the backend's
 `/admin/check`), then Portainer asks for its own login. On first start, open it within
 5 minutes to create the Portainer admin account; otherwise Portainer locks itself and
-needs `docker compose restart portainer`.
+needs `docker compose restart portainer`. The setup screen asks for a one-time setup
+token, printed in Portainer's logs at each start:
+
+```sh
+docker compose logs portainer | grep -o 'setup_token=[0-9a-f]*'
+```
 
 Portainer has the Docker socket, which means full control of Docker on the host. Its
 port is never published: keep it reachable only through the nginx admin check.

@@ -38,7 +38,7 @@ help:
 	@printf "\n$(BOLD)$(JADE)ft_transcendence$(RESET) $(DIM)development commands$(RESET)\n\n"
 	@printf "$(BOLD)Docker workflow$(RESET)\n"
 	@printf "  $(CYAN)make up$(RESET)                       Build and start the full stack\n"
-	@printf "  $(CYAN)make up-dev$(RESET)                   Start stack in hot-reload dev mode\n"
+	@printf "  $(CYAN)make up-dev$(RESET)                   Start stack in hot-reload dev mode (seeds test users)\n"
 	@printf "  $(CYAN)make watch-dev$(RESET)                Start Docker Compose watch/sync loop\n"
 	@printf "  $(CYAN)make down-dev$(RESET)                 Stop hot-reload dev stack\n"
 	@printf "  $(CYAN)make build$(RESET)                    Build Docker images without starting them\n"
@@ -84,6 +84,9 @@ up:
 up-dev:
 	@printf "$(ARROW) Starting the stack in hot-reload mode...\n"
 	@$(DEV_COMPOSE_CMD) up --build -d
+	@# The backend is healthy (migrated) here: frontend-dev waits for it. Seeding is idempotent,
+	@# so the test users always exist, even after the database volume was deleted.
+	@$(MAKE) seed
 	@printf "$(CHECK) Dev stack started. Frontend: $(BOLD)https://localhost:8443$(RESET)\n"
 
 watch-dev:
@@ -113,7 +116,7 @@ seed:
 	fi
 	@printf "$(ARROW) Seeding the database...\n"
 	@$(COMPOSE_CMD) exec backend npm run --silent seed
-	@printf "$(CHECK) Database seeded. Test users: alice, bob, cedric @peerly.local / 12345678\n"
+	@printf "$(CHECK) Database seeded. Test users: alice, bob, cedric, admin (@peerly.local / 12345678)\n"
 
 logs:
 	@$(COMPOSE_CMD) logs -f $(SERVICE)
