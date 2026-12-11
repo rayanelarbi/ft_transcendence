@@ -25,6 +25,9 @@ import { hashToken } from "../service/token.ts";
 import { syncIntraStats } from '../service/intraStats.ts'
 import { recordActivity } from '../service/analytics.ts'
 import { syncIntraHistory } from '../service/intraHistory.ts'
+import { enabledMethods } from '../service/twoFactor.ts'
+import { startTwoFactorSignIn } from './twoFactor.ts'
+import { TwoFactorMessages } from '../schema/twoFactor.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -180,6 +183,13 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
         // Checked after the password, so that this answer reveals nothing to someone without it
         if(!user.emailVerified)
             return rep.code(403).send({message: forms.Messages.EMAIL_NOT_VERIFIED})
+
+        // Two-factor authentication: the session starts once /auth/2fa/verify gets a valid code
+        const methods = enabledMethods(user);
+        if(methods.length > 0){
+            await startTwoFactorSignIn(app, user.id, rep);
+            return rep.code(200).send({message: TwoFactorMessages.REQUIRED, twoFactor: {methods}});
+        }
 
         await generateTokens(app, user, rep);
         await recordActivity(app, user.id, 'logins');
@@ -520,6 +530,12 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
                 // A profile picture failure must not prevent the user from signing in.
                 console.warn('Unable to synchronize the 42 avatar:', error);
             }
+        }
+
+        // Same second step as the email sign-in, on its own page
+        if(enabledMethods(user).length > 0){
+            await startTwoFactorSignIn(app, user.id, rep);
+            return rep.redirect(`${FRONTEND_URL}/login/2fa`);
         }
 
         await generateTokens(app, user, rep);

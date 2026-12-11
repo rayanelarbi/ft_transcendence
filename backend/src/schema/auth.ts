@@ -1,4 +1,5 @@
 import type { RouteGenericInterface, FastifySchema } from "fastify"
+import type { TwoFactorRequiredResponse } from "./twoFactor.ts"
 
 export type Language = 'en' | 'fr' | 'es'
 
@@ -35,6 +36,8 @@ export interface LoginRoute extends RouteGenericInterface {
   Body: LoginBody
   Reply: {
     202: LoginResponse
+    // Right password, and the account uses two-factor authentication (no session yet)
+    200: TwoFactorRequiredResponse
     401: errorResponse
     // Right password, but the email address is not confirmed yet
     403: errorResponse
