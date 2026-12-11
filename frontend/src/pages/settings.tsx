@@ -8,6 +8,7 @@ import {
   MonitorSmartphone,
   Pencil,
   ShieldCheck,
+  Smartphone,
   Trash2,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -20,6 +21,8 @@ import BlockedUsersList from "../components/settings/BlockedUsersList";
 import ChangeEmailDialog from "../components/settings/ChangeEmailDialog";
 import ChangePasswordDialog from "../components/settings/ChangePasswordDialog";
 import DeleteAccountDialog from "../components/settings/DeleteAccountDialog";
+import TwoFactorDialog from "../components/settings/TwoFactorDialog";
+import { getTwoFactorStatusApi, type TwoFactorStatus } from "../api/twoFactor";
 import {
   getCurrentUser,
   UserApiError,
@@ -37,6 +40,10 @@ function Settings() {
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
+  // null while loading or when it could not be read
+  const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
+  const [twoFactorKey, setTwoFactorKey] = useState(0);
   const [otherSessions, setOtherSessions] = useState<
     "idle" | "pending" | "done" | "error"
   >("idle");
@@ -73,6 +80,20 @@ function Settings() {
       controller.abort();
     };
   }, [navigate, reloadKey]);
+
+  useEffect(() => {
+    let ignoreResult = false;
+    getTwoFactorStatusApi()
+      .then((status) => {
+        if (!ignoreResult) setTwoFactor(status);
+      })
+      .catch(() => {
+        if (!ignoreResult) setTwoFactor(null);
+      });
+    return () => {
+      ignoreResult = true;
+    };
+  }, [reloadKey, twoFactorKey]);
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -223,6 +244,32 @@ function Settings() {
             </span>
           </SettingsRow>
           <SettingsRow
+            icon={Smartphone}
+            label={t("twoFactor.settings.title")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                disabled={!twoFactor}
+                onClick={() => setIsTwoFactorDialogOpen(true)}
+              >
+                {t("twoFactor.settings.manage")}
+              </button>
+            }
+          >
+            <span className="text-sm text-base-content/70">
+              {!twoFactor
+                ? t("status.loading")
+                : twoFactor.totp && twoFactor.email
+                  ? t("twoFactor.settings.summary.both")
+                  : twoFactor.totp
+                    ? t("twoFactor.settings.summary.totp")
+                    : twoFactor.email
+                      ? t("twoFactor.settings.summary.email")
+                      : t("twoFactor.settings.summary.off")}
+            </span>
+          </SettingsRow>
+          <SettingsRow
             icon={MonitorSmartphone}
             label={t("settingsPage.fields.otherSessions")}
             action={
@@ -329,6 +376,14 @@ function Settings() {
         open={isPasswordDialogOpen}
         onClose={() => setIsPasswordDialogOpen(false)}
       />
+      {twoFactor && (
+        <TwoFactorDialog
+          open={isTwoFactorDialogOpen}
+          status={twoFactor}
+          onClose={() => setIsTwoFactorDialogOpen(false)}
+          onChange={() => setTwoFactorKey((key) => key + 1)}
+        />
+      )}
       <DeleteAccountDialog
         open={isDeleteDialogOpen}
         username={user.username}
