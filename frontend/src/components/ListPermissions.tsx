@@ -180,7 +180,6 @@ function ListPermissions({
 
                 {authorizedUsers.map(user => {
                         const isOwner = user.id === ownerId;
-                        const canManagePermissions = canEdit;
 
                         return (
 
@@ -208,7 +207,7 @@ function ListPermissions({
                             <input
                             type="checkbox"
                             checked={allowedToRead.some(u => u.id === user.id)}
-                            disabled={isOwner || !canManagePermissions}
+                            disabled={!isOwner && !canEdit}
                             onChange={e =>
                                 onPermissionChange(
                                     user.id,
@@ -216,8 +215,8 @@ function ListPermissions({
                                     e.target.checked
                                 )
                             }
-                            className="checkbox checkbox-primary"
-                            aria-label={`Read permission for ${user.username}`}
+                            className={`checkbox checkbox-primary ${isOwner || !canEdit ? "opacity-40 cursor-not-allowed": ""}`}
+                                aria-label={`Read permission for ${user.username}`}
                         />
 
                         </div>
@@ -228,7 +227,7 @@ function ListPermissions({
                             <input
                             type="checkbox"
                             checked={allowedToModify.some(u => u.id === user.id)}
-                            disabled={isOwner || !canManagePermissions}
+                             disabled={!isOwner && !canEdit}
                             onChange={e =>
                                 onPermissionChange(
                                     user.id,
@@ -236,8 +235,8 @@ function ListPermissions({
                                     e.target.checked
                                 )
                             }
-                            className="checkbox checkbox-primary"
-                            aria-label={`Modify permission for ${user.username}`}
+                            className={`checkbox checkbox-primary ${ isOwner || !canEdit ? "opacity-40 cursor-not-allowed" : ""}`}
+                                aria-label={`Modify permission for ${user.username}`}
                         />
 
                         </div>

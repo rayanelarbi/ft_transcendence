@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'78aecf7d6ad4749c28f33cfa2a0d16a463d0f1f6545edecdd6caf0e9e2d948f8'>;
+  StorageHashBase<'055832de3a51a8bcf3f21e40cb6a38266ec09829e0c17993da55863adbc05b90'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -269,6 +269,7 @@ type FieldTypeOverrides = {
             | 'TASK_MEMBER_ADDED'
             | 'LIST_DELETED'
             | 'LIST_SEND'
+            | 'LIST_PERMS_UPDATED'
             | 'CHAT_MEMBER_ADDED'
             | 'CHAT_MEMBER_DELETED'
             | 'CHAT_ADMIN_GRANTED'
@@ -288,6 +289,7 @@ type FieldTypeOverrides = {
             | 'TASK_MEMBER_ADDED'
             | 'LIST_DELETED'
             | 'LIST_SEND'
+            | 'LIST_PERMS_UPDATED'
             | 'CHAT_MEMBER_ADDED'
             | 'CHAT_MEMBER_DELETED'
             | 'CHAT_ADMIN_GRANTED'
@@ -354,6 +356,7 @@ type ColumnTypeOverrides = {
           | 'TASK_MEMBER_ADDED'
           | 'LIST_DELETED'
           | 'LIST_SEND'
+          | 'LIST_PERMS_UPDATED'
           | 'CHAT_MEMBER_ADDED'
           | 'CHAT_MEMBER_DELETED'
           | 'CHAT_ADMIN_GRANTED'
@@ -373,6 +376,7 @@ type ColumnTypeOverrides = {
           | 'TASK_MEMBER_ADDED'
           | 'LIST_DELETED'
           | 'LIST_SEND'
+          | 'LIST_PERMS_UPDATED'
           | 'CHAT_MEMBER_ADDED'
           | 'CHAT_MEMBER_DELETED'
           | 'CHAT_ADMIN_GRANTED'
@@ -2567,6 +2571,7 @@ type ContractBase = Omit<
                 'TASK_MEMBER_ADDED',
                 'LIST_DELETED',
                 'LIST_SEND',
+                'LIST_PERMS_UPDATED',
                 'CHAT_MEMBER_ADDED',
                 'CHAT_MEMBER_DELETED',
                 'CHAT_ADMIN_GRANTED',
@@ -4361,6 +4366,7 @@ type ContractBase = Omit<
               { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
               { readonly name: 'LIST_DELETED'; readonly value: 'LIST_DELETED' },
               { readonly name: 'LIST_SEND'; readonly value: 'LIST_SEND' },
+              { readonly name: 'LIST_PERMS_UPDATED'; readonly value: 'LIST_PERMS_UPDATED' },
               { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
               { readonly name: 'CHAT_MEMBER_DELETED'; readonly value: 'CHAT_MEMBER_DELETED' },
               { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
@@ -4403,6 +4409,7 @@ type ContractBase = Omit<
             { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
             { readonly name: 'LIST_DELETED'; readonly value: 'LIST_DELETED' },
             { readonly name: 'LIST_SEND'; readonly value: 'LIST_SEND' },
+            { readonly name: 'LIST_PERMS_UPDATED'; readonly value: 'LIST_PERMS_UPDATED' },
             { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
             { readonly name: 'CHAT_MEMBER_DELETED'; readonly value: 'CHAT_MEMBER_DELETED' },
             { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },

@@ -518,6 +518,7 @@ const en = {
         CHAT_GROUP_DELETED: "{{name}} deleted a group.",
         CHAT_CONV_DELETED: "{{name}} deleted a conversation.",
         LIST_SEND: "{{name}} sent you a list.",
+        "LIST_PERMS_UPDATED": "{{name}} changed your permissions on a list.",
       },
     },
     settingsPage: {

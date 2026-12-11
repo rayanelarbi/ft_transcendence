@@ -179,6 +179,10 @@
                 "value": "LIST_SEND"
               },
               {
+                "name": "LIST_PERMS_UPDATED",
+                "value": "LIST_PERMS_UPDATED"
+              },
+              {
                 "name": "CHAT_MEMBER_ADDED",
                 "value": "CHAT_MEMBER_ADDED"
               },
@@ -4037,8 +4041,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'LIST_SEND', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
-                  "name": "Notification_type_check_a8372d8a",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'LIST_SEND', 'LIST_PERMS_UPDATED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
+                  "name": "Notification_type_check_ac0f039e",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5096,6 +5100,7 @@
                 "TASK_MEMBER_ADDED",
                 "LIST_DELETED",
                 "LIST_SEND",
+                "LIST_PERMS_UPDATED",
                 "CHAT_MEMBER_ADDED",
                 "CHAT_MEMBER_DELETED",
                 "CHAT_ADMIN_GRANTED",
@@ -5116,7 +5121,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "78aecf7d6ad4749c28f33cfa2a0d16a463d0f1f6545edecdd6caf0e9e2d948f8"
+    "storageHash": "055832de3a51a8bcf3f21e40cb6a38266ec09829e0c17993da55863adbc05b90"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

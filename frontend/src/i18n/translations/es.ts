@@ -517,7 +517,8 @@ const es = {
         CHAT_MEMBER_DELETED: "{{name}} te ha eliminado de un grupo.",
         CHAT_GROUP_DELETED: "{{name}} ha eliminado un grupo.",
         CHAT_CONV_DELETED: "{{name}} ha eliminado una conversación.",
-        LIST_SEND: "{{name}} te ha enviado una lista."
+        LIST_SEND: "{{name}} te ha enviado una lista.",
+        "LIST_PERMS_UPDATED": "{{name}} ha modificado tus permisos en una lista.",
       },
     },
     settingsPage: {

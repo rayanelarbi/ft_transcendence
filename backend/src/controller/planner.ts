@@ -435,7 +435,7 @@ export async function updatePermissions(
             return rep.code(400).send({error: "Invalid permission"})
         if (!result.ok)
             return rep.code(404).send({error: "List not found"})
-
+        
         return rep.code(200).send(result.value);
 
     } catch (error) {
