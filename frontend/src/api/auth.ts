@@ -55,7 +55,7 @@ export function isValidRep(data: unknown): data is customRep {
 	);
 }
 
-function post(path: string, body?: object) {
+export function post(path: string, body?: object) {
 	return fetch(`${Conf.BACKEND_URL}/auth/${path}`, {
 		method: 'POST',
 		credentials: 'include',
@@ -80,8 +80,25 @@ export async function registerApi(username: string, email: string, password: str
 	return parseUserResponse(await post('register', { username, email, password, language: currentLanguage() }));
 }
 
-export async function loginApi(email: string, password: string): Promise<customRep> {
-	return parseUserResponse(await post('login', { email, password }));
+export type TwoFactorMethod = 'totp' | 'email'
+
+// Either signed in, or the account uses two-factor authentication: the backend set the
+// challenge cookie, and /auth/2fa/verify starts the session (see api/twoFactor.ts)
+export type LoginResult =
+	| { twoFactor: false; data: customRep }
+	| { twoFactor: true; methods: TwoFactorMethod[] }
+
+export async function loginApi(email: string, password: string): Promise<LoginResult> {
+	const response = await post('login', { email, password });
+	if (response.status === 200) {
+		const data: { twoFactor?: { methods?: unknown } } = await response.json();
+		const methods = data.twoFactor?.methods;
+		if (!Array.isArray(methods) || methods.length === 0) {
+			throw new AuthApiError(response.status);
+		}
+		return { twoFactor: true, methods: methods.filter((m): m is TwoFactorMethod => m === 'totp' || m === 'email') };
+	}
+	return { twoFactor: false, data: await parseUserResponse(response) };
 }
 
 export async function logoutApi(): Promise<void> {
@@ -119,7 +136,7 @@ export async function resendVerificationApi(email: string): Promise<void> {
 
 // POST to a route that needs a session. The session cookie lasts 15 minutes:
 // renew it once if the page stayed open longer.
-async function postWithSession(path: string, body?: object): Promise<void> {
+export async function postWithSession(path: string, body?: object): Promise<Response> {
 	let response = await post(path, body);
 	if (response.status === 401 && await refreshSession()) {
 		response = await post(path, body);
@@ -127,6 +144,7 @@ async function postWithSession(path: string, body?: object): Promise<void> {
 	if (!response.ok) {
 		throw new AuthApiError(response.status);
 	}
+	return response;
 }
 
 // First password of an account created through 42 (needs a session)

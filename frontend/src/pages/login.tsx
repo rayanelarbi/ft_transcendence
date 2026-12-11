@@ -5,7 +5,8 @@ import AuthFormPane from '../components/authFormPane'
 import BrandPane from '../components/brandPane'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
-import { AuthApiError, loginApi } from '../api/auth'
+import TwoFactorStep from '../components/TwoFactorStep'
+import { AuthApiError, loginApi, type TwoFactorMethod } from '../api/auth'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
 type StatusMessageKey = 'auth.errors.invalidCredentials' | 'auth.errors.emailNotVerified' | 'status.genericError'
@@ -34,6 +35,8 @@ function Login() {
 	const [errors, setErrors] = useState<FieldErrors>({})
 	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
 	const [isSubmitting, setIsSubmitting] = useState(false)
+	// Set when the account uses two-factor authentication: the form gives way to the code step
+	const [twoFactorMethods, setTwoFactorMethods] = useState<TwoFactorMethod[] | null>(null)
 
 	const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -46,8 +49,11 @@ function Login() {
 
 		setIsSubmitting(true)
 		try {
-			await loginApi(email.trim(), password)
-			navigate('/')
+			const result = await loginApi(email.trim(), password)
+			if (result.twoFactor)
+				setTwoFactorMethods(result.methods)
+			else
+				navigate('/')
 		} catch (error) {
 			if (error instanceof AuthApiError && error.status === 401)
 				setFormError('auth.errors.invalidCredentials')
@@ -64,6 +70,16 @@ function Login() {
 		<div className="h-dvh overflow-hidden lg:grid lg:grid-cols-[minmax(480px,1fr)_2fr]">
 			<AuthFormPane>
 				<div className="peer-card p-6 sm:p-8">
+					{twoFactorMethods ? (
+						<TwoFactorStep
+							methods={twoFactorMethods}
+							onSignedIn={() => navigate('/')}
+							onRestart={() => {
+								setTwoFactorMethods(null)
+								setPassword('')
+							}}
+						/>
+					) : (<>
 					<h1 id="sign-in-title" className="peer-auth-title text-center text-[28px]">{t('auth.login.title')}</h1>
 					<form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
 						<IntraAuthButton disabled={isSubmitting} />
@@ -133,6 +149,7 @@ function Login() {
 							className={`peer-link-strong align-middle ${isSubmitting ? 'pointer-events-none opacity-50' : ''}`}
 						>{t('auth.login.register')}</Link>
 					</p>
+					</>)}
 				</div>
 			</AuthFormPane>
 			<BrandPane />

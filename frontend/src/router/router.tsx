@@ -1,5 +1,6 @@
 import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-router";
 import Login from '../pages/login.tsx'
+import TwoFactorLogin from '../pages/twoFactorLogin.tsx'
 import Register from '../pages/register.tsx'
 import ForgotPassword from "../pages/forgotPassword.tsx";
 import ResetPassword from '../pages/resetPassword.tsx'
@@ -59,6 +60,11 @@ export const router = createBrowserRouter([
 	{
 		path: '/login',
 		element: <Login/>
+	},
+
+	{
+		path: '/login/2fa',
+		element: <TwoFactorLogin/>
 	},
 
 	{
