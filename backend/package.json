@@ -23,6 +23,7 @@
     "start": "prisma db migrate && node --experimental-strip-types src/server.ts",
     "dev": "prisma db migrate && node --watch --experimental-strip-types src/server.ts",
     "typecheck": "tsc --noEmit",
+    "seed": "node prisma/seed.ts",
     "contract:emit": "prisma contract emit",
     "test": "vitest run",
     "test:watch": "vitest"

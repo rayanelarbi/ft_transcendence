@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Conf from '../config'
 import { authenticatedFetch } from './authenticatedFetch'
 
+// The refresh goes through api/auth, which imports the i18n config (reads localStorage)
+vi.mock('../i18n/config', () => ({ currentLanguage: () => 'en' }))
+
 const URL = 'https://api.test/users/me'
 const REFRESH = `${Conf.BACKEND_URL}/auth/refresh`
 const reply = (status: number) => new Response(null, { status })
@@ -45,6 +48,20 @@ describe('authenticatedFetch', () => {
 
 		await expect(authenticatedFetch(URL)).rejects.toThrow('Session expired')
 		expect(fetchMock).toHaveBeenCalledTimes(2)
+	})
+
+	it('shares one refresh between parallel 401s', async () => {
+		// The backend rotates the refresh token: a second /auth/refresh would sign the user out
+		fetchMock.mockImplementation(async (url) => {
+			if (url === REFRESH)
+				return reply(204)
+			return reply(fetchMock.mock.calls.filter(([u]) => u === URL).length <= 2 ? 401 : 200)
+		})
+
+		const responses = await Promise.all([authenticatedFetch(URL), authenticatedFetch(URL)])
+
+		expect(responses.map((r) => r.status)).toEqual([200, 200])
+		expect(fetchMock.mock.calls.filter(([url]) => url === REFRESH)).toHaveLength(1)
 	})
 
 	it('does not refresh on other errors', async () => {

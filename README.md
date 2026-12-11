@@ -102,8 +102,37 @@ Start the stack with Vite and backend hot reload:
 make up-dev
 ```
 
-The development frontend is available at <http://localhost:5173>. Mailpit captures
-development emails at <http://localhost:8025>.
+The development frontend is also served at <https://localhost:8443>: nginx stays in
+front and proxies pages to the Vite dev server (hot reload included) and `/api` to the
+backend. The 42 Redirect URI, `CALLBACK_URL`, `FRONTEND_URL` and cookies are therefore
+the same as in the production stack. Mailpit captures development emails at
+<http://localhost:8025>.
+
+`make up-dev` also seeds the test users `alice`, `bob`, `cedric` and the admin
+`admin` (`<name>@peerly.local`, password `12345678`). With `make up`, run `make seed`
+once the stack is running. Seeding again is safe: it only creates or resets these users.
+
+### Administration and Portainer
+
+Accounts with the `ADMIN` role see an **Admin** entry in the navigation
+(<https://localhost:8443/admin>): search users, change their role, sign them out
+everywhere or delete their account. To make an account admin, list its email in
+`ADMIN_EMAILS` (comma-separated) in `.env`: it is promoted at its next sign-in,
+including through 42. Admins can then promote others from the panel.
+
+[Portainer](https://www.portainer.io/) is served at <https://localhost:8443/portainer/>,
+in both stacks. nginx lets only signed-in Peerly admins through (it asks the backend's
+`/admin/check`), then Portainer asks for its own login. On first start, open it within
+5 minutes to create the Portainer admin account; otherwise Portainer locks itself and
+needs `docker compose restart portainer`. The setup screen asks for a one-time setup
+token, printed in Portainer's logs at each start:
+
+```sh
+docker compose logs portainer | grep -o 'setup_token=[0-9a-f]*'
+```
+
+Portainer has the Docker socket, which means full control of Docker on the host. Its
+port is never published: keep it reachable only through the nginx admin check.
 
 ### Validation and tests
 

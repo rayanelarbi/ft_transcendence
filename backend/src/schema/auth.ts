@@ -112,9 +112,22 @@ export interface SetPasswordRoute extends RouteGenericInterface {
 
 export interface IntraCallbackRoute extends RouteGenericInterface {
     Querystring: {
-      code: string
+      code?: string
+      state?: string
+      error?: string
     }
 }
+
+export const IntraCallbackSchema = {
+  querystring: {
+    type: "object",
+    properties: {
+      code: { type: "string", minLength: 1, maxLength: 512 },
+      state: { type: "string", minLength: 1, maxLength: 128 },
+      error: { type: "string", maxLength: 128 },
+    },
+  },
+} satisfies FastifySchema;
 
 /////// 42 API responses: //////
 export interface IntraTokenResponse {

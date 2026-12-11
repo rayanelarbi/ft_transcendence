@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import AuthFormPane from '../components/authFormPane'
 import BrandPane from '../components/brandPane'
 import IntraAuthButton from '../components/IntraAuthButton'
@@ -8,7 +8,7 @@ import LabelInput from '../components/labelInput'
 import { AuthApiError, loginApi } from '../api/auth'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
-type StatusMessageKey = 'auth.errors.invalidCredentials' | 'auth.errors.emailNotVerified' | 'status.genericError'
+type StatusMessageKey = 'auth.errors.invalidCredentials' | 'auth.errors.emailNotVerified' | 'auth.errors.intraFailed' | 'status.genericError'
 
 type FieldErrors = {
 	email?: ValidationMessageKey
@@ -29,10 +29,14 @@ function validate(email: string, password: string): FieldErrors {
 function Login() {
 	const { t } = useTranslation()
 	const navigate = useNavigate();
+	// Set by the backend when the 42 OAuth callback fails
+	const [searchParams] = useSearchParams()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
 	const [errors, setErrors] = useState<FieldErrors>({})
-	const [formError, setFormError] = useState<StatusMessageKey | ''>('')
+	const [formError, setFormError] = useState<StatusMessageKey | ''>(
+		searchParams.get('error') === 'intra' ? 'auth.errors.intraFailed' : ''
+	)
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {

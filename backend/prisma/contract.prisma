@@ -11,6 +11,8 @@ model User {
   password               String?
 
   registrationCompleted Boolean @default(false)
+  // App-wide permissions. ADMIN opens the admin panel and Portainer.
+  role                  UserRole @default(USER)
   sessionToken          String @onCreate(uuid()) @unique
   lastSeenAt            DateTime?
 
@@ -43,6 +45,11 @@ model User {
   intraLogtimes         IntraLogtime[]
   intraCorrectionPoints IntraCorrectionPoint[]
   dailyActivities       UserDailyActivity[]
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }
 
 // Snapshot of the useful public data returned by the 42 API. It is refreshed

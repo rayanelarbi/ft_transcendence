@@ -31,20 +31,20 @@ MAKEFLAGS += --no-print-directory
 DEV_COMPOSE_FILE ?= docker-compose.dev.yml
 DEV_COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE) -f $(DEV_COMPOSE_FILE)
 
-.PHONY: help install dev build config up up-dev watch-dev down down-dev restart logs ps clean \
+.PHONY: help install dev build config up up-dev watch-dev down down-dev restart seed logs ps clean \
 	check test backend-test frontend-test backend-check frontend-check doctor
 
 help:
 	@printf "\n$(BOLD)$(JADE)ft_transcendence$(RESET) $(DIM)development commands$(RESET)\n\n"
 	@printf "$(BOLD)Docker workflow$(RESET)\n"
 	@printf "  $(CYAN)make up$(RESET)                       Build and start the full stack\n"
-	@printf "  $(CYAN)make up-dev$(RESET)                   Start stack in hot-reload dev mode\n"
+	@printf "  $(CYAN)make up-dev$(RESET)                   Start stack in hot-reload dev mode (seeds test users)\n"
 	@printf "  $(CYAN)make watch-dev$(RESET)                Start Docker Compose watch/sync loop\n"
 	@printf "  $(CYAN)make down-dev$(RESET)                 Stop hot-reload dev stack\n"
 	@printf "  $(CYAN)make build$(RESET)                    Build Docker images without starting them\n"
 	@printf "  $(CYAN)make down$(RESET)                     Stop and remove containers\n"
 	@printf "  $(CYAN)make restart$(RESET)                  Restart running services\n"
-	@printf "  $(CYAN)make seed$(RESET)                     Seed the database with test users\n"
+	@printf "  $(CYAN)make seed$(RESET)                     Seed test users (stack must be running, dev or prod)\n"
 	@printf "  $(CYAN)make logs$(RESET)                     Follow logs for all services\n"
 	@printf "  $(CYAN)make logs SERVICE=backend$(RESET)     Follow one service's logs\n"
 	@printf "  $(CYAN)make ps$(RESET)                       Show service status\n"
@@ -84,7 +84,10 @@ up:
 up-dev:
 	@printf "$(ARROW) Starting the stack in hot-reload mode...\n"
 	@$(DEV_COMPOSE_CMD) up --build -d
-	@printf "$(CHECK) Dev stack started. Frontend: $(BOLD)http://localhost:5173$(RESET)\n"
+	@# The backend is healthy (migrated) here: frontend-dev waits for it. Seeding is idempotent,
+	@# so the test users always exist, even after the database volume was deleted.
+	@$(MAKE) seed
+	@printf "$(CHECK) Dev stack started. Frontend: $(BOLD)https://localhost:8443$(RESET)\n"
 
 watch-dev:
 	@printf "$(ARROW) Starting Docker Compose watch/sync loop...\n"
@@ -105,9 +108,15 @@ restart:
 	@$(COMPOSE_CMD) restart
 	@printf "$(CHECK) Services restarted.\n"
 
+# Works with both stacks (make up / make up-dev): they share the same project and services.
 seed:
-	@$(COMPOSE) exec backend node prisma/seed.ts
-	@printf "$(CHECK) Database seeded successfully.\n"
+	@if ! $(COMPOSE_CMD) ps --status running --services 2>/dev/null | grep -qx backend; then \
+		printf "$(WARN) The backend is not running. Start the stack first: $(BOLD)make up$(RESET) or $(BOLD)make up-dev$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(ARROW) Seeding the database...\n"
+	@$(COMPOSE_CMD) exec backend npm run --silent seed
+	@printf "$(CHECK) Database seeded. Test users: alice, bob, cedric, admin (@peerly.local / 12345678)\n"
 
 logs:
 	@$(COMPOSE_CMD) logs -f $(SERVICE)
