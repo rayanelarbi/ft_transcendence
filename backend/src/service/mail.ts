@@ -310,3 +310,99 @@ export async function sendAccountDeletedEmail(app: FastifyInstance, to: string, 
         notes: [t.ignore],
     });
 }
+
+// Two-factor authentication: sign-in code
+
+const twoFactorCodeTexts: Record<Language, {
+    subject: string; preheader: string; title: string;
+    hello: (username: string) => string; intro: string; expiry: string; ignore: string;
+}> = {
+    en: {
+        subject: 'Your Peerly sign-in code',
+        preheader: 'Enter this code to finish signing in.',
+        title: 'Your sign-in code',
+        hello: (username) => `Hi ${username},`,
+        intro: 'Enter this code on Peerly to finish signing in:',
+        expiry: 'This code works once and expires in 10 minutes. Never share it with anyone.',
+        ignore: "If you aren't signing in, someone knows your password: change it in your settings.",
+    },
+    fr: {
+        subject: 'Votre code de connexion Peerly',
+        preheader: 'Saisissez ce code pour terminer la connexion.',
+        title: 'Votre code de connexion',
+        hello: (username) => `Bonjour ${username},`,
+        intro: 'Saisissez ce code sur Peerly pour terminer la connexion :',
+        expiry: "Ce code ne fonctionne qu'une fois et expire dans 10 minutes. Ne le communiquez à personne.",
+        ignore: "Si ce n'est pas vous qui vous connectez, quelqu'un connaît votre mot de passe : changez-le dans vos paramètres.",
+    },
+    es: {
+        subject: 'Tu código de inicio de sesión de Peerly',
+        preheader: 'Introduce este código para terminar de iniciar sesión.',
+        title: 'Tu código de inicio de sesión',
+        hello: (username) => `Hola ${username}:`,
+        intro: 'Introduce este código en Peerly para terminar de iniciar sesión:',
+        expiry: 'Este código funciona una sola vez y caduca en 10 minutos. No lo compartas con nadie.',
+        ignore: 'Si no eres tú quien inicia sesión, alguien conoce tu contraseña: cámbiala en tus ajustes.',
+    },
+};
+
+export async function sendTwoFactorCode(app: FastifyInstance, to: string, username: string, code: string, language: Language = 'en') {
+    const t = twoFactorCodeTexts[language] ?? twoFactorCodeTexts.en;
+    await send(app, to, {
+        language,
+        subject: t.subject,
+        preheader: t.preheader,
+        title: t.title,
+        paragraphs: [t.hello(username), t.intro],
+        code,
+        notes: [t.expiry, t.ignore],
+    });
+}
+
+// Two-factor authentication turned off
+
+const twoFactorDisabledTexts: Record<Language, {
+    subject: string; preheader: string; title: string;
+    hello: (username: string) => string; intro: string; button: string; notYou: string;
+}> = {
+    en: {
+        subject: 'Two-factor authentication is off',
+        preheader: 'Your Peerly account now signs in with the password only.',
+        title: 'Two-factor authentication is off',
+        hello: (username) => `Hi ${username},`,
+        intro: 'Two-factor authentication was just turned off on your Peerly account: signing in now only needs your password.',
+        button: 'Open my settings',
+        notYou: "If you didn't do this, change your password and turn two-factor authentication back on.",
+    },
+    fr: {
+        subject: 'La double authentification est désactivée',
+        preheader: 'Votre compte Peerly se connecte désormais avec le mot de passe seul.',
+        title: 'Double authentification désactivée',
+        hello: (username) => `Bonjour ${username},`,
+        intro: 'La double authentification vient d\'être désactivée sur votre compte Peerly : la connexion ne demande plus que votre mot de passe.',
+        button: 'Ouvrir mes paramètres',
+        notYou: "Si ce n'est pas vous, changez votre mot de passe et réactivez la double authentification.",
+    },
+    es: {
+        subject: 'La verificación en dos pasos está desactivada',
+        preheader: 'Tu cuenta de Peerly ahora inicia sesión solo con la contraseña.',
+        title: 'Verificación en dos pasos desactivada',
+        hello: (username) => `Hola ${username}:`,
+        intro: 'Se acaba de desactivar la verificación en dos pasos de tu cuenta de Peerly: ahora solo hace falta tu contraseña para iniciar sesión.',
+        button: 'Abrir mis ajustes',
+        notYou: 'Si no fuiste tú, cambia tu contraseña y vuelve a activar la verificación en dos pasos.',
+    },
+};
+
+export async function sendTwoFactorDisabledEmail(app: FastifyInstance, to: string, username: string, settingsLink: string, language: Language = 'en') {
+    const t = twoFactorDisabledTexts[language] ?? twoFactorDisabledTexts.en;
+    await send(app, to, {
+        language,
+        subject: t.subject,
+        preheader: t.preheader,
+        title: t.title,
+        paragraphs: [t.hello(username), t.intro],
+        button: { label: t.button, url: settingsLink },
+        notes: [t.notYou],
+    });
+}

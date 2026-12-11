@@ -54,7 +54,9 @@ export type MailContent = {
     title: string
     // Paragraphs of plain text; they are escaped here
     paragraphs: string[]
-    button: { label: string; url: string }
+    // A one-time code shown in large type, for emails that have one instead of a link
+    code?: string
+    button?: { label: string; url: string }
     // Smaller lines under the button (expiry, "ignore this email if...")
     notes: string[]
 };
@@ -74,8 +76,8 @@ export function renderText(content: MailContent) {
         content.title,
         '',
         ...content.paragraphs.flatMap((p) => [p, '']),
-        `${content.button.label}: ${content.button.url}`,
-        '',
+        ...(content.code ? [content.code, ''] : []),
+        ...(content.button ? [`${content.button.label}: ${content.button.url}`, ''] : []),
         ...content.notes,
         '',
         '-- ',
@@ -85,12 +87,26 @@ export function renderText(content: MailContent) {
 
 export function renderHtml(content: MailContent) {
     const { fallback, footer } = commonTexts[content.language];
-    const url = escapeHtml(content.button.url);
+    const url = content.button ? escapeHtml(content.button.url) : '';
     const year = new Date().getFullYear();
 
     const paragraphs = content.paragraphs
         .map((p) => `<p style="margin:0 0 16px;font-family:${bodyFont};font-size:15px;line-height:1.6;color:${colors.text};">${escapeHtml(p)}</p>`)
         .join('');
+    const code = content.code
+        ? `<p style="margin:28px 0;text-align:center;font-family:${bodyFont};font-size:34px;font-weight:600;letter-spacing:0.3em;color:${colors.text};">${escapeHtml(content.code)}</p>`
+        : '';
+    const button = content.button ? `            <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:28px auto;">
+              <tr>
+                <td style="background:${colors.button};border-radius:8px;">
+                  <a href="${url}" style="display:inline-block;padding:15px 26px;font-family:${bodyFont};font-size:15px;font-weight:600;letter-spacing:0.01em;color:${colors.buttonText};text-decoration:none;border-radius:8px;">${escapeHtml(content.button.label)}</a>
+                </td>
+              </tr>
+            </table>` : '';
+    const fallbackLink = content.button ? `            <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${colors.hairline};font-family:${bodyFont};font-size:12px;line-height:1.5;color:${colors.faint};">
+              ${escapeHtml(fallback)}<br>
+              <a href="${url}" style="color:${colors.accent};word-break:break-all;">${url}</a>
+            </p>` : '';
     const notes = content.notes
         .map((n) => `<p style="margin:0 0 8px;font-family:${bodyFont};font-size:13px;line-height:1.55;color:${colors.muted};">${escapeHtml(n)}</p>`)
         .join('');
@@ -139,18 +155,9 @@ export function renderHtml(content: MailContent) {
           <td class="card" style="background:${colors.card};border:1px solid ${colors.hairline};border-top:0;border-radius:0 0 8px 8px;padding:40px 36px;">
             <h1 class="title" style="margin:0 0 20px;font-family:${titleFont};font-weight:400;font-size:28px;line-height:1.15;color:${colors.text};">${escapeHtml(content.title)}</h1>
             ${paragraphs}
-            <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:28px auto;">
-              <tr>
-                <td style="background:${colors.button};border-radius:8px;">
-                  <a href="${url}" style="display:inline-block;padding:15px 26px;font-family:${bodyFont};font-size:15px;font-weight:600;letter-spacing:0.01em;color:${colors.buttonText};text-decoration:none;border-radius:8px;">${escapeHtml(content.button.label)}</a>
-                </td>
-              </tr>
-            </table>
+${code}${button}
             ${notes}
-            <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${colors.hairline};font-family:${bodyFont};font-size:12px;line-height:1.5;color:${colors.faint};">
-              ${escapeHtml(fallback)}<br>
-              <a href="${url}" style="color:${colors.accent};word-break:break-all;">${url}</a>
-            </p>
+${fallbackLink}
           </td>
         </tr>
 
