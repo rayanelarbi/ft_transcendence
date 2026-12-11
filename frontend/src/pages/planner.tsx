@@ -965,7 +965,7 @@ const pressEnterTask = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if(!response.ok)
             throw new Error("Error while completing task.");
 
-        const updatedTask = await response.json()
+        await response.json()
         setActiveList(prev => {
         if (!prev) return prev;
 
