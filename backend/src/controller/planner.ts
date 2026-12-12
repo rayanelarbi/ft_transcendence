@@ -237,8 +237,10 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
     try {
         // collab: also removes the id from the list and dates the list
         //update: only owner should be able to delete
-        const task= await Service.getTaskById(app,req.body.id);
-        if(!(await isOwnerList(app,req.user.id,req.body.id)))
+        const task = await Service.getTaskById(app, req.body.id)
+        if (!task)
+            return rep.code(404).send({message: "Error deleting task: No task found."})
+        if (!(await isOwnerList(app, req.user.id, task.plannerId)))
             return(rep.code(403).send({message: "No rights to delete action."}))
         const result = await Mutations.deleteTask(app, req.user.id, req.body.id)
         if (!result.ok)
@@ -509,9 +511,6 @@ export async function sendPlanner(
         const planner = req.body.planner;
         const senderId = req.user.id;
 
-        const usernameT = req.body.recipientUsername;
-        const receiverT = await Service.searcheUserByUsername(app, username);
-
         const sender = await Service.getUserById(app, senderId);
         const receiver = await Service.searcheUserByUsername(app, username);
         if (!sender || !receiver) {
@@ -532,7 +531,7 @@ export async function sendPlanner(
 
         const newPlanner = await Service.sendPlannerData(app,planner,receiver.id,receiver.username);
         const listId= newPlanner.id;
-        app.plannerHub.sendToUser(sender.id, {type: 'list:send',listId}) //updated: for send list to get list without reloading page
+        app.plannerHub.sendToUser(receiver.id, {type: 'list:send',listId}) //updated: for send list to get list without reloading page
         await createNotification(app, {
             recipientId: receiver.id,
             actorId: sender.id,
