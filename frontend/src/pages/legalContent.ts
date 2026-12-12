@@ -27,13 +27,15 @@ const en: LegalContent = {
 				body: 'Peerly is a non-commercial academic project published by the 42 students rlarbi, boschwie, eperrier and sben-has for ft_transcendence at 42 Nice. This team jointly determines how data is processed in the evaluation instance. There is no separate company or commercial publisher.',
 			},
 			{
-				heading: 'Data we collect',
-				items: [
-					'From your 42 Intra account: login, 42 ID, email address, first and last name, avatar, campus, cursus, level, wallet, correction points, skills and projects.',
-					'Account data: username and password (stored only as a bcrypt hash).',
-					'Application data: avatar, friend requests, friendships, planner lists and tasks.',
-					'Security data: session identifiers, email-verification and password-reset token hashes, and last activity time.',
-				],
+			heading: 'Data we collect',
+			items: [
+				'From your 42 Intra account: login, 42 ID, email address, first and last name, avatar, campus, cursus, level, wallet, correction points, skills and projects.',
+				'Account data: username and password (stored only as a bcrypt hash).',
+				'Application data: avatar, friend requests, friendships, planner lists and tasks.',
+				'Usage and analytics data: daily time spent online on Peerly, number of sign-ins, completed tasks, friends added and messages sent.',
+				'42 activity data: Logtime information, correction point history and project statistics (passed, failed and in progress), synchronized from the 42 API.',
+				'Security data: session identifiers, email-verification and password-reset token hashes, and last activity time.'
+			],
 			},
 			{
 				heading: 'Why we use it',
@@ -143,13 +145,15 @@ const fr: LegalContent = {
 				body: 'Peerly est un projet étudiant non commercial édité par les étudiants 42 rlarbi, boschwie, eperrier et sben-has dans le cadre de ft_transcendence à 42 Nice. Cette équipe détermine conjointement le traitement des données de l’instance d’évaluation. Il n’existe aucune société ni aucun éditeur commercial distinct.',
 			},
 			{
-				heading: 'Données collectées',
-				items: [
-					'Depuis votre compte 42 Intra : login, identifiant 42, adresse e-mail, prénom et nom, avatar, campus, cursus, niveau, wallet, points de correction, compétences et projets.',
-					'Données de compte : nom d’utilisateur et mot de passe (stocké uniquement sous forme de hash bcrypt).',
-					'Données de l’application : avatar, demandes d’amis, relations, listes et tâches du planner.',
-					'Données de sécurité : identifiants de session, empreintes des jetons de vérification et de réinitialisation, et date de dernière activité.',
-				],
+			heading: 'Données collectées',
+			items: [
+				'Depuis votre compte 42 Intra : login, identifiant 42, adresse e-mail, prénom et nom, avatar, campus, cursus, niveau, wallet, points de correction, compétences et projets.',
+				'Données de compte : nom d’utilisateur et mot de passe (stocké uniquement sous forme de hash bcrypt).',
+				'Données de l’application : avatar, demandes d’amis, relations, listes et tâches du planner.',
+				'Données d’utilisation et statistiques : temps quotidien passé en ligne sur Peerly, nombre de connexions, tâches terminées, amis ajoutés et messages envoyés.',
+				'Données d’activité 42 : informations de Logtime, historique des points de correction et statistiques des projets (réussis, échoués et en cours), synchronisés depuis l’API 42.',
+				'Données de sécurité : identifiants de session, empreintes des jetons de vérification et de réinitialisation, et date de dernière activité.'
+			],
 			},
 			{
 				heading: 'Finalités',
@@ -259,13 +263,15 @@ const es: LegalContent = {
 				body: 'Peerly es un proyecto académico no comercial publicado por los estudiantes de 42 rlarbi, boschwie, eperrier y sben-has para ft_transcendence en 42 Nice. El equipo determina conjuntamente cómo se tratan los datos en la instancia de evaluación. No existe una empresa ni un editor comercial independiente.',
 			},
 			{
-				heading: 'Datos que recopilamos',
-				items: [
-					'De tu cuenta de 42 Intra: login, ID de 42, correo electrónico, nombre, apellidos, avatar, campus, cursus, nivel, wallet, puntos de corrección, competencias y proyectos.',
-					'Datos de cuenta: nombre de usuario y contraseña (guardada solo como hash bcrypt).',
-					'Datos de la aplicación: avatar, solicitudes de amistad, amistades, listas y tareas del planner.',
-					'Datos de seguridad: identificadores de sesión, hashes de tokens de verificación y restablecimiento, y hora de la última actividad.',
-				],
+			heading: 'Datos que recopilamos',
+			items: [
+				'De tu cuenta de 42 Intra: nombre de usuario, ID de 42, correo electrónico, nombre, apellidos, avatar, campus, cursus, nivel, wallet, puntos de corrección, competencias y proyectos.',
+				'Datos de la cuenta: nombre de usuario y contraseña (almacenada únicamente como hash bcrypt).',
+				'Datos de la aplicación: avatar, solicitudes de amistad, amistades, listas y tareas del planner.',
+				'Datos de uso y estadísticas: tiempo diario pasado en línea en Peerly, número de inicios de sesión, tareas completadas, amigos añadidos y mensajes enviados.',
+				'Datos de actividad de 42: información de Logtime, historial de puntos de corrección y estadísticas de proyectos (aprobados, suspendidos y en curso), sincronizados desde la API de 42.',
+				'Datos de seguridad: identificadores de sesión, hashes de los tokens de verificación de correo electrónico y restablecimiento de contraseña, y fecha de la última actividad.'
+			],
 			},
 			{
 				heading: 'Para qué los usamos',
