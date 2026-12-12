@@ -40,6 +40,14 @@ describe('isChangedEvent', () => {
     expect(isChangedEvent('{"type":"message:new"}')).toBe(false)
     expect(isChangedEvent('not json')).toBe(false)
   })
+
+  it('reads the JSON instead of comparing the text', () => {
+    expect(isChangedEvent('{ "type": "analytics:changed" }')).toBe(true)
+    expect(isChangedEvent('{"userId":4,"type":"analytics:changed"}')).toBe(true)
+    expect(isChangedEvent('"analytics:changed"')).toBe(false)
+    expect(isChangedEvent('null')).toBe(false)
+    expect(isChangedEvent({ type: 'analytics:changed' })).toBe(false)
+  })
 })
 
 describe('connectAnalyticsSocket', () => {

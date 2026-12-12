@@ -74,5 +74,6 @@ export async function downloadCsv(filters: Filters, lang: string) {
   link.href = URL.createObjectURL(await res.blob())
   link.download = `peerly-activity-${filters.from}-${filters.to}.csv`
   link.click()
-  URL.revokeObjectURL(link.href)
+  // revoked right away, Firefox and Safari can cancel the download (same as the PDF)
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
