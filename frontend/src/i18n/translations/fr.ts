@@ -1048,8 +1048,45 @@ const fr = {
       "inviteNotFound": "La liste ou l'utilisateur semble ne pas exister.",
       "inviteForbidden": "Vous n'avez pas la permission d'inviter quelqu'un dans cette liste.",
       "inviteFailed": "Impossible d'envoyer l'invitation. Veuillez réessayer."
-    }
-  }
+    },
+  },
+    permissions: {
+        listPermissions: "Permissions de la liste",
+        id: "ID",
+        close: "Fermer",
+        listName: "Nom de la liste",
+        owner: "Propriétaire",
+        createdAt: "Créée le",
+        lastModified: "Dernière modification",
+        unknown: "Inconnu",
+        privateList: "Liste privée",
+        restrictAccess: "Restreindre l'accès aux personnes autorisées",
+        authorizedPeople: "Personnes autorisées",
+        user: "Utilisateur",
+        read: "Lecture",
+        modify: "Modification",
+        noAuthorizedPeople: "Aucune personne autorisée.",
+        readPermission: "Permission de lecture pour {{username}}",
+        modifyPermission: "Permission de modification pour {{username}}"
+    },
+    "taskDetails": {
+      "title": "DÉTAILS DE LA TÂCHE",
+      "readOnly": "Accès en lecture seule – Vous ne pouvez pas modifier cette tâche.",
+      "closeAndSave": "Fermer et enregistrer",
+      "taskTitle": "Titre :",
+      "status": "Statut :",
+      "todo": "À faire",
+      "progress": "En cours",
+      "done": "Terminé",
+      "description": "Description",
+      "descriptionPlaceholder": "Écrivez une description pour votre tâche...",
+      "owner": "Responsable",
+      "unassigned": "Non assigné",
+      "reassignTask": "Réattribuer la tâche",
+      "information": "Informations",
+      "createdOn": "Créée le",
+      "unknown": "Inconnu"
+    },
   },
 } as const
 
