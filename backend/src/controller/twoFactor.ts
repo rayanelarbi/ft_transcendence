@@ -67,12 +67,14 @@ export async function sendEmailCode(app: FastifyInstance, req: FastifyRequest<tf
         const { challenge, user } = found;
         if(!user.twoFactorEmail)
             return rep.code(400).send({message: tfaForms.TwoFactorMessages.METHOD_OFF});
-        const sentAt = challenge.emailCodeSentAt?.getTime() ?? 0;
-        if(challenge.emailCodesSent >= tfaService.MAX_EMAIL_CODES || Date.now() - sentAt < EMAIL_CODE_COOLDOWN_MS)
-            return rep.code(429).send({message: tfaForms.TwoFactorMessages.EMAIL_COOLDOWN});
 
+        // The send is reserved (and the code saved) before the email goes out, see claimEmailCode
         const code = generateEmailCode();
-        await tfaService.setEmailCode(app, challenge.id, hashToken(code), challenge.emailCodesSent + 1);
+        const claim = await tfaService.claimEmailCode(app, challenge.id, hashToken(code), EMAIL_CODE_COOLDOWN_MS);
+        if(!claim)
+            return rep.code(401).send({message: tfaForms.TwoFactorMessages.CHALLENGE_INVALID});
+        if(claim.status !== 'ok')
+            return rep.code(429).send({message: tfaForms.TwoFactorMessages.EMAIL_COOLDOWN});
         await sendTwoFactorCode(app, user.email, user.username, code, req.body?.language);
         return rep.code(204).send(null);
     }
@@ -110,13 +112,17 @@ export async function verify(app: FastifyInstance, req: FastifyRequest<tfaForms.
             clearChallengeCookie(rep);
             return rep.code(401).send({message: tfaForms.TwoFactorMessages.CHALLENGE_INVALID});
         }
+        // The attempt is taken before the code is checked: parallel guesses count too (see takeAttempt)
+        const attemptsLeft = await tfaService.takeAttempt(app, found.challenge.id);
+        if(attemptsLeft === null){
+            clearChallengeCookie(rep);
+            return rep.code(401).send({message: tfaForms.TwoFactorMessages.CHALLENGE_INVALID});
+        }
         const { method, code } = req.body;
         const proof = await checkCode(found, method, code);
         const session = newSession();
         const user = proof && await tfaService.completeChallenge(app, found.challenge.id, proof, session.tokenHashed);
         if(!user){
-            const updated = await tfaService.recordFailedAttempt(app, found.challenge.id);
-            const attemptsLeft = Math.max(0, tfaService.MAX_CHALLENGE_ATTEMPTS - (updated?.attempts ?? tfaService.MAX_CHALLENGE_ATTEMPTS));
             if(attemptsLeft === 0){
                 clearChallengeCookie(rep);
                 return rep.code(401).send({message: tfaForms.TwoFactorMessages.CHALLENGE_INVALID});

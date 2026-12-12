@@ -57,24 +57,62 @@ export async function getChallenge(app: FastifyInstance, tokenHash: string){
     return { challenge, user };
 }
 
-// Saves the hash of a new email code; the previous one stops working
-export async function setEmailCode(app: FastifyInstance, challengeId: number, codeHash: string, emailCodesSent: number){
-    return app.prisma.orm.public.TwoFactorChallenge
-        .where({ id: challengeId })
-        .where((c) => c.usedAt.isNull())
-        .update({ emailCodeHash: codeHash, emailCodeSentAt: new Date(), emailCodesSent });
+/**
+ * Takes one attempt of the challenge, before its code is checked. The update only applies if
+ * the count is still the one just read (compare-and-set), so requests sent at the same time
+ * cannot take more than MAX_CHALLENGE_ATTEMPTS between them. Returns the attempts left after
+ * this one, or null when none is left or the sign-in is over.
+ */
+export async function takeAttempt(app: FastifyInstance, challengeId: number){
+    for (;;) {
+        const challenge = await app.prisma.orm.public.TwoFactorChallenge
+            .where({ id: challengeId })
+            .where((c) => c.usedAt.isNull())
+            .where((c) => c.expiresAt.gt(new Date()))
+            .first();
+        if (!challenge || challenge.attempts >= MAX_CHALLENGE_ATTEMPTS)
+            return null;
+        const taken = await app.prisma.orm.public.TwoFactorChallenge
+            .where({ id: challengeId, attempts: challenge.attempts })
+            .where((c) => c.usedAt.isNull())
+            .updateAndCount({ attempts: challenge.attempts + 1 });
+        if (taken > 0)
+            return MAX_CHALLENGE_ATTEMPTS - challenge.attempts - 1;
+        // Another request took an attempt in between: read the new count and try again
+    }
 }
 
-// Counts a wrong code. Locked, so that parallel guesses cannot go over the limit.
-export async function recordFailedAttempt(app: FastifyInstance, challengeId: number){
-    return app.prisma.transaction(async (tx) => {
-        const challenge = await tx.orm.public.TwoFactorChallenge.where({ id: challengeId }).forNoKeyUpdate().first();
+export type EmailCodeClaim =
+    | { status: 'ok'; expiresAt: Date }
+    | { status: 'cooldown' }
+    | { status: 'limit' };
+
+/**
+ * Saves the hash of a new email code (the previous one stops working) if a code may be sent
+ * now: fewer than MAX_EMAIL_CODES so far, and none during the cooldown. Same compare-and-set
+ * as takeAttempt, on the number of codes sent, so parallel calls cannot send more.
+ * Returns null when the sign-in is over.
+ */
+export async function claimEmailCode(app: FastifyInstance, challengeId: number, codeHash: string, cooldownMs: number): Promise<EmailCodeClaim | null>{
+    for (;;) {
+        const challenge = await app.prisma.orm.public.TwoFactorChallenge
+            .where({ id: challengeId })
+            .where((c) => c.usedAt.isNull())
+            .where((c) => c.expiresAt.gt(new Date()))
+            .first();
         if (!challenge)
             return null;
-        return tx.orm.public.TwoFactorChallenge
-            .where({ id: challengeId })
-            .update({ attempts: challenge.attempts + 1 });
-    });
+        if (challenge.emailCodesSent >= MAX_EMAIL_CODES)
+            return { status: 'limit' };
+        if (challenge.emailCodeSentAt && Date.now() - challenge.emailCodeSentAt.getTime() < cooldownMs)
+            return { status: 'cooldown' };
+        const taken = await app.prisma.orm.public.TwoFactorChallenge
+            .where({ id: challengeId, emailCodesSent: challenge.emailCodesSent })
+            .where((c) => c.usedAt.isNull())
+            .updateAndCount({ emailCodeHash: codeHash, emailCodeSentAt: new Date(), emailCodesSent: challenge.emailCodesSent + 1 });
+        if (taken > 0)
+            return { status: 'ok', expiresAt: challenge.expiresAt };
+    }
 }
 
 export type ChallengeProof =

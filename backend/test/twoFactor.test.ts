@@ -116,6 +116,7 @@ describe('verify', () => {
 
   it('starts the session with a valid TOTP code', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(4)
     vi.mocked(tfaService.completeChallenge).mockResolvedValue(totpUser as never)
     const reply = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'totp', code: await currentCode() }), reply as never)
@@ -128,21 +129,33 @@ describe('verify', () => {
     expect(proof).toEqual({ method: 'totp', step: expect.any(Number) })
   })
 
-  it('counts a wrong code and says how many attempts are left', async () => {
+  it('takes an attempt before checking the code and says how many are left', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
-    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(4)
     const reply = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'totp', code: '000000' }), reply as never)
 
+    expect(tfaService.takeAttempt).toHaveBeenCalledWith(app, challenge.id)
     expect(reply.status).toBe(400)
     expect(reply.body).toMatchObject({ attemptsLeft: 4 })
     expect(tfaService.completeChallenge).not.toHaveBeenCalled()
     expect(reply.cookies).toEqual([])
   })
 
-  it('ends the sign-in at the last failed attempt', async () => {
+  it('does not even check the code when no attempt is left', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
-    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 5 } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(null)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: await currentCode() }), reply as never)
+
+    expect(reply.status).toBe(401)
+    expect(reply.cleared).toContain(tfa.CHALLENGE_COOKIE)
+    expect(tfaService.completeChallenge).not.toHaveBeenCalled()
+  })
+
+  it('ends the sign-in when the last attempt is wrong', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(0)
     const reply = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'totp', code: '000000' }), reply as never)
 
@@ -150,22 +163,33 @@ describe('verify', () => {
     expect(reply.cleared).toContain(tfa.CHALLENGE_COOKIE)
   })
 
+  it('still signs in with a right code on the last attempt', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(0)
+    vi.mocked(tfaService.completeChallenge).mockResolvedValue(totpUser as never)
+    const reply = fakeReply()
+    await tfa.verify(app, withChallenge({ method: 'totp', code: await currentCode() }), reply as never)
+
+    expect(reply.status).toBe(202)
+  })
+
   it('counts a code the database refuses (already used) as a failure', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: totpUser } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(3)
     vi.mocked(tfaService.completeChallenge).mockResolvedValue(null)
-    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
     const reply = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'totp', code: await currentCode() }), reply as never)
 
     expect(reply.status).toBe(400)
+    expect(reply.body).toMatchObject({ attemptsLeft: 3 })
     expect(reply.cookies).toEqual([])
   })
 
   it('checks an email code against the hash of the challenge', async () => {
     const emailUser = { ...baseUser, twoFactorEmail: true }
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: hashToken('482913') }, user: emailUser } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(4)
     vi.mocked(tfaService.completeChallenge).mockResolvedValue(emailUser as never)
-    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
 
     const wrong = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'email', code: '482914' }), wrong as never)
@@ -178,7 +202,7 @@ describe('verify', () => {
 
   it('refuses a method the user has not enabled', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: hashToken('482913') }, user: totpUser } as never)
-    vi.mocked(tfaService.recordFailedAttempt).mockResolvedValue({ ...challenge, attempts: 1 } as never)
+    vi.mocked(tfaService.takeAttempt).mockResolvedValue(4)
     const reply = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'email', code: '482913' }), reply as never)
 
@@ -190,8 +214,9 @@ describe('verify', () => {
 describe('sendEmailCode', () => {
   const emailUser = { ...baseUser, twoFactorEmail: true }
 
-  it('emails a new code and keeps only its hash', async () => {
+  it('saves the hash of the code before emailing it', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
+    vi.mocked(tfaService.claimEmailCode).mockResolvedValue({ status: 'ok', expiresAt: new Date(Date.now() + 2 * 60_000 - 1000) })
     const reply = fakeReply()
     await tfa.sendEmailCode(app, withChallenge({ language: 'fr' }), reply as never)
 
@@ -199,11 +224,15 @@ describe('sendEmailCode', () => {
     const [, to, , code, language] = vi.mocked(mail.sendTwoFactorCode).mock.calls[0]
     expect(to).toBe(emailUser.email)
     expect(language).toBe('fr')
-    expect(vi.mocked(tfaService.setEmailCode).mock.calls[0]).toEqual([app, challenge.id, hashToken(code), 1])
+    const [, challengeId, codeHash, cooldownMs] = vi.mocked(tfaService.claimEmailCode).mock.calls[0]
+    expect(challengeId).toBe(challenge.id)
+    expect(codeHash).toBe(hashToken(code))
+    expect(cooldownMs).toBe(30_000)
   })
 
-  it('waits 30 seconds between two codes', async () => {
-    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeSentAt: new Date(Date.now() - 5000), emailCodesSent: 1 }, user: emailUser } as never)
+  it('sends nothing during the cooldown', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
+    vi.mocked(tfaService.claimEmailCode).mockResolvedValue({ status: 'cooldown' })
     const reply = fakeReply()
     await tfa.sendEmailCode(app, withChallenge(), reply as never)
 
@@ -211,12 +240,24 @@ describe('sendEmailCode', () => {
     expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
   })
 
-  it('sends at most 3 codes per sign-in', async () => {
-    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeSentAt: new Date(0), emailCodesSent: 3 }, user: emailUser } as never)
+  it('sends nothing once the code limit is reached', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
+    vi.mocked(tfaService.claimEmailCode).mockResolvedValue({ status: 'limit' })
     const reply = fakeReply()
     await tfa.sendEmailCode(app, withChallenge(), reply as never)
 
     expect(reply.status).toBe(429)
+    expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
+  })
+
+  it('answers 401 when the sign-in ended meanwhile', async () => {
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
+    vi.mocked(tfaService.claimEmailCode).mockResolvedValue(null)
+    const reply = fakeReply()
+    await tfa.sendEmailCode(app, withChallenge(), reply as never)
+
+    expect(reply.status).toBe(401)
+    expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
   })
 
   it('sends nothing for an account without the email method', async () => {
@@ -225,6 +266,7 @@ describe('sendEmailCode', () => {
     await tfa.sendEmailCode(app, withChallenge(), reply as never)
 
     expect(reply.status).toBe(400)
+    expect(tfaService.claimEmailCode).not.toHaveBeenCalled()
     expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
   })
 })
