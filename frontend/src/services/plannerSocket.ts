@@ -12,6 +12,7 @@ export type ServerPlannerEvent =
   | { type: 'schedule:removed'; scheduleId: number }
   | { type: 'join:refused'; scheduleId: number }
   | { type: 'list:invited'; listId: number }
+  | { type: 'list:send'; listId: number }
 
 // What listeners receive: server events, plus the socket's own news.
 // 'reconnected': events may have been missed while the socket was down.
@@ -70,6 +71,8 @@ export function parsePlannerEvent(raw: string): ServerPlannerEvent | null {
         : null
     case 'list:invited':
       return { type: 'list:invited', listId: event.listId as number }
+    case 'list:send':
+      return { type: 'list:send', listId: event.listId as number }
     default:
       return null
   }

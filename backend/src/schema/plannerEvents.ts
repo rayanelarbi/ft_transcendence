@@ -22,6 +22,7 @@ export type ServerPlannerEvent =
   | { type: 'join:refused'; scheduleId: number }
   | { type: 'pong' }
   | {type: 'list:invited'; listId: number}
+  | {type: 'list:send'; listId: number}
 
 // Events a client may send
 export type ClientPlannerEvent =

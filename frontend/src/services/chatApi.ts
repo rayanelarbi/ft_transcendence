@@ -151,3 +151,11 @@ export async function removeMember(conversationId: number, userId: number) {
 
   return data.conversation
 }
+
+export async function deleteDirectConversation(
+  conversationId: number,
+): Promise<void> {
+  await apiRequest(`/chat/conversations/${conversationId}/pm`,
+    {method: 'DELETE'},
+  )
+}

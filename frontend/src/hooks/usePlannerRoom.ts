@@ -62,7 +62,7 @@ export function usePlannerRoom(listId: number | null, handlers: PlannerRoomHandl
       }
 
       // New invitation
-      if (event.type === 'list:invited') {
+      if (event.type === 'list:invited' || event.type === 'list:send') {
         handlersRef.current.onInvited()
         return
       }

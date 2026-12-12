@@ -484,6 +484,11 @@ const fr = {
         empty: 'Tu n’as bloqué personne.',
         since: 'Bloqué le {{date}}',
       },
+      delete: {
+        button: "Supprimer la conversation",
+        confirm: "Voulez-vous vraiment supprimer cette conversation ? Cette action est irréversible.",
+        error: "Impossible de supprimer la conversation.",
+      },
     },
     notifications: {
       title: 'Notifications',
@@ -509,7 +514,13 @@ const fr = {
         TASK_DELETED: '{{name}} a supprimé une tâche.',
         "CHAT_MEMBER_ADDED": "{{name}} t'a ajouté à un groupe de discussion.",
         "CHAT_ADMIN_GRANTED": "{{name}} t'a nommé administrateur d'un groupe.",
-        "TASK_MEMBER_ADDED": "{{name}} t'a invité dans une liste de tâches."
+        "TASK_MEMBER_ADDED": "{{name}} t'a invité dans une liste de tâches.",
+        LIST_DELETED: '{{name}} a supprimé une liste.',
+        CHAT_MEMBER_DELETED: "{{name}} t'a supprimé d'un groupe.",
+        CHAT_GROUP_DELETED: "{{name}} a supprimé un groupe.",
+        CHAT_CONV_DELETED: "{{name}} a supprimé une conversation.",
+        LIST_SEND: "{{name}} t'a envoyé une liste.",
+        LIST_PERMS_UPDATED: "{{name}} a modifié tes permissions sur une liste.",
       },
     },
     settingsPage: {
@@ -532,6 +543,8 @@ const fr = {
         sessionDescription: 'Te déconnecter de Peerly sur cet appareil.',
         danger: 'Zone de danger',
         dangerDescription: 'Des actions irréversibles.',
+        "legal": "Informations légales",
+        "legalDescription": "Consultez les conditions d'utilisation et la politique de confidentialité de Peerly."
       },
       fields: {
         password: 'Mot de passe',
@@ -613,6 +626,7 @@ const fr = {
         viewPublicProfile: 'Voir le profil public',
         editProfile: 'Modifier le profil',
         signOut: 'Se déconnecter',
+        "view": "Consulter"
       },
     },
     analytics: {
@@ -826,7 +840,6 @@ const fr = {
         "import": "Importer",
         "export": "Exporter",
         "send": "Envoyer",
-        "agenda": "Agenda",
         "save": "Enregistrer",
         "newListName": "Nom de la nouvelle liste",
         "title": "Mes listes",
@@ -916,6 +929,112 @@ const fr = {
         confirm: 'Supprimer le compte',
       },
     },
+      "plannerPDF": {
+    "common": {
+      "appName": "Peerly",
+      "page": "Page"
+    },
+    "todo": {
+      "documentType": "Liste de tâches",
+      "taskColumn": "TÂCHE",
+      "dateColumn": "DATE",
+      "notesColumn": "NOTES",
+      "emptyState": "Aucune tâche pour le moment. Utilisez cet espace pour écrire vos tâches."
+    },
+    "kanban": {
+      "documentType": "Tableau Kanban",
+      "todoColumn": "À FAIRE",
+      "progressColumn": "EN COURS",
+      "doneColumn": "TERMINÉ"
+    },
+    "weekly": {
+      "documentType": "Planning hebdomadaire",
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi",
+      "sunday": "Dimanche"
+    }
+  },
+  "ImportExport": {
+    "title": {
+      "import": "Importer un planner",
+      "export": "Exporter un planner",
+      "send": "Envoyer un planner",
+      "invite": "Inviter à une liste",
+      "default": "Importer / Exporter"
+    },
+    "common": {
+      "close": "Fermer"
+    },
+    "import": {
+      "description": "Sélectionnez un fichier JSON ou CSV contenant un planner que vous souhaitez importer.",
+      "chooseFile": "Choisir un fichier",
+      "fileTypes": "Fichier Peerly JSON ou CSV",
+      "selected": "Fichier sélectionné",
+      "validPlanner": "Planner Peerly valide",
+      "title": "Titre",
+      "type": "Type",
+      "author": "Auteur",
+      "tasks": "Tâches",
+      "copyMode": "Mode de copie",
+      "backup": "Sauvegarde",
+      "importing": "Importation en cours...",
+      "importPlanner": "Importer le planner"
+    },
+    "send": {
+      "recipientUsername": "Nom d'utilisateur du destinataire",
+      "searchPlaceholder": "Rechercher un ami ou saisir un nom d'utilisateur...",
+      "loadingFriends": "Chargement des amis...",
+      "noFriendFound": "Aucun ami trouvé. Vous pouvez toujours envoyer le planner à ce nom d'utilisateur.",
+      "friendSelected": "Ami sélectionné : {{username}}",
+      "copyMode": "Mode de copie",
+      "deepCopy": "Copie complète",
+      "deepCopyDescription": "Conserve les statuts des tâches, les descriptions, les positions et les colonnes Kanban.",
+      "freshCopy": "Nouvelle copie",
+      "freshCopyDescription": "Conserve toutes les tâches, mais réinitialise leurs statuts et leurs positions.",
+      "sending": "Envoi en cours...",
+      "sendPlanner": "Envoyer le planner"
+    },
+    "export": {
+      "format": "Format d'exportation",
+      "download": "Télécharger {{format}}"
+    },
+    "invite": {
+      "inviting": "Invitation en cours...",
+      "inviteToList": "Inviter à la liste"
+    },
+    "planner": {
+      "selectExport": "Sélectionnez le planner que vous souhaitez exporter.",
+      "selectSend": "Sélectionnez le planner que vous souhaitez envoyer.",
+      "selectInvite": "Sélectionnez le planner auquel vous souhaitez inviter quelqu'un.",
+      "empty": "Vous n'avez encore aucun planner.",
+      "selected": "Planner sélectionné"
+    },
+    "plannerTypes": {
+      "To-Do": "Liste de tâches",
+      "Kanban": "Tableau Kanban",
+      "Weekly": "Planning hebdomadaire"
+    },
+    "copyModes": {
+      "exact": "Copie complète",
+      "fresh": "Nouvelle copie"
+    },
+    "errors": {
+      "loadFriends": "Impossible de charger les amis.",
+      "recipientRequired": "Veuillez saisir le nom d'utilisateur du destinataire.",
+      "usernameRequired": "Veuillez saisir un nom d'utilisateur.",
+      "sendFailed": "Impossible d'envoyer le planner.",
+      "unsupportedFormat": "Format de fichier non pris en charge. Veuillez sélectionner un fichier JSON ou CSV.",
+      "readFailed": "Impossible de lire ce fichier.",
+      "importFailed": "Échec de l'importation.",
+      "inviteNotFound": "La liste ou l'utilisateur semble ne pas exister.",
+      "inviteForbidden": "Vous n'avez pas la permission d'inviter quelqu'un dans cette liste.",
+      "inviteFailed": "Impossible d'envoyer l'invitation. Veuillez réessayer."
+    }
+  }
   },
 } as const
 
