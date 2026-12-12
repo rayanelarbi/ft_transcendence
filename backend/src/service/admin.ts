@@ -88,12 +88,15 @@ export async function updateUser(app: FastifyInstance, userId: number, changes: 
       return { ok: false, reason: 'username_taken' }
   }
 
-  await users.where({ id: userId }).update({
+  const update = {
     ...(username !== undefined && { username }),
     ...(firstName !== undefined && { firstName: firstName.trim() || null }),
     ...(lastName !== undefined && { lastName: lastName.trim() || null }),
     ...(resetAvatar && { avatar: DEFAULT_AVATAR_URL }),
-  })
+  }
+  // { resetAvatar: false } alone passes the schema but changes nothing
+  if (Object.keys(update).length > 0)
+    await users.where({ id: userId }).update(update)
   // The files go once the account no longer points to them
   if (resetAvatar) {
     await deleteCustomAvatar(user.avatar)
