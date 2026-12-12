@@ -53,9 +53,11 @@ import {
   SendMessageSchema,
   type SendMessageRoute,
   UpdateMemberRoleSchema,
-type UpdateMemberRoleRoute,
-RemoveMemberSchema,
-type RemoveMemberRoute,
+  type UpdateMemberRoleRoute,
+  RemoveMemberSchema,
+  type RemoveMemberRoute,
+  DeleteConversationSchema,
+  type DeleteConversationRoute,
 } from '../../schema/chat.ts'
 // Autoload only loads index.ts in a folder that has one: the socket route is
 // registered here
@@ -576,10 +578,11 @@ fastify.delete<RemoveMemberRoute>(
   },
 )
 
-  fastify.delete(
+  fastify.delete<DeleteConversationRoute>(
       '/conversations/:conversationId',
       {
         onRequest: [fastify.authenticate],
+        schema: DeleteConversationSchema,
       },
       async (request, reply) => {
         const sessionUser = await sessionUserOf(request)
@@ -588,9 +591,7 @@ fastify.delete<RemoveMemberRoute>(
           return reply.code(401).send({ error: 'Invalid session' })
         }
 
-        const { conversationId } = request.params as {
-          conversationId: number
-        }
+        const { conversationId } = request.params
 
         const target = await findMembership(
           fastify,
@@ -641,16 +642,16 @@ fastify.delete<RemoveMemberRoute>(
 
         return reply.code(200).send({
           message: 'Group deleted successfully',
-          conversationId,
         })
       },
     )
 
 
-  fastify.delete(
+  fastify.delete<DeleteConversationRoute>(
     '/conversations/:conversationId/pm',
     {
       onRequest: [fastify.authenticate],
+      schema: DeleteConversationSchema,
     },
     async (request, reply) => {
       const sessionUser = await sessionUserOf(request);
@@ -659,9 +660,7 @@ fastify.delete<RemoveMemberRoute>(
         return reply.code(401).send({ error: 'Invalid session' });
       }
 
-      const { conversationId } = request.params as {
-        conversationId: number;
-      };
+      const { conversationId } = request.params;
 
       // Check membership and conversation
       const membership = await findMembership(
@@ -708,7 +707,6 @@ fastify.delete<RemoveMemberRoute>(
 
       return reply.code(200).send({
         message: 'Conversation deleted successfully',
-        conversationId,
       });
     },
   );
