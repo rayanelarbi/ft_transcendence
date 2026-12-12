@@ -10,9 +10,7 @@ import {
   sameDueDate,
   staleMoves,
   statusStamp,
-  withoutTaskId,
   withPermission,
-  withTaskId,
 } from '../src/service/plannerMutations.ts'
 
 const now = Temporal.Instant.from('2026-12-04T10:00:00Z')
@@ -42,30 +40,6 @@ describe('statusStamp', () => {
       modifiedAt: now,
       modifiedBy: 7,
     })
-  })
-})
-
-describe('withTaskId', () => {
-  it('appends the task', () => {
-    expect(withTaskId([1, 2], 3)).toEqual([1, 2, 3])
-  })
-
-  it('starts a list that has no tasks yet', () => {
-    expect(withTaskId(null, 3)).toEqual([3])
-  })
-
-  it('does not add the same task twice', () => {
-    expect(withTaskId([1, 3], 3)).toEqual([1, 3])
-  })
-})
-
-describe('withoutTaskId', () => {
-  it('removes the task', () => {
-    expect(withoutTaskId([1, 2, 3], 2)).toEqual([1, 3])
-  })
-
-  it('handles a list with no tasks', () => {
-    expect(withoutTaskId(null, 2)).toEqual([])
   })
 })
 
@@ -199,11 +173,11 @@ function fakeApp(list: { id: number; ownerId: number; allowedToModify: number[] 
 describe('removeList', () => {
   const list = { id: 5, ownerId: 1, allowedToModify: [1, 2] }
 
-  it("deletes the list's tasks with it, then tells the viewers", async () => {
+  it('deletes the list (the foreign key takes its tasks), then tells the viewers', async () => {
     const { app, writes, sent, closed } = fakeApp(list)
     const result = await removeList(app, 2, 5)
-    expect(result).toMatchObject({ ok: true, value: { id: 5, tasks: 3 } })
-    expect(writes).toEqual(['tasks of 5', 'list'])
+    expect(result).toMatchObject({ ok: true, value: { id: 5 } })
+    expect(writes).toEqual(['list'])
     expect(sent).toEqual([{ type: 'list:removed', listId: 5 }])
     expect(closed).toEqual([5])
   })

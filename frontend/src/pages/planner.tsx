@@ -28,7 +28,6 @@ type listResponse ={
   ownerId: number,
   owner: string, 
   private: boolean,
-  tasks: number[],
   fullTasks: Task[],
   type: string, 
   createdAt: string,
@@ -42,7 +41,6 @@ type listResponse ={
 const guardPage: listResponse={
     id: -1,
     title: "",
-    tasks: [],
     fullTasks: [],
     owner: "",
     ownerId: -1,
@@ -103,9 +101,6 @@ async function fetchPlannerSession(): Promise<{userId: number, lists: listRespon
             fullTasks: Array.isArray(list.fullTasks)
                 ? list.fullTasks.map((task: ServerTask) => ({...task, desc: task.desc ?? task.description ?? ""}))
                 : [],
-            tasks: Array.isArray(list.tasks)
-                ? list.tasks
-                : []
         }));
 
         return {userId, lists: normalizedSession};

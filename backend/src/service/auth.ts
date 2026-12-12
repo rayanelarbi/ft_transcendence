@@ -305,12 +305,9 @@ export async function deleteAccount(app: FastifyInstance, userId: number, sessio
         const memberships = await tx.orm.public.ConversationMember.where({ userId }).select('conversationId').all();
         const conversationIds = memberships.map((member) => member.conversationId);
 
-        const lists = await tx.orm.public.TasksList.where({ ownerId: userId }).select('id').all();
-        const listIds = lists.map((list) => list.id);
-        if (listIds.length > 0) {
-            await tx.orm.public.Tasks.where((task) => task.plannerId.in(listIds)).deleteAndCount();
-            await tx.orm.public.TasksList.where((list) => list.id.in(listIds)).deleteAndCount();
-        }
+        // The foreign keys delete the user's lists with their tasks, and clear the user's id
+        // on the tasks of other lists. The assignee's name is a copy: clear it here.
+        await tx.orm.public.Tasks.where({ ownerId: userId }).updateAndCount({ owner: null });
 
         await tx.orm.public.User.where({ id: userId }).delete();
 

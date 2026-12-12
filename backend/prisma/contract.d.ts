@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3f8a067895bcd260fce2c3703660cbc6159ddda593c8903ea6ac0efb31f54fc1'>;
+  StorageHashBase<'beb9c821ab3c00172fe3020eae08dbda9a6308f2701ec08238925a1fa376c750'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -629,7 +629,11 @@ export namespace Models {
     private: FieldOutputTypes['public']['Tasks']['private'];
     status: FieldOutputTypes['public']['Tasks']['status'];
     title: FieldOutputTypes['public']['Tasks']['title'];
-    readonly [RelationKeys]?: never;
+    assignee: public_User | null;
+    completer: public_User | null;
+    list: public_TasksList;
+    modifier: public_User | null;
+    readonly [RelationKeys]?: 'assignee' | 'completer' | 'list' | 'modifier';
   };
   export type public_TasksList = {
     allowedToModify: FieldOutputTypes['public']['TasksList']['allowedToModify'];
@@ -641,10 +645,11 @@ export namespace Models {
     owner: FieldOutputTypes['public']['TasksList']['owner'];
     ownerId: FieldOutputTypes['public']['TasksList']['ownerId'];
     private: FieldOutputTypes['public']['TasksList']['private'];
-    tasks: FieldOutputTypes['public']['TasksList']['tasks'];
     title: FieldOutputTypes['public']['TasksList']['title'];
     type: FieldOutputTypes['public']['TasksList']['type'];
-    readonly [RelationKeys]?: never;
+    ownerUser: public_User;
+    tasks: public_Tasks[];
+    readonly [RelationKeys]?: 'ownerUser' | 'tasks';
   };
   export type public_User = {
     avatar: FieldOutputTypes['public']['User']['avatar'];
@@ -661,8 +666,10 @@ export namespace Models {
     role: FieldOutputTypes['public']['User']['role'];
     sessionToken: FieldOutputTypes['public']['User']['sessionToken'];
     username: FieldOutputTypes['public']['User']['username'];
+    assignedTasks: public_Tasks[];
     blocksGiven: public_Block[];
     blocksReceived: public_Block[];
+    completedTasks: public_Tasks[];
     conversationMembers: public_ConversationMember[];
     createdScheduleEvents: public_ScheduleEvent[];
     dailyActivities: public_UserDailyActivity[];
@@ -672,6 +679,8 @@ export namespace Models {
     intraProfile: public_IntraProfile | null;
     intraProjects: public_IntraProject[];
     intraSkills: public_IntraSkill[];
+    modifiedTasks: public_Tasks[];
+    ownedLists: public_TasksList[];
     ownedSchedules: public_Schedule[];
     receivedFriendRequests: public_Friendship[];
     receivedNotifications: public_Notification[];
@@ -682,8 +691,10 @@ export namespace Models {
     triggeredNotifications: public_Notification[];
     verificationTokens: public_EmailVerificationToken[];
     readonly [RelationKeys]?:
+      | 'assignedTasks'
       | 'blocksGiven'
       | 'blocksReceived'
+      | 'completedTasks'
       | 'conversationMembers'
       | 'createdScheduleEvents'
       | 'dailyActivities'
@@ -693,6 +704,8 @@ export namespace Models {
       | 'intraProfile'
       | 'intraProjects'
       | 'intraSkills'
+      | 'modifiedTasks'
+      | 'ownedLists'
       | 'ownedSchedules'
       | 'receivedFriendRequests'
       | 'receivedNotifications'
@@ -2271,8 +2284,82 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Tasks_completedBy_idx_62c5b60e';
+                  readonly prefix: 'Tasks_completedBy_idx';
+                  readonly columns: readonly ['completedBy'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Tasks_modifiedBy_idx_06a94b2b';
+                  readonly prefix: 'Tasks_modifiedBy_idx';
+                  readonly columns: readonly ['modifiedBy'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Tasks_ownerId_idx_e2d0c1ef';
+                  readonly prefix: 'Tasks_ownerId_idx';
+                  readonly columns: readonly ['ownerId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Tasks_plannerId_idx_adcf24df';
+                  readonly prefix: 'Tasks_plannerId_idx';
+                  readonly columns: readonly ['plannerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Tasks';
+                    readonly columns: readonly ['plannerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'TasksList';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Tasks';
+                    readonly columns: readonly ['ownerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Tasks';
+                    readonly columns: readonly ['modifiedBy'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Tasks';
+                    readonly columns: readonly ['completedBy'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly TasksList: {
               columns: {
@@ -2334,12 +2421,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly tasks: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: true;
-                  readonly many: { readonly elementNullable: false };
-                };
                 readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2359,8 +2440,28 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'TasksList_ownerId_idx_e2d0c1ef';
+                  readonly prefix: 'TasksList_ownerId_idx';
+                  readonly columns: readonly ['ownerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'TasksList';
+                    readonly columns: readonly ['ownerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly User: {
               columns: {
@@ -3885,7 +3986,47 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly assignee: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['ownerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly completer: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['completedBy'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly list: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TasksList';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['plannerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly modifier: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['modifiedBy'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'Tasks';
               readonly namespaceId: 'public';
@@ -3956,11 +4097,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
-              readonly tasks: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-                readonly many: { readonly elementNullable: false };
-              };
               readonly title: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3970,7 +4106,28 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly ownerUser: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['ownerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly tasks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Tasks';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['plannerId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'TasksList';
               readonly namespaceId: 'public';
@@ -3984,7 +4141,6 @@ type ContractBase = Omit<
                 readonly owner: { readonly column: 'owner' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly private: { readonly column: 'private' };
-                readonly tasks: { readonly column: 'tasks' };
                 readonly title: { readonly column: 'title' };
                 readonly type: { readonly column: 'type' };
               };
@@ -4053,6 +4209,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly assignedTasks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Tasks';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ownerId'];
+                };
+              };
               readonly blocksGiven: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4073,6 +4240,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['blockedId'];
+                };
+              };
+              readonly completedTasks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Tasks';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['completedBy'];
                 };
               };
               readonly conversationMembers: {
@@ -4173,6 +4351,28 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly modifiedTasks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Tasks';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['modifiedBy'];
+                };
+              };
+              readonly ownedLists: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TasksList';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ownerId'];
                 };
               };
               readonly ownedSchedules: {

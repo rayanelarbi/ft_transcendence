@@ -1,0 +1,584 @@
+[
+  {
+    "id": "dropCheckConstraint.TasksList.TasksList_tasks_elem_not_null_eca96c8e",
+    "label": "Drop check constraint \"TasksList_tasks_elem_not_null_eca96c8e\" on \"TasksList\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "TasksList_tasks_elem_not_null_eca96c8e",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TasksList_tasks_elem_not_null_eca96c8e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_tasks_elem_not_null_eca96c8e",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"TasksList_tasks_elem_not_null_eca96c8e\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP CONSTRAINT \"TasksList_tasks_elem_not_null_eca96c8e\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"TasksList_tasks_elem_not_null_eca96c8e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_tasks_elem_not_null_eca96c8e",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.TasksList.tasks",
+    "label": "Drop column \"tasks\" from \"TasksList\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tasks",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tasks\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "tasks"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"tasks\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP COLUMN \"tasks\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tasks\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "tasks"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.planner.removeOrphans",
+    "label": "Remove planner rows that point to deleted lists or accounts",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Tasks",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "delete the lists of deleted accounts",
+        "sql": "DELETE FROM \"public\".\"TasksList\" AS l WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"User\" AS u WHERE u.\"id\" = l.\"ownerId\")"
+      },
+      {
+        "description": "delete the tasks of deleted lists",
+        "sql": "DELETE FROM \"public\".\"Tasks\" AS t WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"TasksList\" AS l WHERE l.\"id\" = t.\"plannerId\")"
+      },
+      {
+        "description": "unassign the tasks of deleted accounts",
+        "sql": "UPDATE \"public\".\"Tasks\" AS t SET \"ownerId\" = NULL, \"owner\" = NULL WHERE t.\"ownerId\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"User\" AS u WHERE u.\"id\" = t.\"ownerId\")"
+      },
+      {
+        "description": "clear modifiedBy for deleted accounts",
+        "sql": "UPDATE \"public\".\"Tasks\" AS t SET \"modifiedBy\" = NULL WHERE t.\"modifiedBy\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"User\" AS u WHERE u.\"id\" = t.\"modifiedBy\")"
+      },
+      {
+        "description": "clear completedBy for deleted accounts",
+        "sql": "UPDATE \"public\".\"Tasks\" AS t SET \"completedBy\" = NULL WHERE t.\"completedBy\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"User\" AS u WHERE u.\"id\" = t.\"completedBy\")"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "index.Tasks.Tasks_completedBy_idx_62c5b60e",
+    "label": "Create index \"Tasks_completedBy_idx_62c5b60e\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Tasks_completedBy_idx_62c5b60e",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Tasks_completedBy_idx_62c5b60e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_completedBy_idx_62c5b60e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Tasks_completedBy_idx_62c5b60e\"",
+        "sql": "CREATE INDEX \"Tasks_completedBy_idx_62c5b60e\" ON \"public\".\"Tasks\" (\"completedBy\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Tasks_completedBy_idx_62c5b60e\" exists on \"Tasks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_completedBy_idx_62c5b60e\"",
+          "i",
+          "I",
+          "\"public\".\"Tasks\"",
+          "btree",
+          "[\"completedBy\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Tasks.Tasks_modifiedBy_idx_06a94b2b",
+    "label": "Create index \"Tasks_modifiedBy_idx_06a94b2b\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Tasks_modifiedBy_idx_06a94b2b",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Tasks_modifiedBy_idx_06a94b2b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_modifiedBy_idx_06a94b2b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Tasks_modifiedBy_idx_06a94b2b\"",
+        "sql": "CREATE INDEX \"Tasks_modifiedBy_idx_06a94b2b\" ON \"public\".\"Tasks\" (\"modifiedBy\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Tasks_modifiedBy_idx_06a94b2b\" exists on \"Tasks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_modifiedBy_idx_06a94b2b\"",
+          "i",
+          "I",
+          "\"public\".\"Tasks\"",
+          "btree",
+          "[\"modifiedBy\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Tasks.Tasks_ownerId_idx_e2d0c1ef",
+    "label": "Create index \"Tasks_ownerId_idx_e2d0c1ef\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Tasks_ownerId_idx_e2d0c1ef",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Tasks_ownerId_idx_e2d0c1ef\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_ownerId_idx_e2d0c1ef\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Tasks_ownerId_idx_e2d0c1ef\"",
+        "sql": "CREATE INDEX \"Tasks_ownerId_idx_e2d0c1ef\" ON \"public\".\"Tasks\" (\"ownerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Tasks_ownerId_idx_e2d0c1ef\" exists on \"Tasks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_ownerId_idx_e2d0c1ef\"",
+          "i",
+          "I",
+          "\"public\".\"Tasks\"",
+          "btree",
+          "[\"ownerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Tasks.Tasks_plannerId_idx_adcf24df",
+    "label": "Create index \"Tasks_plannerId_idx_adcf24df\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Tasks_plannerId_idx_adcf24df",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Tasks_plannerId_idx_adcf24df\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_plannerId_idx_adcf24df\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Tasks_plannerId_idx_adcf24df\"",
+        "sql": "CREATE INDEX \"Tasks_plannerId_idx_adcf24df\" ON \"public\".\"Tasks\" (\"plannerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Tasks_plannerId_idx_adcf24df\" exists on \"Tasks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Tasks_plannerId_idx_adcf24df\"",
+          "i",
+          "I",
+          "\"public\".\"Tasks\"",
+          "btree",
+          "[\"plannerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TasksList.TasksList_ownerId_idx_e2d0c1ef",
+    "label": "Create index \"TasksList_ownerId_idx_e2d0c1ef\" on \"TasksList\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TasksList_ownerId_idx_e2d0c1ef",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TasksList_ownerId_idx_e2d0c1ef\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TasksList_ownerId_idx_e2d0c1ef\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TasksList_ownerId_idx_e2d0c1ef\"",
+        "sql": "CREATE INDEX \"TasksList_ownerId_idx_e2d0c1ef\" ON \"public\".\"TasksList\" (\"ownerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TasksList_ownerId_idx_e2d0c1ef\" exists on \"TasksList\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"TasksList_ownerId_idx_e2d0c1ef\"",
+          "i",
+          "I",
+          "\"public\".\"TasksList\"",
+          "btree",
+          "[\"ownerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Tasks.Tasks_completedBy_fkey",
+    "label": "Add foreign key \"Tasks_completedBy_fkey\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Tasks_completedBy_fkey",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Tasks_completedBy_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Tasks_completedBy_fkey",
+          "public",
+          "\"public\".\"Tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Tasks_completedBy_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Tasks\"\nADD CONSTRAINT \"Tasks_completedBy_fkey\"\nFOREIGN KEY (\"completedBy\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Tasks_completedBy_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Tasks_completedBy_fkey",
+          "public",
+          "\"public\".\"Tasks\"",
+          "f",
+          "[\"completedBy\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Tasks.Tasks_modifiedBy_fkey",
+    "label": "Add foreign key \"Tasks_modifiedBy_fkey\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Tasks_modifiedBy_fkey",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Tasks_modifiedBy_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Tasks_modifiedBy_fkey",
+          "public",
+          "\"public\".\"Tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Tasks_modifiedBy_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Tasks\"\nADD CONSTRAINT \"Tasks_modifiedBy_fkey\"\nFOREIGN KEY (\"modifiedBy\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Tasks_modifiedBy_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Tasks_modifiedBy_fkey",
+          "public",
+          "\"public\".\"Tasks\"",
+          "f",
+          "[\"modifiedBy\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Tasks.Tasks_ownerId_fkey",
+    "label": "Add foreign key \"Tasks_ownerId_fkey\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Tasks_ownerId_fkey",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Tasks_ownerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Tasks_ownerId_fkey",
+          "public",
+          "\"public\".\"Tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Tasks_ownerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Tasks\"\nADD CONSTRAINT \"Tasks_ownerId_fkey\"\nFOREIGN KEY (\"ownerId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Tasks_ownerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Tasks_ownerId_fkey",
+          "public",
+          "\"public\".\"Tasks\"",
+          "f",
+          "[\"ownerId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Tasks.Tasks_plannerId_fkey",
+    "label": "Add foreign key \"Tasks_plannerId_fkey\" on \"Tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Tasks_plannerId_fkey",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Tasks_plannerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Tasks_plannerId_fkey",
+          "public",
+          "\"public\".\"Tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Tasks_plannerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Tasks\"\nADD CONSTRAINT \"Tasks_plannerId_fkey\"\nFOREIGN KEY (\"plannerId\")\nREFERENCES \"public\".\"TasksList\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Tasks_plannerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Tasks_plannerId_fkey",
+          "public",
+          "\"public\".\"Tasks\"",
+          "f",
+          "[\"plannerId\"]",
+          "\"public\".\"TasksList\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.TasksList.TasksList_ownerId_fkey",
+    "label": "Add foreign key \"TasksList_ownerId_fkey\" on \"TasksList\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "TasksList_ownerId_fkey",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"TasksList_ownerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_ownerId_fkey",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"TasksList_ownerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\"\nADD CONSTRAINT \"TasksList_ownerId_fkey\"\nFOREIGN KEY (\"ownerId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"TasksList_ownerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "TasksList_ownerId_fkey",
+          "public",
+          "\"public\".\"TasksList\"",
+          "f",
+          "[\"ownerId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

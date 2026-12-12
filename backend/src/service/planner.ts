@@ -5,7 +5,8 @@ import { Temporal } from 'temporal-polyfill';
 import { param } from "@prisma/orm-postgres/relational-core/expression";
 
 
-type TasksList = Models.public_TasksList;
+// The stored columns only, without the relations the contract adds
+type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks'>;
 type User = Models.public_User;
 
 
@@ -53,7 +54,6 @@ export async function getListsAllowed(app: FastifyInstance,userId: number)
             "owner",
             "createdAt",
             "modifiedAt",
-            "tasks",
             "allowedToRead",
             "allowedToModify",
             "private")
@@ -206,11 +206,6 @@ export async function searcheListInDb(app: FastifyInstance, id: number, title: s
     return list;
 }
 
-export async function updateListTasks(app: FastifyInstance, listId: number, updatedTasks: number[]){
-    const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ tasks: updatedTasks })
-    return list;
-}
-
 export async function updateListTitle(app: FastifyInstance, listId: number, newTitle: string){
     const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ title: newTitle })
     return list;
@@ -244,10 +239,12 @@ export async function getTaskById(app: FastifyInstance, id: number){
     return task;
 }
 
-export async function getListTasks(app: FastifyInstance, ids: number[]){
-   const tasks = await app.prisma.orm.public.Tasks.where((task) => task.id.in(ids)).all();
-
-    return tasks;
+// The tasks of a list, in board order
+export async function getListTasks(app: FastifyInstance, listId: number){
+    return app.prisma.orm.public.Tasks
+        .where({ plannerId: listId })
+        .orderBy((task) => task.position.asc())
+        .all();
 }
 
 export async function getListByPlannerMeta(app: FastifyInstance, title: string, type: string, author: string, createdAt: Temporal.Instant){
@@ -326,7 +323,6 @@ export async function importPlannerData(
         createdAt: now,
         modifiedAt: now,
         private: true,
-        tasks: [],
 
         allowedToRead: [userId],
         allowedToModify: [userId]
@@ -370,17 +366,6 @@ export async function importPlannerData(
         newTaskIds.push(createdTask.id);
     }
 
-    // save ids in planner
-    const updatedList = await updateListTasks(
-        app,
-        createdList.id,
-        newTaskIds
-    );
-
-    if (!updatedList) {
-        throw new Error("Unable to update planner tasks");
-    }
-
     return {
         id: createdList.id,
         title: createdList.title,
@@ -411,7 +396,6 @@ export async function sendPlannerData(
         modifiedAt: now,
 
         private: true,
-        tasks: [],
 
         allowedToRead: [receiverId],
         allowedToModify: [receiverId]
@@ -422,7 +406,6 @@ export async function sendPlannerData(
         throw new Error("Unable to create planner");
     }
 
-    const newTaskIds: number[] = [];
     for (const importedTask of planner.tasks) {
 
         const isFresh = planner.copyMode === "fresh";
@@ -449,12 +432,7 @@ export async function sendPlannerData(
         if (!createdTask) {
             throw new Error("Unable to create task");
         }
-        newTaskIds.push(createdTask.id);
     }
 
-    const updatedList = await updateListTasks(app, createdList.id, newTaskIds);
-    if (!updatedList) {
-        throw new Error("Unable to update planner tasks");
-    }
     return createdList;
 }

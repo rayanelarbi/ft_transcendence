@@ -13,8 +13,9 @@ import { createNotification } from './notifications.ts'
 // so a move never reads positions another move is writing.
 
 type Tx = Parameters<Parameters<FastifyInstance['prisma']['transaction']>[0]>[0]
-type TasksList = Models.public_TasksList
-type Task = Models.public_Tasks
+// The stored columns only, without the relations the contract adds
+type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks'>
+type Task = Omit<Models.public_Tasks, 'list' | 'assignee' | 'modifier' | 'completer'>
 
 // conflict: the client moved tasks from positions another user has changed since
 export type RefusalReason = 'not_found' | 'forbidden' | 'invalid' | 'conflict'
@@ -48,15 +49,6 @@ export function statusStamp(status: boolean, userId: number, now: Temporal.Insta
     completedAt: status ? now : null,
     completedBy: status ? userId : null,
   }
-}
-
-export function withTaskId(ids: readonly number[] | null, taskId: number) {
-  const current = ids ?? []
-  return current.includes(taskId) ? [...current] : [...current, taskId]
-}
-
-export function withoutTaskId(ids: readonly number[] | null, taskId: number) {
-  return (ids ?? []).filter((id) => id !== taskId)
 }
 
 // Where the client saw the task before the move. Tasks without a position or
@@ -193,7 +185,7 @@ export type NewTask = {
   author: string //Adding author and changing owner after sending list
 }
 
-// Creates the task and adds it to the list in the same transaction
+// Creates the task under the list lock
 export function createTask(app: FastifyInstance, userId: number, input: NewTask) {
   return mutateList(app, input.listId, userId, async (tx, list, now) => {
     const task = await tx.orm.public.Tasks.create({
@@ -210,7 +202,6 @@ export function createTask(app: FastifyInstance, userId: number, input: NewTask)
       owner: input.owner,
       ownerId: userId,
     })
-    await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withTaskId(list.tasks, task.id) })
     return task
   })
 }
@@ -236,11 +227,9 @@ export function renameTask(app: FastifyInstance, userId: number, taskId: number,
   })
 }
 
-// Also removes the task from the list's task ids, which kept deleted ids before
 export function deleteTask(app: FastifyInstance, userId: number, taskId: number) {
-  return mutateTask(app, taskId, userId, async (tx, task, list) => {
+  return mutateTask(app, taskId, userId, async (tx, task) => {
     await tx.orm.public.Tasks.where({ id: task.id }).delete()
-    await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withoutTaskId(list.tasks, task.id) })
     return { id: task.id }
   })
 }
@@ -551,23 +540,21 @@ export function renameList(app: FastifyInstance, userId: number, listId: number,
 }
 
 /**
- * Deletes a list and its tasks together. Tasks.plannerId has no foreign key,
- * so the tasks would otherwise stay behind. Under the list lock, a task being
- * added at the same moment either lands before (and is deleted) or finds the
- * list gone.
+ * Deletes a list; the Tasks_plannerId_fkey foreign key (ON DELETE CASCADE)
+ * deletes its tasks with it. Under the list lock, a task being added at the same
+ * moment either lands before (and is deleted) or finds the list gone.
  */
-export async function removeList(app: FastifyInstance, userId: number, listId: number): Promise<MutationResult<{ id: number; tasks: number }>> {
-  let result: MutationResult<{ id: number; tasks: number }>
+export async function removeList(app: FastifyInstance, userId: number, listId: number): Promise<MutationResult<{ id: number }>> {
+  let result: MutationResult<{ id: number }>
   try {
     result = await app.prisma.transaction(async (tx) => {
       const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
       if (!list) throw new MutationRefused('not_found')
       if (!canModifyList(list, userId)) throw new MutationRefused('forbidden')
 
-      const tasks = await tx.orm.public.Tasks.where({ plannerId: listId }).deleteAndCount()
       const deleted = await tx.orm.public.TasksList.where({ id: listId }).delete()
       if (!deleted) throw new MutationRefused('not_found')
-      return { ok: true as const, value: { id: listId, tasks }, listId, modifiedAt: Temporal.Now.instant() }
+      return { ok: true as const, value: { id: listId }, listId, modifiedAt: Temporal.Now.instant() }
     })
   } catch (error: unknown) {
     if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
