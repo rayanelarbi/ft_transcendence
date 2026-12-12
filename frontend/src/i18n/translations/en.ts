@@ -460,7 +460,7 @@ const en = {
         "admin": "ADM",
         "makeAdmin": "ADM",
         "removeAdmin": "Remove",
-        "removeMember": "Delet",
+        "removeMember": "Delete",
         "confirmRemove": "Yes", 
         "delete": "Delete",
         "deleteConfirm": "Permanently delete this group?"
@@ -483,6 +483,11 @@ const en = {
         description: 'You do not see messages from these users, and they cannot message you.',
         empty: 'You have not blocked anyone.',
         since: 'Blocked on {{date}}',
+      },
+      delete: {
+        button: "Delete conversation",
+        confirm: "Are you sure you want to delete this conversation? This action cannot be undone.",
+        error: "Unable to delete the conversation.",
       },
     },
     notifications: {
@@ -509,7 +514,13 @@ const en = {
         TASK_DELETED: '{{name}} deleted a task.',
         CHAT_MEMBER_ADDED: "{{name}} added you to a group chat.",
         "CHAT_ADMIN_GRANTED": "{{name}} gave you ADMIN right to group chat.",
-        "TASK_MEMBER_ADDED": "{{name}} added you to a task project."
+        "TASK_MEMBER_ADDED": "{{name}} added you to a task project.",
+        LIST_DELETED: '{{name}} deleted a list.',
+        CHAT_MEMBER_DELETED: "{{name}} removed you from a group.",
+        CHAT_GROUP_DELETED: "{{name}} deleted a group.",
+        CHAT_CONV_DELETED: "{{name}} deleted a conversation.",
+        LIST_SEND: "{{name}} sent you a list.",
+        "LIST_PERMS_UPDATED": "{{name}} changed your permissions on a list.",
       },
     },
     settingsPage: {
@@ -532,6 +543,8 @@ const en = {
         sessionDescription: 'Sign out of Peerly on this device.',
         danger: 'Danger zone',
         dangerDescription: 'Actions that cannot be undone.',
+        "legal": "Legal information",
+        "legalDescription": "Read Peerly's terms and privacy policy."
       },
       fields: {
         password: 'Password',
@@ -613,6 +626,7 @@ const en = {
         viewPublicProfile: 'View public profile',
         editProfile: 'Edit profile',
         signOut: 'Sign out',
+        "view": "View"
       },
     },
     analytics: {
@@ -860,7 +874,7 @@ const en = {
       "update": "Edit",
       "allRightsReserved": "All rights reserved",
       "privacyPolicy": "Privacy Policy",
-      "termsOfUse": "Terms of Use",
+      "termsOfUse": "Terms of Service",
       "about": "About",
       "close": "Close"
     },
@@ -915,7 +929,113 @@ const en = {
         confirm: 'Delete the account',
       },
     },
-  },
+  "plannerPDF": {
+    "common": {
+      "appName": "Peerly",
+      "page": "Page"
+    },
+    "todo": {
+      "documentType": "To-Do List",
+      "taskColumn": "TASK",
+      "dateColumn": "DATE",
+      "notesColumn": "NOTES",
+      "emptyState": "No tasks yet. Use this space to write your tasks."
+    },
+    "kanban": {
+      "documentType": "Kanban Board",
+      "todoColumn": "TO DO",
+      "progressColumn": "IN PROGRESS",
+      "doneColumn": "DONE"
+    },
+    "weekly": {
+      "documentType": "Weekly Planner",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+      }
+    }, 
+    "ImportExport": {
+    "title": {
+      "import": "Import Planner",
+      "export": "Export Planner",
+      "send": "Send Planner",
+      "invite": "Invite to List",
+      "default": "Import / Export"
+    },
+    "common": {
+      "close": "Close"
+    },
+    "import": {
+      "description": "Select a JSON or CSV file containing a planner you want to import.",
+      "chooseFile": "Choose a file",
+      "fileTypes": "Peerly JSON or CSV file",
+      "selected": "Selected file",
+      "validPlanner": "Valid Peerly planner",
+      "title": "Title",
+      "type": "Type",
+      "author": "Author",
+      "tasks": "Tasks",
+      "copyMode": "Copy mode",
+      "backup": "Backup",
+      "importing": "Importing...",
+      "importPlanner": "Import planner"
+    },
+    "send": {
+      "recipientUsername": "Recipient username",
+      "searchPlaceholder": "Search friends or enter a username...",
+      "loadingFriends": "Loading friends...",
+      "noFriendFound": "No friend found. You can still send the planner to this username.",
+      "friendSelected": "Friend selected: {{username}}",
+      "copyMode": "Copy mode",
+      "deepCopy": "Deep Copy",
+      "deepCopyDescription": "Keep task statuses, descriptions, positions and Kanban columns.",
+      "freshCopy": "Fresh Copy",
+      "freshCopyDescription": "Keep all tasks but reset their statuses and positions.",
+      "sending": "Sending...",
+      "sendPlanner": "Send planner"
+    },
+    "export": {
+      "format": "Export format",
+      "download": "Download {{format}}"
+    },
+    "invite": {
+      "inviting": "Inviting...",
+      "inviteToList": "Invite to list"
+    },
+    "planner": {
+      "selectExport": "Select the planner you want to export.",
+      "selectSend": "Select the planner you want to send.",
+      "selectInvite": "Select the planner you want to invite someone to.",
+      "empty": "You don't have any planner yet.",
+      "selected": "Selected planner"
+    },
+    "plannerTypes": {
+      "To-Do": "To-Do List",
+      "Kanban": "Kanban Board",
+      "Weekly": "Weekly Planner"
+    },
+    "copyModes": {
+      "exact": "Deep Copy",
+      "fresh": "Fresh Copy"
+    },
+    "errors": {
+      "loadFriends": "Could not load friends.",
+      "recipientRequired": "Please enter a recipient username.",
+      "usernameRequired": "Please enter a username.",
+      "sendFailed": "Could not send planner.",
+      "unsupportedFormat": "Unsupported file format. Please select a JSON or CSV file.",
+      "readFailed": "Could not read this file.",
+      "importFailed": "Import failed.",
+      "inviteNotFound": "List or user doesn't seem to exist.",
+      "inviteForbidden": "You don't have permission to invite someone to this list.",
+      "inviteFailed": "Could not invite user. Please try again."
+    }
+  }
+  }
 } as const
 
 export default en

@@ -22,7 +22,8 @@ import {
   renameConversation,
   updateMemberRole, 
   removeMember,
-  deleteConversation
+  deleteConversation,
+  listMemberIds
 } from '../../service/chat.ts'
 import {
   notifyConversationDeleted,
@@ -550,6 +551,14 @@ fastify.delete<RemoveMemberRoute>(
 
     await removeMember(fastify, conversationId, userId)
 
+    await createNotification(fastify, {
+          recipientId: userId,
+          actorId: sessionUser.id,
+          type: 'CHAT_MEMBER_DELETED',
+          resourceType: 'chat',
+          resourceId: conversationId,
+          })
+
     await notifyConversationRemoved(fastify, conversationId, userId)
     await notifyConversationUpdated(fastify, conversationId)
 
@@ -613,7 +622,20 @@ fastify.delete<RemoveMemberRoute>(
           })
         }
 
-        await deleteConversation(fastify, conversationId)
+        const members = await listMemberIds(fastify,conversationId,);
+        await deleteConversation(fastify,conversationId);
+
+        for (const member of members) {
+          if (member === sessionUser.id)
+            continue;
+          await createNotification(fastify, {
+            recipientId: member,
+            actorId: sessionUser.id,
+            type: 'CHAT_GROUP_DELETED',
+            resourceType: 'chat',
+            resourceId: conversationId,
+          });
+        }
 
         await notifyConversationDeleted(fastify, conversationId)
 
@@ -623,6 +645,74 @@ fastify.delete<RemoveMemberRoute>(
         })
       },
     )
+
+
+  fastify.delete(
+    '/conversations/:conversationId/pm',
+    {
+      onRequest: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request);
+
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' });
+      }
+
+      const { conversationId } = request.params as {
+        conversationId: number;
+      };
+
+      // Check membership and conversation
+      const membership = await findMembership(
+        fastify,
+        conversationId,
+        sessionUser.id,
+      );
+
+      const target = membership
+        && await findConversation(fastify, conversationId);
+
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND });
+      }
+
+      // Only direct conversations can be deleted here
+      if (target.isGroup) {
+        return reply.code(400).send({
+          error: 'This route is only for direct conversations',
+        });
+      }
+
+      // Retrieve members before deletion
+      const members = await listMemberIds(fastify, conversationId);
+
+      // Delete conversation
+      await deleteConversation(fastify, conversationId);
+
+      // Notify the other member
+      for (const memberId of members) {
+        if (memberId === sessionUser.id) continue;
+
+        await createNotification(fastify, {
+          recipientId: memberId,
+          actorId: sessionUser.id,
+          type: 'CHAT_CONV_DELETED',
+          resourceType: 'chat',
+          resourceId: conversationId,
+        });
+      }
+
+      // Notify realtime clients
+      await notifyConversationDeleted(fastify, conversationId);
+
+      return reply.code(200).send({
+        message: 'Conversation deleted successfully',
+        conversationId,
+      });
+    },
+  );
+
 
 
   fastify.delete<LeaveConversationRoute>(
@@ -661,7 +751,5 @@ fastify.delete<RemoveMemberRoute>(
     },
   )
 }
-
-  
 
 export default chatRoutes

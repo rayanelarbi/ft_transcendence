@@ -137,6 +137,12 @@ function Planner() {
     const [searchListInput, setSearchListInput] = useState("");
     const [sortType, setSortType] = useState("NULL");
     const [filterType, setFilterType] = useState("ALL")
+    // The open list as of the last render, read when the lists come back from the server
+    const activeListRef = useRef(activeList);
+    useEffect(() => {
+        activeListRef.current = activeList;
+    }, [activeList]);
+
     // collab: bumped to fetch the lists again when another user changes the open one
     const [reloadKey, setReloadKey] = useState(0);
     const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
@@ -177,9 +183,8 @@ function Planner() {
         setName(event.target.value)
     }
 
-    const canEdit =
-        currentUserId === activeList.ownerId ||
-        activeList.allowedToModify.includes(currentUserId);
+    const canEdit = currentUserId === activeList.ownerId || activeList.allowedToModify.includes(currentUserId);
+    const canManagePermissions = currentUserId === activeList.ownerId;
 
     function handleDragStart(taskId: number) {
         setDraggedTaskId(taskId);
@@ -374,7 +379,7 @@ async function closeTaskDetails() {
             );
 
             if (!response.ok) {
-                throw new Error(`Could not retrieve user ${id}`);
+                alert(`Something went wrong. try again.`);
             }
 
             const user = await response.json();
@@ -388,56 +393,174 @@ async function closeTaskDetails() {
         return users;
     }
 
+    // async function handlePermissionChange(
+    //     userId: number,
+    //     permission: "allowedToRead" | "allowedToModify",
+    //     checked: boolean
+    // ) {
+    //     // Save old state for rollBack
+    //     const previousList = activeList;
+    //     const previousReadUsers = readUsers;
+    //     const previousModifyUsers = modifyUsers;
+
+    //     // Get current permission
+    //     const currentIds = previousList[permission] ?? [];
+
+    //     // Add or Remove user
+    //     const updatedIds = checked
+    //         ? [...new Set([...currentIds, userId])]
+    //         : currentIds.filter(id => id !== userId);
+
+    //     // Build new list
+    //     const updatedList: listResponse = {
+    //         ...previousList,
+    //         [permission]: updatedIds
+    //     };
+
+    //     // Update allowed user
+    //     const updatedReadUsers =
+    //         permission === "allowedToRead"
+    //             ? checked
+    //                 ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
+    //                     u.id === userId && !previousReadUsers.some(r => r.id === userId)
+    //                 )].filter((u, i, arr) =>
+    //                     arr.findIndex(x => x.id === u.id) === i
+    //                 )
+    //                 : previousReadUsers.filter(u => u.id !== userId)
+    //             : previousReadUsers;
+
+    //     const updatedModifyUsers =
+    //         permission === "allowedToModify"
+    //             ? checked
+    //                 ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
+    //                     u.id === userId && !previousModifyUsers.some(m => m.id === userId)
+    //                 )].filter((u, i, arr) =>
+    //                     arr.findIndex(x => x.id === u.id) === i
+    //                 )
+    //                 : previousModifyUsers.filter(u => u.id !== userId)
+    //             : previousModifyUsers;
+
+    //     //Update front
+    //     setActiveList(updatedList);
+
+    //     setList(prev =>
+    //         prev.map(list =>
+    //             list.id === updatedList.id ? updatedList : list
+    //         )
+    //     );
+
+    //     setReadUsers(updatedReadUsers);
+    //     setModifyUsers(updatedModifyUsers);
+
+    //     //Update back
+    //     try {
+    //         const response = await authenticatedFetch(
+    //             `${Conf.BACKEND_URL}/planner/updatePermissions`,
+    //             {
+    //                 method: "POST",
+    //                 credentials: "include",
+    //                 headers: {
+    //                     "Content-Type": "application/json"
+    //                 },
+    //                 body: JSON.stringify({
+    //                     listId: activeList.id,
+    //                     userId: userId,
+    //                     permission: permission,
+    //                     checked: checked
+    //                 })
+    //             }
+    //         );
+
+    //         if (response.status === 403) {
+    //             alert(response.statusText);
+    //             return;
+    //         }
+    //         if (response.status === 404) {
+    //             alert("List not found");
+    //             return;
+    //         }
+    //         if (response.status === 400) {
+    //             alert("Invalide Permissions.");
+    //             return;
+    //         }
+
+    //         if (!response.ok) {
+    //             throw new Error("Could not update permissions");
+    //         }
+    //     } catch {
+    //         alert("Something went wrong: Couldn't update permission.");
+            
+    //         // Rollback frontend
+    //         setActiveList(previousList);
+    //         setList(prev =>
+    //             prev.map(list =>
+    //                 list.id === previousList.id ? previousList : list
+    //             )
+    //         );
+
+    //         setReadUsers(previousReadUsers);
+    //         setModifyUsers(previousModifyUsers);
+    //     }
+    // }
+
+
     async function handlePermissionChange(
         userId: number,
         permission: "allowedToRead" | "allowedToModify",
         checked: boolean
     ) {
-        // Save old state for rollBack
+        if (!canManagePermissions) {
+            alert("Only the owner can manage permissions.");
+            return;
+        }
+
         const previousList = activeList;
         const previousReadUsers = readUsers;
         const previousModifyUsers = modifyUsers;
 
-        // Get current permission
-        const currentIds = previousList[permission] ?? [];
+        const updatedReadIds =
+            permission === "allowedToRead" && !checked
+                ? previousList.allowedToRead.filter(id => id !== userId)
+                : permission === "allowedToRead" && checked
+                    ? [...new Set([...previousList.allowedToRead, userId])]
+                    : previousList.allowedToRead;
 
-        // Add or Remove user
-        const updatedIds = checked
-            ? [...new Set([...currentIds, userId])]
-            : currentIds.filter(id => id !== userId);
+        const updatedModifyIds =
+            permission === "allowedToRead" && !checked
+                ? previousList.allowedToModify.filter(id => id !== userId)
+                : permission === "allowedToModify" && !checked
+                    ? previousList.allowedToModify.filter(id => id !== userId)
+                    : permission === "allowedToModify" && checked
+                        ? [...new Set([...previousList.allowedToModify, userId])]
+                        : previousList.allowedToModify;
 
-        // Build new list
         const updatedList: listResponse = {
             ...previousList,
-            [permission]: updatedIds
+            allowedToRead: updatedReadIds,
+            allowedToModify: updatedModifyIds
         };
 
-        // Update allowed user
-        const updatedReadUsers =
-            permission === "allowedToRead"
-                ? checked
-                    ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
-                        u.id === userId && !previousReadUsers.some(r => r.id === userId)
-                    )].filter((u, i, arr) =>
-                        arr.findIndex(x => x.id === u.id) === i
-                    )
-                    : previousReadUsers.filter(u => u.id !== userId)
-                : previousReadUsers;
+        const updatedReadUsers = checked && permission === "allowedToRead"
+            ? [
+                ...previousReadUsers.filter(u => u.id !== userId),
+                ...previousModifyUsers.filter(u => u.id === userId)
+            ]
+            : previousReadUsers.filter(u =>
+                permission === "allowedToRead" ? u.id !== userId : true
+            );
 
-        const updatedModifyUsers =
-            permission === "allowedToModify"
-                ? checked
-                    ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
-                        u.id === userId && !previousModifyUsers.some(m => m.id === userId)
-                    )].filter((u, i, arr) =>
-                        arr.findIndex(x => x.id === u.id) === i
-                    )
-                    : previousModifyUsers.filter(u => u.id !== userId)
-                : previousModifyUsers;
+        const updatedModifyUsers = checked && permission === "allowedToModify"
+            ? [
+                ...previousModifyUsers.filter(u => u.id !== userId),
+                ...previousReadUsers.filter(u => u.id === userId)
+            ]
+            : previousModifyUsers.filter(u =>
+                permission === "allowedToRead" || permission === "allowedToModify"
+                    ? u.id !== userId
+                    : true
+            );
 
-        //Update front
         setActiveList(updatedList);
-
         setList(prev =>
             prev.map(list =>
                 list.id === updatedList.id ? updatedList : list
@@ -447,7 +570,6 @@ async function closeTaskDetails() {
         setReadUsers(updatedReadUsers);
         setModifyUsers(updatedModifyUsers);
 
-        //Update back
         try {
             const response = await authenticatedFetch(
                 `${Conf.BACKEND_URL}/planner/updatePermissions`,
@@ -458,10 +580,10 @@ async function closeTaskDetails() {
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        listId: activeList.id,
-                        userId: userId,
-                        permission: permission,
-                        checked: checked
+                        listId: previousList.id,
+                        userId,
+                        permission,
+                        checked
                     })
                 }
             );
@@ -487,6 +609,7 @@ async function closeTaskDetails() {
             
             // Rollback frontend
             setActiveList(previousList);
+
             setList(prev =>
                 prev.map(list =>
                     list.id === previousList.id ? previousList : list
@@ -497,6 +620,7 @@ async function closeTaskDetails() {
             setModifyUsers(previousModifyUsers);
         }
     }
+
 
     async function getTaskAuthorizedUsers(): Promise<AuthorizedUser[]> {
         const owner: AuthorizedUser = {
@@ -751,16 +875,54 @@ async function closeTaskDetails() {
         return session.lists;
     }
 
+    // useEffect(() => {
+    //     // collab: also refetched when another user changes the open list; the open list shows the fresh copy
+    //     void fetchPlannerSession().then(session => {
+    //         if (!session)
+    //             return;
+    //         setCurrentUserId(session.userId);
+    //         setList(session.lists);
+    //         setActiveList(prev => session.lists.find(list => list.id === prev.id) ?? prev)
+    //     });
+    // }, [reloadKey]); // collab:
+
+//Update for closing activeList upon cancellation of right.
     useEffect(() => {
-        // collab: also refetched when another user changes the open list; the open list shows the fresh copy
         void fetchPlannerSession().then(session => {
             if (!session)
                 return;
+
             setCurrentUserId(session.userId);
             setList(session.lists);
-            setActiveList(prev => session.lists.find(list => list.id === prev.id) ?? prev)
+
+            // No list open: nothing to refresh
+            const openId = activeListRef.current.id;
+            if (openId === -1)
+                return;
+
+            const refreshedList = session.lists.find(list => list.id === openId);
+            const hasAccess =
+                refreshedList &&
+                (
+                    refreshedList.ownerId === session.userId ||
+                    refreshedList.allowedToRead.includes(session.userId) ||
+                    refreshedList.allowedToModify.includes(session.userId)
+                );
+
+            if (refreshedList && hasAccess) {
+                setActiveList(prev => prev.id === openId ? refreshedList : prev);
+                return;
+            }
+
+            // The user lost access to the open list: close it and everything opened on it
+            setActiveList(prev => prev.id === openId ? guardPage : prev);
+            setSelectedTask(null);
+            setShowTaskDetails(false);
+            setShowListPermissions(false);
+            setShowListMenu(false);
+            setShowTaskInput(false);
         });
-    }, [reloadKey]); // collab:
+    }, [reloadKey]);
 
     async function handleDrop(targetTaskId: number) {
         if (draggedTaskId === null || draggedTaskId === targetTaskId)
@@ -1570,7 +1732,7 @@ return (
                             </div>
                         </div>
 
-                        <ListViewers viewers={viewers} />
+                        <ListViewers viewers={viewers} currentUserId={ currentUserId} />
 
                         {canEdit && (
                             <div ref={taskInputRef}>
@@ -1849,7 +2011,7 @@ return (
             isPrivate={activeList.private}
             allowedToRead={readUsers}
             allowedToModify={modifyUsers}
-            canEdit={canEdit}
+            canEdit={canManagePermissions}
             onClose={() => setShowListPermissions(false)}
             onPermissionChange={handlePermissionChange}
         />

@@ -1,4 +1,4 @@
-import { AtSign, Check, Undo2, UserRound, X } from 'lucide-react'
+import { AtSign, Undo2, UserRound, X, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { PendingFriendRequest } from '../services/friendApi'
@@ -61,12 +61,12 @@ function FriendRequestCard(props: FriendRequestCardProps) {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-4 flex w-full min-w-0 flex-col gap-2 sm:flex-row">
         <Link
           to={`/users/${user.id}`}
-          className="btn btn-ghost btn-sm flex-1"
+          className="btn btn-ghost btn-sm min-w-0 flex-1"
         >
-          <UserRound aria-hidden="true" className="size-4" />
+          <UserRound aria-hidden="true" className="size-4 shrink-0" />
           {t('friendsPage.actions.viewProfile')}
         </Link>
         {direction === 'incoming' ? (
@@ -95,18 +95,33 @@ function FriendRequestCard(props: FriendRequestCardProps) {
             </button>
           </>
         ) : (
+          // <button
+          //   type="button"
+          //   className="btn btn-outline btn-sm w-full"
+          //   disabled={isProcessing}
+          //   onClick={() => props.onCancel(request)}
+          // >
+          //   {isProcessing ? (
+          //     <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+          //   ) : (
+          //     <Undo2 aria-hidden="true" className="size-4" />
+          //   )}
+          //   {t('friendsPage.requests.cancel')}
+          // </button>
           <button
             type="button"
-            className="btn btn-outline btn-sm w-full"
+            className="btn btn-outline btn-sm min-w-0 flex-1"
             disabled={isProcessing}
             onClick={() => props.onCancel(request)}
           >
             {isProcessing ? (
               <span className="loading loading-spinner loading-xs" aria-hidden="true" />
             ) : (
-              <Undo2 aria-hidden="true" className="size-4" />
+              <Undo2 aria-hidden="true" className="size-4 shrink-0" />
             )}
-            {t('friendsPage.requests.cancel')}
+            <span className="truncate">
+              {t('friendsPage.requests.cancel')}
+            </span>
           </button>
         )}
       </div>

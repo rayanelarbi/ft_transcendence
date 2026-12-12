@@ -28,7 +28,8 @@ export interface task{
   description: string, 
   private:boolean, 
   position: number, 
-  column: string
+  column: string,
+  dueDate: Temporal.Instant | null
 }
 
 // collab: what the task details dialog sends; the client names the description desc
@@ -150,10 +151,10 @@ export type ImportedPlannerTask = {
   column: "todo" | "progress" | "done" | "none";
   owner: string | null;
   createdAt: string;
-
   dayOfWeek?: number;
   startTime?: string;
   endTime?: string;
+  dueDate: Temporal.Instant
 };
 
 export type ImportedPlannerFile = {

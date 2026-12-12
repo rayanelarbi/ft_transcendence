@@ -86,24 +86,12 @@ function downloadBlob(blob: Blob, filename: string) {
     link.click();
     document.body.removeChild(link);
 
-    // Laisse le navigateur démarrer le téléchargement.
+    // let browser start download
     window.setTimeout(() => {
         URL.revokeObjectURL(url);
     }, 1000);
 }
 
-// function getDayName(dueDate?: number): string {
-//     if (
-//         dueDate === undefined ||
-//         !Number.isInteger(dueDate) ||
-//         dueDate < 0 ||
-//         dueDate > 6
-//     ) {
-//         return "";
-//     }
-
-//     return DAYS[dueDate];
-// }
     function getDayName(dueDate?: string): string {
         if (!dueDate) return "";
 
@@ -203,83 +191,6 @@ export function downloadPlannerJSON(
 // TXT EXPORT
 // ------------------------------------
 
-// export function downloadPlannerTXT(
-//     data: PeerlyPlannerFile,
-//     filename: string
-// ) {
-//     const lines: string[] = [];
-
-//     lines.push(data.metadata.title);
-//     lines.push("=".repeat(data.metadata.title.length));
-//     lines.push("");
-
-//     lines.push(`Type: ${data.metadata.type}`);
-//     lines.push(`Author: ${data.metadata.author}`);
-//     lines.push(`Created: ${data.metadata.createdAt}`);
-//     lines.push("");
-
-//     lines.push("TASKS");
-//     lines.push("-----");
-//     lines.push("");
-
-//     const tasks = [...data.tasks].sort(
-//         (a, b) => a.position - b.position
-//     );
-
-//     tasks.forEach((task, index) => {
-//         lines.push(
-//             `${index + 1}. [${task.status ? "X" : " "}] ${task.title}`
-//         );
-
-//         if (task.desc) {
-//             lines.push(`   Description: ${task.desc}`);
-//         }
-
-//         lines.push(
-//             `   Status: ${formatTaskStatus(task.status)}`
-//         );
-
-//         lines.push(`   Column: ${task.column}`);
-
-//         if (task.owner) {
-//             lines.push(`   Owner: ${task.owner}`);
-//         }
-
-//         if (task.dueDate !== undefined) {
-//             lines.push(`   Day: ${getDayName(task.dueDate)}`);
-//         }
-
-//         if (task.startTime) {
-//             lines.push(
-//                 `   Start: ${task.startTime}`
-//             );
-//         }
-
-//         if (task.endTime) {
-//             lines.push(
-//                 `   End: ${task.endTime}`
-//             );
-//         }
-
-//         lines.push("");
-//         lines.push("----------------------------------------");
-//         lines.push("");
-//     });
-
-//     if (tasks.length === 0) {
-//         lines.push("No tasks available.");
-//     }
-
-//     const content = lines.join("\r\n");
-
-//     const blob = new Blob(
-//         ["\uFEFF", content],
-//         { type: "text/plain;charset=utf-8" }
-//     );
-
-//     downloadBlob(blob, filename);
-// }
-
 
 export function downloadPlannerTXT(
     data: PeerlyPlannerFile,
@@ -367,66 +278,6 @@ export function downloadPlannerTXT(
 // ------------------------------------
 // CSV EXPORT
 // ------------------------------------
-    // export function downloadPlannerCSV(
-    //     data: PeerlyPlannerFile,
-    //     filename: string
-    // ) {
-    //     const headers = [
-    //         "Planner Title",
-    //         "Planner Type",
-    //         "Planner Author",
-    //         "Planner Created At",
-    //         "Title",
-    //         "Description",
-    //         "Status",
-    //         "Position",
-    //         "Column",
-    //         "Owner",
-    //         "Created At",
-    //         "Day Of Week",
-    //         "Start Time",
-    //         "End Time"
-    //     ];
-
-    //     function escapeCSV(
-    //         value: string | number | boolean | null | undefined
-    //     ) {
-    //         const text = String(value ?? "");
-    //         return `"${text.replace(/"/g, '""')}"`;
-    //     }
-
-    //     const rows = data.tasks.map(task => [
-    //         data.metadata.title,
-    //         data.metadata.type,
-    //         data.metadata.author,
-    //         data.metadata.createdAt,
-    //         task.title,
-    //         task.desc,
-    //         task.status ? "Completed" : "Pending",
-    //         task.position,
-    //         task.column,
-    //         task.owner,
-    //         task.createdAt,
-    //         task.dueDate,
-    //         task.startTime,
-    //         task.endTime
-    //     ]);
-
-    //     const csvContent = [
-    //         headers.map(escapeCSV).join(";"),
-    //         ...rows.map(row =>
-    //             row.map(escapeCSV).join(";")
-    //         )
-    //     ].join("\r\n");
-
-    //     const blob = new Blob(
-    //         ["\uFEFF", csvContent],
-    //         { type: "text/csv;charset=utf-8" }
-    //     );
-
-    //     downloadBlob(blob, filename);
-    // }
-
 
 export function downloadPlannerCSV(
     data: PeerlyPlannerFile,
@@ -659,18 +510,14 @@ export function parsePeerlyPlannerCSV(
                 );
             }
 
-            // const rawDay = getValue(values, "day of week");
-            // const dueDate = rawDay === ""
-            //     ? undefined
-            //     : Number(rawDay);
             const rawDueDate =
                 getValue(values, "due date") ||
                 getValue(values, "day of week");
 
-            const dueDate = rawDueDate || undefined;
+            const dueDate = rawDueDate || null;
 
             if (
-                dueDate !== undefined &&
+                dueDate !== null && 
                 Number.isNaN(Date.parse(dueDate))
             ) {
                 throw new Error(
@@ -837,11 +684,14 @@ export function parsePeerlyPlannerJSON(
             throw new Error("Invalid task information.");
         }
 
-        if (task.dueDate !== undefined &&(
+        if ( task.dueDate !== undefined && task.dueDate !== null &&
+        (
             typeof task.dueDate !== "string" ||
             Number.isNaN(Date.parse(task.dueDate))
-        ))
-        {throw new Error("Invalid task due date.");}
+        )
+        ) {
+            throw new Error("Invalid task due date.");
+        }
 
         if (
             task.startTime !== undefined &&

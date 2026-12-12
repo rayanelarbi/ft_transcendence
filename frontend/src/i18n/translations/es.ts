@@ -461,13 +461,15 @@ const es = {
         "makeAdmin": "ADM",
         "removeAdmin": "Quitar",
         "removeMember": "Eliminar",
-        "confirmRemove": "Sí"
+        "confirmRemove": "Sí", 
+        delete: 'Eliminar',
+        deleteConfirm: '¿Eliminar ?',
       },
       block: {
         title: '¿Bloquear a {{name}}?',
         description: 'Ya no verás sus mensajes, no podréis escribiros ni añadiros a grupos, y se eliminará vuestra amistad o solicitud pendiente.',
         confirm: 'Bloquear',
-        block: 'Bloquear',
+        block: 'Ø',
         unblock: 'Desbloquear',
         blockAria: 'Bloquear a {{name}}',
         unblockAria: 'Desbloquear a {{name}}',
@@ -481,6 +483,11 @@ const es = {
         description: 'No ves los mensajes de estos usuarios y ellos no pueden escribirte.',
         empty: 'No has bloqueado a nadie.',
         since: 'Bloqueado el {{date}}',
+      },
+      delete: {
+        button: "Eliminar conversación",
+        confirm: "¿Seguro que quieres eliminar esta conversación? Esta acción no se puede deshacer.",
+        error: "No se pudo eliminar la conversación.",
       },
     },
     notifications: {
@@ -507,7 +514,13 @@ const es = {
         TASK_DELETED: '{{name}} ha eliminado una tarea.',
         "CHAT_MEMBER_ADDED": "{{name}} te ha añadido a un chat grupal.",
         "CHAT_ADMIN_GRANTED": "{{name}} te ha concedido permisos de administrador en el chat grupal.",
-        "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea."
+        "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea.",
+        LIST_DELETED: '{{name}} ha eliminado una lista.',
+        CHAT_MEMBER_DELETED: "{{name}} te ha eliminado de un grupo.",
+        CHAT_GROUP_DELETED: "{{name}} ha eliminado un grupo.",
+        CHAT_CONV_DELETED: "{{name}} ha eliminado una conversación.",
+        LIST_SEND: "{{name}} te ha enviado una lista.",
+        "LIST_PERMS_UPDATED": "{{name}} ha modificado tus permisos en una lista.",
       },
     },
     settingsPage: {
@@ -530,6 +543,8 @@ const es = {
         sessionDescription: 'Cierra sesión en Peerly en este dispositivo.',
         danger: 'Zona de peligro',
         dangerDescription: 'Acciones que no se pueden deshacer.',
+        "legal": "Información legal",
+        "legalDescription": "Consulta las condiciones de uso y la política de privacidad de Peerly."
       },
       fields: {
         password: 'Contraseña',
@@ -611,6 +626,7 @@ const es = {
         viewPublicProfile: 'Ver perfil público',
         editProfile: 'Editar perfil',
         signOut: 'Cerrar sesión',
+        "view": "Consultar"
       },
     },
     analytics: {
@@ -824,7 +840,6 @@ const es = {
       "import": "Importar",
       "export": "Exportar",
       "send": "Enviar",
-      "agenda": "Agenda",
       "save": "Guardar",
       "newListName": "Nombre de la nueva lista",
       "title": "Mis listas",
@@ -859,7 +874,7 @@ const es = {
       "update": "Modificar",
       "allRightsReserved": "Todos los derechos reservados",
       "privacyPolicy": "Política de privacidad",
-      "termsOfUse": "Términos de uso",
+      "termsOfUse": "Términos de servicio",
       "about": "Acerca de",
       "close": "Cerrar"
     },
@@ -914,7 +929,113 @@ const es = {
         confirm: 'Eliminar la cuenta',
       },
     },
+    "plannerPDF": {
+    "common": {
+      "appName": "Peerly",
+      "page": "Página"
+    },
+    "todo": {
+      "documentType": "Lista de tareas",
+      "taskColumn": "TAREA",
+      "dateColumn": "FECHA",
+      "notesColumn": "NOTAS",
+      "emptyState": "Todavía no hay tareas. Utiliza este espacio para escribir tus tareas."
+    },
+    "kanban": {
+      "documentType": "Tablero Kanban",
+      "todoColumn": "POR HACER",
+      "progressColumn": "EN PROGRESO",
+      "doneColumn": "HECHO"
+    },
+    "weekly": {
+      "documentType": "Planificador semanal",
+      "monday": "Lunes",
+      "tuesday": "Martes",
+      "wednesday": "Miércoles",
+      "thursday": "Jueves",
+      "friday": "Viernes",
+      "saturday": "Sábado",
+      "sunday": "Domingo"
+    }
   },
+  "ImportExport": {
+    "title": {
+      "import": "Importar planificador",
+      "export": "Exportar planificador",
+      "send": "Enviar planificador",
+      "invite": "Invitar a una lista",
+      "default": "Importar / Exportar"
+    },
+    "common": {
+      "close": "Cerrar"
+    },
+    "import": {
+      "description": "Selecciona un archivo JSON o CSV que contenga el planificador que deseas importar.",
+      "chooseFile": "Elegir un archivo",
+      "fileTypes": "Archivo Peerly JSON o CSV",
+      "selected": "Archivo seleccionado",
+      "validPlanner": "Planificador Peerly válido",
+      "title": "Título",
+      "type": "Tipo",
+      "author": "Autor",
+      "tasks": "Tareas",
+      "copyMode": "Modo de copia",
+      "backup": "Copia de seguridad",
+      "importing": "Importando...",
+      "importPlanner": "Importar planificador"
+    },
+    "send": {
+      "recipientUsername": "Nombre de usuario del destinatario",
+      "searchPlaceholder": "Buscar amigos o introducir un nombre de usuario...",
+      "loadingFriends": "Cargando amigos...",
+      "noFriendFound": "No se encontró ningún amigo. Aún puedes enviar el planificador a este nombre de usuario.",
+      "friendSelected": "Amigo seleccionado: {{username}}",
+      "copyMode": "Modo de copia",
+      "deepCopy": "Copia completa",
+      "deepCopyDescription": "Conserva los estados de las tareas, las descripciones, las posiciones y las columnas Kanban.",
+      "freshCopy": "Copia nueva",
+      "freshCopyDescription": "Conserva todas las tareas, pero restablece sus estados y posiciones.",
+      "sending": "Enviando...",
+      "sendPlanner": "Enviar planificador"
+    },
+    "export": {
+      "format": "Formato de exportación",
+      "download": "Descargar {{format}}"
+    },
+    "invite": {
+      "inviting": "Enviando invitación...",
+      "inviteToList": "Invitar a la lista"
+    },
+    "planner": {
+      "selectExport": "Selecciona el planificador que deseas exportar.",
+      "selectSend": "Selecciona el planificador que deseas enviar.",
+      "selectInvite": "Selecciona el planificador al que deseas invitar a alguien.",
+      "empty": "Todavía no tienes ningún planificador.",
+      "selected": "Planificador seleccionado"
+    },
+    "plannerTypes": {
+      "To-Do": "Lista de tareas",
+      "Kanban": "Tablero Kanban",
+      "Weekly": "Planificador semanal"
+    },
+    "copyModes": {
+      "exact": "Copia completa",
+      "fresh": "Copia nueva"
+    },
+    "errors": {
+      "loadFriends": "No se pudieron cargar los amigos.",
+      "recipientRequired": "Introduce el nombre de usuario del destinatario.",
+      "usernameRequired": "Introduce un nombre de usuario.",
+      "sendFailed": "No se pudo enviar el planificador.",
+      "unsupportedFormat": "Formato de archivo no compatible. Selecciona un archivo JSON o CSV.",
+      "readFailed": "No se pudo leer este archivo.",
+      "importFailed": "Error al importar.",
+      "inviteNotFound": "La lista o el usuario no parecen existir.",
+      "inviteForbidden": "No tienes permiso para invitar a alguien a esta lista.",
+      "inviteFailed": "No se pudo invitar al usuario. Inténtalo de nuevo."
+    }
+  }
+  }
 } as const
 
 export default es
