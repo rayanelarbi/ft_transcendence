@@ -2,16 +2,31 @@ import { type FastifyInstance } from "fastify";
 import type { Models } from "../../prisma/contract.d";
 import * as  forms from "../schema/planner.ts";
 import { Temporal } from 'temporal-polyfill';
-import { param } from "@prisma/orm-postgres/relational-core/expression";
+import { or } from "@prisma/orm-postgres/orm-client";
 
 
 // The stored columns only, without the relations the contract adds
-type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks'>;
+type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks' | 'members'>;
 type User = Models.public_User;
+type Orm = FastifyInstance['prisma']['orm'];
 
+// Who can read and who can modify a list, in the shape the API has always sent:
+// the owner first, then the members (ListMember) in the order they joined. A member can read; canModify
+// lets them modify too.
+export type ListAccess = { allowedToRead: number[]; allowedToModify: number[] };
+export type ListWithAccess = TasksList & ListAccess;
+export type Member = { userId: number; canModify: boolean };
+
+export function accessOf(ownerId: number, members: readonly Member[]): ListAccess {
+    const others = members.filter((member) => member.userId !== ownerId);
+    return {
+        allowedToRead: [ownerId, ...others.map((member) => member.userId)],
+        allowedToModify: [ownerId, ...others.filter((member) => member.canModify).map((member) => member.userId)],
+    };
+}
 
 export function canModifyList(
-    list: Pick<TasksList, "ownerId" | "allowedToModify">,
+    list: Pick<ListAccess, "allowedToModify"> & Pick<TasksList, "ownerId">,
     userId: number,
 ) {
     return list.ownerId === userId || list.allowedToModify.includes(userId);
@@ -19,182 +34,63 @@ export function canModifyList(
 
 // collab: who may open the list (and its live updates)
 export function canReadList(
-    list: Pick<TasksList, "ownerId" | "allowedToRead" | "allowedToModify">,
+    list: ListAccess & Pick<TasksList, "ownerId">,
     userId: number,
 ) {
     return canModifyList(list, userId) || list.allowedToRead.includes(userId);
 }
 
+// Adds who can read and modify it to a list row; db is app.prisma or a transaction
+export async function withAccess<L extends TasksList>(db: { orm: Orm }, list: L): Promise<L & ListAccess> {
+    const members = await db.orm.public.ListMember.where({ listId: list.id }).select("userId", "canModify").orderBy((member) => member.id.asc()).all();
+    return { ...list, ...accessOf(list.ownerId, members) };
+}
+
 export async function getListById(app: FastifyInstance, id: number){
     const list = await app.prisma.orm.public.TasksList.where({ id }).first();
-    return list;
+    return list ? withAccess(app.prisma, list) : null;
 }
 
-export async function deleteList(app: FastifyInstance, id: number){
-    const list = await app.prisma.orm.public.TasksList.where({ id }).delete();
-    return list;
-}
-
-export async function getListsByUserId(app: FastifyInstance, userId: number) {
-    const userLists = await app.prisma.orm.public.TasksList.where({ ownerId: userId }).orderBy((list) => list.modifiedAt.desc()).all();
-    return userLists;
-}
-
-export async function getListsAllowed(app: FastifyInstance,userId: number)
+// The lists the user owns or is a member of, latest change first
+export async function getListsAllowed(app: FastifyInstance, userId: number): Promise<ListWithAccess[]>
 {
-    const userIdParam = param(userId, {
-        codecId: "pg/int4@1"
+    const orm = app.prisma.orm.public;
+    const memberships = await orm.ListMember.where({ userId }).select("listId").all();
+    const sharedIds = memberships.map((member) => member.listId);
+
+    const lists = await orm.TasksList
+        .where((list) => sharedIds.length > 0 ? or(list.ownerId.eq(userId), list.id.in(sharedIds)) : list.ownerId.eq(userId))
+        .orderBy((list) => list.modifiedAt.desc())
+        .all();
+    if (lists.length === 0)
+        return [];
+
+    const members = await orm.ListMember
+        .where((member) => member.listId.in(lists.map((list) => list.id)))
+        .select("listId", "userId", "canModify")
+        .orderBy((member) => member.id.asc())
+        .all();
+    return lists.map((list) => ({
+        ...list,
+        ...accessOf(list.ownerId, members.filter((member) => member.listId === list.id)),
+    }));
+}
+
+// Shares the list with the user, who can then modify it too. Nothing for the owner.
+// Under the list lock, like changePermission, so two invites cannot both create the row.
+export async function addListEditor(app: FastifyInstance, list: Pick<TasksList, "id" | "ownerId">, userId: number) {
+    if (userId === list.ownerId)
+        return;
+    await app.prisma.transaction(async (tx) => {
+        if (!(await tx.orm.public.TasksList.where({ id: list.id }).forNoKeyUpdate().first()))
+            return;
+        const members = tx.orm.public.ListMember;
+        const member = await members.where({ listId: list.id, userId }).select("canModify").first();
+        if (!member)
+            await members.create({ listId: list.id, userId, canModify: true });
+        else if (!member.canModify)
+            await members.where({ listId: list.id, userId }).update({ canModify: true });
     });
-
-    const plan = app.prisma.sql.public.TasksList
-        .select("id",
-            "title",
-            "type",
-            "ownerId",
-            "owner",
-            "createdAt",
-            "modifiedAt",
-            "allowedToRead",
-            "allowedToModify",
-            "private")
-        .where((list, fns) =>
-            fns.or(
-                fns.eq(list.ownerId, userId),
-
-                fns.raw`${userIdParam} = ANY(${list.allowedToRead})`
-                    .returns("pg/bool@1"),
-
-                fns.raw`${userIdParam} = ANY(${list.allowedToModify})`
-                    .returns("pg/bool@1")
-            )
-        )
-        .orderBy("modifiedAt", { direction: "desc" })
-        .build();
-
-    return await app.prisma.runtime().query(plan);
-}
-
-export async function isAllowedToRead(app: FastifyInstance,listId: number, userId: number): Promise<boolean> {
-
-    const plan = app.prisma.sql.public.TasksList
-        .select("id")
-        .where((list, fns) =>
-            fns.and(
-                fns.eq(list.id, listId),
-                fns.raw`
-                    ${param(userId, { codecId: "pg/int4@1" })}
-                    = ANY(${list.allowedToRead})
-                `.returns("pg/bool@1")
-            )
-        )
-        .build();
-
-    const result = await app.prisma.runtime().query(plan);
-    return result.length > 0;
-}
-
-export async function isAllowedToModify(app: FastifyInstance,listId: number, userId: number): Promise<boolean> {
-
-    const plan = app.prisma.sql.public.TasksList
-        .select("id")
-        .where((list, fns) =>
-            fns.and(
-                fns.eq(list.id, listId),
-                fns.raw`
-                    ${param(userId, { codecId: "pg/int4@1" })}
-                    = ANY(${list.allowedToModify})
-                `.returns("pg/bool@1")
-            )
-        )
-        .build();
-
-    const result = await app.prisma.runtime().query(plan);
-    return result.length > 0;
-}
-
-
-export async function addUserToReadList(
-    app: FastifyInstance,
-    listId: number,
-    userId: number
-) {
-    const plan = app.prisma.sql.public.TasksList
-        .update((list, fns) => ({
-            allowedToRead: fns.raw`
-                array_append(
-                    ${list.allowedToRead},
-                    ${param(userId, { codecId: "pg/int4@1" })}
-                )
-            `.returns("pg/int4@1")
-        }))
-        .where((list, fns) => fns.eq(list.id, listId))
-        .build();
-
-    await app.prisma.runtime().execute(plan);
-    return await getListById(app, listId);
-}
-
-
-export async function removeUserFromReadList(
-    app: FastifyInstance,
-    listId: number,
-    userId: number
-) {
-    const plan = app.prisma.sql.public.TasksList
-        .update((list, fns) => ({
-            allowedToRead: fns.raw`
-                array_remove(
-                    ${list.allowedToRead},
-                    ${param(userId, { codecId: "pg/int4@1" })}
-                )
-            `.returns("pg/int4@1")
-        }))
-        .where((list, fns) => fns.eq(list.id, listId))
-        .build();
-
-    await app.prisma.runtime().execute(plan);
-    return await getListById(app, listId);
-}
-
-
-export async function addUserToModifyList(app: FastifyInstance,listId: number,userId: number)
-{
-    const plan = app.prisma.sql.public.TasksList
-        .update((list, fns) => ({
-            allowedToModify: fns.raw`
-                array_append(
-                    ${list.allowedToModify},
-                    ${param(userId, { codecId: "pg/int4@1" })}
-                )
-            `.returns("pg/int4@1")
-        }))
-        .where((list, fns) => fns.eq(list.id, listId))
-        .build();
-
-    await app.prisma.runtime().execute(plan);
-    return await getListById(app, listId);
-}
-
-
-export async function removeUserFromModifyList(
-    app: FastifyInstance,
-    listId: number,
-    userId: number
-) {
-    const plan = app.prisma.sql.public.TasksList
-        .update((list, fns) => ({
-            allowedToModify: fns.raw`
-                array_remove(
-                    ${list.allowedToModify},
-                    ${param(userId, { codecId: "pg/int4@1" })}
-                )
-            `.returns("pg/int4@1")
-        }))
-        .where((list, fns) => fns.eq(list.id, listId))
-        .build();
-
-    await app.prisma.runtime().execute(plan);
-    return await getListById(app, listId);
 }
 
 
@@ -323,9 +219,6 @@ export async function importPlannerData(
         createdAt: now,
         modifiedAt: now,
         private: true,
-
-        allowedToRead: [userId],
-        allowedToModify: [userId]
     };
 
     const createdList = await createList(app, newList);
@@ -396,9 +289,6 @@ export async function sendPlannerData(
         modifiedAt: now,
 
         private: true,
-
-        allowedToRead: [receiverId],
-        allowedToModify: [receiverId]
     };
 
     const createdList = await createList(app, newList);

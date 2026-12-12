@@ -39,6 +39,7 @@ model User {
   triggeredNotifications Notification[]       @relation("NotificationActor")
 
   ownedLists             TasksList[]
+  listMemberships        ListMember[]
   assignedTasks          Tasks[]              @relation("TaskOwner")
   modifiedTasks          Tasks[]              @relation("TaskModifiedBy")
   completedTasks         Tasks[]              @relation("TaskCompletedBy")
@@ -205,6 +206,7 @@ model EmailVerificationToken {
 
 // Deleting the owner's account deletes their lists, and a list's tasks go with it.
 // The tasks of a list are the Tasks rows with its id as plannerId, ordered by position.
+// The owner can always read and modify it; the other users who can are its members.
 model TasksList {
   id                     Int     @id @default(autoincrement())
   title                  String
@@ -214,12 +216,26 @@ model TasksList {
   owner                  String
   createdAt              DateTime
   modifiedAt             DateTime
-  allowedToRead          Int[]
-  allowedToModify        Int[]
   private                Boolean
 
   ownerUser              User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   tasks                  Tasks[]
+  members                ListMember[]
+}
+
+// A user the list is shared with (never its owner): they can read it, and modify it
+// too with canModify. Deleting the list or the account removes the row.
+model ListMember {
+  id        Int     @id @default(autoincrement())
+  listId    Int
+  userId    Int
+  canModify Boolean @default(false)
+
+  list TasksList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, userId])
+  @@index([userId])
 }
 
 model Tasks{

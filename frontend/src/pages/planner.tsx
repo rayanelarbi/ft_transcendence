@@ -513,47 +513,28 @@ async function closeTaskDetails() {
         const previousReadUsers = readUsers;
         const previousModifyUsers = modifyUsers;
 
-        const updatedReadIds =
-            permission === "allowedToRead" && !checked
-                ? previousList.allowedToRead.filter(id => id !== userId)
-                : permission === "allowedToRead" && checked
-                    ? [...new Set([...previousList.allowedToRead, userId])]
-                    : previousList.allowedToRead;
+        // Same rule as the server (nextMembership): modifying implies reading, and
+        // removing read removes both
+        const wasReader = previousList.allowedToRead.includes(userId);
+        const wasModifier = previousList.allowedToModify.includes(userId);
+        const isModifier = permission === "allowedToModify" ? checked : checked && wasModifier;
+        const isReader = permission === "allowedToRead" ? checked : checked || wasReader;
 
-        const updatedModifyIds =
-            permission === "allowedToRead" && !checked
-                ? previousList.allowedToModify.filter(id => id !== userId)
-                : permission === "allowedToModify" && !checked
-                    ? previousList.allowedToModify.filter(id => id !== userId)
-                    : permission === "allowedToModify" && checked
-                        ? [...new Set([...previousList.allowedToModify, userId])]
-                        : previousList.allowedToModify;
+        const withId = (ids: number[], on: boolean) =>
+            on ? [...new Set([...ids, userId])] : ids.filter(id => id !== userId);
+        const user = [...previousReadUsers, ...previousModifyUsers].find(u => u.id === userId);
+        const withUser = (users: AuthorizedUser[], on: boolean) => {
+            const others = users.filter(u => u.id !== userId);
+            return on && user ? [...others, user] : others;
+        };
 
         const updatedList: listResponse = {
             ...previousList,
-            allowedToRead: updatedReadIds,
-            allowedToModify: updatedModifyIds
+            allowedToRead: withId(previousList.allowedToRead, isReader),
+            allowedToModify: withId(previousList.allowedToModify, isModifier)
         };
-
-        const updatedReadUsers = checked && permission === "allowedToRead"
-            ? [
-                ...previousReadUsers.filter(u => u.id !== userId),
-                ...previousModifyUsers.filter(u => u.id === userId)
-            ]
-            : previousReadUsers.filter(u =>
-                permission === "allowedToRead" ? u.id !== userId : true
-            );
-
-        const updatedModifyUsers = checked && permission === "allowedToModify"
-            ? [
-                ...previousModifyUsers.filter(u => u.id !== userId),
-                ...previousReadUsers.filter(u => u.id === userId)
-            ]
-            : previousModifyUsers.filter(u =>
-                permission === "allowedToRead" || permission === "allowedToModify"
-                    ? u.id !== userId
-                    : true
-            );
+        const updatedReadUsers = withUser(previousReadUsers, isReader);
+        const updatedModifyUsers = withUser(previousModifyUsers, isModifier);
 
         setActiveList(updatedList);
         setList(prev =>

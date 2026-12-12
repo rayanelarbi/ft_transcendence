@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { canModifyList, canReadList } from '../src/service/planner.ts'
+import { accessOf, canModifyList, canReadList } from '../src/service/planner.ts'
+
+describe('accessOf', () => {
+  it('puts the owner first, then the members', () => {
+    expect(accessOf(7, [{ userId: 12, canModify: true }, { userId: 30, canModify: false }])).toEqual({
+      allowedToRead: [7, 12, 30],
+      allowedToModify: [7, 12],
+    })
+  })
+
+  it('gives a list with no members to its owner only', () => {
+    expect(accessOf(7, [])).toEqual({ allowedToRead: [7], allowedToModify: [7] })
+  })
+
+  it('never lists the owner twice', () => {
+    expect(accessOf(7, [{ userId: 7, canModify: false }])).toEqual({ allowedToRead: [7], allowedToModify: [7] })
+  })
+})
 
 describe('canModifyList', () => {
   const list = {

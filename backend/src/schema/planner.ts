@@ -11,8 +11,6 @@ export interface tasksList {
   createdAt: Temporal.Instant,
   modifiedAt: Temporal.Instant,
   private: boolean,
-  allowedToModify: number[],
-  allowedToRead: number[],
 }
 
 export interface task{ 

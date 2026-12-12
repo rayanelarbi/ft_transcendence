@@ -45,8 +45,6 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
             private: true,
-            allowedToModify:[decoded.id],
-            allowedToRead:[decoded.id]
         }
         const list= await Service.createList(app, newList);
         return rep.code(201).send({
@@ -364,12 +362,8 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
 
         if(!user)
             return(rep.code(404).send("Error invite: User not fount."));
-        const isAllowedToRead = await Service.isAllowedToRead(app, listId, user.id);
-        const isAllowedToModify = await Service.isAllowedToModify(app, listId, user.id);
-        if(!isAllowedToRead )
-            await Service.addUserToReadList(app, listId, user.id);
-        if(!isAllowedToModify)
-            await Service.addUserToModifyList(app, listId, user.id);
+        // An invited user can read and modify the list
+        await Service.addListEditor(app, list, user.id);
         Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
         // Notify the invited user, even if they haven't joined the list room
         app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId}) //updated: for invited list user to get list without reloading page
