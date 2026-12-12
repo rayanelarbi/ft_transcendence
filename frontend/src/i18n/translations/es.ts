@@ -652,6 +652,7 @@ const es = {
           invalidCode: "Este código no es válido.",
           expired: "Este inicio de sesión ha caducado. Vuelve a iniciar sesión.",
           emailWait: "Espera un poco antes de pedir un código nuevo.",
+          emailLimit: "Has pedido el número máximo de códigos para este inicio de sesión. Vuelve a iniciar sesión para recibir uno nuevo.",
           generic: "Algo salió mal. Inténtalo de nuevo.",
         },
       },

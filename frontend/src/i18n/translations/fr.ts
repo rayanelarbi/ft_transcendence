@@ -652,6 +652,7 @@ const fr = {
           invalidCode: "Ce code n'est pas valide.",
           expired: "Cette connexion a expiré. Reconnectez-vous.",
           emailWait: "Patientez un peu avant de demander un nouveau code.",
+          emailLimit: "Vous avez demandé le nombre maximum de codes pour cette connexion. Reconnectez-vous pour en recevoir un nouveau.",
           generic: "Une erreur s'est produite. Réessayez.",
         },
       },

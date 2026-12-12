@@ -15,6 +15,14 @@ export class TwoFactorCodeError extends Error {
 	}
 }
 
+// No more email codes for this sign-in: waiting will not help, only signing in again
+export class TwoFactorEmailLimitError extends Error {
+	constructor() {
+		super('No more two-factor email codes for this sign-in')
+		this.name = 'TwoFactorEmailLimitError'
+	}
+}
+
 // The methods of the sign-in in progress. 401: none, or expired.
 export async function getTwoFactorChallengeApi(): Promise<TwoFactorMethod[]> {
 	const response = await fetch(`${Conf.BACKEND_URL}/auth/2fa/challenge`, { credentials: 'include' });
@@ -28,9 +36,15 @@ export async function getTwoFactorChallengeApi(): Promise<TwoFactorMethod[]> {
 	return data.methods.filter((m): m is TwoFactorMethod => m === 'totp' || m === 'email');
 }
 
-// Emails a sign-in code. 429: wait before asking again / 401: sign-in expired
+// Emails a sign-in code. 429: wait before asking again (TwoFactorEmailLimitError: no more codes
+// for this sign-in) / 401: sign-in expired
 export async function sendTwoFactorEmailCodeApi(): Promise<void> {
 	const response = await post('2fa/email_code', { language: currentLanguage() });
+	if (response.status === 429) {
+		const data: { limitReached?: unknown } = await response.json().catch(() => ({}));
+		if (data.limitReached === true)
+			throw new TwoFactorEmailLimitError();
+	}
 	if (!response.ok) {
 		throw new AuthApiError(response.status);
 	}

@@ -8,6 +8,7 @@ export const TwoFactorMessages = {
   INVALID_CODE: 'Back: Invalid code.',
   METHOD_OFF: 'Back: This method is not enabled.',
   EMAIL_COOLDOWN: 'Back: Wait a little before asking for a new code.',
+  EMAIL_LIMIT: 'Back: No more email codes for this sign-in, start again.',
   NO_TOTP_SETUP: 'Back: Start the authenticator setup first.',
   ALREADY_ENABLED: 'Back: Already enabled.',
 } as const
@@ -44,7 +45,8 @@ export interface SendEmailCodeRoute extends RouteGenericInterface {
     204: null
     400: errorResponse
     401: errorResponse
-    429: errorResponse
+    // Cooldown, or limitReached: no more codes for this sign-in, waiting will not help
+    429: errorResponse & { limitReached?: true }
     500: errorResponse
   }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthApiError, type TwoFactorMethod } from '../api/auth'
-import { sendTwoFactorEmailCodeApi, TwoFactorCodeError, verifyTwoFactorApi } from '../api/twoFactor'
+import { sendTwoFactorEmailCodeApi, TwoFactorCodeError, TwoFactorEmailLimitError, verifyTwoFactorApi } from '../api/twoFactor'
 
 type TwoFactorStepProps = {
 	methods: TwoFactorMethod[]
@@ -11,7 +11,7 @@ type TwoFactorStepProps = {
 	onRestart: () => void
 }
 
-type FormError = 'invalidCode' | 'expired' | 'emailWait' | 'generic'
+type FormError = 'invalidCode' | 'expired' | 'emailWait' | 'emailLimit' | 'generic'
 
 const RESEND_DELAY_S = 30
 
@@ -26,6 +26,8 @@ function TwoFactorStep({ methods, onSignedIn, onRestart }: TwoFactorStepProps) {
 	const [isSubmitting, setIsSubmitting] = useState(false)
 	const [emailState, setEmailState] = useState<'idle' | 'sending' | 'sent'>('idle')
 	const [resendIn, setResendIn] = useState(0)
+	// No more email codes for this sign-in: only signing in again gives new ones
+	const [emailLimitReached, setEmailLimitReached] = useState(false)
 	const inputRef = useRef<HTMLInputElement>(null)
 	const autoSent = useRef(false)
 
@@ -45,7 +47,11 @@ function TwoFactorStep({ methods, onSignedIn, onRestart }: TwoFactorStepProps) {
 			setResendIn(RESEND_DELAY_S)
 		} catch (error) {
 			setEmailState((current) => current === 'sent' ? current : 'idle')
-			if (error instanceof AuthApiError && error.status === 401)
+			if (error instanceof TwoFactorEmailLimitError) {
+				setEmailLimitReached(true)
+				setFormError('emailLimit')
+			}
+			else if (error instanceof AuthApiError && error.status === 401)
 				setFormError('expired')
 			else if (error instanceof AuthApiError && error.status === 429)
 				setFormError('emailWait')
@@ -147,7 +153,7 @@ function TwoFactorStep({ methods, onSignedIn, onRestart }: TwoFactorStepProps) {
 
 			{!expired && (
 				<div className="mt-6 flex flex-col items-center gap-2 text-[15px]">
-					{method === 'email' && (
+					{method === 'email' && !emailLimitReached && (
 						<button type="button" className="peer-link" disabled={resendIn > 0 || emailState === 'sending'} onClick={() => void sendEmailCode()}>
 							{resendIn > 0 ? t('twoFactor.signIn.resendIn', { count: resendIn }) : t(emailState === 'sent' ? 'twoFactor.signIn.resend' : 'twoFactor.signIn.sendCode')}
 						</button>

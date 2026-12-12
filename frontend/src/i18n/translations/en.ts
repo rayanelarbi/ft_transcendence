@@ -652,6 +652,7 @@ const en = {
           invalidCode: "This code is not valid.",
           expired: "This sign-in has expired. Please sign in again.",
           emailWait: "Please wait a little before asking for a new code.",
+          emailLimit: "You have asked for the maximum number of codes for this sign-in. Sign in again to get a new one.",
           generic: "Something went wrong. Please try again.",
         },
       },

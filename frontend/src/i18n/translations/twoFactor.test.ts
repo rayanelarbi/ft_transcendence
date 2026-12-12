@@ -36,7 +36,7 @@ describe('two-factor translations', () => {
   })
 
   it('has every error and confirmation the code builds from a variable', () => {
-    for (const error of ['invalidCode', 'expired', 'emailWait', 'generic'])
+    for (const error of ['invalidCode', 'expired', 'emailWait', 'emailLimit', 'generic'])
       expect(keys('en')).toContain(`twoFactor.signIn.errors.${error}`)
     for (const error of ['wrongPassword', 'invalidCode', 'tooManyAttempts', 'generic'])
       expect(keys('en')).toContain(`twoFactor.settings.errors.${error}`)

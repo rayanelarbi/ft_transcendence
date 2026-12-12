@@ -237,16 +237,18 @@ describe('sendEmailCode', () => {
     await tfa.sendEmailCode(app, withChallenge(), reply as never)
 
     expect(reply.status).toBe(429)
+    expect(reply.body).not.toHaveProperty('limitReached')
     expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
   })
 
-  it('sends nothing once the code limit is reached', async () => {
+  it('tells the page when no more codes can be sent for this sign-in', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
     vi.mocked(tfaService.claimEmailCode).mockResolvedValue({ status: 'limit' })
     const reply = fakeReply()
     await tfa.sendEmailCode(app, withChallenge(), reply as never)
 
     expect(reply.status).toBe(429)
+    expect(reply.body).toMatchObject({ limitReached: true })
     expect(mail.sendTwoFactorCode).not.toHaveBeenCalled()
   })
 

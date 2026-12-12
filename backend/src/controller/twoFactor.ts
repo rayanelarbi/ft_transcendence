@@ -73,7 +73,9 @@ export async function sendEmailCode(app: FastifyInstance, req: FastifyRequest<tf
         const claim = await tfaService.claimEmailCode(app, challenge.id, hashToken(code), EMAIL_CODE_COOLDOWN_MS);
         if(!claim)
             return rep.code(401).send({message: tfaForms.TwoFactorMessages.CHALLENGE_INVALID});
-        if(claim.status !== 'ok')
+        if(claim.status === 'limit')
+            return rep.code(429).send({message: tfaForms.TwoFactorMessages.EMAIL_LIMIT, limitReached: true});
+        if(claim.status === 'cooldown')
             return rep.code(429).send({message: tfaForms.TwoFactorMessages.EMAIL_COOLDOWN});
         await sendTwoFactorCode(app, user.email, user.username, code, req.body?.language);
         return rep.code(204).send(null);
