@@ -34,20 +34,15 @@ export interface taskDetails {
   ownerId?: number | null,
 }
 
-export interface taskWithIds{ 
-  // collab: where the client saw the task before moving it (409 when it moved since)
-  from?: {position: number | null, column: string | null},
+// One moved task as the client sends it; `from` is where the client saw the
+// task before moving it (409 when it moved since)
+export interface taskMove {
   id: number,
-  title: string, 
-  status: boolean,
-  plannerId: number, 
-  createdAt: Temporal.Instant,
-  modifiedAt: Temporal.Instant,
-  description: string, 
-  private:boolean, 
-  position: number, 
-  column: string
+  position: number | null,
+  column: string | null,
+  from?: {position: number | null, column: string | null},
 }
+
 
 export interface listResponse {
   id: number,
@@ -106,6 +101,296 @@ export interface taskRoute extends RouteGenericInterface {
     500: {message: string}
   }
 }
+
+
+export interface InviteRoute extends RouteGenericInterface {
+  Body: {
+    id: number,
+    invited: string
+  }
+}
+
+export interface CompleteTaskRoute extends RouteGenericInterface {
+  Body: {
+    id: number
+  }
+}
+
+export interface UpdateListTitleRoute extends RouteGenericInterface {
+  Body: {
+    id: number,
+    newTitle: string
+  }
+}
+
+export interface DeleteListRoute extends RouteGenericInterface {
+  Body: {
+    id: number
+  }
+}
+
+export interface DeleteTaskRoute extends RouteGenericInterface {
+  Body: {
+    id: number
+  }
+}
+
+export interface UpdateTaskTitleRoute extends RouteGenericInterface {
+  Body: {
+    id: number,
+    newTitle: string
+  }
+}
+
+export interface GetUsersRoute extends RouteGenericInterface {
+  Body: {
+    id: number
+  }
+}
+
+export interface UpdatePermissionsRoute extends RouteGenericInterface {
+  Body: {
+    listId: number,
+    userId: number,
+    permission: "allowedToRead" | "allowedToModify",
+    checked: boolean
+  }
+}
+
+export interface UpdateTaskDetailsRoute extends RouteGenericInterface {
+  Body: {
+    id: number,
+    desc?: string | null,
+    task: taskDetails
+  }
+}
+
+export interface UpdateTasksPositionsRoute extends RouteGenericInterface {
+  Body: {
+    tasks: taskMove[]
+  }
+}
+
+
+const idSchema = {
+    type: "integer",
+    minimum: 1
+} as const;
+
+const titleSchema = {
+    type: "string",
+    minLength: 3,
+    maxLength: 150
+} as const;
+
+const usernameSchema = {
+    type: "string",
+    minLength: 1,
+    maxLength: 100
+} as const;
+
+export const InviteSchema = {
+    body: {
+        type: "object",
+        required: ["id", "invited"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema,
+            invited: usernameSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const CompleteTaskSchema = {
+    body: {
+        type: "object",
+        required: ["id"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const UpdateListTitleSchema = {
+    body: {
+        type: "object",
+        required: ["id", "newTitle"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema,
+            newTitle: titleSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const DeleteListSchema = {
+    body: {
+        type: "object",
+        required: ["id"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const DeleteTaskSchema = {
+    body: {
+        type: "object",
+        required: ["id"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const UpdateTaskTitleSchema = {
+    body: {
+        type: "object",
+        required: ["id", "newTitle"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema,
+            newTitle: titleSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const GetUsersSchema = {
+    body: {
+        type: "object",
+        required: ["id"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema
+        }
+    }
+} satisfies FastifySchema;
+
+export const UpdatePermissionsSchema = {
+    body: {
+        type: "object",
+        required: [
+            "listId",
+            "userId",
+            "permission",
+            "checked"
+        ],
+        additionalProperties: false,
+        properties: {
+            listId: idSchema,
+            userId: idSchema,
+            permission: {
+                type: "string",
+                enum: [
+                    "allowedToRead",
+                    "allowedToModify"
+                ]
+            },
+            checked: {
+                type: "boolean"
+            }
+        }
+    }
+} satisfies FastifySchema;
+
+export const UpdateTaskDetailsSchema = {
+    body: {
+        type: "object",
+        required: ["id", "task"],
+        additionalProperties: false,
+        properties: {
+            id: idSchema,
+
+            desc: {
+                type: ["string", "null"],
+                maxLength: 10000
+            },
+
+            task: {
+                type: "object",
+                additionalProperties: false,
+                minProperties: 1,
+                properties: {
+                    title: titleSchema,
+
+                    desc: {
+                        type: ["string", "null"],
+                        maxLength: 10000
+                    },
+
+                    description: {
+                        type: ["string", "null"],
+                        maxLength: 10000
+                    },
+
+                    column: {
+                        type: "string",
+                        enum: [
+                            "todo",
+                            "progress",
+                            "done",
+                            "none"
+                        ]
+                    },
+
+                    ownerId: {
+                        anyOf: [
+                            idSchema,
+                            { type: "null" }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+} satisfies FastifySchema;
+
+// createTask stores tasks with position -1 and column "none"; null counts the same
+const positionSchema = {
+    type: ["integer", "null"],
+    minimum: -1
+} as const;
+
+const columnSchema = {
+    type: ["string", "null"],
+    enum: ["todo", "progress", "done", "none", null]
+} as const;
+
+export const UpdateTasksPositionsSchema = {
+    body: {
+        type: "object",
+        required: ["tasks"],
+        additionalProperties: false,
+        properties: {
+            tasks: {
+                type: "array",
+                minItems: 1,
+                maxItems: 500,
+                items: {
+                    type: "object",
+                    required: ["id", "position", "column"],
+                    additionalProperties: false,
+                    properties: {
+                        id: idSchema,
+                        position: positionSchema,
+                        column: columnSchema,
+                        from: {
+                            type: "object",
+                            additionalProperties: false,
+                            properties: {
+                                position: positionSchema,
+                                column: columnSchema
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+} satisfies FastifySchema;
 
 export const ListSchema = {
   body: {
@@ -268,4 +553,17 @@ export const ImportPlannerSchema = {
         }
       }
     }
+} satisfies FastifySchema;
+
+
+export const SendPlannerSchema = {
+  body: {
+    type: "object",
+    required: ["recipientUsername", "planner"],
+    additionalProperties: false,
+    properties: {
+      recipientUsername: usernameSchema,
+      planner: ImportPlannerSchema.body.properties.planner
+    }
+  }
 } satisfies FastifySchema;
