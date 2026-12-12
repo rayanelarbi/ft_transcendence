@@ -454,12 +454,28 @@ export async function cleanUpDeletedAccount(app: FastifyInstance, userId: number
     }
 }
 
-export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
-    const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);
-    if(!user)
-        return rep.code(401).send({message: 'Back: Invalid session'});
-    // Same shape as GET /users/me
-    return rep.code(200).send({ user });
+// Session check of the frontend router. Always 200, so that a visitor without a
+// session leaves no failed request in the browser console:
+//   { user }                     signed in (same user as GET /users/me)
+//   { user: null, canRefresh }   no valid session token; canRefresh tells whether the
+//                                refresh cookie still matches a session. The frontend then
+//                                calls /auth/refresh itself, so the refresh token is only
+//                                ever rotated there (rotating here too would race with it).
+export async function getSession(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
+    try{
+        const token = await req.jwtVerify<AuthToken>().catch(() => null);
+        const user = token && await authService.getSessionUser(app, token.id, token.sessionToken);
+        if(user)
+            return rep.code(200).send({ user });
+
+        const refreshToken = req.cookies[REFRESH_COOKIE];
+        const canRefresh = Boolean(refreshToken && await authService.getUserByToken(app, hashToken(refreshToken)));
+        return rep.code(200).send({ user: null, canRefresh });
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR})
+    }
 }
 
 const INTRA_STATE_COOKIE = 'intraState42';
