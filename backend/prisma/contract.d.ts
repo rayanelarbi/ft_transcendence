@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a84b6f8127576444d4a5ac3da5955134f27ba822d3a4049e1a3041849376713f'>;
+  StorageHashBase<'0abfcf27b9813703544d959e719ff1a4db8f04de4ff7dc0a3ea26ef1389c91f0'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -621,7 +621,6 @@ export namespace Models {
     readonly [RelationKeys]?: 'schedule' | 'user';
   };
   export type public_Tasks = {
-    author: FieldOutputTypes['public']['Tasks']['author'];
     column: FieldOutputTypes['public']['Tasks']['column'];
     completedAt: FieldOutputTypes['public']['Tasks']['completedAt'];
     completedBy: FieldOutputTypes['public']['Tasks']['completedBy'];
@@ -631,7 +630,6 @@ export namespace Models {
     id: FieldOutputTypes['public']['Tasks']['id'];
     modifiedAt: FieldOutputTypes['public']['Tasks']['modifiedAt'];
     modifiedBy: FieldOutputTypes['public']['Tasks']['modifiedBy'];
-    owner: FieldOutputTypes['public']['Tasks']['owner'];
     ownerId: FieldOutputTypes['public']['Tasks']['ownerId'];
     plannerId: FieldOutputTypes['public']['Tasks']['plannerId'];
     position: FieldOutputTypes['public']['Tasks']['position'];
@@ -645,11 +643,9 @@ export namespace Models {
     readonly [RelationKeys]?: 'assignee' | 'completer' | 'list' | 'modifier';
   };
   export type public_TasksList = {
-    author: FieldOutputTypes['public']['TasksList']['author'];
     createdAt: FieldOutputTypes['public']['TasksList']['createdAt'];
     id: FieldOutputTypes['public']['TasksList']['id'];
     modifiedAt: FieldOutputTypes['public']['TasksList']['modifiedAt'];
-    owner: FieldOutputTypes['public']['TasksList']['owner'];
     ownerId: FieldOutputTypes['public']['TasksList']['ownerId'];
     private: FieldOutputTypes['public']['TasksList']['private'];
     title: FieldOutputTypes['public']['TasksList']['title'];
@@ -2260,12 +2256,6 @@ type ContractBase = Omit<
             };
             readonly Tasks: {
               columns: {
-                readonly author: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
                 readonly column: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2321,12 +2311,6 @@ type ContractBase = Omit<
                 readonly modifiedBy: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly owner: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -2452,12 +2436,6 @@ type ContractBase = Omit<
             };
             readonly TasksList: {
               columns: {
-                readonly author: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -2477,12 +2455,6 @@ type ContractBase = Omit<
                 readonly modifiedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly owner: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
@@ -4039,10 +4011,6 @@ type ContractBase = Omit<
           };
           readonly Tasks: {
             readonly fields: {
-              readonly author: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly column: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4090,10 +4058,6 @@ type ContractBase = Omit<
               readonly modifiedBy: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly owner: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly ownerId: {
                 readonly nullable: true;
@@ -4165,7 +4129,6 @@ type ContractBase = Omit<
               readonly table: 'Tasks';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly author: { readonly column: 'author' };
                 readonly column: { readonly column: 'column' };
                 readonly completedAt: { readonly column: 'completedAt' };
                 readonly completedBy: { readonly column: 'completedBy' };
@@ -4175,7 +4138,6 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly modifiedAt: { readonly column: 'modifiedAt' };
                 readonly modifiedBy: { readonly column: 'modifiedBy' };
-                readonly owner: { readonly column: 'owner' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly plannerId: { readonly column: 'plannerId' };
                 readonly position: { readonly column: 'position' };
@@ -4187,10 +4149,6 @@ type ContractBase = Omit<
           };
           readonly TasksList: {
             readonly fields: {
-              readonly author: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4208,10 +4166,6 @@ type ContractBase = Omit<
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
-              };
-              readonly owner: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly ownerId: {
                 readonly nullable: false;
@@ -4267,11 +4221,9 @@ type ContractBase = Omit<
               readonly table: 'TasksList';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly author: { readonly column: 'author' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly modifiedAt: { readonly column: 'modifiedAt' };
-                readonly owner: { readonly column: 'owner' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly private: { readonly column: 'private' };
                 readonly title: { readonly column: 'title' };

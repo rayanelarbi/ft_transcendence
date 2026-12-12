@@ -39,9 +39,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
         const newList: forms.tasksList={
             title: req.body.title,
             type: req.body.typeOfList,
-            author: decoded.username,
             ownerId: decoded.id,
-            owner: decoded.username,
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
             private: true,
@@ -51,7 +49,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             message: "List created successfully",
             id:list.id,
             createdAt: list.createdAt,
-            newList,
+            newList: { ...newList, owner: decoded.username },
         });
     }
     catch(error: any){
@@ -94,9 +92,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             dueDate,
             listId: req.body.plannerId,
             title: req.body.title,
-            author: req.user.username,
             status: req.body.status,
-            owner: req.user.username,
             description: req.body.desc,
             position: req.body.position,
             column: req.body.column ?? null,

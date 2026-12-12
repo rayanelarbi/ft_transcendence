@@ -211,9 +211,8 @@ model TasksList {
   id                     Int     @id @default(autoincrement())
   title                  String
   type                   String  @default("To-Do")
-  author                 String
+  // The owner's username is read through ownerUser, never copied here
   ownerId                Int
-  owner                  String
   createdAt              DateTime
   modifiedAt             DateTime
   private                Boolean
@@ -241,9 +240,7 @@ model ListMember {
 model Tasks{
   id                    Int     @id @default(autoincrement())
   plannerId             Int
-  owner                 String? // collab: who the task is assigned to; null: nobody
-  ownerId               Int?
-  author                String
+  ownerId               Int?    // who the task is assigned to (username through assignee); null: nobody
   title                 String
   description           String?
   status                Boolean

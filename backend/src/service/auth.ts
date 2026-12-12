@@ -291,8 +291,8 @@ export async function confirmEmailChangeWithToken(app: FastifyInstance, tokenHas
  * Deletes the account if the session is still the one the request was made with
  * (no sessionToken: an admin deletes it, whatever the session).
  * The database removes what belongs to it (friendships, blocks, tokens, chat
- * memberships and messages). Groups left without members are deleted here, and so are the
- * planner lists the user owns, which have no foreign key.
+ * memberships and messages, the planner lists the user owns with their tasks). Groups left
+ * without members are deleted here.
  * Returns the deleted user and the conversations other members still have, or null.
  */
 export async function deleteAccount(app: FastifyInstance, userId: number, sessionToken?: string){
@@ -306,9 +306,7 @@ export async function deleteAccount(app: FastifyInstance, userId: number, sessio
         const conversationIds = memberships.map((member) => member.conversationId);
 
         // The foreign keys delete the user's lists with their tasks, and clear the user's id
-        // on the tasks of other lists. The assignee's name is a copy: clear it here.
-        await tx.orm.public.Tasks.where({ ownerId: userId }).updateAndCount({ owner: null });
-
+        // on the tasks of other lists.
         await tx.orm.public.User.where({ id: userId }).delete();
 
         const sharedConversationIds: number[] = [];

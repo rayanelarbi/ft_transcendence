@@ -2114,13 +2114,6 @@
           },
           "Tasks": {
             "fields": {
-              "author": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "column": {
                 "nullable": true,
                 "type": {
@@ -2181,13 +2174,6 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "owner": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -2302,9 +2288,6 @@
             },
             "storage": {
               "fields": {
-                "author": {
-                  "column": "author"
-                },
                 "column": {
                   "column": "column"
                 },
@@ -2332,9 +2315,6 @@
                 "modifiedBy": {
                   "column": "modifiedBy"
                 },
-                "owner": {
-                  "column": "owner"
-                },
                 "ownerId": {
                   "column": "ownerId"
                 },
@@ -2360,13 +2340,6 @@
           },
           "TasksList": {
             "fields": {
-              "author": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -2385,13 +2358,6 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/timestamptz-temporal@1",
-                  "kind": "scalar"
-                }
-              },
-              "owner": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -2474,9 +2440,6 @@
             },
             "storage": {
               "fields": {
-                "author": {
-                  "column": "author"
-                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -2485,9 +2448,6 @@
                 },
                 "modifiedAt": {
                   "column": "modifiedAt"
-                },
-                "owner": {
-                  "column": "owner"
                 },
                 "ownerId": {
                   "column": "ownerId"
@@ -5019,11 +4979,6 @@
             },
             "Tasks": {
               "columns": {
-                "author": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "column": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5071,11 +5026,6 @@
                 "modifiedBy": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": true
-                },
-                "owner": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
                   "nullable": true
                 },
                 "ownerId": {
@@ -5238,11 +5188,6 @@
             },
             "TasksList": {
               "columns": {
-                "author": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
@@ -5260,11 +5205,6 @@
                 "modifiedAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
-                  "nullable": false
-                },
-                "owner": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "ownerId": {
@@ -5623,7 +5563,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a84b6f8127576444d4a5ac3da5955134f27ba822d3a4049e1a3041849376713f"
+    "storageHash": "0abfcf27b9813703544d959e719ff1a4db8f04de4ff7dc0a3ea26ef1389c91f0"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",
