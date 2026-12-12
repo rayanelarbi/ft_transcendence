@@ -162,6 +162,45 @@ export async function getCurrentUser(signal?: AbortSignal) {
   return parseCurrentUser(response)
 }
 
+type SessionResponse =
+  | { user: CurrentUser }
+  | { user: null; canRefresh: boolean }
+
+function fetchSession() {
+  return fetch(`${Conf.BACKEND_URL}/auth/me`, {
+    method: 'GET',
+    credentials: 'include',
+  })
+}
+
+async function parseSession(response: Response) {
+  if (!response.ok) {
+    throw new UserApiError(response.status)
+  }
+  return await response.json() as SessionResponse
+}
+
+async function loadSignedInUser() {
+  let session = await parseSession(await fetchSession())
+
+  if (!session.user && session.canRefresh && await refreshSession()) {
+    session = await parseSession(await fetchSession())
+  }
+
+  return session.user
+}
+
+let pendingSession: Promise<CurrentUser | null> | null = null
+
+// Session check for the router: the signed-in user, or null without a session.
+// GET /auth/me never answers 401, so a signed-out visit logs no failed request.
+// Loaders running together (/admin checks the session twice) share one check, so they
+// never see the refresh token change under them.
+export function getSignedInUser() {
+  pendingSession ??= loadSignedInUser().finally(() => { pendingSession = null })
+  return pendingSession
+}
+
 export async function getPublicUserProfile(
   userId: number,
   signal?: AbortSignal,

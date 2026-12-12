@@ -1,8 +1,20 @@
 import type { FastifyInstance } from 'fastify'
 import { or } from '@prisma/orm-postgres/orm-client'
+import { DEFAULT_AVATAR_URL, deleteCustomAvatar, deleteIntraAvatar } from './avatar.ts'
 import { escapeLikePattern } from './users.ts'
 
 export type UserRole = 'USER' | 'ADMIN'
+
+// What an admin can change on another account. An empty first or last name clears it.
+// Not the email, for now.
+export type AdminUserChanges = {
+  username?: string
+  firstName?: string
+  lastName?: string
+  resetAvatar?: boolean
+}
+
+const ADMIN_USER_FIELDS = ['id', 'username', 'firstName', 'lastName', 'email', 'login42', 'avatar', 'role', 'emailVerified', 'lastSeenAt'] as const
 
 // ADMIN_EMAILS="a@x.fr, b@y.fr" -> ['a@x.fr', 'b@y.fr'], case-insensitive
 export function parseAdminEmails(value: string) {
@@ -30,7 +42,7 @@ export async function listUsers(app: FastifyInstance, query: string, page: numbe
 
   const [rows, totals] = await Promise.all([
     matches
-      .select('id', 'username', 'email', 'login42', 'avatar', 'role', 'emailVerified', 'lastSeenAt')
+      .select(...ADMIN_USER_FIELDS)
       .orderBy([(user) => user.id.asc()])
       .offset((page - 1) * limit)
       .limit(limit)
@@ -51,4 +63,46 @@ export async function revokeUserSession(app: FastifyInstance, userId: number) {
     sessionToken: crypto.randomUUID(),
     lastSeenAt: null,
   })
+}
+
+export type UpdateUserResult =
+  | { ok: true; user: NonNullable<Awaited<ReturnType<typeof findAdminUser>>> }
+  | { ok: false; reason: 'not_found' | 'username_taken' }
+
+function findAdminUser(app: FastifyInstance, userId: number) {
+  return app.prisma.orm.public.User.where({ id: userId }).select(...ADMIN_USER_FIELDS).first()
+}
+
+// Edits another account from the admin panel. The JWT keeps the old username until
+// the session token is renewed (15 min at most).
+export async function updateUser(app: FastifyInstance, userId: number, changes: AdminUserChanges): Promise<UpdateUserResult> {
+  const users = app.prisma.orm.public.User
+  const user = await users.where({ id: userId }).select('id', 'avatar').first()
+  if (!user)
+    return { ok: false, reason: 'not_found' }
+
+  const { username, firstName, lastName, resetAvatar } = changes
+  if (username !== undefined) {
+    const owner = await users.where({ username }).select('id').first()
+    if (owner && owner.id !== userId)
+      return { ok: false, reason: 'username_taken' }
+  }
+
+  const update = {
+    ...(username !== undefined && { username }),
+    ...(firstName !== undefined && { firstName: firstName.trim() || null }),
+    ...(lastName !== undefined && { lastName: lastName.trim() || null }),
+    ...(resetAvatar && { avatar: DEFAULT_AVATAR_URL }),
+  }
+  // { resetAvatar: false } alone passes the schema but changes nothing
+  if (Object.keys(update).length > 0)
+    await users.where({ id: userId }).update(update)
+  // The files go once the account no longer points to them
+  if (resetAvatar) {
+    await deleteCustomAvatar(user.avatar)
+    await deleteIntraAvatar(user.avatar)
+  }
+
+  const updated = await findAdminUser(app, userId)
+  return updated ? { ok: true, user: updated } : { ok: false, reason: 'not_found' }
 }

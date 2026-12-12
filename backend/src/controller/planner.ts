@@ -39,22 +39,17 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
         const newList: forms.tasksList={
             title: req.body.title,
             type: req.body.typeOfList,
-            author: decoded.username,
             ownerId: decoded.id,
-            owner: decoded.username,
             createdAt: Temporal.Now.instant(),
             modifiedAt: Temporal.Now.instant(),
             private: true,
-            tasks: [],
-            allowedToModify:[decoded.id],
-            allowedToRead:[decoded.id]
         }
         const list= await Service.createList(app, newList);
         return rep.code(201).send({
             message: "List created successfully",
             id:list.id,
             createdAt: list.createdAt,
-            newList,
+            newList: { ...newList, owner: decoded.username },
         });
     }
     catch(error: any){
@@ -67,16 +62,6 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
     }
 }
 
-export async function getListTasks(app: FastifyInstance, ids: number[])
-{
-    if (ids.length === 0)
-        return [];
-    const tasksList= await Service.getListTasks(app, ids);
-    if(!tasksList)
-        {throw new Error("Error while getting tasks from list");} 
-    return tasksList;
-}
-
 export async function getList(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply)
 {
     try{
@@ -84,7 +69,7 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
         const userList=  await Service.getListsAllowed(app, userId);
 
         const listsWithTasks = await Promise.all(userList.map(async (list) => {
-                const tasks = await getListTasks(app,[...(list.tasks ?? [])]);
+                const tasks = await Service.getListTasks(app, list.id);
             return {...list,fullTasks: tasks};
         }));
         return rep.code(200).send({id:userId,list:listsWithTasks});
@@ -107,9 +92,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             dueDate,
             listId: req.body.plannerId,
             title: req.body.title,
-            author: req.user.username,
             status: req.body.status,
-            owner: req.user.username,
             description: req.body.desc,
             position: req.body.position,
             column: req.body.column ?? null,
@@ -207,7 +190,7 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
         if(!isOwner)
             return(rep.code(403).send({message: "No rights to delete action."}))
         const planner = await Service.getListById(app, id);
-        // collab: deletes the list's tasks with it, under the list lock, then tells the viewers
+        // collab: deletes the list (its tasks go with it), under the list lock, then tells the viewers
         const result = await Mutations.removeList(app, req.user.id, id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error deleting list: No list found.")
@@ -377,12 +360,8 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Bo
 
         if(!user)
             return(rep.code(404).send("Error invite: User not fount."));
-        const isAllowedToRead = await Service.isAllowedToRead(app, listId, user.id);
-        const isAllowedToModify = await Service.isAllowedToModify(app, listId, user.id);
-        if(!isAllowedToRead )
-            await Service.addUserToReadList(app, listId, user.id);
-        if(!isAllowedToModify)
-            await Service.addUserToModifyList(app, listId, user.id);
+        // An invited user can read and modify the list
+        await Service.addListEditor(app, list, user.id);
         Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
         // Notify the invited user, even if they haven't joined the list room
         app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId}) //updated: for invited list user to get list without reloading page

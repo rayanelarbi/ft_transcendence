@@ -3,23 +3,16 @@ import { Temporal } from 'temporal-polyfill';
 
 
 export interface tasksList {
-  author: string,
   title: string,
   type: string,
   ownerId: number,
-  owner: string, 
   createdAt: Temporal.Instant,
   modifiedAt: Temporal.Instant,
   private: boolean,
-  tasks: number[],
-  allowedToModify: number[],
-  allowedToRead: number[],
 }
 
 export interface task{ 
   title: string, 
-  author: string,
-  owner: string,
   ownerId: number
   status: boolean,
   plannerId: number, 
@@ -69,7 +62,6 @@ export interface listResponse {
 export interface taskBody
 {
   title: string,
-  author: string,
   desc: string,
   plannerId: number,
   status: boolean,

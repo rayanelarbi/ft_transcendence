@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 import type { Models } from '../../prisma/contract.d'
-import { canModifyList, canReadList } from './planner.ts'
+import { canModifyList, canReadList, toSharedList, withAccess, withOwnerName, withOwnerNames, type ListWithAccess, type SharedList } from './planner.ts'
 import { createNotification } from './notifications.ts'
 
 // Every write to a task goes through here, in one transaction that also saves
@@ -13,8 +13,10 @@ import { createNotification } from './notifications.ts'
 // so a move never reads positions another move is writing.
 
 type Tx = Parameters<Parameters<FastifyInstance['prisma']['transaction']>[0]>[0]
-type TasksList = Models.public_TasksList
-type Task = Models.public_Tasks
+// The stored columns only, without the relations the contract adds
+// A list row with who can read and modify it (see withAccess)
+type TasksList = ListWithAccess
+type Task = Omit<Models.public_Tasks, 'list' | 'assignee' | 'modifier' | 'completer'>
 
 // conflict: the client moved tasks from positions another user has changed since
 export type RefusalReason = 'not_found' | 'forbidden' | 'invalid' | 'conflict'
@@ -48,15 +50,6 @@ export function statusStamp(status: boolean, userId: number, now: Temporal.Insta
     completedAt: status ? now : null,
     completedBy: status ? userId : null,
   }
-}
-
-export function withTaskId(ids: readonly number[] | null, taskId: number) {
-  const current = ids ?? []
-  return current.includes(taskId) ? [...current] : [...current, taskId]
-}
-
-export function withoutTaskId(ids: readonly number[] | null, taskId: number) {
-  return (ids ?? []).filter((id) => id !== taskId)
 }
 
 // Where the client saw the task before the move. Tasks without a position or
@@ -114,15 +107,17 @@ async function mutateList<T>(
   try {
     result = await app.prisma.transaction(async (tx) => {
       // The list mutex: held until the transaction ends
-      const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
-      if (!list) throw new MutationRefused('not_found')
+      const locked = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
+      if (!locked) throw new MutationRefused('not_found')
+      // Read under the lock: changePermission takes the same lock to change members
+      const list = await withAccess(tx, locked)
       if (!canModifyList(list, userId)) throw new MutationRefused('forbidden')
 
       const now = Temporal.Now.instant()
       const touched = await tx.orm.public.TasksList.where({ id: listId }).update({ modifiedAt: now })
       if (!touched) throw new MutationRefused('not_found')
 
-      const value = await run(tx, touched, now)
+      const value = await run(tx, { ...list, ...touched }, now)
       return { ok: true as const, value, listId, modifiedAt: now }
     })
   } catch (error: unknown) {
@@ -188,18 +183,14 @@ export type NewTask = {
   position: number | null
   column: string | null
   dueDate: Temporal.Instant | null
-  // who creates it: its first owner
-  owner: string
-  author: string //Adding author and changing owner after sending list
 }
 
-// Creates the task and adds it to the list in the same transaction
+// Creates the task under the list lock, assigned to who creates it
 export function createTask(app: FastifyInstance, userId: number, input: NewTask) {
   return mutateList(app, input.listId, userId, async (tx, list, now) => {
     const task = await tx.orm.public.Tasks.create({
       plannerId: list.id,
       title: input.title,
-      author: input.owner,
       description: input.description,
       createdAt: now,
       ...statusStamp(input.status, userId, now),
@@ -207,11 +198,9 @@ export function createTask(app: FastifyInstance, userId: number, input: NewTask)
       column: input.column,
       dueDate: input.dueDate,
       private: true,
-      owner: input.owner,
       ownerId: userId,
     })
-    await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withTaskId(list.tasks, task.id) })
-    return task
+    return withOwnerName(tx, task)
   })
 }
 
@@ -222,7 +211,7 @@ export function toggleTask(app: FastifyInstance, userId: number, taskId: number)
       .where({ id: task.id })
       .update(statusStamp(!task.status, userId, now))
     if (!updated) throw new MutationRefused('not_found')
-    return updated
+    return withOwnerName(tx, updated)
   })
 }
 
@@ -232,15 +221,13 @@ export function renameTask(app: FastifyInstance, userId: number, taskId: number,
       .where({ id: task.id })
       .update({ title, ...editStamp(userId, now) })
     if (!updated) throw new MutationRefused('not_found')
-    return updated
+    return withOwnerName(tx, updated)
   })
 }
 
-// Also removes the task from the list's task ids, which kept deleted ids before
 export function deleteTask(app: FastifyInstance, userId: number, taskId: number) {
-  return mutateTask(app, taskId, userId, async (tx, task, list) => {
+  return mutateTask(app, taskId, userId, async (tx, task) => {
     await tx.orm.public.Tasks.where({ id: task.id }).delete()
-    await tx.orm.public.TasksList.where({ id: list.id }).update({ tasks: withoutTaskId(list.tasks, task.id) })
     return { id: task.id }
   })
 }
@@ -274,12 +261,12 @@ export function updateTaskDetails(app: FastifyInstance, userId: number, taskId: 
 
   return mutateTask(app, taskId, userId, async (tx, task, list, now) => {
     let owner = {}
-    if (details.ownerId === null) owner = { ownerId: null, owner: null }
+    if (details.ownerId === null) owner = { ownerId: null }
     else if (details.ownerId !== undefined && details.ownerId !== task.ownerId) {
       if (!canReadList(list, details.ownerId)) throw new MutationRefused('invalid')
-      const user = await tx.orm.public.User.select('id', 'username').where({ id: details.ownerId }).first()
+      const user = await tx.orm.public.User.select('id').where({ id: details.ownerId }).first()
       if (!user) throw new MutationRefused('invalid')
-      owner = { ownerId: user.id, owner: user.username }
+      owner = { ownerId: user.id }
     }
 
     const done = details.column === undefined ? task.status : details.column === 'done'
@@ -293,195 +280,93 @@ export function updateTaskDetails(app: FastifyInstance, userId: number, taskId: 
         ...(done !== task.status ? statusStamp(done, userId, now) : editStamp(userId, now)),
       })
     if (!updated) throw new MutationRefused('not_found')
-    return updated
+    return withOwnerName(tx, updated)
   })
 }
 
 export type Permission = 'allowedToRead' | 'allowedToModify'
 
-// The list's ids once the user is added to or removed from one permission
-export function withPermission(
-  list: Pick<TasksList, 'allowedToRead' | 'allowedToModify'>,
+// The member row once one permission is granted or removed; null: no row, no access.
+// The row itself is the right to read; modifying implies reading, so granting it
+// creates the row, and removing the right to read removes both.
+export function nextMembership(
+  current: { canModify: boolean } | null,
   permission: Permission,
-  userId: number,
   granted: boolean,
-) {
-  const ids = list[permission].filter((id) => id !== userId)
-  return { [permission]: granted ? [...ids, userId] : ids }
+): { canModify: boolean } | null {
+  if (permission === 'allowedToRead') return granted ? (current ?? { canModify: false }) : null
+  if (granted) return { canModify: true }
+  return current ? { canModify: false } : null
 }
 
-/**
- * Grants or removes read or modify access to a list. Only its owner may, and
- * the owner's own access cannot be removed.
- */
-// export async function changePermission(
-//   app: FastifyInstance,
-//   userId: number,
-//   listId: number,
-//   memberId: number,
-//   permission: Permission,
-//   granted: boolean,
-// ): Promise<MutationResult<TasksList>> {
-//   if (permission !== 'allowedToRead' && permission !== 'allowedToModify') return { ok: false, reason: 'invalid' }
-//   if (!Number.isInteger(memberId) || typeof granted !== 'boolean') return { ok: false, reason: 'invalid' }
-
-//   let result: MutationResult<TasksList>
-//   try {
-//     result = await app.prisma.transaction(async (tx) => {
-//       const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
-//       if (!list) throw new MutationRefused('not_found')
-//       if (list.ownerId !== userId) throw new MutationRefused('forbidden')
-//       if (memberId === list.ownerId) throw new MutationRefused('invalid')
-//       if (granted && !(await tx.orm.public.User.select('id').where({ id: memberId }).first()))
-//         throw new MutationRefused('invalid')
-
-//       const now = Temporal.Now.instant()
-//       const updated = await tx.orm.public.TasksList
-//         .where({ id: listId })
-//         .update({ ...withPermission(list, permission, memberId, granted), modifiedAt: now })
-//       if (!updated) throw new MutationRefused('not_found')
-//       return { ok: true as const, value: updated, listId, modifiedAt: now }
-//     })
-//   } catch (error: unknown) {
-//     if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
-//     throw error
-//   }
-
-//   notifyListUpdated(app, listId, userId)
-//   return result
-// }
-
-export function listTasksInOrder(app: FastifyInstance, listId: number) {
-  return app.prisma.orm.public.Tasks
+export async function listTasksInOrder(app: FastifyInstance, listId: number) {
+  const tasks = await app.prisma.orm.public.Tasks
     .where({ plannerId: listId })
     .orderBy((task) => task.position.asc())
     .all()
+  return withOwnerNames(app.prisma, tasks)
 }
 
 
-  export async function changePermission(
-    app: FastifyInstance,
-    userId: number,
-    listId: number,
-    memberId: number,
-    permission: Permission,
-    granted: boolean,
-  ): Promise<MutationResult<TasksList>> {
+/**
+ * Grants or removes read or modify access to a list. Only its owner may, and the
+ * owner's own access cannot change. Runs under the list lock, like every change.
+ */
+export async function changePermission(
+  app: FastifyInstance,
+  userId: number,
+  listId: number,
+  memberId: number,
+  permission: Permission,
+  granted: boolean,
+): Promise<MutationResult<SharedList>> {
+  if (permission !== 'allowedToRead' && permission !== 'allowedToModify')
+    return { ok: false, reason: 'invalid' }
+  if (!Number.isInteger(memberId) || !Number.isInteger(listId) || typeof granted !== 'boolean')
+    return { ok: false, reason: 'invalid' }
 
-    if (permission !== 'allowedToRead' && permission !== 'allowedToModify')
-      return { ok: false, reason: 'invalid' }
+  let result: MutationResult<SharedList>
+  try {
+    result = await app.prisma.transaction(async (tx) => {
+      const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
+      if (!list) throw new MutationRefused('not_found')
+      if (list.ownerId !== userId) throw new MutationRefused('forbidden')
+      if (memberId === list.ownerId) throw new MutationRefused('invalid')
+      if (granted && !(await tx.orm.public.User.select('id').where({ id: memberId }).first()))
+        throw new MutationRefused('invalid')
 
-    if (
-      !Number.isInteger(memberId) ||
-      !Number.isInteger(listId) ||
-      typeof granted !== 'boolean'
-    )
-      return { ok: false, reason: 'invalid' }
+      const members = tx.orm.public.ListMember
+      const current = await members.where({ listId, userId: memberId }).select('canModify').first()
+      const next = nextMembership(current ?? null, permission, granted)
+      if (next === null) {
+        if (current) await members.where({ listId, userId: memberId }).delete()
+      } else if (current) {
+        if (current.canModify !== next.canModify)
+          await members.where({ listId, userId: memberId }).update(next)
+      } else {
+        await members.create({ listId, userId: memberId, ...next })
+      }
 
-    let result: MutationResult<TasksList>
-
-    try {
-      result = await app.prisma.transaction(async (tx) => {
-
-        const list = await tx.orm.public.TasksList
-          .where({ id: listId })
-          .forNoKeyUpdate()
-          .first()
-
-        if (!list)
-          throw new MutationRefused('not_found')
-
-        // Seul le propriétaire peut modifier les permissions
-        if (list.ownerId !== userId)
-          throw new MutationRefused('forbidden')
-
-        // Le propriétaire ne peut pas être retiré de sa propre liste
-        if (memberId === list.ownerId)
-          throw new MutationRefused('invalid')
-
-        // Vérification de l'existence de l'utilisateur
-        if (
-          granted &&
-          !(await tx.orm.public.User
-            .select('id')
-            .where({ id: memberId })
-            .first())
-        ) {
-          throw new MutationRefused('invalid')
-        }
-
-        const now = Temporal.Now.instant()
-
-        // if not allowedToRead, remove all rights
-        if (permission === 'allowedToRead' && !granted) {
-
-          const updatedRead = await tx.orm.public.TasksList
-            .where({ id: listId })
-            .update({
-              ...withPermission(list, 'allowedToRead', memberId, false),
-              modifiedAt: now
-            })
-
-          if (!updatedRead)
-            throw new MutationRefused('not_found')
-
-          const updated = await tx.orm.public.TasksList
-            .where({ id: listId })
-            .update({
-              ...withPermission(updatedRead, 'allowedToModify', memberId, false),
-              modifiedAt: now
-            })
-
-          if (!updated)
-            throw new MutationRefused('not_found')
-
-          return {
-            ok: true as const,
-            value: updated,
-            listId,
-            modifiedAt: now
-          }
-        }
-
-        // Add/remove permission
-        const updated = await tx.orm.public.TasksList
-          .where({ id: listId })
-          .update({
-            ...withPermission(list, permission, memberId, granted),
-            modifiedAt: now
-          })
-
-        if (!updated)
-          throw new MutationRefused('not_found')
-
-        return {
-          ok: true as const,
-          value: updated,
-          listId,
-          modifiedAt: now
-        }
-      })
-
-    } catch (error: unknown) {
-      if (error instanceof MutationRefused)
-        return { ok: false, reason: error.reason }
-
-      throw error
-    }
-
-    if (result.ok)
-    {
-      notifyListUpdated(app, listId, userId)
-       await createNotification(app, {
-                        recipientId: memberId,
-                        actorId: userId,
-                        type: 'LIST_PERMS_UPDATED',
-                        resourceType: 'list',
-                        resourceId: listId,
-                        })
-    }
-    return result
+      const now = Temporal.Now.instant()
+      const updated = await tx.orm.public.TasksList.where({ id: listId }).update({ modifiedAt: now })
+      if (!updated) throw new MutationRefused('not_found')
+      return { ok: true as const, value: await toSharedList(tx, updated), listId, modifiedAt: now }
+    })
+  } catch (error: unknown) {
+    if (error instanceof MutationRefused) return { ok: false, reason: error.reason }
+    throw error
   }
+
+  notifyListUpdated(app, listId, userId)
+  await createNotification(app, {
+    recipientId: memberId,
+    actorId: userId,
+    type: 'LIST_PERMS_UPDATED',
+    resourceType: 'list',
+    resourceId: listId,
+  })
+  return result
+}
 
 
 /**
@@ -523,6 +408,11 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
  * Plans the task on another day of the Weekly view (null: unscheduled). With
  * `from`, the due date the client saw, refuses with 'conflict' when another
  * user changed it since.
+
+/**
+ * Plans the task on another day of the Weekly view (null: unscheduled). With
+ * `from`, the due date the client saw, refuses with 'conflict' when another
+ * user changed it since.
  */
 export function setTaskDueDate(
   app: FastifyInstance,
@@ -538,7 +428,7 @@ export function setTaskDueDate(
       .where({ id: task.id })
       .update({ dueDate, ...editStamp(userId, now) })
     if (!updated) throw new MutationRefused('not_found')
-    return updated
+    return withOwnerName(tx, updated)
   })
 }
 
@@ -551,23 +441,21 @@ export function renameList(app: FastifyInstance, userId: number, listId: number,
 }
 
 /**
- * Deletes a list and its tasks together. Tasks.plannerId has no foreign key,
- * so the tasks would otherwise stay behind. Under the list lock, a task being
- * added at the same moment either lands before (and is deleted) or finds the
- * list gone.
+ * Deletes a list; the Tasks_plannerId_fkey foreign key (ON DELETE CASCADE)
+ * deletes its tasks with it. Under the list lock, a task being added at the same
+ * moment either lands before (and is deleted) or finds the list gone.
  */
-export async function removeList(app: FastifyInstance, userId: number, listId: number): Promise<MutationResult<{ id: number; tasks: number }>> {
-  let result: MutationResult<{ id: number; tasks: number }>
+export async function removeList(app: FastifyInstance, userId: number, listId: number): Promise<MutationResult<{ id: number }>> {
+  let result: MutationResult<{ id: number }>
   try {
     result = await app.prisma.transaction(async (tx) => {
-      const list = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
-      if (!list) throw new MutationRefused('not_found')
-      if (!canModifyList(list, userId)) throw new MutationRefused('forbidden')
+      const locked = await tx.orm.public.TasksList.where({ id: listId }).forNoKeyUpdate().first()
+      if (!locked) throw new MutationRefused('not_found')
+      if (!canModifyList(await withAccess(tx, locked), userId)) throw new MutationRefused('forbidden')
 
-      const tasks = await tx.orm.public.Tasks.where({ plannerId: listId }).deleteAndCount()
       const deleted = await tx.orm.public.TasksList.where({ id: listId }).delete()
       if (!deleted) throw new MutationRefused('not_found')
-      return { ok: true as const, value: { id: listId, tasks }, listId, modifiedAt: Temporal.Now.instant() }
+      return { ok: true as const, value: { id: listId }, listId, modifiedAt: Temporal.Now.instant() }
     })
   } catch (error: unknown) {
     if (error instanceof MutationRefused) return { ok: false, reason: error.reason }

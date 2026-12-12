@@ -4,6 +4,8 @@ import type { UserRole } from './userApi'
 export type AdminUser = {
   id: number
   username: string
+  firstName: string | null
+  lastName: string | null
   email: string
   login42: string | null
   avatar: string
@@ -24,6 +26,20 @@ export function listAdminUsers(query: string, page: number, signal?: AbortSignal
   if (query.trim())
     params.set('q', query.trim())
   return apiRequest<AdminUserPage>(`/admin/users?${params.toString()}`, { signal })
+}
+
+// Only the fields given are changed. An empty first or last name clears it.
+// The email cannot be changed from the admin panel for now.
+export type AdminUserChanges = {
+  username?: string
+  firstName?: string
+  lastName?: string
+  resetAvatar?: boolean
+}
+
+// 409: the username is already used by another account
+export function updateAdminUser(userId: number, changes: AdminUserChanges) {
+  return apiRequest<AdminUser>(`/admin/users/${userId}`, { method: 'PATCH', body: changes })
 }
 
 export function setAdminUserRole(userId: number, role: UserRole) {

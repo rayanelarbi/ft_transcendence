@@ -1,7 +1,7 @@
 import { type FastifyPluginAsync, type FastifyReply } from 'fastify'
 import { cleanUpDeletedAccount } from '../../controller/auth.ts'
 import * as forms from '../../schema/admin.ts'
-import { listUsers, revokeUserSession, setUserRole } from '../../service/admin.ts'
+import { listUsers, revokeUserSession, setUserRole, updateUser } from '../../service/admin.ts'
 import { deleteAccount } from '../../service/auth.ts'
 
 // An admin acts on other accounts only: their own role and session are managed in
@@ -23,6 +23,18 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
   app.get<forms.ListUsersRoute>('/users', { schema: forms.ListUsersSchema }, async (request) => {
     const { q = '', page, limit } = request.query
     return listUsers(app, q, page, limit)
+  })
+
+  app.patch<forms.UpdateUserRoute>('/users/:userId', { schema: forms.UpdateUserSchema }, async (request, reply) => {
+    const { userId } = request.params
+    if (refuseSelf(request.user.id, userId, reply))
+      return
+    const result = await updateUser(app, userId, request.body)
+    if (result.ok)
+      return result.user
+    if (result.reason === 'not_found')
+      return reply.code(404).send({ error: 'User not found' })
+    return reply.code(409).send({ error: 'Username already in use' })
   })
 
   app.patch<forms.SetRoleRoute>('/users/:userId/role', { schema: forms.SetRoleSchema }, async (request, reply) => {

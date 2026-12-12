@@ -38,6 +38,12 @@ model User {
   receivedNotifications  Notification[]       @relation("NotificationRecipient")
   triggeredNotifications Notification[]       @relation("NotificationActor")
 
+  ownedLists             TasksList[]
+  listMemberships        ListMember[]
+  assignedTasks          Tasks[]              @relation("TaskOwner")
+  modifiedTasks          Tasks[]              @relation("TaskModifiedBy")
+  completedTasks         Tasks[]              @relation("TaskCompletedBy")
+
   intraProfile          IntraProfile?
   intraSkills           IntraSkill[]
   intraProjects         IntraProject[]
@@ -198,27 +204,43 @@ model EmailVerificationToken {
   createdAt TimestamptzJsDate  @default(now())
 }
 
+// Deleting the owner's account deletes their lists, and a list's tasks go with it.
+// The tasks of a list are the Tasks rows with its id as plannerId, ordered by position.
+// The owner can always read and modify it; the other users who can are its members.
 model TasksList {
   id                     Int     @id @default(autoincrement())
   title                  String
   type                   String  @default("To-Do")
-  author                 String
+  // The owner's username is read through ownerUser, never copied here
   ownerId                Int
-  owner                  String
   createdAt              DateTime
   modifiedAt             DateTime
-  tasks                  Int[]?
-  allowedToRead          Int[]         
-  allowedToModify        Int[]           
   private                Boolean
+
+  ownerUser              User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tasks                  Tasks[]
+  members                ListMember[]
+}
+
+// A user the list is shared with (never its owner): they can read it, and modify it
+// too with canModify. Deleting the list or the account removes the row.
+model ListMember {
+  id        Int     @id @default(autoincrement())
+  listId    Int
+  userId    Int
+  canModify Boolean @default(false)
+
+  list TasksList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, userId])
+  @@index([userId])
 }
 
 model Tasks{
   id                    Int     @id @default(autoincrement())
   plannerId             Int
-  owner                 String? // collab: who the task is assigned to; null: nobody
-  ownerId               Int?
-  author                String
+  ownerId               Int?    // who the task is assigned to (username through assignee); null: nobody
   title                 String
   description           String?
   status                Boolean
@@ -231,6 +253,12 @@ model Tasks{
   position              Int?
   private               Boolean @default(true)
   column                String?
+
+  // A task stays when the account it points to is deleted: the id becomes null
+  list                  TasksList @relation(fields: [plannerId], references: [id], onDelete: Cascade)
+  assignee              User?     @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  modifier              User?     @relation("TaskModifiedBy", fields: [modifiedBy], references: [id], onDelete: SetNull)
+  completer             User?     @relation("TaskCompletedBy", fields: [completedBy], references: [id], onDelete: SetNull)
 }
 
 // A chat conversation: either a direct message between two users (dmKey set,
