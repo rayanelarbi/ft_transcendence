@@ -107,6 +107,10 @@
               {
                 "name": "MEMBER",
                 "value": "MEMBER"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
               }
             ]
           },
@@ -165,6 +169,42 @@
               {
                 "name": "TASK_DELETED",
                 "value": "TASK_DELETED"
+              },
+              {
+                "name": "TASK_MEMBER_ADDED",
+                "value": "TASK_MEMBER_ADDED"
+              },
+              {
+                "name": "LIST_DELETED",
+                "value": "LIST_DELETED"
+              },
+              {
+                "name": "LIST_SEND",
+                "value": "LIST_SEND"
+              },
+              {
+                "name": "LIST_PERMS_UPDATED",
+                "value": "LIST_PERMS_UPDATED"
+              },
+              {
+                "name": "CHAT_MEMBER_ADDED",
+                "value": "CHAT_MEMBER_ADDED"
+              },
+              {
+                "name": "CHAT_MEMBER_DELETED",
+                "value": "CHAT_MEMBER_DELETED"
+              },
+              {
+                "name": "CHAT_ADMIN_GRANTED",
+                "value": "CHAT_ADMIN_GRANTED"
+              },
+              {
+                "name": "CHAT_GROUP_DELETED",
+                "value": "CHAT_GROUP_DELETED"
+              },
+              {
+                "name": "CHAT_CONV_DELETED",
+                "value": "CHAT_CONV_DELETED"
               }
             ]
           },
@@ -178,6 +218,19 @@
               {
                 "name": "PUBLIC",
                 "value": "PUBLIC"
+              }
+            ]
+          },
+          "UserRole": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "USER",
+                "value": "USER"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
               }
             ]
           }
@@ -2503,6 +2556,19 @@
                   "kind": "scalar"
                 }
               },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "UserRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "sessionToken": {
                 "nullable": false,
                 "type": {
@@ -2899,6 +2965,9 @@
                 "registrationCompleted": {
                   "column": "registrationCompleted"
                 },
+                "role": {
+                  "column": "role"
+                },
                 "sessionToken": {
                   "column": "sessionToken"
                 },
@@ -3191,8 +3260,8 @@
             "ConversationMember": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('OWNER', 'MEMBER')",
-                  "name": "ConversationMember_role_check_bbc4be0d",
+                  "expression": "\"role\" IN ('OWNER', 'MEMBER', 'ADMIN')",
+                  "name": "ConversationMember_role_check_d35599c4",
                   "prefix": "ConversationMember_role_check"
                 }
               ],
@@ -4188,8 +4257,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED')",
-                  "name": "Notification_type_check_aae544a2",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'LIST_SEND', 'LIST_PERMS_UPDATED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
+                  "name": "Notification_type_check_ac0f039e",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5120,6 +5189,13 @@
               ]
             },
             "User": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('USER', 'ADMIN')",
+                  "name": "User_role_check_1954e8c0",
+                  "prefix": "User_role_check"
+                }
+              ],
               "columns": {
                 "avatar": {
                   "codecId": "pg/text@1",
@@ -5191,6 +5267,21 @@
                     "value": false
                   },
                   "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "USER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "UserRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "sessionToken": {
                   "codecId": "pg/text@1",
@@ -5362,7 +5453,8 @@
               "kind": "valueSet",
               "values": [
                 "OWNER",
-                "MEMBER"
+                "MEMBER",
+                "ADMIN"
               ]
             },
             "FriendshipStatus": {
@@ -5384,7 +5476,16 @@
                 "PROFILE_UPDATED",
                 "TASK_CREATED",
                 "TASK_UPDATED",
-                "TASK_DELETED"
+                "TASK_DELETED",
+                "TASK_MEMBER_ADDED",
+                "LIST_DELETED",
+                "LIST_SEND",
+                "LIST_PERMS_UPDATED",
+                "CHAT_MEMBER_ADDED",
+                "CHAT_MEMBER_DELETED",
+                "CHAT_ADMIN_GRANTED",
+                "CHAT_GROUP_DELETED",
+                "CHAT_CONV_DELETED"
               ]
             },
             "ScheduleVisibility": {
@@ -5393,6 +5494,13 @@
                 "PRIVATE",
                 "PUBLIC"
               ]
+            },
+            "UserRole": {
+              "kind": "valueSet",
+              "values": [
+                "USER",
+                "ADMIN"
+              ]
             }
           }
         },
@@ -5400,7 +5508,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5eecb4380a9537941869ecbc3bc606880f8efbf07fc7dd5b953af7a848adde73"
+    "storageHash": "73cff91b6fdc5a24ff24388535cbd429b74c08ababfa381ca38342da7a3bf47b"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

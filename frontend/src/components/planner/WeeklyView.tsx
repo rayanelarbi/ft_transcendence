@@ -1,148 +1,376 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { saveTaskDueDate } from '../../services/plannerMoves'
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { saveTaskDueDate, saveTaskMoves } from '../../services/plannerMoves'
+import type { PlannerTask } from '../../types/planner'
 import { addDays, dayOf, dueDateFor, formatDay, startOfWeek, today, weekDays, type Day } from '../../utils/week'
-
-export type WeeklyTask = {
-  id: number
-  title: string
-  status: boolean
-  dueDate?: string | null
-}
+import { byPosition, dropOnTask } from '../../utils/weeklyOrder'
 
 type WeeklyViewProps = {
-  tasks: WeeklyTask[]
+  tasks: PlannerTask[]
   onToggle: (taskId: number) => void
   onDelete: (taskId: number) => void
   // Shows the task on its new day right away (and back, if saving failed)
   onDated: (taskId: number, dueDate: string | null) => void
-  // Another user moved the task first: fetch the list again
+  // Another user moved the task first, or saving failed: fetch the list again
   onConflict: () => void
+  onCreateTask: (title: string, desc: string, dueDate: string) => Promise<void>
+  onUpdateTask: (task: PlannerTask, title: string, desc: string) => Promise<void>
+  canEdit: boolean
+  // New positions of the tasks of one day
+  onReordered: (tasks: PlannerTask[]) => void
 }
 
 const UNSCHEDULED = 'unscheduled'
 type DropZone = Day | typeof UNSCHEDULED
 
+const zoneOf = (task: PlannerTask): DropZone => dayOf(task.dueDate) ?? UNSCHEDULED
+
 // The tasks of a Weekly list, one column per day from Monday to Sunday, and
-// the tasks with no day below. Dragging a task to a day plans it on that day.
-function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict }: WeeklyViewProps) {
+// the tasks with no day below. Dragging a task to a day plans it on that day;
+// dropping it on another task also places it in the day's order.
+function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTask, onUpdateTask, onReordered, canEdit }: WeeklyViewProps) {
   const { t, i18n } = useTranslation()
   const [monday, setMonday] = useState(() => startOfWeek(today()))
   const [draggedId, setDraggedId] = useState<number | null>(null)
   const [hovered, setHovered] = useState<DropZone | null>(null)
+  const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null)
+  const [editingTask, setEditingTask] = useState<PlannerTask | null>(null)
+  const [selectedDay, setSelectedDay] = useState<Day | null>(null)
+  const [taskTitle, setTaskTitle] = useState('')
+  const [taskDesc, setTaskDesc] = useState('')
 
   const days = weekDays(monday)
   const currentDay = today()
-  const tasksOf = (zone: DropZone) => tasks
-    .filter((task) => (dayOf(task.dueDate) ?? UNSCHEDULED) === zone)
-    .sort((a, b) => Number(a.status) - Number(b.status) || a.id - b.id)
+  const tasksOf = (zone: DropZone) => tasks.filter((task) => zoneOf(task) === zone).sort(byPosition)
+  const dayName = (day: Day) => formatDay(day, i18n.language, { weekday: 'long', day: 'numeric', month: 'long' })
 
-  async function drop(zone: DropZone) {
-    const task = tasks.find((item) => item.id === draggedId)
+  function endDrag() {
     setDraggedId(null)
     setHovered(null)
-    if (!task || (dayOf(task.dueDate) ?? UNSCHEDULED) === zone) return
+    setHoveredTaskId(null)
+  }
 
+  // Plans the task on another day. False when the change was not saved.
+  async function moveToZone(task: PlannerTask, zone: DropZone) {
     const previous = task.dueDate ?? null
     const dueDate = zone === UNSCHEDULED ? null : dueDateFor(zone)
     onDated(task.id, dueDate)
 
     const saved = await saveTaskDueDate(task.id, dueDate, previous)
-    if (saved === 'conflict') onConflict()
-    else if (saved === 'failed') onDated(task.id, previous)
+    if (saved === 'saved')
+      return true
+    if (saved === 'conflict')
+      onConflict()
+    else
+      onDated(task.id, previous)
+    return false
+  }
+
+  // Dropped on the day itself: changes the day, keeps the task's position
+  async function dropOnZone(zone: DropZone) {
+    const task = tasks.find((item) => item.id === draggedId)
+    endDrag()
+    if (!task || !canEdit || zoneOf(task) === zone)
+      return
+    await moveToZone(task, zone)
+  }
+
+  // Dropped on a task: changes the day if needed, then places it in that day's order
+  async function dropOnTaskOf(zone: DropZone, targetTaskId: number) {
+    const task = tasks.find((item) => item.id === draggedId)
+    endDrag()
+    if (!task || !canEdit || task.id === targetTaskId)
+      return
+
+    const dayTasks = tasksOf(zone)
+    const sameDay = zoneOf(task) === zone
+    if (!sameDay && !(await moveToZone(task, zone)))
+      return
+
+    const placed = sameDay ? task : { ...task, dueDate: zone === UNSCHEDULED ? null : dueDateFor(zone) }
+    const reordered = dropOnTask(dayTasks, placed, targetTaskId)
+    onReordered(reordered)
+
+    // `before` is what the user saw: the task still at its old place
+    const saved = await saveTaskMoves(reordered, sameDay ? dayTasks : [...dayTasks, task])
+    if (saved.status !== 'saved')
+      onConflict()
+  }
+
+  function openNewTask(day: Day) {
+    if (!canEdit)
+      return
+    setEditingTask(null)
+    setSelectedDay(day)
+    setTaskTitle('')
+    setTaskDesc('')
+  }
+
+  function openEditTask(task: PlannerTask) {
+    if (!canEdit)
+      return
+    setEditingTask(task)
+    setSelectedDay(null)
+    setTaskTitle(task.title)
+    setTaskDesc(task.desc ?? '')
+  }
+
+  function closeModal() {
+    setEditingTask(null)
+    setSelectedDay(null)
+    setTaskTitle('')
+    setTaskDesc('')
+  }
+
+  async function saveTask() {
+    if (!taskTitle.trim())
+      return
+    if (editingTask)
+      await onUpdateTask(editingTask, taskTitle, taskDesc)
+    else if (selectedDay)
+      await onCreateTask(taskTitle, taskDesc, dueDateFor(selectedDay))
+    closeModal()
+  }
+
+  function deleteEditedTask() {
+    if (!editingTask)
+      return
+    onDelete(editingTask.id)
+    closeModal()
   }
 
   const dropZoneProps = (zone: DropZone) => ({
     onDragOver: (event: React.DragEvent) => {
+      if (!canEdit)
+        return
       event.preventDefault()
       setHovered(zone)
     },
     onDragLeave: () => setHovered(null),
     onDrop: (event: React.DragEvent) => {
       event.preventDefault()
-      void drop(zone)
+      void dropOnZone(zone)
     },
   })
 
-  const zoneClass = (zone: DropZone) => (hovered === zone
-    ? 'bg-green-500/20 border-2 border-green-500'
-    : 'bg-base-200 border-2 border-transparent')
-
-  const renderTask = (task: WeeklyTask) => (
+  const renderTask = (task: PlannerTask) => (
     <div
       key={task.id}
-      draggable
+      draggable={canEdit}
       onDragStart={() => setDraggedId(task.id)}
-      onDragEnd={() => { setDraggedId(null); setHovered(null) }}
-      className={`flex items-center gap-2 bg-base-100 p-2 rounded-lg shadow cursor-grab ${draggedId === task.id ? 'opacity-40' : ''}`}
+      onDragEnd={endDrag}
+      onDragOver={(event) => {
+        if (!canEdit)
+          return
+        event.preventDefault()
+        event.stopPropagation()
+        setHoveredTaskId(task.id)
+      }}
+      onDragLeave={() => setHoveredTaskId(null)}
+      onDrop={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        void dropOnTaskOf(zoneOf(task), task.id)
+      }}
+      className={`flex items-start gap-2 rounded-lg border bg-base-100 p-2.5 shadow-sm transition-all ${
+        canEdit ? 'cursor-grab hover:border-primary/40' : ''
+      } ${
+        hoveredTaskId === task.id && draggedId !== task.id ? 'border-green-500 bg-green-500/10' : 'border-base-content/10'
+      } ${draggedId === task.id ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
         onClick={() => onToggle(task.id)}
+        disabled={!canEdit}
         aria-pressed={task.status}
         aria-label={t('plannerPage.weekly.toggle', { title: task.title })}
-        className={`shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center ${task.status ? 'bg-green-500 border-green-500 text-white' : 'bg-white border-gray-400 hover:border-green-500'}`}
+        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors disabled:cursor-default ${
+          task.status ? 'border-green-500 bg-green-500 text-white' : 'border-base-content/30 bg-base-100 hover:border-green-500'
+        }`}
       >
         {task.status && <span className="text-xs font-bold">✓</span>}
       </button>
-      <span className={`flex-1 min-w-0 break-words text-sm ${task.status ? 'line-through text-gray-400' : ''}`}>
-        {task.title}
-      </span>
       <button
         type="button"
-        onClick={() => onDelete(task.id)}
-        aria-label={t('plannerPage.weekly.delete', { title: task.title })}
-        className="shrink-0 text-red-500"
+        className="min-w-0 flex-1 text-left disabled:cursor-default"
+        onClick={() => openEditTask(task)}
+        disabled={!canEdit}
       >
-        🗑️
+        <span className={`block break-words text-sm font-semibold ${task.status ? 'text-base-content/40 line-through' : ''}`}>
+          {task.title}
+        </span>
+        {task.desc?.trim() && (
+          <span className="mt-1 line-clamp-3 block text-xs text-base-content/60">{task.desc}</span>
+        )}
       </button>
     </div>
   )
 
   const unscheduled = tasksOf(UNSCHEDULED)
+  const modalOpen = selectedDay !== null || editingTask !== null
 
   return (
-    <div className="flex flex-col gap-4 w-[95%] mx-auto">
-      <div className="flex items-center justify-center gap-3">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMonday(addDays(monday, -7))}
-          aria-label={t('plannerPage.weekly.previous')}>
-          ‹
-        </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMonday(startOfWeek(currentDay))}>
-          {t('plannerPage.weekly.thisWeek')}
-        </button>
-        <span className="font-semibold">
-          {formatDay(days[0], i18n.language, { day: 'numeric', month: 'short' })}
-          {' – '}
-          {formatDay(days[6], i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
-        </span>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMonday(addDays(monday, 7))}
-          aria-label={t('plannerPage.weekly.next')}>
-          ›
-        </button>
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-2">
+      <div className="flex flex-col items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
+          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => setMonday(addDays(monday, -7))}
+            aria-label={t('plannerPage.weekly.previous')} title={t('plannerPage.weekly.previous')}>
+            <ChevronLeft size={18} />
+          </button>
+          <span className="min-w-48 text-center font-semibold">
+            {formatDay(days[0], i18n.language, { day: 'numeric', month: 'short' })}
+            {' – '}
+            {formatDay(days[6], i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
+          </span>
+          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => setMonday(addDays(monday, 7))}
+            aria-label={t('plannerPage.weekly.next')} title={t('plannerPage.weekly.next')}>
+            <ChevronRight size={18} />
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setMonday(startOfWeek(currentDay))}
+            disabled={monday === startOfWeek(currentDay)}>
+            {t('plannerPage.weekly.thisWeek')}
+          </button>
+        </div>
+        {canEdit && <p className="text-xs text-base-content/50">{t('plannerPage.weekly.addHint')}</p>}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-7 gap-2">
-        {days.map((day) => (
-          <section key={day} {...dropZoneProps(day)}
-            className={`rounded-xl p-2 min-h-[160px] md:min-h-[320px] flex flex-col gap-2 transition-colors ${zoneClass(day)}`}>
-            <h3 className={`text-center text-sm font-bold ${day === currentDay ? 'text-green-500' : ''}`}>
-              <span className="capitalize">{formatDay(day, i18n.language, { weekday: 'short' })}</span>
-              {' '}
-              {formatDay(day, i18n.language, { day: 'numeric' })}
-            </h3>
-            {tasksOf(day).map(renderTask)}
-          </section>
-        ))}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        {days.map((day) => {
+          const dayTasks = tasksOf(day)
+          const isToday = day === currentDay
+          return (
+            <section
+              key={day}
+              {...dropZoneProps(day)}
+              onDoubleClick={() => openNewTask(day)}
+              aria-label={dayName(day)}
+              className={`flex min-h-[200px] flex-col gap-2 rounded-xl border-2 p-3 transition-colors md:min-h-[380px] ${
+                hovered === day
+                  ? 'border-green-500 bg-green-500/15'
+                  : isToday
+                    ? 'border-primary/50 bg-primary/5'
+                    : 'border-transparent bg-base-200'
+              }`}
+            >
+              <header className="flex items-start justify-between gap-2">
+                <div>
+                  <p className={`text-xs font-semibold uppercase tracking-wide ${isToday ? 'text-primary' : 'text-base-content/60'}`}>
+                    {formatDay(day, i18n.language, { weekday: 'short' })}
+                  </p>
+                  <p className="flex items-baseline gap-2">
+                    <span className={`text-2xl font-bold ${isToday ? 'text-primary' : ''}`}>
+                      {formatDay(day, i18n.language, { day: 'numeric' })}
+                    </span>
+                    {isToday && <span className="badge badge-primary badge-sm">{t('plannerPage.weekly.today')}</span>}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {dayTasks.length > 0 && (
+                    <span className="badge badge-ghost badge-sm" title={t('plannerPage.weekly.taskCount', { count: dayTasks.length })}>
+                      {dayTasks.length}
+                    </span>
+                  )}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs btn-square"
+                      onClick={() => openNewTask(day)}
+                      aria-label={t('plannerPage.weekly.addTask', { day: dayName(day) })}
+                      title={t('plannerPage.weekly.addTask', { day: dayName(day) })}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  )}
+                </div>
+              </header>
+              {dayTasks.length === 0
+                ? <p className="mt-2 text-center text-xs text-base-content/40">{t('plannerPage.weekly.emptyDay')}</p>
+                : dayTasks.map(renderTask)}
+            </section>
+          )
+        })}
       </div>
 
-      <section {...dropZoneProps(UNSCHEDULED)}
-        className={`rounded-xl p-3 flex flex-col gap-2 transition-colors ${zoneClass(UNSCHEDULED)}`}>
-        <h3 className="text-sm font-bold">{t('plannerPage.weekly.unscheduled')}</h3>
+      <section
+        {...dropZoneProps(UNSCHEDULED)}
+        className={`flex flex-col gap-2 rounded-xl border-2 border-dashed p-3 transition-colors ${
+          hovered === UNSCHEDULED ? 'border-green-500 bg-green-500/15' : 'border-base-content/20'
+        }`}
+      >
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          {t('plannerPage.weekly.unscheduled')}
+          {unscheduled.length > 0 && <span className="badge badge-ghost badge-sm">{unscheduled.length}</span>}
+        </h3>
         {unscheduled.length === 0
-          ? <p className="text-sm text-gray-500">{t('plannerPage.weekly.unscheduledEmpty')}</p>
-          : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">{unscheduled.map(renderTask)}</div>}
+          ? <p className="text-sm text-base-content/50">{t('plannerPage.weekly.unscheduledEmpty')}</p>
+          : <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">{unscheduled.map(renderTask)}</div>}
       </section>
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={closeModal}
+          onKeyDown={(event) => { if (event.key === 'Escape') closeModal() }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="weekly-task-dialog-title"
+            className="w-full max-w-sm rounded-xl bg-base-100 p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <h3 id="weekly-task-dialog-title" className="text-lg font-bold">
+                {editingTask
+                  ? t('plannerPage.weekly.editTask')
+                  : t('plannerPage.weekly.newTask', { day: selectedDay ? dayName(selectedDay) : '' })}
+              </h3>
+              <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={closeModal}
+                aria-label={t('plannerPage.weekly.close')} title={t('plannerPage.weekly.close')}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <label htmlFor="weekly-task-title" className="text-sm font-semibold">{t('plannerPage.weekly.titleLabel')}</label>
+            <input
+              id="weekly-task-title"
+              autoFocus
+              className="input input-bordered mb-3 w-full"
+              value={taskTitle}
+              onChange={(event) => setTaskTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void saveTask()
+                }
+              }}
+              placeholder={t('plannerPage.weekly.titlePlaceholder')}
+            />
+
+            <label htmlFor="weekly-task-desc" className="text-sm font-semibold">{t('plannerPage.weekly.descriptionLabel')}</label>
+            <textarea
+              id="weekly-task-desc"
+              className="textarea textarea-bordered w-full"
+              rows={3}
+              value={taskDesc}
+              onChange={(event) => setTaskDesc(event.target.value)}
+              placeholder={t('plannerPage.weekly.descriptionPlaceholder')}
+            />
+
+            <div className="mt-4 flex justify-between">
+              {editingTask ? (
+                <button type="button" className="btn btn-error btn-outline btn-sm" onClick={deleteEditedTask}>
+                  {t('plannerPage.weekly.deleteButton')}
+                </button>
+              ) : <div />}
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void saveTask()} disabled={!taskTitle.trim()}>
+                {t('plannerPage.weekly.save')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

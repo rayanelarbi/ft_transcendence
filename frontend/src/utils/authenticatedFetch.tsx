@@ -1,5 +1,8 @@
-import Conf from "../config";
+import { refreshSession } from "../api/auth";
 
+// fetch with the session cookies. On 401, refreshes the session once and retries.
+// Uses the shared refreshSession(): the backend rotates the refresh token on each use,
+// so parallel 401s must not each send their own /auth/refresh.
 export async function authenticatedFetch(
     url: string,
     options: RequestInit = {}
@@ -10,16 +13,7 @@ export async function authenticatedFetch(
     });
 
     if (response.status === 401) {
-
-        const refreshResponse = await fetch(
-            `${Conf.BACKEND_URL}/auth/refresh`,
-            {
-                method: "POST",
-                credentials: "include"
-            }
-        );
-
-        if (!refreshResponse.ok) {
+        if (!(await refreshSession())) {
             throw new Error("Session expired");
         }
 

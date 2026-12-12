@@ -10,7 +10,8 @@ export const CONVERSATION_NAME_MAX_LENGTH = 50
 export const GROUP_MAX_INVITES = 49
 export const MESSAGES_PAGE_MAX = 100
 
-export type ConversationRole = 'OWNER' | 'MEMBER'
+// export type ConversationRole = 'OWNER' | 'MEMBER'
+export type ConversationRole = 'OWNER' | 'ADMIN' | 'MEMBER'
 
 export type ChatMessage = {
   id: number
@@ -153,6 +154,46 @@ export interface LeaveConversationRoute extends RouteGenericInterface {
   }
 }
 
+export interface UpdateMemberRoleRoute extends RouteGenericInterface {
+  Params: ConversationParams & {
+    userId: number
+  }
+  Body: {
+    role: 'ADMIN' | 'MEMBER'
+  }
+  Reply: {
+    200: { conversation: ConversationSummary }
+    400: ErrorReply
+    401: ErrorReply
+    403: ErrorReply
+    404: ErrorReply
+  }
+}
+
+export interface RemoveMemberRoute extends RouteGenericInterface {
+  Params: ConversationParams & {
+    userId: number
+  }
+  Reply: {
+    200: { conversation: ConversationSummary }
+    400: ErrorReply
+    401: ErrorReply
+    403: ErrorReply
+    404: ErrorReply
+  }
+}
+
+export interface DeleteConversationRoute extends RouteGenericInterface {
+  Params: ConversationParams
+  Reply: {
+    200: { message: string }
+    400: ErrorReply
+    401: ErrorReply
+    403: ErrorReply
+    404: ErrorReply
+  }
+}
+
 const ErrorResponseSchema = {
   type: 'object',
   required: ['error'],
@@ -216,7 +257,7 @@ const ConversationMemberSchema = {
   additionalProperties: false,
   properties: {
     ...PublicUserSummarySchema.properties,
-    role: { type: 'string', enum: ['OWNER', 'MEMBER'] },
+    role: { type: 'string', enum: ['OWNER', 'ADMIN', 'MEMBER'] },
     lastReadAt: { type: ['string', 'null'] },
   },
 } as const
@@ -409,6 +450,66 @@ export const LeaveConversationSchema = {
     200: MessageResponseSchema,
     400: ErrorResponseSchema,
     401: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const UpdateMemberRoleSchema = {
+  params: {
+    type: 'object',
+    required: ['conversationId', 'userId'],
+    additionalProperties: false,
+    properties: {
+      conversationId: { type: 'integer', minimum: 1 },
+      userId: { type: 'integer', minimum: 1 },
+    },
+  },
+  body: {
+    type: 'object',
+    required: ['role'],
+    additionalProperties: false,
+    properties: {
+      role: {
+        type: 'string',
+        enum: ['ADMIN', 'MEMBER'],
+      },
+    },
+  },
+  response: {
+    200: ConversationResponseSchema,
+    400: ErrorResponseSchema,
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const RemoveMemberSchema = {
+  params: {
+    type: 'object',
+    required: ['conversationId', 'userId'],
+    additionalProperties: false,
+    properties: {
+      conversationId: { type: 'integer', minimum: 1 },
+      userId: { type: 'integer', minimum: 1 },
+    },
+  },
+  response: {
+    200: ConversationResponseSchema,
+    400: ErrorResponseSchema,
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
+    404: ErrorResponseSchema,
+  },
+} satisfies FastifySchema
+
+export const DeleteConversationSchema = {
+  params: ConversationParamsSchema,
+  response: {
+    200: MessageResponseSchema,
+    400: ErrorResponseSchema,
+    401: ErrorResponseSchema,
+    403: ErrorResponseSchema,
     404: ErrorResponseSchema,
   },
 } satisfies FastifySchema

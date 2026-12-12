@@ -10,6 +10,7 @@ import { sendTwoFactorCode, sendTwoFactorDisabledEmail } from "../service/mail.t
 import { hashToken } from "../service/token.ts";
 import { recordActivity } from '../service/analytics.ts'
 import { cookieOptions, newSession, setSessionCookies } from "./auth.ts";
+import { promoteConfiguredAdmin } from '../service/admin.ts'
 
 export const CHALLENGE_COOKIE = 'twoFactorChallenge';
 const CHALLENGE_TTL_MS = 10 * 60 * 1000; // 10 min
@@ -124,6 +125,8 @@ export async function verify(app: FastifyInstance, req: FastifyRequest<tfaForms.
         }
 
         clearChallengeCookie(rep);
+        // Same as generateTokens: an account listed in ADMIN_EMAILS becomes ADMIN on sign-in
+        await promoteConfiguredAdmin(app, user.email);
         setSessionCookies(app, user, session, rep);
         await recordActivity(app, user.id, 'logins');
         return rep.code(202).send(forms.userResponseAuth(user, forms.Messages.USER_LOGGED));

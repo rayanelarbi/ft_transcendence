@@ -14,9 +14,9 @@ type ListPermissionsProps = {
     updatedAt: string;
     isPrivate: boolean;
     ownerId: number;
-    // currentUserId: number;
     allowedToRead: AuthorizedUser[];
     allowedToModify: AuthorizedUser[];
+    canEdit: boolean;
 
     onClose: () => void;
 
@@ -26,7 +26,8 @@ type ListPermissionsProps = {
         checked: boolean
     ) => void;
 
-    onPrivateChange: (isPrivate: boolean) => void;
+    // No toggle when left out: lists have no private/public switch on the server yet
+    onPrivateChange?: (isPrivate: boolean) => void;
 };
 
 function ListPermissions({
@@ -34,12 +35,12 @@ function ListPermissions({
     title,
     owner,
     ownerId,
-    // currentUserId,
     createdAt,
     updatedAt,
     isPrivate,
     allowedToRead = [],
     allowedToModify = [],
+    canEdit,
     onClose,
     onPermissionChange,
     onPrivateChange
@@ -124,6 +125,7 @@ function ListPermissions({
                 </div>
 
                 {/* PRIVATE LIST */}
+                {onPrivateChange && (
                 <div className="flex items-center justify-between mt-2">
 
                     <div>
@@ -139,6 +141,7 @@ function ListPermissions({
                     <input
                         type="checkbox"
                         checked={isPrivate}
+                        disabled={!canEdit}
                         onChange={e =>
                             onPrivateChange(e.target.checked)
                         }
@@ -147,6 +150,7 @@ function ListPermissions({
                     />
 
                 </div>
+                )}
 
             </div>
 
@@ -179,7 +183,6 @@ function ListPermissions({
 
                 {authorizedUsers.map(user => {
                         const isOwner = user.id === ownerId;
-                        const canManagePermissions = true;
 
                         return (
 
@@ -207,7 +210,7 @@ function ListPermissions({
                             <input
                             type="checkbox"
                             checked={allowedToRead.some(u => u.id === user.id)}
-                            disabled={isOwner || !canManagePermissions}
+                            disabled={!isOwner && !canEdit}
                             onChange={e =>
                                 onPermissionChange(
                                     user.id,
@@ -215,8 +218,8 @@ function ListPermissions({
                                     e.target.checked
                                 )
                             }
-                            className="checkbox checkbox-primary"
-                            aria-label={`Read permission for ${user.username}`}
+                            className={`checkbox checkbox-primary ${isOwner || !canEdit ? "opacity-40 cursor-not-allowed": ""}`}
+                                aria-label={`Read permission for ${user.username}`}
                         />
 
                         </div>
@@ -227,7 +230,7 @@ function ListPermissions({
                             <input
                             type="checkbox"
                             checked={allowedToModify.some(u => u.id === user.id)}
-                            disabled={isOwner || !canManagePermissions}
+                             disabled={!isOwner && !canEdit}
                             onChange={e =>
                                 onPermissionChange(
                                     user.id,
@@ -235,8 +238,8 @@ function ListPermissions({
                                     e.target.checked
                                 )
                             }
-                            className="checkbox checkbox-primary"
-                            aria-label={`Modify permission for ${user.username}`}
+                            className={`checkbox checkbox-primary ${ isOwner || !canEdit ? "opacity-40 cursor-not-allowed" : ""}`}
+                                aria-label={`Modify permission for ${user.username}`}
                         />
 
                         </div>

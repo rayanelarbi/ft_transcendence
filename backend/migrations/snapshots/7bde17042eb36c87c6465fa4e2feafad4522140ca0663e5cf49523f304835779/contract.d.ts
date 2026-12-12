@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5eecb4380a9537941869ecbc3bc606880f8efbf07fc7dd5b953af7a848adde73'>;
+  StorageHashBase<'7bde17042eb36c87c6465fa4e2feafad4522140ca0663e5cf49523f304835779'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -242,7 +242,10 @@ type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
       readonly ConversationMember: {
-        readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+        readonly role: {
+          readonly output: 'OWNER' | 'MEMBER' | 'ADMIN';
+          readonly input: 'OWNER' | 'MEMBER' | 'ADMIN';
+        };
       };
       readonly Friendship: {
         readonly status: {
@@ -262,7 +265,10 @@ type FieldTypeOverrides = {
             | 'PROFILE_UPDATED'
             | 'TASK_CREATED'
             | 'TASK_UPDATED'
-            | 'TASK_DELETED';
+            | 'TASK_DELETED'
+            | 'TASK_MEMBER_ADDED'
+            | 'CHAT_MEMBER_ADDED'
+            | 'CHAT_ADMIN_GRANTED';
           readonly input:
             | 'FRIEND_REQUEST_RECEIVED'
             | 'FRIEND_REQUEST_ACCEPTED'
@@ -273,7 +279,10 @@ type FieldTypeOverrides = {
             | 'PROFILE_UPDATED'
             | 'TASK_CREATED'
             | 'TASK_UPDATED'
-            | 'TASK_DELETED';
+            | 'TASK_DELETED'
+            | 'TASK_MEMBER_ADDED'
+            | 'CHAT_MEMBER_ADDED'
+            | 'CHAT_ADMIN_GRANTED';
         };
       };
       readonly Schedule: {
@@ -308,7 +317,10 @@ export type FieldInputTypes = FieldTypesFromDomain<
 type ColumnTypeOverrides = {
   readonly public: {
     readonly ConversationMember: {
-      readonly role: { readonly output: 'OWNER' | 'MEMBER'; readonly input: 'OWNER' | 'MEMBER' };
+      readonly role: {
+        readonly output: 'OWNER' | 'MEMBER' | 'ADMIN';
+        readonly input: 'OWNER' | 'MEMBER' | 'ADMIN';
+      };
     };
     readonly Friendship: {
       readonly status: {
@@ -328,7 +340,10 @@ type ColumnTypeOverrides = {
           | 'PROFILE_UPDATED'
           | 'TASK_CREATED'
           | 'TASK_UPDATED'
-          | 'TASK_DELETED';
+          | 'TASK_DELETED'
+          | 'TASK_MEMBER_ADDED'
+          | 'CHAT_MEMBER_ADDED'
+          | 'CHAT_ADMIN_GRANTED';
         readonly input:
           | 'FRIEND_REQUEST_RECEIVED'
           | 'FRIEND_REQUEST_ACCEPTED'
@@ -339,7 +354,10 @@ type ColumnTypeOverrides = {
           | 'PROFILE_UPDATED'
           | 'TASK_CREATED'
           | 'TASK_UPDATED'
-          | 'TASK_DELETED';
+          | 'TASK_DELETED'
+          | 'TASK_MEMBER_ADDED'
+          | 'CHAT_MEMBER_ADDED'
+          | 'CHAT_ADMIN_GRANTED';
       };
     };
     readonly Schedule: {
@@ -598,20 +616,6 @@ export namespace Models {
     type: FieldOutputTypes['public']['TasksList']['type'];
     readonly [RelationKeys]?: never;
   };
-  export type public_TwoFactorChallenge = {
-    attempts: FieldOutputTypes['public']['TwoFactorChallenge']['attempts'];
-    createdAt: FieldOutputTypes['public']['TwoFactorChallenge']['createdAt'];
-    emailCodeHash: FieldOutputTypes['public']['TwoFactorChallenge']['emailCodeHash'];
-    emailCodeSentAt: FieldOutputTypes['public']['TwoFactorChallenge']['emailCodeSentAt'];
-    emailCodesSent: FieldOutputTypes['public']['TwoFactorChallenge']['emailCodesSent'];
-    expiresAt: FieldOutputTypes['public']['TwoFactorChallenge']['expiresAt'];
-    id: FieldOutputTypes['public']['TwoFactorChallenge']['id'];
-    tokenHash: FieldOutputTypes['public']['TwoFactorChallenge']['tokenHash'];
-    usedAt: FieldOutputTypes['public']['TwoFactorChallenge']['usedAt'];
-    userId: FieldOutputTypes['public']['TwoFactorChallenge']['userId'];
-    user: public_User;
-    readonly [RelationKeys]?: 'user';
-  };
   export type public_User = {
     avatar: FieldOutputTypes['public']['User']['avatar'];
     email: FieldOutputTypes['public']['User']['email'];
@@ -625,10 +629,6 @@ export namespace Models {
     password: FieldOutputTypes['public']['User']['password'];
     registrationCompleted: FieldOutputTypes['public']['User']['registrationCompleted'];
     sessionToken: FieldOutputTypes['public']['User']['sessionToken'];
-    totpEnabled: FieldOutputTypes['public']['User']['totpEnabled'];
-    totpLastStep: FieldOutputTypes['public']['User']['totpLastStep'];
-    totpSecret: FieldOutputTypes['public']['User']['totpSecret'];
-    twoFactorEmail: FieldOutputTypes['public']['User']['twoFactorEmail'];
     username: FieldOutputTypes['public']['User']['username'];
     blocksGiven: public_Block[];
     blocksReceived: public_Block[];
@@ -649,7 +649,6 @@ export namespace Models {
     sentFriendRequests: public_Friendship[];
     sentMessages: public_Message[];
     triggeredNotifications: public_Notification[];
-    twoFactorChallenges: public_TwoFactorChallenge[];
     verificationTokens: public_EmailVerificationToken[];
     readonly [RelationKeys]?:
       | 'blocksGiven'
@@ -671,7 +670,6 @@ export namespace Models {
       | 'sentFriendRequests'
       | 'sentMessages'
       | 'triggeredNotifications'
-      | 'twoFactorChallenges'
       | 'verificationTokens';
   };
   export type public_UserDailyActivity = {
@@ -707,7 +705,6 @@ export declare const models: {
     ScheduleMember: Models.public_ScheduleMember;
     Tasks: Models.public_Tasks;
     TasksList: Models.public_TasksList;
-    TwoFactorChallenge: Models.public_TwoFactorChallenge;
     User: Models.public_User;
     UserDailyActivity: Models.public_UserDailyActivity;
   };
@@ -2334,107 +2331,6 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
-            readonly TwoFactorChallenge: {
-              columns: {
-                readonly attempts: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
-                  };
-                  readonly many: false;
-                };
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly many: false;
-                };
-                readonly emailCodeHash: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly emailCodeSentAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly emailCodesSent: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
-                  };
-                  readonly many: false;
-                };
-                readonly expiresAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                  readonly many: false;
-                };
-                readonly tokenHash: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly usedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly userId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'TwoFactorChallenge_userId_idx_a489d58a';
-                  readonly prefix: 'TwoFactorChallenge_userId_idx';
-                  readonly columns: readonly ['userId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'TwoFactorChallenge';
-                    readonly columns: readonly ['userId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
             readonly User: {
               columns: {
                 readonly avatar: {
@@ -2526,38 +2422,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly totpEnabled: {
-                  readonly dataType: 'pg/bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
-                  };
-                  readonly many: false;
-                };
-                readonly totpLastStep: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly totpSecret: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly twoFactorEmail: {
-                  readonly dataType: 'pg/bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
-                  };
                   readonly many: false;
                 };
                 readonly username: {
@@ -2661,7 +2525,7 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly ConversationRole: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['OWNER', 'MEMBER'];
+              readonly values: readonly ['OWNER', 'MEMBER', 'ADMIN'];
             };
             readonly FriendshipStatus: {
               readonly kind: 'valueSet';
@@ -2680,6 +2544,9 @@ type ContractBase = Omit<
                 'TASK_CREATED',
                 'TASK_UPDATED',
                 'TASK_DELETED',
+                'TASK_MEMBER_ADDED',
+                'CHAT_MEMBER_ADDED',
+                'CHAT_ADMIN_GRANTED',
               ];
             };
             readonly ScheduleVisibility: {
@@ -2758,10 +2625,6 @@ type ContractBase = Omit<
     };
     readonly Tasks: { readonly namespace: 'public' & NamespaceId; readonly model: 'Tasks' };
     readonly TasksList: { readonly namespace: 'public' & NamespaceId; readonly model: 'TasksList' };
-    readonly TwoFactorChallenge: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'TwoFactorChallenge';
-    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly UserDailyActivity: {
       readonly namespace: 'public' & NamespaceId;
@@ -4076,89 +3939,6 @@ type ContractBase = Omit<
               };
             };
           };
-          readonly TwoFactorChallenge: {
-            readonly fields: {
-              readonly attempts: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                };
-              };
-              readonly emailCodeHash: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly emailCodeSentAt: {
-                readonly nullable: true;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                };
-              };
-              readonly emailCodesSent: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly expiresAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly tokenHash: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly usedAt: {
-                readonly nullable: true;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                };
-              };
-              readonly userId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-            };
-            readonly relations: {
-              readonly user: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['userId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'TwoFactorChallenge';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly attempts: { readonly column: 'attempts' };
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly emailCodeHash: { readonly column: 'emailCodeHash' };
-                readonly emailCodeSentAt: { readonly column: 'emailCodeSentAt' };
-                readonly emailCodesSent: { readonly column: 'emailCodesSent' };
-                readonly expiresAt: { readonly column: 'expiresAt' };
-                readonly id: { readonly column: 'id' };
-                readonly tokenHash: { readonly column: 'tokenHash' };
-                readonly usedAt: { readonly column: 'usedAt' };
-                readonly userId: { readonly column: 'userId' };
-              };
-            };
-          };
           readonly User: {
             readonly fields: {
               readonly avatar: {
@@ -4211,22 +3991,6 @@ type ContractBase = Omit<
               readonly sessionToken: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly totpEnabled: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
-              };
-              readonly totpLastStep: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly totpSecret: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly twoFactorEmail: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly username: {
                 readonly nullable: false;
@@ -4444,17 +4208,6 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['actorId'];
                 };
               };
-              readonly twoFactorChallenges: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'TwoFactorChallenge';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['userId'];
-                };
-              };
               readonly verificationTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4483,10 +4236,6 @@ type ContractBase = Omit<
                 readonly password: { readonly column: 'password' };
                 readonly registrationCompleted: { readonly column: 'registrationCompleted' };
                 readonly sessionToken: { readonly column: 'sessionToken' };
-                readonly totpEnabled: { readonly column: 'totpEnabled' };
-                readonly totpLastStep: { readonly column: 'totpLastStep' };
-                readonly totpSecret: { readonly column: 'totpSecret' };
-                readonly twoFactorEmail: { readonly column: 'twoFactorEmail' };
                 readonly username: { readonly column: 'username' };
               };
             };
@@ -4549,6 +4298,7 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'OWNER'; readonly value: 'OWNER' },
               { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             ];
           };
           readonly FriendshipStatus: {
@@ -4583,6 +4333,9 @@ type ContractBase = Omit<
               { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
               { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
               { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+              { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+              { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+              { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
             ];
           };
           readonly ScheduleVisibility: {
@@ -4597,6 +4350,7 @@ type ContractBase = Omit<
           readonly ConversationRole: readonly [
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
             { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
           ];
           readonly FriendshipStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
@@ -4616,6 +4370,9 @@ type ContractBase = Omit<
             { readonly name: 'TASK_CREATED'; readonly value: 'TASK_CREATED' },
             { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
             { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
+            { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+            { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
+            { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
           ];
           readonly ScheduleVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },

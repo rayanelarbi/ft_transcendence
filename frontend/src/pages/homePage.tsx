@@ -11,6 +11,8 @@ import {
   type CurrentUser,
   type IntraStats,
 } from "../services/userApi";
+import PrivacyPolicy from "../components/PrivacyPolicy";
+import TermsOfUse from "../components/TermsOfUse";
 
 
 function HomePage() {
@@ -21,6 +23,8 @@ function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
+
 
   useEffect(() => {
     const controller = new AbortController();
@@ -212,6 +216,72 @@ function HomePage() {
           hasIntraAccount={user.login42 !== null}
         />
       </main>
+
+      <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+      
+                  <p className="text-sm text-gray-400">
+                      © 2026 Peerly - {t("planner.allRightsReserved")}
+                  </p>
+      
+                  <div className="flex gap-5 text-sm">
+      
+                      <button
+                          type="button"
+                          onClick={() => setLegalPage("privacy")}
+                          className="hover:text-primary"
+                      >
+                          {t("planner.privacyPolicy")}
+                      </button>
+      
+                      <button
+                          type="button"
+                          onClick={() => setLegalPage("terms")}
+                          className="hover:text-primary"
+                      >
+                          {t("planner.termsOfUse")}
+                      </button>
+      
+                  </div>
+              </div>
+          </footer>
+      
+          {legalPage && (
+              <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
+      
+                  <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+      
+                      <div className="flex justify-between items-center p-5 border-b">
+      
+                          <h2 className="text-xl font-bold">
+                              {legalPage === "privacy"
+                                  ? t("planner.privacyPolicy")
+                                  : t("planner.termsOfUse")}
+                          </h2>
+      
+                          <button
+                              type="button"
+                              onClick={() => setLegalPage(null)}
+                              className="btn btn-ghost btn-sm"
+                          >
+                              ✕
+                          </button>
+      
+                      </div>
+      
+                      <div className="p-6 overflow-y-auto">
+      
+                          {legalPage === "privacy" ? (
+                              <PrivacyPolicy />
+                          ) : (
+                              <TermsOfUse />
+                          )}
+      
+                      </div>
+      
+                  </div>
+              </div>
+          )}
     </div>
   );
 }

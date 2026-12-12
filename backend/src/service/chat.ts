@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify'
+import { fastify, type FastifyInstance } from 'fastify'
 import { and, or } from '@prisma/orm-postgres/orm-client'
 import { Temporal } from 'temporal-polyfill'
 import type {
@@ -10,6 +10,7 @@ import type {
 import { blockedIdsOf, blockerIdsOf } from './blocks.ts'
 import { createPairKey, isUniqueConstraintViolation } from './friends.ts'
 import { toPublicUserSummary } from './presence.ts'
+import { createNotification } from './notifications.ts'
 
 //////// Pure helpers ////////
 
@@ -426,6 +427,13 @@ export async function createGroup(
         userId,
         role: 'MEMBER',
       })
+      await createNotification(app, {
+            recipientId: userId,
+            actorId: ownerId,
+            type: 'CHAT_MEMBER_ADDED',
+            resourceType: 'chat',
+            resourceId: conversation.id,
+          })
     }
 
     return conversation.id
@@ -541,6 +549,34 @@ export async function ensureGroupOwner(app: FastifyInstance, conversationId: num
   })
 }
 
+//update member of groupe to ADMIN role: 
+export async function updateMemberRole(
+  app: FastifyInstance,
+  conversationId: number,
+  userId: number,
+  role: 'ADMIN' | 'MEMBER',
+) {
+  return app.prisma.orm.public.ConversationMember
+    .where({
+      memberKey: createMemberKey(conversationId, userId),
+    })
+    .update({ role })
+}
+
+// Removes a member from a group.
+export async function removeMember(
+  app: FastifyInstance,
+  conversationId: number,
+  userId: number,
+) {
+  return app.prisma.orm.public.ConversationMember
+    .where({
+      memberKey: createMemberKey(conversationId, userId),
+    })
+    .delete()
+}
+
+
 // Removes the user from the group. The member who joined first becomes owner if
 // the owner leaves; the group is deleted when nobody is left.
 export async function leaveConversation(
@@ -578,5 +614,16 @@ export async function leaveConversation(
     }
 
     return { deleted: false }
+  })
+}
+
+export async function deleteConversation(
+  app: FastifyInstance,
+  conversationId: number,
+) {
+  return app.prisma.transaction(async (tx) => {
+    await tx.orm.public.Conversation
+      .where({ id: conversationId })
+      .delete()
   })
 }

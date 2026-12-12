@@ -265,11 +265,6 @@ export async function updateTasktitle(app: FastifyInstance, id: number, newTitle
     return task;
 }
 
-// export async function updateTaskDetails(app: FastifyInstance, id: number, newTask: forms.task){
-//     const task = await app.prisma.orm.public.Tasks.where({ id }).update(newTask);
-//     return task;
-// }
-
 export async function updateTaskDetails(
     app: FastifyInstance,
     id: number,
@@ -320,7 +315,6 @@ export async function importPlannerData(
     userId: number,
     username: string
 ) {
-    // 1. Créer le nouveau planner
     const now = Temporal.Now.instant();
 
     const newList: forms.tasksList = {
@@ -332,10 +326,8 @@ export async function importPlannerData(
         createdAt: now,
         modifiedAt: now,
         private: true,
-
         tasks: [],
 
-        // Seul le nouveau propriétaire possède les permissions
         allowedToRead: [userId],
         allowedToModify: [userId]
     };
@@ -346,9 +338,7 @@ export async function importPlannerData(
         throw new Error("Unable to create planner");
     }
 
-    // 2. Préparer les tâches
     const newTaskIds: number[] = [];
-
     for (const importedTask of planner.tasks) {
 
         const isFresh = planner.copyMode === "fresh";
@@ -358,19 +348,17 @@ export async function importPlannerData(
             description: importedTask.desc,
             author: planner.metadata.author,
             status: isFresh ? false : importedTask.status,
-
             position: isFresh ? 0 : importedTask.position,
             column: isFresh ? "todo" : importedTask.column,
-
             owner: username,
             ownerId: userId,
-
             plannerId: createdList.id,
-
             createdAt: Temporal.Instant.from(importedTask.createdAt),
             modifiedAt: now,
-
-            private: true
+            private: true,
+            dueDate: importedTask.dueDate
+                ? Temporal.Instant.from(importedTask.dueDate)
+                : null
         };
 
         const createdTask = await createTask(app, newTask);
@@ -382,7 +370,7 @@ export async function importPlannerData(
         newTaskIds.push(createdTask.id);
     }
 
-    // 3. Enregistrer les IDs dans le planner
+    // save ids in planner
     const updatedList = await updateListTasks(
         app,
         createdList.id,
@@ -442,22 +430,18 @@ export async function sendPlannerData(
         const newTask: forms.task = {
             title: importedTask.title,
             description: importedTask.desc,
-
             author: planner.metadata.author,
-
             owner: receiverUsername,
             ownerId: receiverId,
-
             plannerId: createdList.id,
-
             status: isFresh ? false : importedTask.status,
-
             position: isFresh ? 0 : importedTask.position,
             column: isFresh ? "todo" : importedTask.column,
-
             createdAt: Temporal.Instant.from(importedTask.createdAt),
             modifiedAt: now,
-
+            dueDate: importedTask.dueDate
+                ? Temporal.Instant.from(importedTask.dueDate)
+                : null,
             private: true
         };
 

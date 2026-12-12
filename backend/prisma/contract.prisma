@@ -11,6 +11,8 @@ model User {
   password               String?
 
   registrationCompleted Boolean @default(false)
+  // App-wide permissions. ADMIN opens the admin panel and Portainer.
+  role                  UserRole @default(USER)
   sessionToken          String @onCreate(uuid()) @unique
   lastSeenAt            DateTime?
 
@@ -52,6 +54,11 @@ model User {
   intraLogtimes         IntraLogtime[]
   intraCorrectionPoints IntraCorrectionPoint[]
   dailyActivities       UserDailyActivity[]
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }
 
 // Snapshot of the useful public data returned by the 42 API. It is refreshed
@@ -270,6 +277,7 @@ model Conversation {
 enum ConversationRole {
   OWNER
   MEMBER
+  ADMIN
 }
 
 // memberKey is "conversationId:userId" so a user is only once in a conversation.
@@ -393,6 +401,15 @@ enum NotificationType {
   TASK_CREATED
   TASK_UPDATED
   TASK_DELETED
+  TASK_MEMBER_ADDED
+  LIST_DELETED
+  LIST_SEND
+  LIST_PERMS_UPDATED
+  CHAT_MEMBER_ADDED
+  CHAT_MEMBER_DELETED
+  CHAT_ADMIN_GRANTED
+  CHAT_GROUP_DELETED
+  CHAT_CONV_DELETED
 }
 
 model Notification {

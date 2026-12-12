@@ -21,6 +21,8 @@ import BlockedUsersList from "../components/settings/BlockedUsersList";
 import ChangeEmailDialog from "../components/settings/ChangeEmailDialog";
 import ChangePasswordDialog from "../components/settings/ChangePasswordDialog";
 import DeleteAccountDialog from "../components/settings/DeleteAccountDialog";
+import PrivacyPolicy from "../components/PrivacyPolicy";
+import TermsOfUse from "../components/TermsOfUse";
 import TwoFactorDialog from "../components/settings/TwoFactorDialog";
 import { getTwoFactorStatusApi, type TwoFactorStatus } from "../api/twoFactor";
 import {
@@ -40,6 +42,7 @@ function Settings() {
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   // null while loading or when it could not be read
   const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
@@ -155,6 +158,7 @@ function Settings() {
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
 
   return (
+    <div>
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-8">
         <h1 className="text-3xl sm:text-4xl">{t("settingsPage.title")}</h1>
@@ -320,6 +324,41 @@ function Settings() {
           />
         </SettingsSection>
 
+
+        <SettingsSection
+          title={t("settingsPage.sections.legal")}
+          description={t("settingsPage.sections.legalDescription")}
+        >
+          <SettingsRow
+            icon={ShieldCheck}
+            label={t("planner.termsOfUse")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setLegalPage("terms")}
+              >
+                {t("settingsPage.actions.view")}
+              </button>
+            }
+          />
+
+          <SettingsRow
+            icon={ShieldCheck}
+            label={t("planner.privacyPolicy")}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-primary btn-outline"
+                onClick={() => setLegalPage("privacy")}
+              >
+                {t("settingsPage.actions.view")}
+              </button>
+            }
+          />
+        </SettingsSection>
+
+
         <SettingsSection
           title={t("settingsPage.sections.session")}
           description={t("settingsPage.sections.sessionDescription")}
@@ -390,6 +429,73 @@ function Settings() {
         onClose={() => setIsDeleteDialogOpen(false)}
       />
     </main>
+
+    <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+    
+                <p className="text-sm text-gray-400">
+                    © 2026 Peerly - {t("planner.allRightsReserved")}
+                </p>
+    
+                <div className="flex gap-5 text-sm">
+    
+                    <button
+                        type="button"
+                        onClick={() => setLegalPage("privacy")}
+                        className="hover:text-primary"
+                    >
+                        {t("planner.privacyPolicy")}
+                    </button>
+    
+                    <button
+                        type="button"
+                        onClick={() => setLegalPage("terms")}
+                        className="hover:text-primary"
+                    >
+                        {t("planner.termsOfUse")}
+                    </button>
+    
+                </div>
+            </div>
+        </footer>
+    
+        {legalPage && (
+            <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
+    
+                <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+    
+                    <div className="flex justify-between items-center p-5 border-b">
+    
+                        <h2 className="text-xl font-bold">
+                            {legalPage === "privacy"
+                                ? t("planner.privacyPolicy")
+                                : t("planner.termsOfUse")}
+                        </h2>
+    
+                        <button
+                            type="button"
+                            onClick={() => setLegalPage(null)}
+                            className="btn btn-ghost btn-sm"
+                        >
+                            ✕
+                        </button>
+    
+                    </div>
+    
+                    <div className="p-6 overflow-y-auto">
+    
+                        {legalPage === "privacy" ? (
+                            <PrivacyPolicy />
+                        ) : (
+                            <TermsOfUse />
+                        )}
+    
+                    </div>
+    
+                </div>
+            </div>
+        )}
+    </div>
   );
 }
 

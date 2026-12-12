@@ -27,7 +27,7 @@ const SESSION = 'current-session'
 
 const app = {
   jwt: { sign: () => 'signed-jwt' },
-  config: { FRONTEND_URL: 'https://peerly.test' },
+  config: { FRONTEND_URL: 'https://peerly.test', ADMIN_EMAILS: '' },
 } as never
 
 const baseUser = {

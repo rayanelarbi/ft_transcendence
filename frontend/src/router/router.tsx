@@ -19,6 +19,7 @@ import Profile from "../pages/profile.tsx";
 import PublicProfile from "../pages/publicProfile.tsx";
 import Settings from "../pages/settings.tsx";
 import Analytics from "../pages/analytics.tsx";
+import Admin from "../pages/admin.tsx";
 import AppLayout from "../components/AppLayout.tsx";
 import { getCurrentUser, UserApiError } from "../services/userApi.ts";
 
@@ -34,6 +35,19 @@ async function requireAuth({ request }: LoaderFunctionArgs) {
 			throw error;
 		if (error instanceof UserApiError && error.status === 401)
 			throw redirect('/login');
+	}
+	return null;
+}
+
+// /admin: only for the ADMIN role. The backend checks it too, on every /admin route.
+// The session and password checks are done by requireAuth on the parent route.
+async function requireAdmin({ request }: LoaderFunctionArgs) {
+	try {
+		const user = await getCurrentUser(request.signal);
+		if (user.role !== 'ADMIN')
+			return redirect('/');
+	} catch (error) {
+		return redirect(error instanceof UserApiError && error.status === 401 ? '/login' : '/');
 	}
 	return null;
 }
@@ -178,6 +192,12 @@ export const router = createBrowserRouter([
 			{
 				path: '/settings',
 				element: <Settings/>
+			},
+
+			{
+				path: '/admin',
+				element: <Admin/>,
+				loader: requireAdmin,
 			},
 		]
 	},

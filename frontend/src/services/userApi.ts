@@ -13,7 +13,11 @@ export type CurrentUser = {
   registrationCompleted: boolean
   // False for an account created through 42 that has not chosen a password yet
   hasPassword: boolean
+  // ADMIN opens the admin panel
+  role: UserRole
 }
+
+export type UserRole = 'USER' | 'ADMIN'
 
 export type IntraSkill = {
   name: string

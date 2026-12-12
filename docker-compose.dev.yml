@@ -6,6 +6,10 @@ services:
         - path: ./backend/src
           target: /app/src
           action: sync
+        # Lets `make seed` pick up edits to prisma/seed.ts without a rebuild
+        - path: ./backend/prisma/seed.ts
+          target: /app/prisma/seed.ts
+          action: sync
         - path: ./backend/package.json
           action: rebuild
         - path: ./backend/package-lock.json
@@ -14,7 +18,9 @@ services:
           target: /app/tsconfig.json
           action: sync+restart
 
-  frontend:
+  # Vite dev server with hot reload. Not published: the browser reaches it through
+  # the nginx `frontend` service on https://localhost:8443, like in production.
+  frontend-dev:
     build:
       context: ./frontend
       target: build
@@ -24,8 +30,12 @@ services:
     environment:
       VITE_BACKEND_URL: ${VITE_BACKEND_URL:-/api}
       VITE_DEV_PROXY_TARGET: http://backend:3000
-    ports:
-      - "5173:5173"
+      VITE_BEHIND_PROXY: "1"
+    expose:
+      - "5173"
+    depends_on:
+      backend:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
@@ -46,3 +56,12 @@ services:
           action: rebuild
         - path: ./frontend/package-lock.json
           action: rebuild
+
+  # Same nginx entry point as production (TLS, /api proxy, cookie path rewrite),
+  # but `/` is proxied to Vite. Keeps one 42 OAuth callback URL for both stacks.
+  frontend:
+    volumes:
+      - ./frontend/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend-dev:
+        condition: service_healthy

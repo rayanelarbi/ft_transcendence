@@ -25,6 +25,7 @@ import { hashToken } from "../service/token.ts";
 import { syncIntraStats } from '../service/intraStats.ts'
 import { recordActivity } from '../service/analytics.ts'
 import { syncIntraHistory } from '../service/intraHistory.ts'
+import { promoteConfiguredAdmin } from '../service/admin.ts'
 import { enabledMethods } from '../service/twoFactor.ts'
 import { startTwoFactorSignIn } from './twoFactor.ts'
 import { TwoFactorMessages } from '../schema/twoFactor.ts'
@@ -64,6 +65,7 @@ export function getPayload(user: User, sessionToken: string)
 async function generateTokens(app: FastifyInstance, user: User, rep: FastifyReply)
 {
     const session = newSession();
+    await promoteConfiguredAdmin(app, user.email);
     await authService.startSession(app, user.email, session.tokenHashed);
     setSessionCookies(app, user, session, rep);
 }
@@ -432,14 +434,7 @@ export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<fo
         clearTokens(rep);
 
         // The account is gone: what follows must not report an error
-        await notifyAccountDeleted(app, id, result.sharedConversationIds);
-        try{
-            await deleteCustomAvatar(result.user.avatar);
-            await deleteIntraAvatar(result.user.avatar);
-        }
-        catch(error: unknown){
-            console.error(error);
-        }
+        await cleanUpDeletedAccount(app, id, result);
         try{
             await sendAccountDeletedEmail(app, result.user.email, result.user.username, app.config.FRONTEND_URL, language);
         }
@@ -454,20 +449,68 @@ export async function deleteAccount(app: FastifyInstance, req: FastifyRequest<fo
     }
 }
 
+type DeletedAccount = NonNullable<Awaited<ReturnType<typeof authService.deleteAccount>>>;
+
+// After the deletion: tells the other chat members and removes the avatar files.
+// Also used when an admin deletes an account.
+export async function cleanUpDeletedAccount(app: FastifyInstance, userId: number, result: DeletedAccount){
+    await notifyAccountDeleted(app, userId, result.sharedConversationIds);
+    try{
+        await deleteCustomAvatar(result.user.avatar);
+        await deleteIntraAvatar(result.user.avatar);
+    }
+    catch(error: unknown){
+        console.error(error);
+    }
+}
+
 export async function checkConection(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
     const user = await authService.getSessionUser(app, req.user.id, req.user.sessionToken);
     if(!user)
         return rep.code(401).send({message: 'Back: Invalid session'});
-    return rep.code(200).send(user);
+    // Same shape as GET /users/me
+    return rep.code(200).send({ user });
 }
+
+const INTRA_STATE_COOKIE = 'intraState42';
+const INTRA_STATE_PATH = '/auth/intra';
 
 export async function intraRedirect(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
     const { CALLBACK_URL, CLIENT_ID } = app.config;
-    return rep.redirect(`https://api.intra.42.fr/oauth/authorize?client_id=${CLIENT_ID}&redirect_uri=${encodeURI(CALLBACK_URL)}&response_type=code`);
+    // CSRF protection for the OAuth flow: the callback must carry back the same value.
+    const state = crypto.randomBytes(32).toString('base64url');
+    rep.setCookie(INTRA_STATE_COOKIE, state, {
+        ...cookieOptions,
+        path: INTRA_STATE_PATH,
+        signed: true,
+        maxAge: 10 * 60,
+    });
+    const params = new URLSearchParams({
+        client_id: CLIENT_ID,
+        redirect_uri: CALLBACK_URL,
+        response_type: 'code',
+        state,
+    });
+    return rep.redirect(`https://api.intra.42.fr/oauth/authorize?${params.toString()}`);
+}
+
+function readIntraState(req: FastifyRequest): string | null {
+    const raw = req.cookies[INTRA_STATE_COOKIE];
+    if (!raw)
+        return null;
+    const unsigned = req.unsignCookie(raw);
+    return unsigned.valid ? unsigned.value : null;
 }
 
 export async function intraCallback(app: FastifyInstance, req: FastifyRequest<forms.IntraCallbackRoute>, rep: FastifyReply){
     const { CALLBACK_URL, CLIENT_ID, CLIENT_SECRET, FRONTEND_URL } = app.config;
+    const failureUrl = `${FRONTEND_URL}/login?error=intra`;
+
+    const expectedState = readIntraState(req);
+    rep.clearCookie(INTRA_STATE_COOKIE, { path: INTRA_STATE_PATH });
+    // `error` is set when the user denies access on the 42 consent page.
+    if (req.query.error || !req.query.code || !expectedState || req.query.state !== expectedState)
+        return rep.redirect(failureUrl);
 
     const formData = new FormData();
     formData.append('grant_type', 'authorization_code');
@@ -544,6 +587,6 @@ export async function intraCallback(app: FastifyInstance, req: FastifyRequest<fo
     }
     catch(error: unknown){
         console.error('42 OAuth callback failed:', error);
-        return rep.code(500).send({ error: 'Authentication failed' });
+        return rep.redirect(failureUrl);
     }
 }

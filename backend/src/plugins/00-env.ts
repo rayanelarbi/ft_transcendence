@@ -23,6 +23,8 @@ const EnvSchema = Type.Object({
   SMTP_USER: Type.String({ default: '' }),
   SMTP_PASS: Type.String({ default: '' }),
   MAIL_FROM: Type.String({ minLength: 1 }),
+  // Comma-separated emails promoted to ADMIN when they sign in
+  ADMIN_EMAILS: Type.String({ default: '' }),
 });
 
 type Env = Static<typeof EnvSchema>;
