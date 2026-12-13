@@ -35,9 +35,7 @@ export interface LoginRoute extends RouteGenericInterface {
   Body: LoginBody
   Reply: {
     202: LoginResponse
-    401: errorResponse
-    // Right password, but the email address is not confirmed yet
-    403: errorResponse
+    200: { status: "invalid_credentials" | "email_not_verified" }
     500: errorResponse
   }
 }

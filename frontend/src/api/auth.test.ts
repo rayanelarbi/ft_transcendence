@@ -10,6 +10,7 @@ const {
 	confirmEmailChangeApi,
 	deleteAccountApi,
 	isValidRep,
+	loginApi,
 	logoutOtherSessionsApi,
 } = await import('./auth')
 
@@ -60,6 +61,26 @@ function mockFetch(...statuses: (number | [number, unknown])[]) {
 	})
 	return { calls }
 }
+
+describe('login outcomes', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	it.each(['invalid_credentials', 'email_not_verified'])('accepts the form outcome %s', async (status) => {
+		mockFetch([200, { status }])
+		await expect(loginApi('ada@peerly.test', 'wrong')).resolves.toEqual({ status })
+	})
+
+	it('rejects a malformed outcome as an API error', async () => {
+		mockFetch([200, { status: 'unrecognized' }])
+		await expect(loginApi('ada@peerly.test', 'wrong')).rejects.toBeInstanceOf(AuthApiError)
+	})
+
+	it('reports a signed-in user from the authenticated reply', async () => {
+		const session = { message: 'ok', user: { id: 1, email: 'ada@peerly.test', username: 'ada' } }
+		mockFetch([202, session])
+		await expect(loginApi('ada@peerly.test', 'right')).resolves.toEqual({ status: 'signed_in', session })
+	})
+})
 
 describe('routes that need a session', () => {
 	beforeEach(() => {

@@ -3,6 +3,7 @@ import fp from 'fastify-plugin'
 import FastifyJWT from '@fastify/jwt'
 
 export const SESSION_COOKIE = 'sessionToken42'
+export const SESSION_TTL_SECONDS = 15 * 60
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -29,7 +30,7 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(FastifyJWT, {
     secret: fastify.config.JWT_SECRET,
     sign: {
-      expiresIn: '15m'
+      expiresIn: SESSION_TTL_SECONDS
     },
     cookie: {
       cookieName: SESSION_COOKIE,

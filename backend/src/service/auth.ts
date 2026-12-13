@@ -136,6 +136,13 @@ export async function startSession(app: FastifyInstance, email: string, token: s
     return user;
 }
 
+export async function rotateRefreshToken(app: FastifyInstance, previousToken: string, nextToken: string) {
+    return app.prisma.orm.public.User.where({ sessionToken: previousToken }).update({
+        sessionToken: nextToken,
+        lastSeenAt: currentPresenceTime(),
+    });
+}
+
 export async function revokeSession(app: FastifyInstance, email: string, token: string){
     const user = await app.prisma.orm.public.User.where({ email }).update({
         sessionToken: token,

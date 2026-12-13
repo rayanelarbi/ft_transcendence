@@ -1,4 +1,4 @@
-import { refreshSession } from '../api/auth'
+import { requestWithSession } from '../api/auth'
 import Conf from '../config'
 
 export type FriendSearchUser = {
@@ -56,16 +56,6 @@ export class FriendApiError extends Error {
     this.name = 'FriendApiError'
     this.status = status
   }
-}
-
-async function requestWithSession(request: () => Promise<Response>) {
-  let response = await request()
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await request()
-  }
-
-  return response
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {

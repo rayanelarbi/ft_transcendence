@@ -80,26 +80,98 @@ export async function registerApi(username: string, email: string, password: str
 	return parseUserResponse(await post('register', { username, email, password, language: currentLanguage() }));
 }
 
-export async function loginApi(email: string, password: string): Promise<customRep> {
-	return parseUserResponse(await post('login', { email, password }));
+type LoginResult =
+	| { status: 'signed_in'; session: customRep }
+	| { status: 'invalid_credentials' | 'email_not_verified' }
+
+export async function loginApi(email: string, password: string): Promise<LoginResult> {
+	const response = await post('login', { email, password });
+	if (response.status === 401) return { status: 'invalid_credentials' };
+	if (response.status === 403) return { status: 'email_not_verified' };
+	if (!response.ok) throw new AuthApiError(response.status);
+
+	const data: unknown = await response.json();
+	if (response.status === 202 && isValidRep(data))
+		return { status: 'signed_in', session: data };
+
+	if (response.status === 200 && data && typeof data === 'object' && 'status' in data &&
+		(data.status === 'invalid_credentials' || data.status === 'email_not_verified')) {
+		return { status: data.status };
+	}
+
+	throw new AuthApiError(response.status);
+}
+
+const SESSION_EXPIRY_COOKIE = 'peerlyAccessExpiresAt';
+const RENEW_BEFORE_EXPIRY_MS = 60_000;
+let pendingRefresh: Promise<boolean> | null = null;
+let signingOut = false;
+
+function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
+	const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+	return locks ? locks.request('peerly-session-refresh', action) : action();
 }
 
 export async function logoutApi(): Promise<void> {
-	const response = await post('logout');
-	if (!response.ok) {
-		throw new AuthApiError(response.status);
+	signingOut = true;
+	try {
+		await pendingRefresh;
+		const response = await withSessionLock(() => post('logout'));
+		if (!response.ok) throw new AuthApiError(response.status);
+	} finally {
+		signingOut = false;
 	}
 }
 
-let pendingRefresh: Promise<boolean> | null = null;
+async function accessExpiresAt(): Promise<number | null> {
+	if (typeof document === 'undefined') return null;
+	const prefix = `${SESSION_EXPIRY_COOKIE}=`;
+	const value = typeof cookieStore !== 'undefined'
+		? (await cookieStore.get(SESSION_EXPIRY_COOKIE).catch(() => null))?.value
+		: document.cookie.split(';').map(cookie => cookie.trim())
+			.find(cookie => cookie.startsWith(prefix))?.slice(prefix.length);
+	const expiresAt = Number(value) * 1000;
+	return expiresAt > 0 && Number.isSafeInteger(expiresAt) ? expiresAt : null;
+}
 
-// The backend rotates the refresh token on each use, so concurrent callers must share one request.
+// A refresh rotates the token. Share the request within a tab, and wait for
+// another tab to finish before checking whether a new refresh is needed.
 export function refreshSession(): Promise<boolean> {
-	pendingRefresh ??= post('refresh')
-		.then((response) => response.ok)
+	if (signingOut) return Promise.resolve(false);
+	if (pendingRefresh) return pendingRefresh;
+
+	const previousExpiry = accessExpiresAt();
+	const renew = async () => {
+		const beforeWaiting = await previousExpiry;
+		const expiry = await accessExpiresAt();
+		if (signingOut || (beforeWaiting !== null && expiry === null)) return false;
+		if (expiry !== null && expiry !== beforeWaiting && expiry > Date.now()) return true;
+		return (await post('refresh')).ok;
+	};
+
+	pendingRefresh = withSessionLock(renew)
 		.catch(() => false)
 		.finally(() => { pendingRefresh = null; });
 	return pendingRefresh;
+}
+
+export async function requestWithSession(send: () => Promise<Response>): Promise<Response> {
+	if (signingOut) return new Response(null, { status: 401 });
+	const expiresAt = await accessExpiresAt();
+	if (expiresAt !== null && expiresAt - Date.now() <= RENEW_BEFORE_EXPIRY_MS) {
+		const renewed = await refreshSession();
+		if (!renewed && expiresAt <= Date.now()) return new Response(null, { status: 401 });
+	}
+
+	const expiryAtSend = await accessExpiresAt();
+	if (signingOut) return new Response(null, { status: 401 });
+	const response = await send();
+	if (response.status !== 401) return response;
+
+	const expiryAfterResponse = await accessExpiresAt();
+	const alreadyRenewed = expiryAfterResponse !== null &&
+		expiryAfterResponse !== expiryAtSend && expiryAfterResponse > Date.now();
+	return alreadyRenewed || await refreshSession() ? send() : response;
 }
 
 // -- Email confirmation and 42 password --
@@ -120,10 +192,7 @@ export async function resendVerificationApi(email: string): Promise<void> {
 // POST to a route that needs a session. The session cookie lasts 15 minutes:
 // renew it once if the page stayed open longer.
 async function postWithSession(path: string, body?: object): Promise<void> {
-	let response = await post(path, body);
-	if (response.status === 401 && await refreshSession()) {
-		response = await post(path, body);
-	}
+	const response = await requestWithSession(() => post(path, body));
 	if (!response.ok) {
 		throw new AuthApiError(response.status);
 	}

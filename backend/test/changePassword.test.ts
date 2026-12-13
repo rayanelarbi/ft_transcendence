@@ -78,7 +78,7 @@ describe('changePassword', () => {
     expect(currentSession).toBe(SESSION)
     expect(newSession).not.toBe(SESSION)
     expect(await bcrypt.compare('new-password', passwordHash)).toBe(true)
-    expect(reply.cookies).toHaveLength(2)
+    expect(reply.cookies).toEqual(['sessionToken42', 'refreshToken42', 'peerlyAccessExpiresAt'])
   })
 
   it('emails the account in its language', async () => {
@@ -108,7 +108,7 @@ describe('logoutOtherSessions', () => {
     expect(userId).toBe(user.id)
     expect(currentSession).toBe(SESSION)
     expect(newSession).not.toBe(SESSION)
-    expect(reply.cookies).toHaveLength(2)
+    expect(reply.cookies).toEqual(['sessionToken42', 'refreshToken42', 'peerlyAccessExpiresAt'])
   })
 
   it('answers 401 when the session was already replaced', async () => {

@@ -1,4 +1,4 @@
-import { refreshSession } from '../api/auth'
+import { requestWithSession } from '../api/auth'
 import Conf from '../config'
 
 // Error of an API call, with the HTTP status (0 when the backend could not be reached)
@@ -29,11 +29,7 @@ export async function apiRequest<T>(path: string, request: JsonRequest = {}): Pr
     signal: request.signal,
   })
 
-  let response = await send()
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await send()
-  }
+  const response = await requestWithSession(send)
 
   if (!response.ok) {
     throw new ApiError(response.status)

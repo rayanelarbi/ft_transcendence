@@ -8,7 +8,7 @@ import LabelInput from '../components/labelInput'
 import { AuthApiError, loginApi } from '../api/auth'
 
 type ValidationMessageKey = 'validation.required' | 'validation.email'
-type StatusMessageKey = 'auth.errors.invalidCredentials' | 'auth.errors.emailNotVerified' | 'auth.errors.intraFailed' | 'status.genericError'
+type StatusMessageKey = 'auth.errors.invalidCredentials' | 'auth.errors.emailNotVerified' | 'auth.errors.intraFailed' | 'status.genericError' | 'status.tooManyRequests'
 
 type FieldErrors = {
 	email?: ValidationMessageKey
@@ -50,13 +50,13 @@ function Login() {
 
 		setIsSubmitting(true)
 		try {
-			await loginApi(email.trim(), password)
-			navigate('/')
+			const result = await loginApi(email.trim(), password)
+			if (result.status === 'signed_in') navigate('/', { replace: true })
+			else if (result.status === 'invalid_credentials') setFormError('auth.errors.invalidCredentials')
+			else setFormError('auth.errors.emailNotVerified')
 		} catch (error) {
-			if (error instanceof AuthApiError && error.status === 401)
-				setFormError('auth.errors.invalidCredentials')
-			else if (error instanceof AuthApiError && error.status === 403)
-				setFormError('auth.errors.emailNotVerified')
+			if (error instanceof AuthApiError && error.status === 429)
+				setFormError('status.tooManyRequests')
 			else
 				setFormError('status.genericError')
 		} finally {

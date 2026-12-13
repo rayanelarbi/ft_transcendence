@@ -84,7 +84,7 @@ describe('deleteAccount', () => {
 
     expect(reply.status).toBe(204)
     expect(authService.deleteAccount).toHaveBeenCalledWith(app, user.id, SESSION)
-    expect(reply.cleared).toHaveLength(2)
+    expect(reply.cleared).toEqual(['sessionToken42', 'peerlyAccessExpiresAt', 'refreshToken42'])
     expect(chatNotify.notifyAccountDeleted).toHaveBeenCalledWith(app, user.id, [3, 5])
     expect(avatar.deleteCustomAvatar).toHaveBeenCalledWith(user.avatar)
   })

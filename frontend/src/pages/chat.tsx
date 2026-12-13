@@ -1,5 +1,5 @@
 import { MessageCircle, MessageSquarePlus, RefreshCw, UserX } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import BlockedUsersDialog from '../components/chat/BlockedUsersDialog'
@@ -21,6 +21,10 @@ import PrivacyPolicy from "../components/PrivacyPolicy";
 import TermsOfUse from "../components/TermsOfUse";
 
 const PAGE_SIZE = 50
+
+// Mirror the server's send limit for bursts from this tab.
+const SEND_WINDOW_MS = 10_000
+const SEND_LIMIT = 30
 
 function Chat() {
   const { t } = useTranslation()
@@ -45,6 +49,7 @@ function Chat() {
   } = useChat()
   const [threadErrors, setThreadErrors] = useState<Set<number>>(() => new Set())
   const [loadingOlderId, setLoadingOlderId] = useState<number | null>(null)
+  const sendAttempts = useRef<number[]>([])
   const [sendError, setSendError] = useState<string | null>(null)
   const [newDialogOpen, setNewDialogOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -142,6 +147,14 @@ function Chat() {
   const handleSend = async (content: string) => {
     if (activeId === null || currentUserId === null) return false
 
+    const now = performance.now()
+    sendAttempts.current = sendAttempts.current.filter((sentAt) => now - sentAt < SEND_WINDOW_MS)
+    if (sendAttempts.current.length >= SEND_LIMIT) {
+      setSendError(t('chatPage.input.rateLimited'))
+      return false
+    }
+
+    sendAttempts.current.push(now)
     setSendError(null)
     try {
       const message = await sendMessage(activeId, content)

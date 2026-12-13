@@ -4,12 +4,9 @@ import { RouterProvider } from 'react-router'
 import './index.css'
 import './i18n/config'
 import { router } from './router/router.tsx'
-import { CookiesProvider } from 'react-cookie';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-      <CookiesProvider>
-          <RouterProvider router={router}/>
-      </CookiesProvider>
+    <RouterProvider router={router} />
   </StrictMode>,
 )

@@ -1,4 +1,4 @@
-import { createBrowserRouter, redirect } from "react-router";
+import { createBrowserRouter, replace } from "react-router";
 import Login from '../pages/login.tsx'
 import Register from '../pages/register.tsx'
 import ForgotPassword from "../pages/forgotPassword.tsx";
@@ -28,9 +28,9 @@ async function requireAuth() {
 	try {
 		const user = await getSignedInUser();
 		if (!user)
-			return redirect('/login');
+			return replace('/login');
 		if (!user.hasPassword)
-			return redirect('/set-password');
+			return replace('/set-password');
 	} catch {
 		// Backend unreachable: the page shows its own error
 	}
@@ -43,14 +43,14 @@ async function requireAdmin() {
 	try {
 		const user = await getSignedInUser();
 		if (!user)
-			return redirect('/login');
+			return replace('/login');
 		if (user.role !== 'ADMIN') {
 			// The header may still show the Admin link from before the role changed
 			notifyRoleChanged();
-			return redirect('/');
+			return replace('/');
 		}
 	} catch {
-		return redirect('/');
+		return replace('/');
 	}
 	return null;
 }
@@ -61,12 +61,12 @@ async function requireAccountWithoutPassword() {
 	try {
 		const user = await getSignedInUser();
 		if (!user)
-			return redirect('/login');
+			return replace('/login');
 		if (user.hasPassword)
-			return redirect('/');
+			return replace('/');
 		return null;
 	} catch {
-		return redirect('/');
+		return replace('/');
 	}
 }
 

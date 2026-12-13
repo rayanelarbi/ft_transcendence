@@ -30,6 +30,29 @@ describe('authenticatedFetch', () => {
 		expect(fetchMock).toHaveBeenCalledWith(URL, { method: 'PATCH', credentials: 'include' })
 	})
 
+	it('renews before protected requests when the access cookie is about to expire', async () => {
+		const expiry = Math.floor(Date.now() / 1000) + 10
+		vi.stubGlobal('document', { cookie: `peerlyAccessExpiresAt=${expiry}` })
+		fetchMock
+			.mockResolvedValueOnce(reply(204))
+			.mockResolvedValueOnce(reply(200))
+			.mockResolvedValueOnce(reply(204))
+
+		const responses = await Promise.all([authenticatedFetch(URL), authenticatedFetch(URL)])
+
+		expect(responses.map((response) => response.status)).toEqual([200, 204])
+		expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REFRESH, URL, URL])
+	})
+
+	it('does not send a protected request if the known session has expired and cannot be renewed', async () => {
+		const expiry = Math.floor(Date.now() / 1000) - 10
+		vi.stubGlobal('document', { cookie: `peerlyAccessExpiresAt=${expiry}` })
+		fetchMock.mockResolvedValueOnce(reply(401))
+
+		await expect(authenticatedFetch(URL)).rejects.toThrow('Session expired')
+		expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REFRESH])
+	})
+
 	it('refreshes the session on 401, then retries', async () => {
 		fetchMock
 			.mockResolvedValueOnce(reply(401))

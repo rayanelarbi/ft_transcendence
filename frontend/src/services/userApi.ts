@@ -1,5 +1,5 @@
 import Conf from '../config'
-import { refreshSession } from '../api/auth'
+import { refreshSession, requestWithSession } from '../api/auth'
 
 export type CurrentUser = {
   id: number
@@ -160,12 +160,7 @@ export function notifyRoleChanged() {
 }
 
 export async function getCurrentUser(signal?: AbortSignal) {
-  let response = await fetchCurrentUser(signal)
-
-  // The session JWT is short-lived: renew it once with the refresh token before giving up.
-  if (response.status === 401 && await refreshSession()) {
-    response = await fetchCurrentUser(signal)
-  }
+  const response = await requestWithSession(() => fetchCurrentUser(signal))
 
   return parseCurrentUser(response)
 }
@@ -177,6 +172,7 @@ type SessionResponse =
 function fetchSession() {
   return fetch(`${Conf.BACKEND_URL}/auth/me`, {
     method: 'GET',
+    cache: 'no-store',
     credentials: 'include',
   })
 }
@@ -219,11 +215,7 @@ export async function getPublicUserProfile(
     signal,
   })
 
-  let response = await request()
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await request()
-  }
+  const response = await requestWithSession(() => request())
 
   if (!response.ok) {
     throw new UserApiError(response.status)
@@ -233,11 +225,7 @@ export async function getPublicUserProfile(
 }
 
 export async function getCurrentUser42Stats(signal?: AbortSignal) {
-  let response = await fetchCurrentUser42Stats(signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await fetchCurrentUser42Stats(signal)
-  }
+  const response = await requestWithSession(() => fetchCurrentUser42Stats(signal))
 
   if (!response.ok) {
     throw new UserApiError(response.status)
@@ -248,31 +236,19 @@ export async function getCurrentUser42Stats(signal?: AbortSignal) {
 }
 
 export async function updateCurrentUsername(username: string, signal?: AbortSignal) {
-  let response = await patchCurrentUsername(username, signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await patchCurrentUsername(username, signal)
-  }
+  const response = await requestWithSession(() => patchCurrentUsername(username, signal))
 
   return parseCurrentUser(response)
 }
 
 export async function updateCurrentAvatar(file: File, signal?: AbortSignal) {
-  let response = await patchCurrentAvatar(file, signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await patchCurrentAvatar(file, signal)
-  }
+  const response = await requestWithSession(() => patchCurrentAvatar(file, signal))
 
   return parseCurrentUser(response)
 }
 
 export async function resetCurrentAvatar(signal?: AbortSignal) {
-  let response = await deleteCurrentAvatar(signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await deleteCurrentAvatar(signal)
-  }
+  const response = await requestWithSession(() => deleteCurrentAvatar(signal))
 
   return parseCurrentUser(response)
 }
@@ -286,11 +262,7 @@ function postPresence(signal?: AbortSignal) {
 }
 
 export async function updatePresence(signal?: AbortSignal) {
-  let response = await postPresence(signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await postPresence(signal)
-  }
+  const response = await requestWithSession(() => postPresence(signal))
 
   if (!response.ok) {
     throw new UserApiError(response.status)

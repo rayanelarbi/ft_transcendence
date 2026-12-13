@@ -3,7 +3,7 @@ import bcrypt from "bcrypt"
 import crypto from 'node:crypto';
 import * as forms from "../schema/auth.ts"
 import * as authService from "../service/auth.ts";
-import { SESSION_COOKIE, type AuthToken } from "../plugins/02-jwt.ts"
+import { SESSION_COOKIE, SESSION_TTL_SECONDS, type AuthToken } from "../plugins/02-jwt.ts"
 import {
     deleteCustomAvatar,
     deleteIntraAvatar,
@@ -33,6 +33,8 @@ const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 min
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const EMAIL_CHANGE_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const REFRESH_COOKIE = 'refreshToken42';
+const SESSION_EXPIRY_COOKIE = 'peerlyAccessExpiresAt';
+const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
 // The refresh cookie is sent to every /auth route so that /auth/logout can revoke the session.
 const REFRESH_COOKIE_PATH = '/auth';
 type User = Omit<AuthToken, 'sessionToken'>;
@@ -80,12 +82,24 @@ function setSessionCookies(app: FastifyInstance, user: User, { refreshToken, tok
         ...cookieOptions,
         path: '/',
         signed: true,
-        maxAge: 60 * 15,
+        maxAge: SESSION_TTL_SECONDS,
     });
     rep.setCookie(REFRESH_COOKIE, refreshToken, {
         ...cookieOptions,
         path: REFRESH_COOKIE_PATH,
-        maxAge: 60 * 60 * 24 * 7,
+        maxAge: REFRESH_TTL_SECONDS,
+    });
+    // Only the expiry is readable by JavaScript. Both tokens stay HttpOnly.
+    setSessionExpiry(rep, Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS);
+}
+
+function setSessionExpiry(rep: FastifyReply, expiresAt: number)
+{
+    rep.setCookie(SESSION_EXPIRY_COOKIE, String(expiresAt), {
+        ...cookieOptions,
+        httpOnly: false,
+        path: '/',
+        maxAge: REFRESH_TTL_SECONDS,
     });
 }
 
@@ -103,6 +117,7 @@ async function sendVerificationLink(app: FastifyInstance, user: { id: number; em
 function clearTokens(rep: FastifyReply)
 {
     rep.clearCookie(SESSION_COOKIE, { path: '/' });
+    rep.clearCookie(SESSION_EXPIRY_COOKIE, { path: '/' });
     rep.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
 }
 
@@ -113,13 +128,12 @@ export async function refreshToken(app: FastifyInstance, req: FastifyRequest, re
         if(!refreshToken)
             return rep.code(401).send({message: 'Back: Missing refresh token'});
 
-        const user = await authService.getUserByToken(app, hashToken(refreshToken));
-        if(!user) {
-            clearTokens(rep);
+        const session = newSession();
+        const user = await authService.rotateRefreshToken(app, hashToken(refreshToken), session.tokenHashed);
+        if(!user)
             return rep.code(401).send({message: 'Back: Invalid refresh token'});
-        }
 
-        await generateTokens(app, user, rep);
+        setSessionCookies(app, user, session, rep);
         return rep.code(204).send();
     }
     catch(error: unknown){
@@ -178,10 +192,10 @@ export const login = async (app: FastifyInstance, req: FastifyRequest<forms.Logi
         // Same answer for every failure, so that the route doesn't reveal which emails exist.
         // Accounts created through 42 have no password.
         if(!user || !user.password || !(await bcrypt.compare(password, user.password)))
-            return rep.code(401).send({message: forms.Messages.INVALID_CREDENTIALS})
+            return rep.code(200).send({ status: "invalid_credentials" })
         // Checked after the password, so that this answer reveals nothing to someone without it
         if(!user.emailVerified)
-            return rep.code(403).send({message: forms.Messages.EMAIL_NOT_VERIFIED})
+            return rep.code(200).send({ status: "email_not_verified" })
 
         await generateTokens(app, user, rep);
         await recordActivity(app, user.id, 'logins');
@@ -462,11 +476,15 @@ export async function cleanUpDeletedAccount(app: FastifyInstance, userId: number
 //                                calls /auth/refresh itself, so the refresh token is only
 //                                ever rotated there (rotating here too would race with it).
 export async function getSession(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply){
+    rep.header("Cache-Control", "no-store");
     try{
-        const token = await req.jwtVerify<AuthToken>().catch(() => null);
+        const token = await req.jwtVerify<AuthToken & { exp: number }>().catch(() => null);
         const user = token && await authService.getSessionUser(app, token.id, token.sessionToken);
-        if(user)
+        if(user && token) {
+            if (!req.cookies[SESSION_EXPIRY_COOKIE] && Number.isFinite(token.exp))
+                setSessionExpiry(rep, token.exp);
             return rep.code(200).send({ user });
+        }
 
         const refreshToken = req.cookies[REFRESH_COOKIE];
         const canRefresh = Boolean(refreshToken && await authService.getUserByToken(app, hashToken(refreshToken)));
