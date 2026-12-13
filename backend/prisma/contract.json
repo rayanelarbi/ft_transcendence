@@ -171,6 +171,10 @@
                 "value": "TASK_MEMBER_ADDED"
               },
               {
+                "name": "LIST_RENAMED",
+                "value": "LIST_RENAMED"
+              },
+              {
                 "name": "LIST_DELETED",
                 "value": "LIST_DELETED"
               },
@@ -181,6 +185,34 @@
               {
                 "name": "LIST_PERMS_UPDATED",
                 "value": "LIST_PERMS_UPDATED"
+              },
+              {
+                "name": "SCHEDULE_UPDATED",
+                "value": "SCHEDULE_UPDATED"
+              },
+              {
+                "name": "SCHEDULE_DELETED",
+                "value": "SCHEDULE_DELETED"
+              },
+              {
+                "name": "SCHEDULE_MEMBER_ADDED",
+                "value": "SCHEDULE_MEMBER_ADDED"
+              },
+              {
+                "name": "SCHEDULE_MEMBER_REMOVED",
+                "value": "SCHEDULE_MEMBER_REMOVED"
+              },
+              {
+                "name": "SCHEDULE_EVENT_CREATED",
+                "value": "SCHEDULE_EVENT_CREATED"
+              },
+              {
+                "name": "SCHEDULE_EVENT_UPDATED",
+                "value": "SCHEDULE_EVENT_UPDATED"
+              },
+              {
+                "name": "SCHEDULE_EVENT_DELETED",
+                "value": "SCHEDULE_EVENT_DELETED"
               },
               {
                 "name": "CHAT_MEMBER_ADDED",
@@ -4070,8 +4102,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_DELETED', 'LIST_SEND', 'LIST_PERMS_UPDATED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
-                  "name": "Notification_type_check_ac0f039e",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_RENAMED', 'LIST_DELETED', 'LIST_SEND', 'LIST_PERMS_UPDATED', 'SCHEDULE_UPDATED', 'SCHEDULE_DELETED', 'SCHEDULE_MEMBER_ADDED', 'SCHEDULE_MEMBER_REMOVED', 'SCHEDULE_EVENT_CREATED', 'SCHEDULE_EVENT_UPDATED', 'SCHEDULE_EVENT_DELETED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
+                  "name": "Notification_type_check_17901eae",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5149,9 +5181,17 @@
                 "TASK_UPDATED",
                 "TASK_DELETED",
                 "TASK_MEMBER_ADDED",
+                "LIST_RENAMED",
                 "LIST_DELETED",
                 "LIST_SEND",
                 "LIST_PERMS_UPDATED",
+                "SCHEDULE_UPDATED",
+                "SCHEDULE_DELETED",
+                "SCHEDULE_MEMBER_ADDED",
+                "SCHEDULE_MEMBER_REMOVED",
+                "SCHEDULE_EVENT_CREATED",
+                "SCHEDULE_EVENT_UPDATED",
+                "SCHEDULE_EVENT_DELETED",
                 "CHAT_MEMBER_ADDED",
                 "CHAT_MEMBER_DELETED",
                 "CHAT_ADMIN_GRANTED",
@@ -5179,7 +5219,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3f8a067895bcd260fce2c3703660cbc6159ddda593c8903ea6ac0efb31f54fc1"
+    "storageHash": "b268abb8175354377be45f1309bff98406a75ea35e841f34d4174aa73aaf286b"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

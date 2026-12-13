@@ -26,6 +26,7 @@ import { syncIntraStats } from '../service/intraStats.ts'
 import { recordActivity } from '../service/analytics.ts'
 import { syncIntraHistory } from '../service/intraHistory.ts'
 import { promoteConfiguredAdmin } from '../service/admin.ts'
+import { notifyFriendsOfProfileUpdate } from '../service/profileNotifications.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -390,6 +391,8 @@ export async function confirmEmailChange(app: FastifyInstance, req: FastifyReque
         }
         if(!result)
             return rep.code(400).send({message: forms.Messages.EMAIL_CHANGE_TOKEN_INVALID});
+
+        await notifyFriendsOfProfileUpdate(app, result.user.id);
 
         // Tells the previous address, in case someone else made the change
         try{

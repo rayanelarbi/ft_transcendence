@@ -18,13 +18,17 @@ import { useChat } from './chat/chatContext'
 const POLLING_INTERVAL = 30_000
 
 function notificationDestination(notification: NotificationItem) {
-  if (notification.type === 'CHAT_MESSAGE_RECEIVED') {
+  if (notification.type.startsWith('CHAT_')) {
     return notification.resourceId
       ? `/chat/${notification.resourceId}`
       : '/chat'
   }
 
-  if (notification.type.startsWith('TASK_')) {
+  if (
+    notification.type.startsWith('TASK_') ||
+    notification.type.startsWith('LIST_') ||
+    notification.type.startsWith('SCHEDULE_')
+  ) {
     return '/planner'
   }
 

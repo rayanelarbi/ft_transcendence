@@ -512,6 +512,18 @@ const en = {
         TASK_CREATED: '{{name}} created a task.',
         TASK_UPDATED: '{{name}} updated a task.',
         TASK_DELETED: '{{name}} deleted a task.',
+        LIST_RENAMED: '{{name}} renamed a list.',
+        SCHEDULE_UPDATED: '{{name}} updated a shared schedule.',
+        SCHEDULE_DELETED: '{{name}} deleted a shared schedule.',
+        SCHEDULE_MEMBER_ADDED: '{{name}} added you to a shared schedule.',
+        SCHEDULE_MEMBER_REMOVED:
+          '{{name}} removed you from a shared schedule.',
+        SCHEDULE_EVENT_CREATED:
+          '{{name}} created an event in a shared schedule.',
+        SCHEDULE_EVENT_UPDATED:
+          '{{name}} updated an event in a shared schedule.',
+        SCHEDULE_EVENT_DELETED:
+          '{{name}} deleted an event from a shared schedule.',
         CHAT_MEMBER_ADDED: "{{name}} added you to a group chat.",
         "CHAT_ADMIN_GRANTED": "{{name}} gave you ADMIN right to group chat.",
         "TASK_MEMBER_ADDED": "{{name}} added you to a task project.",

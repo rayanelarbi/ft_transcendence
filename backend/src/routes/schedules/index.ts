@@ -37,6 +37,11 @@ import {
   type UpdateEventRoute,
   type UpdateScheduleRoute,
 } from '../../schema/schedule.ts'
+import {
+  getScheduleEventNotificationContext,
+  getScheduleNotificationRecipientIds,
+  notifyScheduleParticipants,
+} from '../../service/scheduleNotifications.ts'
 
 const NOT_FOUND = 'Schedule not found'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -108,12 +113,30 @@ const scheduleRoutes: FastifyPluginAsync = async (fastify) => {
     if (!result.ok) return sendRefusal(reply, result.reason)
 
     const { id, title: newTitle, visibility } = result.value
+    await notifyScheduleParticipants(
+      fastify,
+      id,
+      request.user.id,
+      'SCHEDULE_UPDATED',
+      'schedule',
+      id,
+    )
     return reply.code(200).send({ schedule: { id, title: newTitle, visibility } })
   })
 
   fastify.delete<ScheduleIdRoute>('/:scheduleId', { schema: ScheduleIdSchema }, async (request, reply) => {
+    const recipientIds = await getScheduleNotificationRecipientIds(fastify, request.params.scheduleId)
     const result = await deleteSchedule(fastify, request.user.id, request.params.scheduleId)
     if (!result.ok) return sendRefusal(reply, result.reason)
+    await notifyScheduleParticipants(
+      fastify,
+      request.params.scheduleId,
+      request.user.id,
+      'SCHEDULE_DELETED',
+      'schedule',
+      request.params.scheduleId,
+      recipientIds,
+    )
     return reply.code(200).send(result.value)
   })
 
@@ -122,13 +145,32 @@ const scheduleRoutes: FastifyPluginAsync = async (fastify) => {
     const result = await setMember(fastify, request.user.id, request.params.scheduleId,
       request.body.username.trim(), request.body.canEdit ?? false)
     if (!result.ok) return sendRefusal(reply, result.reason)
-    return reply.code(200).send({ member: result.value })
+    const { member, wasAdded } = result.value
+    await notifyScheduleParticipants(
+      fastify,
+      request.params.scheduleId,
+      request.user.id,
+      wasAdded ? 'SCHEDULE_MEMBER_ADDED' : 'SCHEDULE_UPDATED',
+      'schedule',
+      request.params.scheduleId,
+    )
+    return reply.code(200).send({ member })
   })
 
   // The owner removes a member, or a member leaves (their own id)
   fastify.delete<RemoveMemberRoute>('/:scheduleId/members/:userId', { schema: RemoveMemberSchema }, async (request, reply) => {
+    const recipientIds = await getScheduleNotificationRecipientIds(fastify, request.params.scheduleId)
     const result = await removeMember(fastify, request.user.id, request.params.scheduleId, request.params.userId)
     if (!result.ok) return sendRefusal(reply, result.reason)
+    await notifyScheduleParticipants(
+      fastify,
+      request.params.scheduleId,
+      request.user.id,
+      'SCHEDULE_MEMBER_REMOVED',
+      'schedule',
+      request.params.scheduleId,
+      recipientIds,
+    )
     return reply.code(200).send(result.value)
   })
 
@@ -148,6 +190,14 @@ const scheduleRoutes: FastifyPluginAsync = async (fastify) => {
       visibility: body.visibility ?? 'PUBLIC',
     })
     if (!result.ok) return sendRefusal(reply, result.reason)
+    await notifyScheduleParticipants(
+      fastify,
+      request.params.scheduleId,
+      request.user.id,
+      'SCHEDULE_EVENT_CREATED',
+      'scheduleEvent',
+      result.value.id,
+    )
     return reply.code(201).send({ event: result.value })
   })
 
@@ -168,12 +218,32 @@ const scheduleRoutes: FastifyPluginAsync = async (fastify) => {
     })
     const result = await updateEvent(fastify, request.user.id, request.params.eventId, changes)
     if (!result.ok) return sendRefusal(reply, result.reason)
+    await notifyScheduleParticipants(
+      fastify,
+      result.value.scheduleId,
+      request.user.id,
+      'SCHEDULE_EVENT_UPDATED',
+      'scheduleEvent',
+      result.value.id,
+    )
     return reply.code(200).send({ event: result.value })
   })
 
   fastify.delete<EventIdRoute>('/events/:eventId', { schema: EventIdSchema }, async (request, reply) => {
+    const context = await getScheduleEventNotificationContext(fastify, request.params.eventId)
     const result = await deleteEvent(fastify, request.user.id, request.params.eventId)
     if (!result.ok) return sendRefusal(reply, result.reason)
+    if (context) {
+      await notifyScheduleParticipants(
+        fastify,
+        context.scheduleId,
+        request.user.id,
+        'SCHEDULE_EVENT_DELETED',
+        'scheduleEvent',
+        request.params.eventId,
+        context.recipientIds,
+      )
+    }
     return reply.code(200).send(result.value)
   })
 }

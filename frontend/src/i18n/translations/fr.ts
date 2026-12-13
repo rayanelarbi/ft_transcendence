@@ -509,9 +509,22 @@ const fr = {
         FRIEND_REMOVED: '{{name}} t’a retiré de ses amis.',
         CHAT_MESSAGE_RECEIVED: '{{name}} t’a envoyé un message.',
         PROFILE_UPDATED: '{{name}} a mis à jour son profil.',
-        TASK_CREATED: '{{name}} a créée une tâche.',
+        TASK_CREATED: '{{name}} a créé une tâche.',
         TASK_UPDATED: '{{name}} a mis à jour une tâche.',
         TASK_DELETED: '{{name}} a supprimé une tâche.',
+        LIST_RENAMED: '{{name}} a renommé une liste.',
+        SCHEDULE_UPDATED: '{{name}} a mis à jour un planning partagé.',
+        SCHEDULE_DELETED: '{{name}} a supprimé un planning partagé.',
+        SCHEDULE_MEMBER_ADDED:
+          '{{name}} t’a ajouté à un planning partagé.',
+        SCHEDULE_MEMBER_REMOVED:
+          '{{name}} t’a retiré d’un planning partagé.',
+        SCHEDULE_EVENT_CREATED:
+          '{{name}} a créé un événement dans un planning partagé.',
+        SCHEDULE_EVENT_UPDATED:
+          '{{name}} a modifié un événement dans un planning partagé.',
+        SCHEDULE_EVENT_DELETED:
+          '{{name}} a supprimé un événement d’un planning partagé.',
         "CHAT_MEMBER_ADDED": "{{name}} t'a ajouté à un groupe de discussion.",
         "CHAT_ADMIN_GRANTED": "{{name}} t'a nommé administrateur d'un groupe.",
         "TASK_MEMBER_ADDED": "{{name}} t'a invité dans une liste de tâches.",

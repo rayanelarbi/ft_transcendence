@@ -15,7 +15,7 @@ type NotificationRecord = {
   actor: Parameters<typeof toPublicUserSummary>[0] | null
 }
 
-type CreateNotificationInput = {
+export type CreateNotificationInput = {
   recipientId: number
   actorId?: number | null
   type: NotificationType
@@ -64,6 +64,28 @@ export async function createNotification(
     resourceType: input.resourceType ?? null,
     resourceId: input.resourceId ?? null,
   })
+}
+
+export async function createNotifications(
+  app: FastifyInstance,
+  recipientIds: Iterable<number>,
+  input: Omit<CreateNotificationInput, 'recipientId'>,
+) {
+  const uniqueRecipientIds = [...new Set(recipientIds)].filter(
+    (recipientId) => recipientId !== input.actorId,
+  )
+
+  const results = await Promise.allSettled(
+    uniqueRecipientIds.map((recipientId) =>
+      createNotification(app, { ...input, recipientId }),
+    ),
+  )
+
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      console.error('Unable to create notification', result.reason)
+    }
+  }
 }
 
 export async function listNotifications(
