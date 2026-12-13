@@ -27,6 +27,11 @@ const en = {
       tooManyRequests: 'Too many attempts. Please try again in a few minutes.',
     },
     errors: {
+      notFound: {
+        title: 'Page not found',
+        description: 'Check the address or go back to the home page.',
+        action: 'Back to home',
+      },
       unauthorized: {
         title: 'Authentication required',
         description: 'Your session has expired or you are not signed in. Sign in again to continue.',

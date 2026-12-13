@@ -27,6 +27,11 @@ const fr = {
       tooManyRequests: 'Trop de tentatives. Réessayez dans quelques minutes.',
     },
     errors: {
+      notFound: {
+        title: 'Page introuvable',
+        description: 'Vérifie l’adresse ou retourne à l’accueil.',
+        action: 'Retour à l’accueil',
+      },
       unauthorized: {
         title: 'Authentification requise',
         description: 'Ta session a expiré ou tu n’es pas connecté. Reconnecte-toi pour continuer.',
