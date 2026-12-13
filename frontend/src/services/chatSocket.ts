@@ -9,6 +9,7 @@ export type ServerChatEvent =
   | { type: 'typing'; conversationId: number; userId: number }
   | { type: 'conversation:read'; conversationId: number; userId: number; lastReadAt: string }
   | { type: 'blocks:updated' }
+  | { type: 'friends:updated' }
 
 export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped'
 
@@ -84,7 +85,8 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
           }
         : null
     case 'blocks:updated':
-      return { type: 'blocks:updated' }
+    case 'friends:updated':
+      return { type: event.type }
     default:
       return null
   }

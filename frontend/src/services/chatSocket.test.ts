@@ -90,6 +90,7 @@ describe('parseServerEvent', () => {
       userId: 5,
     })
     expect(parseServerEvent('{"type":"blocks:updated"}')).toEqual({ type: 'blocks:updated' })
+    expect(parseServerEvent('{"type":"friends:updated"}')).toEqual({ type: 'friends:updated' })
     expect(
       parseServerEvent(
         '{"type":"conversation:read","conversationId":4,"userId":5,"lastReadAt":"2026-12-02T10:00:00Z"}',

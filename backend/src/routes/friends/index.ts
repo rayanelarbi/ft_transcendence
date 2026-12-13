@@ -113,6 +113,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
           resourceId: friendRequest.id,
         })
 
+        fastify.chatHub.send([sessionUser.id, addresseeId], { type: 'friends:updated' })
         return reply.code(201).send({ request: friendRequest })
       } catch (error: unknown) {
         if (isUniqueConstraintViolation(error)) {
@@ -167,6 +168,9 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
 
       notifyAnalyticsChanged(fastify, friendRequest.requesterId)
       notifyAnalyticsChanged(fastify, friendRequest.addresseeId)
+      fastify.chatHub.send([friendRequest.requesterId, friendRequest.addresseeId], {
+        type: 'friends:updated',
+      })
       return reply.code(200).send({ request: acceptedRequest })
     },
   )
@@ -208,6 +212,9 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendRequest.id,
       })
 
+      fastify.chatHub.send([friendRequest.requesterId, friendRequest.addresseeId], {
+        type: 'friends:updated',
+      })
       return reply.code(200).send({ message: 'Friend request rejected' })
     },
   )
@@ -249,6 +256,9 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendRequest.id,
       })
 
+      fastify.chatHub.send([friendRequest.requesterId, friendRequest.addresseeId], {
+        type: 'friends:updated',
+      })
       return reply.code(200).send({ message: 'Friend request cancelled' })
     },
   )
@@ -296,6 +306,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendship.id,
       })
 
+      fastify.chatHub.send([sessionUser.id, removedFriendId], { type: 'friends:updated' })
       return reply.code(200).send({ message: 'Friend removed' })
     },
   )
