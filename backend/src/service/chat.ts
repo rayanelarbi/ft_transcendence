@@ -550,7 +550,7 @@ export async function ensureGroupOwner(app: FastifyInstance, conversationId: num
   })
 }
 
-//update member of groupe to ADMIN role: 
+// Promotes a group member to ADMIN, or demotes them back to MEMBER
 export async function updateMemberRole(
   app: FastifyInstance,
   conversationId: number,

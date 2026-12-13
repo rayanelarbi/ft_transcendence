@@ -3,12 +3,11 @@ import { Temporal } from 'temporal-polyfill';
 import * as forms from "../schema/planner.ts"
 import * as Service from "../service/planner.ts";
 import { recordActivity } from "../service/analytics.ts";
-import * as Mutations from "../service/plannerMutations.ts"; // collab:
+import * as Mutations from "../service/plannerMutations.ts";
 import { createNotification } from '../service/notifications.ts'
 import { searcheUserInDb } from "../service/auth.ts";
-// import { searcheUserByUsername, searcheUserInDb } from "../service/auth.ts";
 
-// collab: answers for a planner change the service refused
+// Answers for a planner change the service refused
 function sendRefusal(rep: FastifyReply, reason: Mutations.RefusalReason, notFoundMessage: string)
 {
     if (reason === "forbidden")
@@ -84,7 +83,7 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
 
 export async function createTask(app: FastifyInstance, req: FastifyRequest<forms.taskRoute>, rep: FastifyReply<forms.taskRoute>){
      try{
-        // collab: one transaction creates the task, adds it to the list and dates both
+        // One transaction creates the task, adds it to the list and dates both
         const dueDate = Mutations.parseDueDate(req.body.dueDate ?? null);
         if (dueDate === undefined)
             return rep.code(400).send({message: "Invalid due date"});
@@ -127,12 +126,12 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             plannerId: task.plannerId, 
             position: task.position ? task.position :-1, 
             column: task.column ? task.column : "none",
-            dueDate: task.dueDate // collab:
+            dueDate: task.dueDate
         });
 
      }
     catch(error: any){
-        console.error("ERREUR CREATE TASK :", error);
+        console.error("Unable to create the task:", error);
         return(rep.code(500).send({message: 'Error while creating task'}))
     }
 }
@@ -140,7 +139,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
 export async function completTask(app: FastifyInstance, req: FastifyRequest<forms.CompleteTaskRoute>, rep: FastifyReply)
 {
     try {
-        // collab: toggled under the list transaction, with completedAt/completedBy
+        // Toggled under the list transaction, with completedAt/completedBy
         const result = await Mutations.toggleTask(app, req.user.id, req.body.id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error: Couldn't update task status. Task not found.")
@@ -171,7 +170,7 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<form
 export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<forms.UpdateListTitleRoute>, rep: FastifyReply)
 {
     try {
-        // collab: renames and dates the list in one transaction
+        // Renames and dates the list in one transaction
         const result = await Mutations.renameList(app, req.user.id, req.body.id, req.body.newTitle)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error: Couldn't update list title. List not found.")
@@ -184,13 +183,12 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
 export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
-        //update: only owner should be able to delete
         const id = req.body.id
         const isOwner = await isOwnerList(app,req.user.id,id)
         if(!isOwner)
             return(rep.code(403).send({message: "No rights to delete action."}))
         const planner = await Service.getListById(app, id);
-        // collab: deletes the list (its tasks go with it), under the list lock, then tells the viewers
+        // Deletes the list (its tasks go with it), under the list lock, then tells the viewers
         const result = await Mutations.removeList(app, req.user.id, id)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error deleting list: No list found.")
@@ -218,8 +216,7 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
 export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body: { id: number }}>, rep: FastifyReply)
 {
     try {
-        // collab: also removes the id from the list and dates the list
-        //update: only owner should be able to delete
+        // Only the list owner may delete; this also removes the id from the list and dates it
         const task = await Service.getTaskById(app, req.body.id)
         if (!task)
             return rep.code(404).send({message: "Error deleting task: No task found."})
@@ -253,7 +250,7 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
 export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, newTitle: string}}>, rep: FastifyReply)
 {
     try {
-        // collab: saves modifiedAt/modifiedBy and dates the list
+        // Saves modifiedAt/modifiedBy and dates the list
         const result = await Mutations.renameTask(app, req.user.id, req.body.id, req.body.newTitle)
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error updating task: No task found.")
@@ -289,8 +286,8 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
             message: "Missing task ID or task data."
         });
     }
-        // collab: under the list lock, on the task's own list; status follows the column
-        // sarah's client sends the description beside the task, as body.desc
+        // Under the list lock, on the task's own list; status follows the column.
+        // The client sends the description beside the task, as body.desc
         const description = typeof req.body.desc === "string" ? req.body.desc
             : typeof newTask.desc === "string" ? newTask.desc : newTask.description
         // moving a task in or out of the "done" column also counts in the stats
@@ -331,11 +328,11 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
 export async function updateTasksPositions(app: FastifyInstance, req: FastifyRequest<forms.UpdateTasksPositionsRoute>, rep: FastifyReply)
 {
     try {
-        // collab: all moves of one list in one transaction; every task must be in that list
+        // All moves of one list in one transaction; every task must be in that list
         // A null place is stored as -1 / "none", which the move check treats the same
         const moves = req.body.tasks.map((task) => ({id: task.id, position: task.position ?? -1, column: task.column ?? "none", from: task.from}))
         const result = await Mutations.moveTasks(app, req.user.id, moves)
-        // collab: another user moved first; the client shows these tasks instead
+        // Another user moved first; the client shows these tasks instead
         if (!result.ok && "tasks" in result)
             return rep.code(409).send({message: "The list changed: someone else moved these tasks.", tasks: result.tasks})
         if (!result.ok)
@@ -363,9 +360,9 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<for
             return(rep.code(404).send("Error invite: User not fount."));
         // An invited user can read and modify the list
         await Service.addListEditor(app, list, user.id);
-        Mutations.notifyListUpdated(app, listId, req.user.id) // collab: the members changed
+        Mutations.notifyListUpdated(app, listId, req.user.id)
         // Notify the invited user, even if they haven't joined the list room
-        app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId}) //updated: for invited list user to get list without reloading page
+        app.plannerHub.sendToUser(user.id, {type: 'list:invited',listId})
         await createNotification(app, {
             recipientId: user.id,
             actorId: req.user.id,
@@ -387,7 +384,7 @@ export async function getUsers(app: FastifyInstance, req: FastifyRequest<{Body: 
 
         if(!user)
             return(rep.code(404).send())
-        // collab: never the password, email or session token
+        // Never the password, email or session token
         return(rep.code(200).send({id: user.id, username: user.username, avatar: user.avatar}))
     } catch (error) {
         return(rep.code(500).send("Error: user not found"))
@@ -409,7 +406,7 @@ export async function updatePermissions(
     try {
         const { listId, userId, permission, checked } = req.body;
 
-        // collab: owner only, under the list lock; the viewers then reload the list
+        // Owner only, under the list lock; the viewers then reload the list
         const result = await Mutations.changePermission(app, req.user.id, listId, userId, permission, checked)
         if (!result.ok && result.reason === "forbidden")
             return rep.code(403).send({error: "You are not allowed to modify these permissions"})
@@ -483,7 +480,8 @@ export async function sendPlanner(
 
         const newPlanner = await Service.sendPlannerData(app,planner,receiver.id,receiver.username);
         const listId= newPlanner.id;
-        app.plannerHub.sendToUser(receiver.id, {type: 'list:send',listId}) //updated: for send list to get list without reloading page
+        // Lets the receiver see the new list without reloading the page
+        app.plannerHub.sendToUser(receiver.id, {type: 'list:send',listId})
         try {
             await createNotification(app, {
                 recipientId: receiver.id,

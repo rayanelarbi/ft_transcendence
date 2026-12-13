@@ -10,7 +10,6 @@ export const CONVERSATION_NAME_MAX_LENGTH = 50
 export const GROUP_MAX_INVITES = 49
 export const MESSAGES_PAGE_MAX = 100
 
-// export type ConversationRole = 'OWNER' | 'MEMBER'
 export type ConversationRole = 'OWNER' | 'ADMIN' | 'MEMBER'
 
 export type ChatMessage = {

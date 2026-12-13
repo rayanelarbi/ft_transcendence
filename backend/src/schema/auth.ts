@@ -2,7 +2,7 @@ import type { RouteGenericInterface, FastifySchema } from "fastify"
 
 export type Language = 'en' | 'fr' | 'es'
 
-///// Expected Request Body: //////////
+//////// Request bodies ////////
 export interface RegisterBody {
   username: string
   email: string
@@ -16,7 +16,7 @@ export interface LoginBody {
 }
 
 
-///////Expected Request Reply: //////
+//////// Responses ////////
 export interface LoginResponse {
   message: string
   user: {
@@ -30,7 +30,7 @@ export interface errorResponse {
   message: string
 }
 
-//////// Full Roads: ///////////////
+//////// Route types ////////
 export interface LoginRoute extends RouteGenericInterface {
   Body: LoginBody
   Reply: {
@@ -127,7 +127,7 @@ export const IntraCallbackSchema = {
   },
 } satisfies FastifySchema;
 
-/////// 42 API responses: //////
+//////// 42 API responses ////////
 export interface IntraTokenResponse {
   access_token?: string
 }
@@ -180,7 +180,7 @@ export interface IntraUserResponse {
   }>
 }
 
-//////// MESSAGES: /////////
+//////// Messages ////////
 export const Messages = {
   USER_REGISTERED: 'Back: User registered.',
   USER_LOGGED: 'Back: User loged-in.',
@@ -199,7 +199,7 @@ export const Messages = {
 } as const
 
 
-/////// VAlidation Schema: //////
+//////// Validation schemas ////////
 export const RegisterSchema = {
   body: {
     type: "object",
@@ -400,7 +400,7 @@ export interface DeleteAccountRoute extends RouteGenericInterface {
 }
 
 
-//////////// Response function ///////////
+//////// Response helpers ////////
 export function userResponseAuth(
   user: { id: number; email: string; username: string },
   message: string

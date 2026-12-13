@@ -1,8 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify'
 import * as controller from '../../controller/planner.ts'
 import * as forms from '../../schema/planner.ts'
-import * as weekly from '../../controller/plannerWeekly.ts' // collab:
-import { TaskDueDateSchema, type TaskDueDateRoute } from '../../schema/plannerWeekly.ts' // collab:
+import * as weekly from '../../controller/plannerWeekly.ts'
+import { TaskDueDateSchema, type TaskDueDateRoute } from '../../schema/plannerWeekly.ts'
 
 const plannerRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', app.authenticate)
@@ -17,7 +17,7 @@ const plannerRoutes: FastifyPluginAsync = async (app) => {
   app.post<forms.taskRoute>('/createTask', {schema: forms.TaskSchema}, (req, rep)=> controller.createTask(app, req, rep));
   app.post<forms.UpdateTaskTitleRoute>('/updateTaskTitle', {schema: forms.UpdateTaskTitleSchema}, (req, rep)=> controller.updateTaskTitle(app, req, rep));
   app.post<forms.UpdateTasksPositionsRoute>('/updateTasksPositions', {schema: forms.UpdateTasksPositionsSchema}, (req, rep)=> controller.updateTasksPositions(app, req, rep));
-  app.post<TaskDueDateRoute>('/updateTaskDueDate', {schema: TaskDueDateSchema}, (req, rep)=> weekly.updateTaskDueDate(app, req, rep)); // collab: Weekly view
+  app.post<TaskDueDateRoute>('/updateTaskDueDate', {schema: TaskDueDateSchema}, (req, rep)=> weekly.updateTaskDueDate(app, req, rep));
   app.post<forms.GetUsersRoute>('/getUsers', {schema: forms.GetUsersSchema}, (req, rep) => controller.getUsers(app, req, rep));
   app.post<forms.UpdateTaskDetailsRoute>('/updateTaskDetails', {schema: forms.UpdateTaskDetailsSchema}, (req, rep) => controller.updateTaskDetails(app, req, rep));
   app.post<forms.importPlannerRoute>('/importPlanner', {schema: forms.ImportPlannerSchema}, (req, rep) => controller.importPlanner(app, req, rep));

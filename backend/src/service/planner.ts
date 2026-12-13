@@ -35,7 +35,7 @@ export function canModifyList(
     return list.ownerId === userId || list.allowedToModify.includes(userId);
 }
 
-// collab: who may open the list (and its live updates)
+// Who may open the list (and its live updates)
 export function canReadList(
     list: ListAccess & Pick<TasksList, "ownerId">,
     userId: number,

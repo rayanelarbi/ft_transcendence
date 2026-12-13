@@ -226,9 +226,6 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       await ensureGroupOwner(fastify, conversationId)
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      // if (membership?.role !== 'OWNER') {
-      //   return reply.code(403).send({ error: 'Only the owner can rename this group' })
-      // }
       if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
         return reply.code(403).send({ error: 'Insufficient permissions to rename this group' })
       }
@@ -392,9 +389,6 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       await ensureGroupOwner(fastify, conversationId)
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      // if (membership?.role !== 'OWNER') {
-      //   return reply.code(403).send({ error: 'Only the owner can add members' })
-      // }
       if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
         return reply.code(403).send({ error: 'Insufficient permissions to add members' })
       }
