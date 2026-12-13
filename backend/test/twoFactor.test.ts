@@ -214,15 +214,16 @@ describe('verify', () => {
 describe('sendEmailCode', () => {
   const emailUser = { ...baseUser, twoFactorEmail: true }
 
-  it('saves the hash of the code before emailing it', async () => {
+  it('saves the hash of the code before emailing it, with the time actually left', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
     vi.mocked(tfaService.claimEmailCode).mockResolvedValue({ status: 'ok', expiresAt: new Date(Date.now() + 2 * 60_000 - 1000) })
     const reply = fakeReply()
     await tfa.sendEmailCode(app, withChallenge({ language: 'fr' }), reply as never)
 
     expect(reply.status).toBe(204)
-    const [, to, , code, language] = vi.mocked(mail.sendTwoFactorCode).mock.calls[0]
+    const [, to, , code, minutesLeft, language] = vi.mocked(mail.sendTwoFactorCode).mock.calls[0]
     expect(to).toBe(emailUser.email)
+    expect(minutesLeft).toBe(2)
     expect(language).toBe('fr')
     const [, challengeId, codeHash, cooldownMs] = vi.mocked(tfaService.claimEmailCode).mock.calls[0]
     expect(challengeId).toBe(challenge.id)

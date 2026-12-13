@@ -635,7 +635,7 @@ const fr = {
         totpHint: "Saisissez le code à 6 chiffres affiché par votre application d'authentification.",
         emailIdle: "Nous vous enverrons un code à 6 chiffres par e-mail.",
         emailSending: "Envoi d'un code à votre adresse e-mail...",
-        emailSent: "Nous vous avons envoyé un code à 6 chiffres par e-mail. Il expire dans 10 minutes.",
+        emailSent: "Nous vous avons envoyé un code à 6 chiffres par e-mail. L'e-mail indique combien de temps il reste valable.",
         codeLabel: "Code de vérification",
         submit: "Vérifier",
         sendCode: "M'envoyer un code",

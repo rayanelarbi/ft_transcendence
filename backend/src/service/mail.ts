@@ -315,7 +315,7 @@ export async function sendAccountDeletedEmail(app: FastifyInstance, to: string, 
 
 const twoFactorCodeTexts: Record<Language, {
     subject: string; preheader: string; title: string;
-    hello: (username: string) => string; intro: string; expiry: string; ignore: string;
+    hello: (username: string) => string; intro: string; expiry: (minutes: number) => string; ignore: string;
 }> = {
     en: {
         subject: 'Your Peerly sign-in code',
@@ -323,7 +323,7 @@ const twoFactorCodeTexts: Record<Language, {
         title: 'Your sign-in code',
         hello: (username) => `Hi ${username},`,
         intro: 'Enter this code on Peerly to finish signing in:',
-        expiry: 'This code works once and expires in 10 minutes. Never share it with anyone.',
+        expiry: (minutes) => `This code works once and expires in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}. Never share it with anyone.`,
         ignore: "If you aren't signing in, someone knows your password: change it in your settings.",
     },
     fr: {
@@ -332,7 +332,7 @@ const twoFactorCodeTexts: Record<Language, {
         title: 'Votre code de connexion',
         hello: (username) => `Bonjour ${username},`,
         intro: 'Saisissez ce code sur Peerly pour terminer la connexion :',
-        expiry: "Ce code ne fonctionne qu'une fois et expire dans 10 minutes. Ne le communiquez à personne.",
+        expiry: (minutes) => `Ce code ne fonctionne qu'une fois et expire dans ${minutes} minute${minutes === 1 ? '' : 's'}. Ne le communiquez à personne.`,
         ignore: "Si ce n'est pas vous qui vous connectez, quelqu'un connaît votre mot de passe : changez-le dans vos paramètres.",
     },
     es: {
@@ -341,12 +341,12 @@ const twoFactorCodeTexts: Record<Language, {
         title: 'Tu código de inicio de sesión',
         hello: (username) => `Hola ${username}:`,
         intro: 'Introduce este código en Peerly para terminar de iniciar sesión:',
-        expiry: 'Este código funciona una sola vez y caduca en 10 minutos. No lo compartas con nadie.',
+        expiry: (minutes) => `Este código funciona una sola vez y caduca en ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}. No lo compartas con nadie.`,
         ignore: 'Si no eres tú quien inicia sesión, alguien conoce tu contraseña: cámbiala en tus ajustes.',
     },
 };
 
-export async function sendTwoFactorCode(app: FastifyInstance, to: string, username: string, code: string, language: Language = 'en') {
+export async function sendTwoFactorCode(app: FastifyInstance, to: string, username: string, code: string, minutesLeft: number, language: Language = 'en') {
     const t = twoFactorCodeTexts[language] ?? twoFactorCodeTexts.en;
     await send(app, to, {
         language,
@@ -355,7 +355,7 @@ export async function sendTwoFactorCode(app: FastifyInstance, to: string, userna
         title: t.title,
         paragraphs: [t.hello(username), t.intro],
         code,
-        notes: [t.expiry, t.ignore],
+        notes: [t.expiry(minutesLeft), t.ignore],
     });
 }
 

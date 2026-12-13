@@ -77,7 +77,10 @@ export async function sendEmailCode(app: FastifyInstance, req: FastifyRequest<tf
             return rep.code(429).send({message: tfaForms.TwoFactorMessages.EMAIL_LIMIT, limitReached: true});
         if(claim.status === 'cooldown')
             return rep.code(429).send({message: tfaForms.TwoFactorMessages.EMAIL_COOLDOWN});
-        await sendTwoFactorCode(app, user.email, user.username, code, req.body?.language);
+
+        // The code works as long as the sign-in, which started with the password
+        const minutesLeft = Math.max(1, Math.ceil((claim.expiresAt.getTime() - Date.now()) / 60_000));
+        await sendTwoFactorCode(app, user.email, user.username, code, minutesLeft, req.body?.language);
         return rep.code(204).send(null);
     }
     catch(error: unknown){
