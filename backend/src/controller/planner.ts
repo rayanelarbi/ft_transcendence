@@ -120,7 +120,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
             status: task.status,
             desc: task.description,
             plannerId: task.plannerId, 
-            position: task.position ? task.position :-1, 
+            position: task.position ?? -1,
             column: task.column ? task.column : "none",
             dueDate: task.dueDate
         });

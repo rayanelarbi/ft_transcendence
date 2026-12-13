@@ -27,6 +27,11 @@ const es = {
       tooManyRequests: 'Demasiados intentos. Vuelve a intentarlo en unos minutos.',
     },
     errors: {
+      notFound: {
+        title: 'Página no encontrada',
+        description: 'Comprueba la dirección o vuelve al inicio.',
+        action: 'Volver al inicio',
+      },
       unauthorized: {
         title: 'Autenticación necesaria',
         description: 'Tu sesión ha caducado o no has iniciado sesión. Vuelve a conectarte para continuar.',

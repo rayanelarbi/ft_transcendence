@@ -5,7 +5,7 @@ import AuthFormPane from '../components/authFormPane'
 import BrandPane from '../components/brandPane'
 import IntraAuthButton from '../components/IntraAuthButton'
 import LabelInput from '../components/labelInput'
-import { AuthApiError, registerApi } from '../api/auth'
+import { registerApi } from '../api/auth'
 import { validateNewPassword } from '../utils/passwordRules'
 
 type ValidationMessageKey =
@@ -61,13 +61,15 @@ function Register() {
 
 		setIsSubmitting(true);
 		try {
-			await registerApi(username.trim(), email.trim(), password)
+			const result = await registerApi(username.trim(), email.trim(), password)
+			if (result === 'user_exists') {
+				setFormError('auth.errors.userExists')
+				return
+			}
 			// No session yet: the account is activated from the confirmation email
 			navigate('/check-email', { state: { email: email.trim() } })
-		} catch (error) {
-			setFormError(error instanceof AuthApiError && error.status === 409
-				? 'auth.errors.userExists'
-				: 'status.genericError');
+		} catch {
+			setFormError('status.genericError');
 		} finally {
 			setIsSubmitting(false);
 		}

@@ -10,6 +10,7 @@ import SetPassword from '../pages/setPassword.tsx'
 import Legal from '../pages/legal.tsx'
 import HomePage from '../pages/homePage.tsx'
 import UnauthorizedPage from '../pages/UnauthorizedPage.tsx'
+import NotFoundPage from '../pages/NotFoundPage.tsx'
 import Chat from '../pages/chat.tsx'
 import Friends from "../pages/friends.tsx";
 import Planner from "../pages/planner.tsx";
@@ -207,5 +208,9 @@ export const router = createBrowserRouter([
 	{
 		path: '/401',
 		element: <UnauthorizedPage/>
-	}
+	},
+	{
+		path: '*',
+		element: <NotFoundPage/>
+	},
 ])
