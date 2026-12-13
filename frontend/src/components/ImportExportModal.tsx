@@ -91,7 +91,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
           setFriends(response.friends)
         }
       } catch {
-        alert(t('ImportExport.errors.loadFriends'))
+        alert(t('importExport.errors.loadFriends'))
       } finally {
         if (!cancelled) {
           setFriendsLoading(false)
@@ -119,19 +119,19 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
   function getTitle() {
     switch (action) {
       case 'import':
-        return t('ImportExport.title.import')
+        return t('importExport.title.import')
 
       case 'export':
-        return t('ImportExport.title.export')
+        return t('importExport.title.export')
 
       case 'send':
-        return t('ImportExport.title.send')
+        return t('importExport.title.send')
 
       case 'invite':
-        return t('ImportExport.title.invite')
+        return t('importExport.title.invite')
 
       default:
-        return t('ImportExport.title.default')
+        return t('importExport.title.default')
     }
   }
 
@@ -198,7 +198,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
     if (!selectedList || isImporting) return
 
     if (!recipientUsername.trim()) {
-      setImportError(t('ImportExport.errors.recipientRequired'))
+      setImportError(t('importExport.errors.recipientRequired'))
 
       return
     }
@@ -228,16 +228,16 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
 
       const result = await response.json()
       if (response.status === 200 && result?.status === 'recipient_not_found') {
-        setImportError(t('ImportExport.errors.recipientNotFound'))
+        setImportError(t('importExport.errors.recipientNotFound'))
         return
       }
       setImportError(
         !response.ok && typeof result?.message === 'string'
           ? result.message
-          : t('ImportExport.errors.sendFailed'),
+          : t('importExport.errors.sendFailed'),
       )
     } catch {
-      setImportError(t('ImportExport.errors.sendFailed'))
+      setImportError(t('importExport.errors.sendFailed'))
     } finally {
       setIsImporting(false)
     }
@@ -253,7 +253,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
         files.map(async (file): Promise<ImportEntry> => {
           const extension = file.name.split('.').pop()?.toLowerCase()
           if (extension !== 'json' && extension !== 'csv') {
-            return { file, error: 'ImportExport.errors.unsupportedFormat' }
+            return { file, error: 'importExport.errors.unsupportedFormat' }
           }
           try {
             const content = await file.text()
@@ -263,7 +263,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                 : parsePeerlyPlannerCSV(content, file.name)
             return { file, planner }
           } catch {
-            return { file, error: 'ImportExport.errors.readFailed' }
+            return { file, error: 'importExport.errors.readFailed' }
           }
         }),
       )
@@ -296,7 +296,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
     if (!selectedList || isImporting) return
 
     if (!recipientUsername.trim()) {
-      setImportError(t('ImportExport.errors.usernameRequired'))
+      setImportError(t('importExport.errors.usernameRequired'))
 
       return
     }
@@ -318,25 +318,25 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
       })
 
       if (response.status === 404) {
-        alert(t('ImportExport.errors.inviteNotFound'))
+        alert(t('importExport.errors.inviteNotFound'))
         return
       }
 
       if (response.status === 403) {
-        alert(t('ImportExport.errors.inviteForbidden'))
+        alert(t('importExport.errors.inviteForbidden'))
         return
       }
 
       if (!response.ok) {
-        alert(t('ImportExport.errors.inviteFailed'))
+        alert(t('importExport.errors.inviteFailed'))
         return
       }
 
       onClose()
     } catch (error) {
-      alert(t('ImportExport.errors.inviteFailed'))
+      alert(t('importExport.errors.inviteFailed'))
 
-      setImportError(error instanceof Error ? error.message : t('ImportExport.errors.inviteFailed'))
+      setImportError(error instanceof Error ? error.message : t('importExport.errors.inviteFailed'))
     } finally {
       setIsImporting(false)
     }
@@ -366,7 +366,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
             onClick={onClose}
             disabled={isImporting}
             className="btn btn-ghost btn-sm btn-circle"
-            aria-label={t('ImportExport.common.close')}
+            aria-label={t('importExport.common.close')}
           >
             <X size={20} />
           </button>
@@ -378,7 +378,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-base-300 p-4 text-center focus-within:border-primary hover:border-primary">
               <FileUp size={28} aria-hidden="true" />
               <span className="font-semibold">{t('planner.bulk.chooseFiles')}</span>
-              <span className="text-sm opacity-60">{t('ImportExport.import.fileTypes')}</span>
+              <span className="text-sm opacity-60">{t('importExport.import.fileTypes')}</span>
               <input
                 type="file"
                 name="plannerFiles"
@@ -427,7 +427,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
               >
                 {t(
                   isImporting
-                    ? 'ImportExport.import.importing'
+                    ? 'importExport.import.importing'
                     : importResult?.failed
                       ? 'planner.bulk.retry'
                       : 'planner.bulk.importFiles',
@@ -441,7 +441,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <label htmlFor={recipientInputId} className="font-semibold text-sm">
-                {t('ImportExport.send.recipientUsername')}
+                {t('importExport.send.recipientUsername')}
               </label>
 
               <div className="relative">
@@ -452,7 +452,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                   name="recipientUsername"
                   type="text"
                   className="input input-bordered w-full pl-10"
-                  placeholder={t('ImportExport.send.searchPlaceholder')}
+                  placeholder={t('importExport.send.searchPlaceholder')}
                   value={recipientUsername}
                   onChange={(e) => {
                     setRecipientUsername(e.target.value)
@@ -469,7 +469,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                     <div className="flex justify-center p-4">
                       <span
                         className="loading loading-spinner loading-md text-primary"
-                        aria-label={t('ImportExport.send.loadingFriends')}
+                        aria-label={t('importExport.send.loadingFriends')}
                       />
                     </div>
                   ) : filteredFriends.length > 0 ? (
@@ -495,7 +495,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                     ))
                   ) : (
                     <div className="p-3 text-sm opacity-60">
-                      {t('ImportExport.send.noFriendFound')}
+                      {t('importExport.send.noFriendFound')}
                     </div>
                   )}
                 </div>
@@ -505,7 +505,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                 <p className="text-sm text-success flex items-center gap-2">
                   <Check size={16} />
 
-                  {t('ImportExport.send.friendSelected', {
+                  {t('importExport.send.friendSelected', {
                     username: recipientUsername,
                   })}
                 </p>
@@ -520,7 +520,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
 
             {action === 'send' && (
               <div className="flex flex-col gap-3">
-                <p className="font-semibold text-sm">{t('ImportExport.send.copyMode')}</p>
+                <p className="font-semibold text-sm">{t('importExport.send.copyMode')}</p>
 
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
@@ -532,10 +532,10 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                   />
 
                   <div>
-                    <p className="font-semibold">{t('ImportExport.send.deepCopy')}</p>
+                    <p className="font-semibold">{t('importExport.send.deepCopy')}</p>
 
                     <p className="text-xs opacity-60">
-                      {t('ImportExport.send.deepCopyDescription')}
+                      {t('importExport.send.deepCopyDescription')}
                     </p>
                   </div>
                 </label>
@@ -550,10 +550,10 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                   />
 
                   <div>
-                    <p className="font-semibold">{t('ImportExport.send.freshCopy')}</p>
+                    <p className="font-semibold">{t('importExport.send.freshCopy')}</p>
 
                     <p className="text-xs opacity-60">
-                      {t('ImportExport.send.freshCopyDescription')}
+                      {t('importExport.send.freshCopyDescription')}
                     </p>
                   </div>
                 </label>
@@ -567,16 +567,16 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
             <p className="text-sm opacity-70">
               {t(
                 action === 'export'
-                  ? 'ImportExport.planner.selectExport'
+                  ? 'importExport.planner.selectExport'
                   : action === 'send'
-                    ? 'ImportExport.planner.selectSend'
-                    : 'ImportExport.planner.selectInvite',
+                    ? 'importExport.planner.selectSend'
+                    : 'importExport.planner.selectInvite',
               )}
             </p>
 
             {action === 'export' && (
               <div className="flex flex-col gap-2">
-                <p className="font-semibold text-sm">{t('ImportExport.export.format')}</p>
+                <p className="font-semibold text-sm">{t('importExport.export.format')}</p>
 
                 <div className="grid grid-cols-2 gap-2">
                   {(['json', 'txt', 'csv', 'pdf'] as ExportFormat[]).map((format) => (
@@ -598,7 +598,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
             )}
 
             {lists.length === 0 ? (
-              <p className="text-center opacity-60 py-6">{t('ImportExport.planner.empty')}</p>
+              <p className="text-center opacity-60 py-6">{t('importExport.planner.empty')}</p>
             ) : (
               <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto">
                 {lists.map((list) => (
@@ -618,7 +618,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                       <span className="font-semibold truncate">{list.title}</span>
 
                       <span className="text-xs opacity-60">
-                        {t(`ImportExport.plannerTypes.${list.type}`, {
+                        {t(`importExport.plannerTypes.${list.type}`, {
                           defaultValue: list.type,
                         })}
                       </span>
@@ -649,7 +649,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                   <>
                     <Download size={18} />
 
-                    {t('ImportExport.export.download', {
+                    {t('importExport.export.download', {
                       format: exportFormat.toUpperCase(),
                     })}
                   </>
@@ -658,16 +658,16 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                     <Send size={18} />
 
                     {isImporting
-                      ? t('ImportExport.send.sending')
-                      : t('ImportExport.send.sendPlanner')}
+                      ? t('importExport.send.sending')
+                      : t('importExport.send.sendPlanner')}
                   </>
                 ) : (
                   <>
                     <UserPlus size={18} />
 
                     {isImporting
-                      ? t('ImportExport.invite.inviting')
-                      : t('ImportExport.invite.inviteToList')}
+                      ? t('importExport.invite.inviting')
+                      : t('importExport.invite.inviteToList')}
                   </>
                 )}
               </button>
@@ -675,7 +675,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
 
             {selectedList && (
               <p className="text-sm opacity-70">
-                {t('ImportExport.planner.selected')}: <strong>{selectedList.title}</strong>
+                {t('importExport.planner.selected')}: <strong>{selectedList.title}</strong>
               </p>
             )}
           </div>

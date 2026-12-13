@@ -119,7 +119,7 @@ function PlannerBulkActions({ lists, onCompleted }: Props) {
               disabled={busy}
               onClick={() => dialog.current?.close()}
             >
-              {t('ImportExport.common.close')}
+              {t('importExport.common.close')}
             </button>
             {targets.length > 0 && (
               <button

@@ -4,7 +4,6 @@ const en = {
       selectorLabel: 'Choose a language',
     },
     brand: {
-      iconAlt: 'Peerly pear logo',
       illustrationAlt: 'Peerly pear mascot',
       tagline: 'Collaborative platform · 42 students',
     },
@@ -24,7 +23,6 @@ const en = {
     },
     status: {
       loading: 'Please wait...',
-      mockSuccess: 'Form validated. The payload was logged to the console.',
       genericError: 'Something went wrong. Please try again.',
       tooManyRequests: 'Too many attempts. Please try again in a few minutes.',
     },
@@ -55,7 +53,6 @@ const en = {
       },
       login: {
         title: 'Welcome back',
-        welcome: 'Sign in to meet your peers.',
         emailLabel: 'Email address',
         emailPlaceholder: 'login@student.42nice.fr',
         passwordLabel: 'Password',
@@ -68,8 +65,6 @@ const en = {
         register: 'Create an account',
         sloganLine1: 'From peer',
         sloganLine2: 'to pe<accent>a</accent>r<accent>.</accent>',
-        sloganLine3: 'TO PE<accent>A</accent>R<accent>.</accent>',
-        description: 'Meet, share and grow with your peers.',
       },
       forgot: {
         title: 'Forgot your password?',
@@ -140,7 +135,6 @@ const en = {
       },
       register: {
         title: 'Sign up',
-        welcome: 'Welcome, my little pear',
         usernameLabel: 'Username',
         usernamePlaceholder: 'Login',
         emailLabel: 'Email address',
@@ -176,7 +170,6 @@ const en = {
         settings: 'Settings',
         logout: 'Sign out',
         more: 'More',
-        comingSoon: 'Coming soon',
         admin: 'Admin',
       },
       profile: {
@@ -351,7 +344,6 @@ const en = {
         login42: '42 login',
         id42: '42 ID',
         email: 'Email address',
-        username: 'Peerly username',
         authentication: 'Authentication method',
         accountStatus: 'Account status',
         campus: 'Campus',
@@ -373,7 +365,6 @@ const en = {
         usernameLabel: 'Peerly username',
         usernameHint: '3 to 30 characters: letters, numbers, underscores and hyphens.',
         save: 'Save changes',
-        saving: 'Saving...',
         cancel: 'Cancel',
         success: 'Your username has been updated.',
         errors: {
@@ -386,7 +377,6 @@ const en = {
       avatar: {
         change: 'Change profile picture (PNG, JPEG or WebP, maximum 2 MB)',
         remove: 'Use default avatar',
-        removing: 'Removing...',
         uploadSuccess: 'Your profile picture has been updated.',
         removeSuccess: 'The default Peerly avatar has been restored.',
         errors: {
@@ -410,7 +400,6 @@ const en = {
       unreadCount: '{{count}} unread',
       selectPrompt: 'Select a conversation or start a new one.',
       back: 'Back to conversations',
-      group: 'Group',
       membersCount: '{{count}} members',
       viewProfile: 'View the profile of {{name}}',
       online: 'Online',
@@ -921,7 +910,6 @@ const en = {
       todoList: 'To-Do List',
       kanban: 'Kanban',
       weeklyPlanner: 'Weekly Planner',
-      personalized: 'Personalized',
       sortAZ: 'Sort A to Z',
       sortZA: 'Sort Z to A',
       resetFilters: 'Reset filters',
@@ -936,7 +924,6 @@ const en = {
       renameList: 'Rename list',
       invite: 'Invite',
       infos: 'Permissions',
-      username: 'Username...',
       writeTasks: 'Write tasks',
       toDo: 'To Do',
       inProgress: 'In Progress',
@@ -945,7 +932,6 @@ const en = {
       emptyTasks: 'Empty task list',
       delete: 'Delete',
       update: 'Edit',
-      about: 'About',
       close: 'Close',
     },
     adminPage: {
@@ -957,7 +943,6 @@ const en = {
       subtitle: 'Manage Peerly accounts and their permissions.',
       searchLabel: 'Search users',
       searchPlaceholder: 'Username, email or 42 login',
-      loading: 'Loading users…',
       loadError: 'The users could not be loaded.',
       retry: 'Retry',
       empty: 'No user matches this search.',
@@ -1018,7 +1003,7 @@ const en = {
         save: 'Save',
       },
     },
-    plannerPDF: {
+    plannerPdf: {
       common: {
         appName: 'Peerly',
         page: 'Page',
@@ -1047,7 +1032,7 @@ const en = {
         sunday: 'Sunday',
       },
     },
-    ImportExport: {
+    importExport: {
       title: {
         import: 'Import Planner',
         export: 'Export Planner',
@@ -1059,19 +1044,8 @@ const en = {
         close: 'Close',
       },
       import: {
-        description: 'Select a JSON or CSV file containing a planner you want to import.',
-        chooseFile: 'Choose a file',
         fileTypes: 'Peerly JSON or CSV file',
-        selected: 'Selected file',
-        validPlanner: 'Valid Peerly planner',
-        title: 'Title',
-        type: 'Type',
-        author: 'Author',
-        tasks: 'Tasks',
-        copyMode: 'Copy mode',
-        backup: 'Backup',
         importing: 'Importing...',
-        importPlanner: 'Import planner',
       },
       send: {
         recipientUsername: 'Recipient username',
@@ -1107,10 +1081,6 @@ const en = {
         Kanban: 'Kanban Board',
         Weekly: 'Weekly Planner',
       },
-      copyModes: {
-        exact: 'Deep Copy',
-        fresh: 'Fresh Copy',
-      },
       errors: {
         loadFriends: 'Could not load friends.',
         recipientRequired: 'Please enter a recipient username.',
@@ -1119,7 +1089,6 @@ const en = {
         sendFailed: 'Could not send planner.',
         unsupportedFormat: 'Unsupported file format. Please select a JSON or CSV file.',
         readFailed: 'Could not read this file.',
-        importFailed: 'Import failed.',
         inviteNotFound: "List or user doesn't seem to exist.",
         inviteForbidden: "You don't have permission to invite someone to this list.",
         inviteFailed: 'Could not invite user. Please try again.',

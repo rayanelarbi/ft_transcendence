@@ -34,13 +34,13 @@ function formatDate(value: string): string {
 
 function getDays(t: (key: string) => string) {
   return [
-    t('plannerPDF.weekly.monday'),
-    t('plannerPDF.weekly.tuesday'),
-    t('plannerPDF.weekly.wednesday'),
-    t('plannerPDF.weekly.thursday'),
-    t('plannerPDF.weekly.friday'),
-    t('plannerPDF.weekly.saturday'),
-    t('plannerPDF.weekly.sunday'),
+    t('plannerPdf.weekly.monday'),
+    t('plannerPdf.weekly.tuesday'),
+    t('plannerPdf.weekly.wednesday'),
+    t('plannerPdf.weekly.thursday'),
+    t('plannerPdf.weekly.friday'),
+    t('plannerPdf.weekly.saturday'),
+    t('plannerPdf.weekly.sunday'),
   ]
 }
 
@@ -86,7 +86,7 @@ function addFooter(doc: jsPDF, t: (key: string) => string) {
     doc.setTextColor(...COLORS.muted)
 
     doc.text(
-      `${t('plannerPDF.common.appName')} | ${t('plannerPDF.common.page')} ${i}/${pageCount}`,
+      `${t('plannerPdf.common.appName')} | ${t('plannerPdf.common.page')} ${i}/${pageCount}`,
       width - 14,
       height - 7,
       { align: 'right' },
@@ -95,7 +95,7 @@ function addFooter(doc: jsPDF, t: (key: string) => string) {
 }
 
 function generateTodoPDF(list: PlannerToExport, doc: jsPDF, t: (key: string) => string) {
-  addHeader(doc, list.title, t('plannerPDF.todo.documentType'))
+  addHeader(doc, list.title, t('plannerPdf.todo.documentType'))
 
   const tasks = [...list.fullTasks].sort((a, b) => a.position - b.position)
 
@@ -120,9 +120,9 @@ function generateTodoPDF(list: PlannerToExport, doc: jsPDF, t: (key: string) => 
     head: [
       [
         '',
-        t('plannerPDF.todo.taskColumn'),
-        t('plannerPDF.todo.dateColumn'),
-        t('plannerPDF.todo.notesColumn'),
+        t('plannerPdf.todo.taskColumn'),
+        t('plannerPdf.todo.dateColumn'),
+        t('plannerPdf.todo.notesColumn'),
       ],
     ],
 
@@ -208,7 +208,7 @@ function generateTodoPDF(list: PlannerToExport, doc: jsPDF, t: (key: string) => 
     doc.setFontSize(11)
     doc.setTextColor(...COLORS.muted)
 
-    doc.text(t('plannerPDF.todo.emptyState'), 15, 48)
+    doc.text(t('plannerPdf.todo.emptyState'), 15, 48)
   }
 }
 
@@ -219,15 +219,15 @@ function generateKanbanPDF(list: PlannerToExport, doc: jsPDF, t: (key: string) =
   const columns = [
     {
       id: 'todo',
-      title: t('plannerPDF.kanban.todoColumn'),
+      title: t('plannerPdf.kanban.todoColumn'),
     },
     {
       id: 'progress',
-      title: t('plannerPDF.kanban.progressColumn'),
+      title: t('plannerPdf.kanban.progressColumn'),
     },
     {
       id: 'done',
-      title: t('plannerPDF.kanban.doneColumn'),
+      title: t('plannerPdf.kanban.doneColumn'),
     },
   ] as const
 
@@ -260,7 +260,7 @@ function generateKanbanPDF(list: PlannerToExport, doc: jsPDF, t: (key: string) =
       doc.addPage('a4', 'landscape')
     }
 
-    addHeader(doc, list.title, t('plannerPDF.kanban.documentType'))
+    addHeader(doc, list.title, t('plannerPdf.kanban.documentType'))
 
     columnTasks.forEach((column, index) => {
       const x = margin + index * (columnWidth + gap)
@@ -365,7 +365,7 @@ function generateWeeklyPDF(list: PlannerToExport, doc: jsPDF, t: (key: string) =
       doc.addPage('a4', 'landscape')
     }
 
-    addHeader(doc, list.title, t('plannerPDF.weekly.documentType'))
+    addHeader(doc, list.title, t('plannerPdf.weekly.documentType'))
 
     const top = 37
     const headerHeight = 11

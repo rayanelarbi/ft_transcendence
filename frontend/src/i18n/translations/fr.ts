@@ -4,7 +4,6 @@ const fr = {
       selectorLabel: 'Choisir une langue',
     },
     brand: {
-      iconAlt: 'Logo poire de Peerly',
       illustrationAlt: 'Mascotte poire de Peerly',
       tagline: 'Plateforme collaborative · Étudiants 42',
     },
@@ -24,7 +23,6 @@ const fr = {
     },
     status: {
       loading: 'Veuillez patienter...',
-      mockSuccess: 'Formulaire validé. Les données ont été affichées dans la console.',
       genericError: 'Une erreur est survenue. Veuillez réessayer.',
       tooManyRequests: 'Trop de tentatives. Réessayez dans quelques minutes.',
     },
@@ -54,7 +52,6 @@ const fr = {
       },
       login: {
         title: 'Content de te revoir',
-        welcome: 'Connecte-toi pour retrouver tes pairs.',
         emailLabel: 'Adresse e-mail',
         emailPlaceholder: 'login@student.42nice.fr',
         passwordLabel: 'Mot de passe',
@@ -67,8 +64,6 @@ const fr = {
         register: 'Créer un compte',
         sloganLine1: 'De pair',
         sloganLine2: 'à po<accent>i</accent>re<accent>.</accent>',
-        sloganLine3: 'À PO<accent>I</accent>RE<accent>.</accent>',
-        description: 'Rencontrez, partagez et évoluez avec vos pairs.',
       },
       forgot: {
         title: 'Mot\u00a0de\u00a0passe oublié\u00a0?',
@@ -142,7 +137,6 @@ const fr = {
       },
       register: {
         title: 'Inscription',
-        welcome: 'Bienvenue, petite poire',
         usernameLabel: 'Nom d’utilisateur',
         usernamePlaceholder: 'Login',
         emailLabel: 'Adresse e-mail',
@@ -178,7 +172,6 @@ const fr = {
         settings: 'Paramètres',
         logout: 'Se déconnecter',
         more: 'Plus',
-        comingSoon: 'Bientôt disponible',
         admin: 'Admin',
       },
       profile: {
@@ -353,7 +346,6 @@ const fr = {
         login42: 'Login 42',
         id42: 'Identifiant 42',
         email: 'Adresse e-mail',
-        username: 'Nom d’utilisateur Peerly',
         authentication: 'Méthode de connexion',
         accountStatus: 'Statut du compte',
         campus: 'Campus',
@@ -375,7 +367,6 @@ const fr = {
         usernameLabel: 'Nom d’utilisateur Peerly',
         usernameHint: '3 à 30 caractères : lettres, chiffres, tirets bas et tirets.',
         save: 'Enregistrer',
-        saving: 'Enregistrement...',
         cancel: 'Annuler',
         success: 'Ton nom d’utilisateur a été mis à jour.',
         errors: {
@@ -388,7 +379,6 @@ const fr = {
       avatar: {
         change: 'Modifier la photo de profil (PNG, JPEG ou WebP, 2 Mo maximum)',
         remove: 'Utiliser l’avatar par défaut',
-        removing: 'Suppression...',
         uploadSuccess: 'Ta photo de profil a été mise à jour.',
         removeSuccess: 'L’avatar Peerly par défaut a été restauré.',
         errors: {
@@ -412,7 +402,6 @@ const fr = {
       unreadCount: '{{count}} non lu(s)',
       selectPrompt: 'Choisis une conversation ou commence-en une nouvelle.',
       back: 'Retour aux conversations',
-      group: 'Groupe',
       membersCount: '{{count}} membres',
       viewProfile: 'Voir le profil de {{name}}',
       online: 'En ligne',
@@ -930,7 +919,6 @@ const fr = {
       todoList: 'Liste de tâches',
       kanban: 'Kanban',
       weeklyPlanner: 'Planning hebdomadaire',
-      personalized: 'Personnalisé',
       sortAZ: 'De A à Z',
       sortZA: 'De Z à A',
       resetFilters: 'Réinitialiser les filtres',
@@ -945,7 +933,6 @@ const fr = {
       renameList: 'Renommer la liste',
       invite: 'Inviter',
       infos: 'Permissions',
-      username: "Nom d'utilisateur...",
       writeTasks: 'Écrire des tâches',
       toDo: 'À faire',
       inProgress: 'En cours',
@@ -954,7 +941,6 @@ const fr = {
       emptyTasks: 'Liste de tâches vide',
       delete: 'Supprimer',
       update: 'Modifier',
-      about: 'À propos',
       close: 'Fermer',
     },
     adminPage: {
@@ -967,7 +953,6 @@ const fr = {
       subtitle: 'Gère les comptes Peerly et leurs permissions.',
       searchLabel: 'Rechercher des utilisateurs',
       searchPlaceholder: "Nom d'utilisateur, e-mail ou login 42",
-      loading: 'Chargement des utilisateurs…',
       loadError: "Les utilisateurs n'ont pas pu être chargés.",
       retry: 'Réessayer',
       empty: 'Aucun utilisateur ne correspond à cette recherche.',
@@ -1028,7 +1013,7 @@ const fr = {
         save: 'Enregistrer',
       },
     },
-    plannerPDF: {
+    plannerPdf: {
       common: {
         appName: 'Peerly',
         page: 'Page',
@@ -1057,7 +1042,7 @@ const fr = {
         sunday: 'Dimanche',
       },
     },
-    ImportExport: {
+    importExport: {
       title: {
         import: 'Importer un planner',
         export: 'Exporter un planner',
@@ -1069,20 +1054,8 @@ const fr = {
         close: 'Fermer',
       },
       import: {
-        description:
-          'Sélectionnez un fichier JSON ou CSV contenant un planner que vous souhaitez importer.',
-        chooseFile: 'Choisir un fichier',
         fileTypes: 'Fichier Peerly JSON ou CSV',
-        selected: 'Fichier sélectionné',
-        validPlanner: 'Planner Peerly valide',
-        title: 'Titre',
-        type: 'Type',
-        author: 'Auteur',
-        tasks: 'Tâches',
-        copyMode: 'Mode de copie',
-        backup: 'Sauvegarde',
         importing: 'Importation en cours...',
-        importPlanner: 'Importer le planner',
       },
       send: {
         recipientUsername: "Nom d'utilisateur du destinataire",
@@ -1121,10 +1094,6 @@ const fr = {
         Kanban: 'Tableau Kanban',
         Weekly: 'Planning hebdomadaire',
       },
-      copyModes: {
-        exact: 'Copie complète',
-        fresh: 'Nouvelle copie',
-      },
       errors: {
         loadFriends: 'Impossible de charger les amis.',
         recipientRequired: "Veuillez saisir le nom d'utilisateur du destinataire.",
@@ -1134,7 +1103,6 @@ const fr = {
         unsupportedFormat:
           'Format de fichier non pris en charge. Veuillez sélectionner un fichier JSON ou CSV.',
         readFailed: 'Impossible de lire ce fichier.',
-        importFailed: "Échec de l'importation.",
         inviteNotFound: "La liste ou l'utilisateur semble ne pas exister.",
         inviteForbidden: "Vous n'avez pas la permission d'inviter quelqu'un dans cette liste.",
         inviteFailed: "Impossible d'envoyer l'invitation. Veuillez réessayer.",
