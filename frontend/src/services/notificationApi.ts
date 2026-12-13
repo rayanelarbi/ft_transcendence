@@ -68,24 +68,17 @@ type NotificationListResponse = {
 }
 
 export function getNotifications(signal?: AbortSignal) {
-  return apiRequest<NotificationListResponse>(
-    '/notifications?page=1&limit=20',
-    { signal },
-  )
+  return apiRequest<NotificationListResponse>('/notifications?page=1&limit=20', { signal })
 }
 
 export function getUnreadNotificationCount(signal?: AbortSignal) {
-  return apiRequest<{ unreadCount: number }>(
-    '/notifications/unread-count',
-    { signal },
-  )
+  return apiRequest<{ unreadCount: number }>('/notifications/unread-count', { signal })
 }
 
 export function markNotificationRead(notificationId: number) {
-  return apiRequest<{ notification: NotificationItem }>(
-    `/notifications/${notificationId}/read`,
-    { method: 'PATCH' },
-  )
+  return apiRequest<{ notification: NotificationItem }>(`/notifications/${notificationId}/read`, {
+    method: 'PATCH',
+  })
 }
 
 export function markAllNotificationsRead() {

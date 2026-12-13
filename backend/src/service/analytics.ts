@@ -29,18 +29,18 @@ export async function recordActivity(
 
     // the addition is done by Postgres in one UPDATE, which locks the row:
     // 2 requests at the same time wait for each other and no +1 is lost
-    const plan = app.prisma.sql.public.UserDailyActivity
-      .update((row, fns) => ({
-        [counter]: fns.raw`GREATEST(${row[counter]} + ${param(delta, { codecId: 'pg/int4@1' })}, 0)`
-          .returns('pg/int4@1'),
-      }))
+    const plan = app.prisma.sql.public.UserDailyActivity.update((row, fns) => ({
+      [counter]:
+        fns.raw`GREATEST(${row[counter]} + ${param(delta, { codecId: 'pg/int4@1' })}, 0)`.returns(
+          'pg/int4@1',
+        ),
+    }))
       .where((row, fns) => fns.and(fns.eq(row.userId, userId), fns.eq(row.day, day)))
       .build()
     await app.prisma.runtime().execute(plan)
 
     notifyAnalyticsChanged(app, userId)
-  }
-  catch (err) {
+  } catch (err) {
     // stats should never break the login or the planner
     app.log.warn({ err, userId }, 'recordActivity failed')
   }

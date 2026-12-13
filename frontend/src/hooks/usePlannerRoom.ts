@@ -11,7 +11,7 @@ type PlannerRoomHandlers = {
   onChanged: () => void
   // The open list was deleted
   onRemoved: () => void
-  // The list was shard to someon: 
+  // The list was shard to someon:
   onInvited: () => void
 }
 
@@ -20,11 +20,16 @@ type PlannerRoomHandlers = {
  * else has it open, each once, the current user included.
  */
 export function usePlannerRoom(listId: number | null, handlers: PlannerRoomHandlers) {
-  const [socket] = useState(() => new PlannerSocket({
-    url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/planner/ws`,
-    refreshSession,
-  }))
-  const [presence, setPresence] = useState<{ listId: number; viewers: PlannerViewer[] } | null>(null)
+  const [socket] = useState(
+    () =>
+      new PlannerSocket({
+        url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/planner/ws`,
+        refreshSession,
+      }),
+  )
+  const [presence, setPresence] = useState<{ listId: number; viewers: PlannerViewer[] } | null>(
+    null,
+  )
 
   // Read by the socket listener, which is attached once
   const handlersRef = useRef(handlers)

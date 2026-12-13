@@ -50,12 +50,10 @@ function DeleteAccountForm({ username, onClose }: { username: string; onClose: (
         navigate('/login', { replace: true })
         return
       }
-      if (error instanceof AuthApiError && error.status === 403)
-        setFormError('wrongPassword')
+      if (error instanceof AuthApiError && error.status === 403) setFormError('wrongPassword')
       else if (error instanceof AuthApiError && error.status === 429)
         setFormError('tooManyAttempts')
-      else
-        setFormError('generic')
+      else setFormError('generic')
     }
   }
 
@@ -99,7 +97,9 @@ function DeleteAccountForm({ username, onClose }: { username: string; onClose: (
           {t('settingsPage.actions.cancel')}
         </button>
         <button type="submit" className="btn btn-error" disabled={isSubmitting || !canSubmit}>
-          {isSubmitting && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+          {isSubmitting && (
+            <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+          )}
           {t('settingsPage.deleteAccount.submit')}
         </button>
       </div>

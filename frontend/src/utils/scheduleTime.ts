@@ -37,7 +37,10 @@ export function weekRange(monday: Day) {
 }
 
 // The days of `days` the event covers
-export function eventDays(event: { startsAt: string; endsAt: string; allDay: boolean }, days: readonly Day[]) {
+export function eventDays(
+  event: { startsAt: string; endsAt: string; allDay: boolean },
+  days: readonly Day[],
+) {
   const first = event.allDay ? dayOf(event.startsAt) : localDay(event.startsAt)
   // The end is excluded: an event until midnight does not cover the next day
   const lastMoment = new Date(new Date(event.endsAt).getTime() - 1).toISOString()

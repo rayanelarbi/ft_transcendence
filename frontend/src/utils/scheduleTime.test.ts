@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { allDayRange, eventDays, localDay, localInstant, localTime, timedRange, weekRange } from './scheduleTime'
+import {
+  allDayRange,
+  eventDays,
+  localDay,
+  localInstant,
+  localTime,
+  timedRange,
+  weekRange,
+} from './scheduleTime'
 import { weekDays } from './week'
 
 // Written to pass in any time zone: timed events are built with localInstant
@@ -49,12 +57,20 @@ describe('eventDays', () => {
   })
 
   it('does not put an event ending at midnight on the next day', () => {
-    const event = { startsAt: localInstant('2026-12-09', '22:00'), endsAt: localInstant('2026-12-10', '00:00'), allDay: false }
+    const event = {
+      startsAt: localInstant('2026-12-09', '22:00'),
+      endsAt: localInstant('2026-12-10', '00:00'),
+      allDay: false,
+    }
     expect(eventDays(event, week)).toEqual(['2026-12-09'])
   })
 
   it('puts an event over several days on each of them', () => {
-    const event = { startsAt: localInstant('2026-12-12', '20:00'), endsAt: localInstant('2026-12-15', '08:00'), allDay: false }
+    const event = {
+      startsAt: localInstant('2026-12-12', '20:00'),
+      endsAt: localInstant('2026-12-15', '08:00'),
+      allDay: false,
+    }
     expect(eventDays(event, week)).toEqual(['2026-12-12', '2026-12-13'])
   })
 

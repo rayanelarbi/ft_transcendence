@@ -59,7 +59,13 @@ describe('toPublicUserSummary', () => {
   })
 
   it('marks a user never seen as offline', () => {
-    const summary = toPublicUserSummary({ id: 1, username: 'a', login42: null, avatar: '/a.png', lastSeenAt: null })
+    const summary = toPublicUserSummary({
+      id: 1,
+      username: 'a',
+      login42: null,
+      avatar: '/a.png',
+      lastSeenAt: null,
+    })
     expect(summary.isOnline).toBe(false)
   })
 })

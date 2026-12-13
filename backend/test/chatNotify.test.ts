@@ -33,7 +33,8 @@ describe('notifyAccountDeleted', () => {
     chatHub.add(2, grace)
     chatHub.add(3, linus)
     vi.mocked(chat.listMemberIds).mockImplementation(async (_app, conversationId) =>
-      conversationId === 10 ? [2] : [2, 3])
+      conversationId === 10 ? [2] : [2, 3],
+    )
 
     await notifyAccountDeleted(app, 7, [10, 11])
 
@@ -77,7 +78,9 @@ describe('notifyAccountDeleted', () => {
   it('ignores a socket that throws while closing', async () => {
     const { app, chatHub } = fakeApp()
     const broken = fakeSocket()
-    broken.close.mockImplementation(() => { throw new Error('closing') })
+    broken.close.mockImplementation(() => {
+      throw new Error('closing')
+    })
     const tab = fakeSocket()
     chatHub.add(7, broken)
     chatHub.add(7, tab)

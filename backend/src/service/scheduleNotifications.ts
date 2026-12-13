@@ -8,14 +8,8 @@ export async function getScheduleNotificationRecipientIds(
 ) {
   try {
     const [schedule, members] = await Promise.all([
-      app.prisma.orm.public.Schedule
-        .select('ownerId')
-        .where({ id: scheduleId })
-        .first(),
-      app.prisma.orm.public.ScheduleMember
-        .select('userId')
-        .where({ scheduleId })
-        .all(),
+      app.prisma.orm.public.Schedule.select('ownerId').where({ id: scheduleId }).first(),
+      app.prisma.orm.public.ScheduleMember.select('userId').where({ scheduleId }).all(),
     ])
 
     if (!schedule) return []
@@ -26,13 +20,9 @@ export async function getScheduleNotificationRecipientIds(
   }
 }
 
-export async function getScheduleEventNotificationContext(
-  app: FastifyInstance,
-  eventId: number,
-) {
+export async function getScheduleEventNotificationContext(app: FastifyInstance, eventId: number) {
   try {
-    const event = await app.prisma.orm.public.ScheduleEvent
-      .select('scheduleId')
+    const event = await app.prisma.orm.public.ScheduleEvent.select('scheduleId')
       .where({ id: eventId })
       .first()
 
@@ -56,8 +46,7 @@ export async function notifyScheduleParticipants(
   resourceId: number,
   recipientIds?: Iterable<number>,
 ) {
-  const recipients = recipientIds
-    ?? await getScheduleNotificationRecipientIds(app, scheduleId)
+  const recipients = recipientIds ?? (await getScheduleNotificationRecipientIds(app, scheduleId))
 
   await createNotifications(app, recipients, {
     actorId,

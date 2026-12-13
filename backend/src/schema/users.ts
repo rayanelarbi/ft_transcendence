@@ -24,11 +24,7 @@ export type PublicUserProfile = PublicUserSummary & {
 }
 
 export type UserRelationshipStatus =
-  | 'SELF'
-  | 'NONE'
-  | 'OUTGOING_PENDING'
-  | 'INCOMING_PENDING'
-  | 'FRIENDS'
+  'SELF' | 'NONE' | 'OUTGOING_PENDING' | 'INCOMING_PENDING' | 'FRIENDS'
 
 export interface GetPublicUserProfileRoute extends RouteGenericInterface {
   Params: {
@@ -89,15 +85,7 @@ export const GetPublicUserProfileSchema = {
       properties: {
         user: {
           type: 'object',
-          required: [
-            'id',
-            'username',
-            'login42',
-            'avatar',
-            'isOnline',
-            'firstName',
-            'lastName',
-          ],
+          required: ['id', 'username', 'login42', 'avatar', 'isOnline', 'firstName', 'lastName'],
           additionalProperties: false,
           properties: {
             ...PublicUserSummarySchema.properties,
@@ -112,13 +100,7 @@ export const GetPublicUserProfileSchema = {
           properties: {
             status: {
               type: 'string',
-              enum: [
-                'SELF',
-                'NONE',
-                'OUTGOING_PENDING',
-                'INCOMING_PENDING',
-                'FRIENDS',
-              ],
+              enum: ['SELF', 'NONE', 'OUTGOING_PENDING', 'INCOMING_PENDING', 'FRIENDS'],
             },
             friendshipId: { type: ['integer', 'null'] },
           },

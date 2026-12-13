@@ -11,8 +11,7 @@ type UserWithPresence = Omit<PublicUserSummary, 'isOnline'> & {
 export function isUserOnline(lastSeenAt: Temporal.Instant | null) {
   if (!lastSeenAt) return false
 
-  const elapsed = Temporal.Now.instant().epochMilliseconds
-    - lastSeenAt.epochMilliseconds
+  const elapsed = Temporal.Now.instant().epochMilliseconds - lastSeenAt.epochMilliseconds
 
   return elapsed <= ONLINE_WINDOW_MS
 }
@@ -28,9 +27,9 @@ export function toPublicUserSummary(user: UserWithPresence): PublicUserSummary {
 }
 
 export async function touchUserPresence(app: FastifyInstance, userId: number) {
-  return app.prisma.orm.public.User
-    .where({ id: userId })
-    .update({ lastSeenAt: Temporal.Now.instant() })
+  return app.prisma.orm.public.User.where({ id: userId }).update({
+    lastSeenAt: Temporal.Now.instant(),
+  })
 }
 
 export function currentPresenceTime() {

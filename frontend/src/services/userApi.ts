@@ -68,11 +68,7 @@ export type PublicUserProfile = {
 }
 
 export type UserRelationshipStatus =
-  | 'SELF'
-  | 'NONE'
-  | 'OUTGOING_PENDING'
-  | 'INCOMING_PENDING'
-  | 'FRIENDS'
+  'SELF' | 'NONE' | 'OUTGOING_PENDING' | 'INCOMING_PENDING' | 'FRIENDS'
 
 export type PublicUserProfileResponse = {
   user: PublicUserProfile
@@ -165,9 +161,7 @@ export async function getCurrentUser(signal?: AbortSignal) {
   return parseCurrentUser(response)
 }
 
-type SessionResponse =
-  | { user: CurrentUser }
-  | { user: null; canRefresh: boolean }
+type SessionResponse = { user: CurrentUser } | { user: null; canRefresh: boolean }
 
 function fetchSession() {
   return fetch(`${Conf.BACKEND_URL}/auth/me`, {
@@ -181,13 +175,13 @@ async function parseSession(response: Response) {
   if (!response.ok) {
     throw new UserApiError(response.status)
   }
-  return await response.json() as SessionResponse
+  return (await response.json()) as SessionResponse
 }
 
 async function loadSignedInUser() {
   let session = await parseSession(await fetchSession())
 
-  if (!session.user && session.canRefresh && await refreshSession()) {
+  if (!session.user && session.canRefresh && (await refreshSession())) {
     session = await parseSession(await fetchSession())
   }
 
@@ -201,19 +195,19 @@ let pendingSession: Promise<CurrentUser | null> | null = null
 // Loaders running together (/admin checks the session twice) share one check, so they
 // never see the refresh token change under them.
 export function getSignedInUser() {
-  pendingSession ??= loadSignedInUser().finally(() => { pendingSession = null })
+  pendingSession ??= loadSignedInUser().finally(() => {
+    pendingSession = null
+  })
   return pendingSession
 }
 
-export async function getPublicUserProfile(
-  userId: number,
-  signal?: AbortSignal,
-) {
-  const request = () => fetch(`${Conf.BACKEND_URL}/users/${userId}`, {
-    method: 'GET',
-    credentials: 'include',
-    signal,
-  })
+export async function getPublicUserProfile(userId: number, signal?: AbortSignal) {
+  const request = () =>
+    fetch(`${Conf.BACKEND_URL}/users/${userId}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    })
 
   const response = await requestWithSession(() => request())
 

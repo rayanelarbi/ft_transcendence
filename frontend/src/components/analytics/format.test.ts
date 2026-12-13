@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalyticsDay } from '../../services/analyticsApi'
-import { addDays, daysBetween, formatDuration, parisToday, parseDay, timeBuckets, weekStart } from './format'
+import {
+  addDays,
+  daysBetween,
+  formatDuration,
+  parisToday,
+  parseDay,
+  timeBuckets,
+  weekStart,
+} from './format'
 
-const day = (date: string, minutesOnline: number | null, logtimeMinutes: number | null): AnalyticsDay => ({
-  day: date, minutesOnline, logins: 0, tasksCompleted: 0, friendsAdded: 0, messagesSent: 0, logtimeMinutes,
+const day = (
+  date: string,
+  minutesOnline: number | null,
+  logtimeMinutes: number | null,
+): AnalyticsDay => ({
+  day: date,
+  minutesOnline,
+  logins: 0,
+  tasksCompleted: 0,
+  friendsAdded: 0,
+  messagesSent: 0,
+  logtimeMinutes,
 })
 
 describe('dates', () => {
@@ -26,7 +44,9 @@ describe('dates', () => {
 
   it('reads a day as local midnight', () => {
     const date = parseDay('2026-12-04')
-    expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([2026, 11, 4, 0])
+    expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([
+      2026, 11, 4, 0,
+    ])
   })
 
   it('adds days across months and years', () => {
@@ -59,7 +79,9 @@ describe('timeBuckets', () => {
   })
 
   it('groups by week after a month, and keeps a filtered source empty', () => {
-    const days = Array.from({ length: 35 }, (_, index) => day(addDays('2026-11-02', index), 10, null))
+    const days = Array.from({ length: 35 }, (_, index) =>
+      day(addDays('2026-11-02', index), 10, null),
+    )
     const { weekly, buckets } = timeBuckets(days)
     expect(weekly).toBe(true)
     expect(buckets).toHaveLength(5)

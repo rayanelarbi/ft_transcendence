@@ -66,12 +66,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export async function searchUsers(
-  query: string,
-  page = 1,
-  limit = 12,
-  signal?: AbortSignal,
-) {
+export async function searchUsers(query: string, page = 1, limit = 12, signal?: AbortSignal) {
   const parameters = new URLSearchParams({
     q: query,
     page: page.toString(),

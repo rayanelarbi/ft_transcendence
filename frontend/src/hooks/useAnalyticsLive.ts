@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { refreshSession } from '../api/auth'
-import { analyticsSocketUrl, connectAnalyticsSocket, type SocketHandlers } from '../services/analyticsSocket'
+import {
+  analyticsSocketUrl,
+  connectAnalyticsSocket,
+  type SocketHandlers,
+} from '../services/analyticsSocket'
 
 type Page = Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>
 
@@ -16,8 +20,7 @@ export function startPolling(refresh: () => void, ms: number, page: Page = docum
     }
   }
 
-  if (page.visibilityState === 'visible')
-    timer = setInterval(refresh, ms)
+  if (page.visibilityState === 'visible') timer = setInterval(refresh, ms)
   page.addEventListener('visibilitychange', onVisibility)
 
   return () => {
@@ -34,7 +37,10 @@ type LiveOptions = {
 
 // The socket tells us when something changed. While it's not connected
 // (backend restarting, ...) we go back to polling.
-export function startLiveUpdates(refresh: () => void, { intervalMs, page = document, openSocket }: LiveOptions) {
+export function startLiveUpdates(
+  refresh: () => void,
+  { intervalMs, page = document, openSocket }: LiveOptions,
+) {
   let stopPolling: (() => void) | null = startPolling(refresh, intervalMs, page)
   let wasOpen = false
 
@@ -45,11 +51,9 @@ export function startLiveUpdates(refresh: () => void, { intervalMs, page = docum
         stopPolling?.()
         stopPolling = null
         // we may have missed something while it was down
-        if (wasOpen)
-          refresh()
+        if (wasOpen) refresh()
         wasOpen = true
-      }
-      else if (!stopPolling) {
+      } else if (!stopPolling) {
         stopPolling = startPolling(refresh, intervalMs, page)
       }
     },
@@ -68,8 +72,13 @@ export function useAnalyticsLive(refresh: () => void, intervalMs = 30_000) {
     refreshRef.current = refresh
   }, [refresh])
 
-  useEffect(() => startLiveUpdates(() => refreshRef.current(), {
-    intervalMs,
-    openSocket: (handlers) => connectAnalyticsSocket({ url: analyticsSocketUrl(), refreshSession, ...handlers }),
-  }), [intervalMs])
+  useEffect(
+    () =>
+      startLiveUpdates(() => refreshRef.current(), {
+        intervalMs,
+        openSocket: (handlers) =>
+          connectAnalyticsSocket({ url: analyticsSocketUrl(), refreshSession, ...handlers }),
+      }),
+    [intervalMs],
+  )
 }

@@ -53,8 +53,14 @@ function SchedulePage() {
   const reloadDetail = () => setDetailKey((key) => key + 1)
 
   useScheduleRoom(selectedId, {
-    onChanged: () => { reloadDetail(); reloadList() },
-    onRemoved: () => { reloadList(); navigate('/schedule') },
+    onChanged: () => {
+      reloadDetail()
+      reloadList()
+    },
+    onRemoved: () => {
+      reloadList()
+      navigate('/schedule')
+    },
   })
 
   useEffect(() => {
@@ -68,8 +74,13 @@ function SchedulePage() {
   useEffect(() => {
     const controller = new AbortController()
     listSchedules(controller.signal)
-      .then((list) => { setSchedules(list); setListError(false) })
-      .catch((error: unknown) => { if (!isAbortError(error)) setListError(true) })
+      .then((list) => {
+        setSchedules(list)
+        setListError(false)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) setListError(true)
+      })
     return () => controller.abort()
   }, [listKey])
 
@@ -92,7 +103,8 @@ function SchedulePage() {
 
   // While another week or a refetch loads, the schedule already shown stays
   const current = loaded?.key === detailRequest ? loaded : null
-  const schedule = current?.detail ?? (loaded?.detail?.id === selectedId ? loaded?.detail ?? null : null)
+  const schedule =
+    current?.detail ?? (loaded?.detail?.id === selectedId ? (loaded?.detail ?? null) : null)
   const error = current?.error ?? null
 
   // Runs a change, then fetches the schedule as it is now
@@ -145,8 +157,12 @@ function SchedulePage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="flex min-w-0 flex-col gap-4">
-          <SchedulePicker schedules={schedules} selectedId={selectedId}
-            onSelect={(scheduleId) => navigate(`/schedule/${scheduleId}`)} onCreate={create} />
+          <SchedulePicker
+            schedules={schedules}
+            selectedId={selectedId}
+            onSelect={(scheduleId) => navigate(`/schedule/${scheduleId}`)}
+            onCreate={create}
+          />
           {listError && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={reloadList}>
               {t('schedulePage.retry')}
@@ -157,7 +173,9 @@ function SchedulePage() {
               schedule={schedule}
               myId={myId}
               onAdd={addMember}
-              onSetCanEdit={(member, canEdit) => void change(() => setMember(schedule.id, member.username, canEdit))}
+              onSetCanEdit={(member, canEdit) =>
+                void change(() => setMember(schedule.id, member.username, canEdit))
+              }
               onRemove={leaveOrRemove}
             />
           )}
@@ -166,11 +184,15 @@ function SchedulePage() {
         <main className="flex min-w-0 flex-col gap-4">
           {selectedId === null && <p className="text-base-content/70">{t('schedulePage.pick')}</p>}
 
-          {error === 'not_found' && <p className="text-base-content/70">{t('schedulePage.notFound')}</p>}
+          {error === 'not_found' && (
+            <p className="text-base-content/70">{t('schedulePage.notFound')}</p>
+          )}
           {error === 'failed' && (
             <div className="flex items-center gap-3">
               <p className="text-error">{t('schedulePage.loadError')}</p>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={reloadDetail}>{t('schedulePage.retry')}</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={reloadDetail}>
+                {t('schedulePage.retry')}
+              </button>
             </div>
           )}
 
@@ -179,17 +201,25 @@ function SchedulePage() {
               <ScheduleHeader
                 schedule={schedule}
                 onRename={(title) => void change(() => updateSchedule(schedule.id, { title }))}
-                onVisibility={(visibility) => void change(async () => {
-                  await updateSchedule(schedule.id, { visibility })
-                  reloadList()
-                })}
-                onDelete={() => void change(async () => {
-                  await deleteSchedule(schedule.id)
-                  reloadList()
-                  navigate('/schedule')
-                })}
+                onVisibility={(visibility) =>
+                  void change(async () => {
+                    await updateSchedule(schedule.id, { visibility })
+                    reloadList()
+                  })
+                }
+                onDelete={() =>
+                  void change(async () => {
+                    await deleteSchedule(schedule.id)
+                    reloadList()
+                    navigate('/schedule')
+                  })
+                }
               />
-              {actionError && <p role="alert" className="text-sm text-error">{t('schedulePage.actionError')}</p>}
+              {actionError && (
+                <p role="alert" className="text-sm text-error">
+                  {t('schedulePage.actionError')}
+                </p>
+              )}
               <ScheduleWeek
                 monday={monday}
                 onMonday={setMonday}

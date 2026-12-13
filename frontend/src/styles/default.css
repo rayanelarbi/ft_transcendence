@@ -1,28 +1,28 @@
 @plugin "daisyui/theme" {
-  name: "defaultPeerly";
+  name: 'defaultPeerly';
   default: true;
   prefersdark: true;
-  color-scheme: "dark";
+  color-scheme: 'dark';
   --color-base-100: #081912;
-  --color-base-200: #0D120F;
-  --color-base-300: #141B16;
-  --color-base-content: #EAF2EB;
-  --color-primary: #3DAE63;
-  --color-primary-content: #0B1F13;
-  --color-secondary: #8FC0A9;
-  --color-secondary-content: #0B1F13;
-  --color-accent: #4FD37B;
-  --color-accent-content: #0B1F13;
-  --color-neutral: #141B16;
-  --color-neutral-content: #EAF2EB;
+  --color-base-200: #0d120f;
+  --color-base-300: #141b16;
+  --color-base-content: #eaf2eb;
+  --color-primary: #3dae63;
+  --color-primary-content: #0b1f13;
+  --color-secondary: #8fc0a9;
+  --color-secondary-content: #0b1f13;
+  --color-accent: #4fd37b;
+  --color-accent-content: #0b1f13;
+  --color-neutral: #141b16;
+  --color-neutral-content: #eaf2eb;
   --color-info: oklch(72.06% 0.191 231.6);
   --color-info-content: oklch(0% 0 0);
-  --color-success: #4FD37B;
-  --color-success-content: #0B1F13;
-  --color-warning: #E9C04C;
+  --color-success: #4fd37b;
+  --color-success-content: #0b1f13;
+  --color-warning: #e9c04c;
   --color-warning-content: #131111;
-  --color-error: #E8615C;
-  --color-error-content: #FFFFFF;
+  --color-error: #e8615c;
+  --color-error-content: #ffffff;
   --radius-selector: 6px;
   --radius-field: 6px;
   --radius-box: 8px;
@@ -37,9 +37,9 @@
   --peerly-hairline: color-mix(in oklab, var(--color-base-content) 10%, transparent);
   --peerly-hairline-strong: color-mix(in oklab, var(--color-base-content) 18%, transparent);
   --peerly-ease: cubic-bezier(0.2, 0, 0, 1);
-  --peerly-brand-surface: #123A26;
-  --peerly-brand-ink: #F5F6E8;
-  --peerly-brand-accent: #4FD37B;
+  --peerly-brand-surface: #123a26;
+  --peerly-brand-ink: #f5f6e8;
+  --peerly-brand-accent: #4fd37b;
 }
 
 html,
@@ -216,7 +216,7 @@ textarea {
 }
 
 .peer-slogan {
-  font-family: "Titan One", sans-serif;
+  font-family: 'Titan One', sans-serif;
   font-size: clamp(56px, 8cqw, 180px);
   font-weight: 400;
   letter-spacing: 0;
@@ -246,25 +246,44 @@ textarea {
    * full transparency, so the edges fade instead of ending in empty bands. The text is very
    * faint, so the fade only spans a few colour levels: a light grain dithers them to avoid banding.
    */
-  --peer-watermark-fade: linear-gradient(to bottom,
-    rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.16) 5%, rgb(0 0 0 / 0.26) 10%, rgb(0 0 0 / 0.4) 15%,
-    rgb(0 0 0 / 0.56) 20%, rgb(0 0 0 / 0.72) 25%, rgb(0 0 0 / 0.86) 30%, rgb(0 0 0 / 0.96) 35%,
-    black 40%, black 60%,
-    rgb(0 0 0 / 0.96) 65%, rgb(0 0 0 / 0.86) 70%, rgb(0 0 0 / 0.72) 75%, rgb(0 0 0 / 0.56) 80%,
-    rgb(0 0 0 / 0.4) 85%, rgb(0 0 0 / 0.26) 90%, rgb(0 0 0 / 0.16) 95%, rgb(0 0 0 / 0.12));
+  --peer-watermark-fade: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.12),
+    rgb(0 0 0 / 0.16) 5%,
+    rgb(0 0 0 / 0.26) 10%,
+    rgb(0 0 0 / 0.4) 15%,
+    rgb(0 0 0 / 0.56) 20%,
+    rgb(0 0 0 / 0.72) 25%,
+    rgb(0 0 0 / 0.86) 30%,
+    rgb(0 0 0 / 0.96) 35%,
+    black 40%,
+    black 60%,
+    rgb(0 0 0 / 0.96) 65%,
+    rgb(0 0 0 / 0.86) 70%,
+    rgb(0 0 0 / 0.72) 75%,
+    rgb(0 0 0 / 0.56) 80%,
+    rgb(0 0 0 / 0.4) 85%,
+    rgb(0 0 0 / 0.26) 90%,
+    rgb(0 0 0 / 0.16) 95%,
+    rgb(0 0 0 / 0.12)
+  );
   --peer-watermark-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mask-image: var(--peer-watermark-fade), var(--peer-watermark-grain);
-  mask-size: 100% 100%, 160px 160px;
+  mask-size:
+    100% 100%,
+    160px 160px;
   mask-repeat: no-repeat, repeat;
   mask-composite: intersect;
   -webkit-mask-image: var(--peer-watermark-fade), var(--peer-watermark-grain);
-  -webkit-mask-size: 100% 100%, 160px 160px;
+  -webkit-mask-size:
+    100% 100%,
+    160px 160px;
   -webkit-mask-repeat: no-repeat, repeat;
   -webkit-mask-composite: source-in;
 }
 
 .peer-watermark span {
-  font-family: "Titan One", sans-serif;
+  font-family: 'Titan One', sans-serif;
   font-weight: 400;
   font-size: 26.1cqw;
   /* Tight lines and letters so the rows read as one block */
@@ -390,7 +409,7 @@ textarea {
   height: 38px;
   border: 1px solid var(--peerly-hairline-strong);
   border-radius: 8px;
-  background: #FCFDF7;
+  background: #fcfdf7;
   color: #0a0a0a;
 }
 
@@ -507,7 +526,7 @@ textarea {
 
 /* Icon before the text (lucide shapes used as masks, so they take the text colour) */
 .peer-alert::before {
-  content: "";
+  content: '';
   flex: none;
   width: 16px;
   height: 16px;
@@ -550,7 +569,7 @@ textarea {
 
 .peer-divider::before,
 .peer-divider::after {
-  content: "";
+  content: '';
   flex: 1;
   height: 1px;
   background: var(--peerly-hairline);
@@ -607,7 +626,9 @@ textarea {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   text-decoration-color: color-mix(in oklab, var(--color-base-content) 35%, transparent);
-  transition: text-decoration-color 120ms var(--peerly-ease), color 120ms var(--peerly-ease);
+  transition:
+    text-decoration-color 120ms var(--peerly-ease),
+    color 120ms var(--peerly-ease);
 }
 
 .peer-link-strong:hover:not(:disabled) {

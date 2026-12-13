@@ -45,8 +45,7 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
     const nextCurrentError = currentPassword ? undefined : t('validation.required')
     setErrors(nextErrors)
     setCurrentPasswordError(nextCurrentError)
-    if (nextCurrentError || Object.keys(nextErrors).length > 0)
-      return
+    if (nextCurrentError || Object.keys(nextErrors).length > 0) return
 
     setIsSubmitting(true)
     try {
@@ -57,12 +56,10 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
         navigate('/login', { replace: true })
         return
       }
-      if (error instanceof AuthApiError && error.status === 403)
-        setFormError('wrongPassword')
+      if (error instanceof AuthApiError && error.status === 403) setFormError('wrongPassword')
       else if (error instanceof AuthApiError && error.status === 429)
         setFormError('tooManyAttempts')
-      else
-        setFormError('generic')
+      else setFormError('generic')
     } finally {
       setIsSubmitting(false)
     }
@@ -72,7 +69,9 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
     return (
       <div className="flex flex-col items-center gap-3 text-center">
         <CircleCheck aria-hidden="true" className="size-10 text-primary" />
-        <p role="status" className="font-semibold">{t('settingsPage.password.success')}</p>
+        <p role="status" className="font-semibold">
+          {t('settingsPage.password.success')}
+        </p>
         <p className="text-sm text-base-content/65">{t('settingsPage.password.successDetails')}</p>
         <div className="modal-action w-full">
           <button type="button" className="btn btn-primary" onClick={onClose}>
@@ -141,7 +140,9 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
           {t('settingsPage.actions.cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-          {isSubmitting && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+          {isSubmitting && (
+            <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+          )}
           {t('settingsPage.password.submit')}
         </button>
       </div>

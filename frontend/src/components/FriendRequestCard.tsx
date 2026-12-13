@@ -20,9 +20,7 @@ type OutgoingFriendRequestCardProps = FriendRequestCardBaseProps & {
   onCancel: (request: PendingFriendRequest) => void
 }
 
-type FriendRequestCardProps =
-  | IncomingFriendRequestCardProps
-  | OutgoingFriendRequestCardProps
+type FriendRequestCardProps = IncomingFriendRequestCardProps | OutgoingFriendRequestCardProps
 
 function FriendRequestCard(props: FriendRequestCardProps) {
   const { t } = useTranslation()
@@ -54,18 +52,13 @@ function FriendRequestCard(props: FriendRequestCardProps) {
               aria-hidden="true"
               className={`size-2 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
             />
-            {user.isOnline
-              ? t('friendsPage.list.online')
-              : t('friendsPage.list.offline')}
+            {user.isOnline ? t('friendsPage.list.online') : t('friendsPage.list.offline')}
           </p>
         </div>
       </div>
 
       <div className="mt-4 flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap [&_.btn]:h-auto [&_.btn]:min-h-8 [&_.btn]:py-1.5 [&_.btn]:whitespace-normal">
-        <Link
-          to={`/users/${user.id}`}
-          className="btn btn-ghost btn-sm min-w-0 flex-1"
-        >
+        <Link to={`/users/${user.id}`} className="btn btn-ghost btn-sm min-w-0 flex-1">
           <UserRound aria-hidden="true" className="size-4 shrink-0" />
           {t('friendsPage.actions.viewProfile')}
         </Link>
@@ -106,9 +99,7 @@ function FriendRequestCard(props: FriendRequestCardProps) {
             ) : (
               <Undo2 aria-hidden="true" className="size-4 shrink-0" />
             )}
-            <span className="min-w-0 wrap-anywhere">
-              {t('friendsPage.requests.cancel')}
-            </span>
+            <span className="min-w-0 wrap-anywhere">{t('friendsPage.requests.cancel')}</span>
           </button>
         )}
       </div>

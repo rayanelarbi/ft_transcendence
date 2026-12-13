@@ -21,8 +21,8 @@ export type ServerPlannerEvent =
   | { type: 'schedule:removed'; scheduleId: number }
   | { type: 'join:refused'; scheduleId: number }
   | { type: 'pong' }
-  | {type: 'list:invited'; listId: number}
-  | {type: 'list:send'; listId: number}
+  | { type: 'list:invited'; listId: number }
+  | { type: 'list:send'; listId: number }
 
 // Events a client may send
 export type ClientPlannerEvent =
@@ -54,9 +54,12 @@ export function parseClientEvent(raw: string): ClientPlannerEvent | null {
 
   if (event.type === 'join' || event.type === 'leave') {
     const type = event.type
-    if (isPositiveInteger(event.listId)) return type === 'join' ? { type, listId: event.listId } : { type, listId: event.listId }
+    if (isPositiveInteger(event.listId))
+      return type === 'join' ? { type, listId: event.listId } : { type, listId: event.listId }
     if (isPositiveInteger(event.scheduleId)) {
-      return type === 'join' ? { type, scheduleId: event.scheduleId } : { type, scheduleId: event.scheduleId }
+      return type === 'join'
+        ? { type, scheduleId: event.scheduleId }
+        : { type, scheduleId: event.scheduleId }
     }
   }
 

@@ -25,11 +25,7 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       schema: ListNotificationsSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -37,12 +33,7 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
 
       const page = request.query.page ?? 1
       const limit = request.query.limit ?? 20
-      const result = await listNotifications(
-        fastify,
-        sessionUser.id,
-        page,
-        limit,
-      )
+      const result = await listNotifications(fastify, sessionUser.id, page, limit)
 
       return reply.code(200).send({
         notifications: result.notifications,
@@ -63,20 +54,13 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       schema: GetUnreadNotificationCountSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const unreadCount = await countUnreadNotifications(
-        fastify,
-        sessionUser.id,
-      )
+      const unreadCount = await countUnreadNotifications(fastify, sessionUser.id)
 
       return reply.code(200).send({ unreadCount })
     },
@@ -89,11 +73,7 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       schema: MarkNotificationReadSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -120,20 +100,13 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       schema: MarkAllNotificationsReadSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const updatedCount = await markAllNotificationsRead(
-        fastify,
-        sessionUser.id,
-      )
+      const updatedCount = await markAllNotificationsRead(fastify, sessionUser.id)
 
       return reply.code(200).send({ updatedCount })
     },

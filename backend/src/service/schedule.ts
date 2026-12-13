@@ -16,9 +16,22 @@ import { notifyScheduleRemoved, notifyScheduleUpdated } from './scheduleNotify.t
 
 type Tx = Parameters<Parameters<FastifyInstance['prisma']['transaction']>[0]>[0]
 // The columns only, without the relations
-type Schedule = Pick<Models.public_Schedule, 'id' | 'ownerId' | 'title' | 'visibility' | 'createdAt' | 'updatedAt'>
-type ScheduleEvent = Pick<Models.public_ScheduleEvent,
-  'id' | 'scheduleId' | 'creatorId' | 'title' | 'description' | 'startsAt' | 'endsAt' | 'allDay' | 'visibility'>
+type Schedule = Pick<
+  Models.public_Schedule,
+  'id' | 'ownerId' | 'title' | 'visibility' | 'createdAt' | 'updatedAt'
+>
+type ScheduleEvent = Pick<
+  Models.public_ScheduleEvent,
+  | 'id'
+  | 'scheduleId'
+  | 'creatorId'
+  | 'title'
+  | 'description'
+  | 'startsAt'
+  | 'endsAt'
+  | 'allDay'
+  | 'visibility'
+>
 
 export type Visibility = 'PRIVATE' | 'PUBLIC'
 export type ScheduleAccess = 'owner' | 'editor' | 'member' | 'friend' | 'none'
@@ -46,7 +59,8 @@ export function scheduleAccess(
 
 export const canSee = (access: ScheduleAccess) => access !== 'none'
 export const canAddEvents = (access: ScheduleAccess) => access === 'owner' || access === 'editor'
-export const isMember = (access: ScheduleAccess) => access === 'owner' || access === 'editor' || access === 'member'
+export const isMember = (access: ScheduleAccess) =>
+  access === 'owner' || access === 'editor' || access === 'member'
 
 // Who sees the details of an event (title, description), not only its slot
 export function seesEventDetails(
@@ -82,7 +96,14 @@ export type EventView =
       canChange: boolean
     }
   // A private event of someone else: only its slot
-  | { id: number; scheduleId: number; startsAt: string; endsAt: string; allDay: boolean; busy: true }
+  | {
+      id: number
+      scheduleId: number
+      startsAt: string
+      endsAt: string
+      allDay: boolean
+      busy: true
+    }
 
 export function viewEvent(event: ScheduleEvent, access: ScheduleAccess, userId: number): EventView {
   const slot = {
@@ -134,8 +155,7 @@ export function validRange(from: Temporal.Instant, to: Temporal.Instant) {
 //////// Reads ////////
 
 async function areFriends(app: FastifyInstance, firstUserId: number, secondUserId: number) {
-  const friendship = await app.prisma.orm.public.Friendship
-    .select('status')
+  const friendship = await app.prisma.orm.public.Friendship.select('status')
     .where({ pairKey: createPairKey(firstUserId, secondUserId) })
     .first()
   return friendship?.status === 'ACCEPTED'
@@ -144,11 +164,13 @@ async function areFriends(app: FastifyInstance, firstUserId: number, secondUserI
 async function accessOf(app: FastifyInstance, schedule: Schedule, userId: number) {
   if (schedule.ownerId === userId) return 'owner' as const
 
-  const membership = await app.prisma.orm.public.ScheduleMember
-    .select('canEdit')
+  const membership = await app.prisma.orm.public.ScheduleMember.select('canEdit')
     .where({ memberKey: createScheduleMemberKey(schedule.id, userId) })
     .first()
-  const friend = !membership && schedule.visibility === 'PUBLIC' && await areFriends(app, schedule.ownerId, userId)
+  const friend =
+    !membership &&
+    schedule.visibility === 'PUBLIC' &&
+    (await areFriends(app, schedule.ownerId, userId))
   return scheduleAccess(schedule, userId, membership, friend)
 }
 
@@ -173,29 +195,35 @@ export type ScheduleSummary = {
 }
 
 // The schedules the user owns, is a member of, and the public ones of their friends
-export async function listSchedules(app: FastifyInstance, userId: number): Promise<ScheduleSummary[]> {
+export async function listSchedules(
+  app: FastifyInstance,
+  userId: number,
+): Promise<ScheduleSummary[]> {
   const orm = app.prisma.orm.public
   const [memberships, friendships] = await Promise.all([
     orm.ScheduleMember.select('scheduleId', 'canEdit').where({ userId }).all(),
-    orm.Friendship
-      .select('requesterId', 'addresseeId')
-      .where((friendship) => and(
-        friendship.status.eq('ACCEPTED'),
-        or(friendship.requesterId.eq(userId), friendship.addresseeId.eq(userId)),
-      ))
+    orm.Friendship.select('requesterId', 'addresseeId')
+      .where((friendship) =>
+        and(
+          friendship.status.eq('ACCEPTED'),
+          or(friendship.requesterId.eq(userId), friendship.addresseeId.eq(userId)),
+        ),
+      )
       .all(),
   ])
 
   const canEditOf = new Map(memberships.map((member) => [member.scheduleId, member.canEdit]))
   const friendIds = friendships.map((friendship) =>
-    friendship.requesterId === userId ? friendship.addresseeId : friendship.requesterId)
+    friendship.requesterId === userId ? friendship.addresseeId : friendship.requesterId,
+  )
 
-  const schedules = await orm.Schedule
-    .where((schedule) => or(
+  const schedules = await orm.Schedule.where((schedule) =>
+    or(
       schedule.ownerId.eq(userId),
       schedule.id.in([0, ...canEditOf.keys()]),
       and(schedule.visibility.eq('PUBLIC'), schedule.ownerId.in([0, ...friendIds])),
-    ))
+    ),
+  )
     .include('owner', (users) => users.select(...OWNER_FIELDS))
     .orderBy((schedule) => schedule.updatedAt.desc())
     .all()
@@ -206,18 +234,29 @@ export async function listSchedules(app: FastifyInstance, userId: number): Promi
     const membership = canEdit === undefined ? null : { canEdit }
     const access = scheduleAccess(schedule, userId, membership, friends.has(schedule.ownerId))
     if (access === 'none' || !schedule.owner) return []
-    return [{
-      id: schedule.id,
-      title: schedule.title,
-      visibility: schedule.visibility as Visibility,
-      owner: { id: schedule.owner.id, username: schedule.owner.username, avatar: schedule.owner.avatar },
-      access,
-      updatedAt: schedule.updatedAt.toString(),
-    }]
+    return [
+      {
+        id: schedule.id,
+        title: schedule.title,
+        visibility: schedule.visibility as Visibility,
+        owner: {
+          id: schedule.owner.id,
+          username: schedule.owner.username,
+          avatar: schedule.owner.avatar,
+        },
+        access,
+        updatedAt: schedule.updatedAt.toString(),
+      },
+    ]
   })
 }
 
-export type ScheduleMemberView = { userId: number; username: string; avatar: string; canEdit: boolean }
+export type ScheduleMemberView = {
+  userId: number
+  username: string
+  avatar: string
+  canEdit: boolean
+}
 
 // A schedule with its events in [from, to); members only for members
 export async function getScheduleDetail(
@@ -233,17 +272,17 @@ export async function getScheduleDetail(
   const orm = app.prisma.orm.public
 
   const [owner, members, events] = await Promise.all([
-    orm.User.select(...OWNER_FIELDS).where({ id: schedule.ownerId }).first(),
+    orm.User.select(...OWNER_FIELDS)
+      .where({ id: schedule.ownerId })
+      .first(),
     isMember(access)
-      ? orm.ScheduleMember
-        .select('userId', 'canEdit')
-        .where({ scheduleId })
-        .include('user', (users) => users.select('username', 'avatar'))
-        .orderBy((member) => member.joinedAt.asc())
-        .all()
+      ? orm.ScheduleMember.select('userId', 'canEdit')
+          .where({ scheduleId })
+          .include('user', (users) => users.select('username', 'avatar'))
+          .orderBy((member) => member.joinedAt.asc())
+          .all()
       : Promise.resolve([]),
-    orm.ScheduleEvent
-      .where({ scheduleId })
+    orm.ScheduleEvent.where({ scheduleId })
       .where((event) => and(event.startsAt.lt(to), event.endsAt.gt(from)))
       .orderBy((event) => event.startsAt.asc())
       .all(),
@@ -256,9 +295,18 @@ export async function getScheduleDetail(
     owner: owner ?? { id: schedule.ownerId, username: '', avatar: '' },
     access,
     updatedAt: schedule.updatedAt.toString(),
-    members: members.flatMap((member): ScheduleMemberView[] => member.user
-      ? [{ userId: member.userId, username: member.user.username, avatar: member.user.avatar, canEdit: member.canEdit }]
-      : []),
+    members: members.flatMap((member): ScheduleMemberView[] =>
+      member.user
+        ? [
+            {
+              userId: member.userId,
+              username: member.user.username,
+              avatar: member.user.avatar,
+              canEdit: member.canEdit,
+            },
+          ]
+        : [],
+    ),
     events: events.map((event) => viewEvent(event, access, userId)),
   }
 }
@@ -295,7 +343,9 @@ async function mutateSchedule<T>(
   let value: T
   try {
     value = await app.prisma.transaction(async (tx) => {
-      const schedule = await tx.orm.public.Schedule.where({ id: scheduleId }).forNoKeyUpdate().first()
+      const schedule = await tx.orm.public.Schedule.where({ id: scheduleId })
+        .forNoKeyUpdate()
+        .first()
       if (!schedule) throw new ScheduleRefused('not_found')
 
       const access = await accessOf(app, schedule, userId)
@@ -303,7 +353,9 @@ async function mutateSchedule<T>(
       if (!allowed(access)) throw new ScheduleRefused('forbidden')
 
       const now = Temporal.Now.instant()
-      const touched = await tx.orm.public.Schedule.where({ id: scheduleId }).update({ updatedAt: now })
+      const touched = await tx.orm.public.Schedule.where({ id: scheduleId }).update({
+        updatedAt: now,
+      })
       if (!touched) throw new ScheduleRefused('not_found')
       return run(tx, touched, access, now)
     })
@@ -318,7 +370,12 @@ async function mutateSchedule<T>(
 
 const isOwner = (access: ScheduleAccess) => access === 'owner'
 
-export async function createSchedule(app: FastifyInstance, userId: number, title: string, visibility: Visibility) {
+export async function createSchedule(
+  app: FastifyInstance,
+  userId: number,
+  title: string,
+  visibility: Visibility,
+) {
   return app.prisma.orm.public.Schedule.create({ ownerId: userId, title, visibility })
 }
 
@@ -336,10 +393,17 @@ export function updateSchedule(
 }
 
 export async function deleteSchedule(app: FastifyInstance, userId: number, scheduleId: number) {
-  const result = await mutateSchedule(app, scheduleId, userId, isOwner, async (tx, schedule) => {
-    await tx.orm.public.Schedule.where({ id: schedule.id }).delete()
-    return { id: schedule.id }
-  }, false)
+  const result = await mutateSchedule(
+    app,
+    scheduleId,
+    userId,
+    isOwner,
+    async (tx, schedule) => {
+      await tx.orm.public.Schedule.where({ id: schedule.id }).delete()
+      return { id: schedule.id }
+    },
+    false,
+  )
   if (result.ok) notifyScheduleRemoved(app, scheduleId)
   return result
 }
@@ -353,15 +417,24 @@ export function setMember(
   canEdit: boolean,
 ) {
   return mutateSchedule(app, scheduleId, userId, isOwner, async (tx, schedule) => {
-    const user = await tx.orm.public.User.select('id', 'username', 'avatar').where({ username }).first()
+    const user = await tx.orm.public.User.select('id', 'username', 'avatar')
+      .where({ username })
+      .first()
     if (!user) throw new ScheduleRefused('user_not_found')
     if (user.id === schedule.ownerId) throw new ScheduleRefused('invalid')
-    if (await isBlockedEitherWay(app, schedule.ownerId, user.id)) throw new ScheduleRefused('blocked')
+    if (await isBlockedEitherWay(app, schedule.ownerId, user.id))
+      throw new ScheduleRefused('blocked')
 
     const memberKey = createScheduleMemberKey(schedule.id, user.id)
     const existing = await tx.orm.public.ScheduleMember.where({ memberKey }).first()
     if (existing) await tx.orm.public.ScheduleMember.where({ memberKey }).update({ canEdit })
-    else await tx.orm.public.ScheduleMember.create({ memberKey, scheduleId: schedule.id, userId: user.id, canEdit })
+    else
+      await tx.orm.public.ScheduleMember.create({
+        memberKey,
+        scheduleId: schedule.id,
+        userId: user.id,
+        canEdit,
+      })
 
     return {
       member: { userId: user.id, username: user.username, avatar: user.avatar, canEdit },
@@ -371,12 +444,18 @@ export function setMember(
 }
 
 // The owner removes a member; a member removes themself (leaves)
-export function removeMember(app: FastifyInstance, userId: number, scheduleId: number, memberId: number) {
-  const allowed = (access: ScheduleAccess) => access === 'owner' || (memberId === userId && isMember(access))
+export function removeMember(
+  app: FastifyInstance,
+  userId: number,
+  scheduleId: number,
+  memberId: number,
+) {
+  const allowed = (access: ScheduleAccess) =>
+    access === 'owner' || (memberId === userId && isMember(access))
   return mutateSchedule(app, scheduleId, userId, allowed, async (tx, schedule) => {
-    const removed = await tx.orm.public.ScheduleMember
-      .where({ memberKey: createScheduleMemberKey(schedule.id, memberId) })
-      .delete()
+    const removed = await tx.orm.public.ScheduleMember.where({
+      memberKey: createScheduleMemberKey(schedule.id, memberId),
+    }).delete()
     if (!removed) throw new ScheduleRefused('not_found')
     return { userId: memberId }
   })
@@ -391,19 +470,31 @@ export type EventInput = {
   visibility: Visibility
 }
 
-export function createEvent(app: FastifyInstance, userId: number, scheduleId: number, input: EventInput) {
-  if (!validEventTimes(input.startsAt, input.endsAt)) return Promise.resolve({ ok: false as const, reason: 'invalid' as const })
+export function createEvent(
+  app: FastifyInstance,
+  userId: number,
+  scheduleId: number,
+  input: EventInput,
+) {
+  if (!validEventTimes(input.startsAt, input.endsAt))
+    return Promise.resolve({ ok: false as const, reason: 'invalid' as const })
 
-  return mutateSchedule(app, scheduleId, userId, canAddEvents, async (tx, schedule, access, now) => {
-    const event = await tx.orm.public.ScheduleEvent.create({
-      ...input,
-      scheduleId: schedule.id,
-      creatorId: userId,
-      createdAt: now,
-      updatedAt: now,
-    })
-    return viewEvent(event, access, userId)
-  })
+  return mutateSchedule(
+    app,
+    scheduleId,
+    userId,
+    canAddEvents,
+    async (tx, schedule, access, now) => {
+      const event = await tx.orm.public.ScheduleEvent.create({
+        ...input,
+        scheduleId: schedule.id,
+        creatorId: userId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      return viewEvent(event, access, userId)
+    },
+  )
 }
 
 // Same as mutateSchedule, for the schedule of one event the user may change
@@ -413,25 +504,42 @@ async function mutateEvent<T>(
   eventId: number,
   run: (tx: Tx, event: ScheduleEvent, access: ScheduleAccess, now: Temporal.Instant) => Promise<T>,
 ): Promise<ScheduleResult<T>> {
-  const found = await app.prisma.orm.public.ScheduleEvent.select('scheduleId').where({ id: eventId }).first()
+  const found = await app.prisma.orm.public.ScheduleEvent.select('scheduleId')
+    .where({ id: eventId })
+    .first()
   if (!found) return { ok: false, reason: 'not_found' }
 
-  return mutateSchedule(app, found.scheduleId, userId, canAddEvents, async (tx, schedule, access, now) => {
-    const event = await tx.orm.public.ScheduleEvent.where({ id: eventId, scheduleId: schedule.id }).first()
-    if (!event) throw new ScheduleRefused('not_found')
-    if (!canChangeEvent(event, access, userId)) throw new ScheduleRefused('forbidden')
-    return run(tx, event, access, now)
-  })
+  return mutateSchedule(
+    app,
+    found.scheduleId,
+    userId,
+    canAddEvents,
+    async (tx, schedule, access, now) => {
+      const event = await tx.orm.public.ScheduleEvent.where({
+        id: eventId,
+        scheduleId: schedule.id,
+      }).first()
+      if (!event) throw new ScheduleRefused('not_found')
+      if (!canChangeEvent(event, access, userId)) throw new ScheduleRefused('forbidden')
+      return run(tx, event, access, now)
+    },
+  )
 }
 
-export function updateEvent(app: FastifyInstance, userId: number, eventId: number, changes: Partial<EventInput>) {
+export function updateEvent(
+  app: FastifyInstance,
+  userId: number,
+  eventId: number,
+  changes: Partial<EventInput>,
+) {
   return mutateEvent(app, userId, eventId, async (tx, event, access, now) => {
     if (!validEventTimes(changes.startsAt ?? event.startsAt, changes.endsAt ?? event.endsAt))
       throw new ScheduleRefused('invalid')
 
-    const updated = await tx.orm.public.ScheduleEvent
-      .where({ id: event.id })
-      .update({ ...changes, updatedAt: now })
+    const updated = await tx.orm.public.ScheduleEvent.where({ id: event.id }).update({
+      ...changes,
+      updatedAt: now,
+    })
     if (!updated) throw new ScheduleRefused('not_found')
     return viewEvent(updated, access, userId)
   })

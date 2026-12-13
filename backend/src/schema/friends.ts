@@ -1,8 +1,5 @@
 import type { FastifySchema, RouteGenericInterface } from 'fastify'
-import {
-  PublicUserSummarySchema,
-  type PublicUserSummary,
-} from './users.ts'
+import { PublicUserSummarySchema, type PublicUserSummary } from './users.ts'
 
 export type FriendRequestSummary = {
   id: number

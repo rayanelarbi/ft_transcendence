@@ -1,7 +1,4 @@
-import type {
-  NotificationItem,
-  NotificationType,
-} from '../services/notificationApi'
+import type { NotificationItem, NotificationType } from '../services/notificationApi'
 
 const deletedChatNotificationTypes = new Set<NotificationType>([
   'CHAT_GROUP_DELETED',
@@ -13,9 +10,7 @@ export function notificationDestination(notification: NotificationItem) {
   if (deletedChatNotificationTypes.has(notification.type)) return '/chat'
 
   if (notification.type.startsWith('CHAT_')) {
-    return notification.resourceId
-      ? `/chat/${notification.resourceId}`
-      : '/chat'
+    return notification.resourceId ? `/chat/${notification.resourceId}` : '/chat'
   }
 
   if (
@@ -27,9 +22,7 @@ export function notificationDestination(notification: NotificationItem) {
   }
 
   if (notification.type === 'PROFILE_UPDATED') {
-    return notification.actor
-      ? `/users/${notification.actor.id}`
-      : '/profile'
+    return notification.actor ? `/users/${notification.actor.id}` : '/profile'
   }
 
   return '/friends'

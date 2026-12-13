@@ -52,10 +52,7 @@ function PublicProfile() {
         setProfile(response)
       })
       .catch((error: unknown) => {
-        if (
-          ignoreResult ||
-          (error instanceof Error && error.name === 'AbortError')
-        ) return
+        if (ignoreResult || (error instanceof Error && error.name === 'AbortError')) return
 
         setErrorStatus(error instanceof UserApiError ? error.status : 500)
       })
@@ -80,9 +77,11 @@ function PublicProfile() {
         navigate('/login', { replace: true })
         return
       }
-      setChatError(error instanceof ApiError && error.status === 403
-        ? t('publicProfilePage.messageBlocked')
-        : t('publicProfilePage.messageError'))
+      setChatError(
+        error instanceof ApiError && error.status === 403
+          ? t('publicProfilePage.messageBlocked')
+          : t('publicProfilePage.messageError'),
+      )
     } finally {
       setIsOpeningChat(false)
     }
@@ -127,8 +126,7 @@ function PublicProfile() {
   const { user, relationship } = profile
   const isSelf = relationship.status === 'SELF'
   const backLink = isSelf ? '/settings' : '/friends'
-  const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ')
-    || user.username
+  const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username
   const displayedLogin = user.login42 ?? user.username
   const isIntraAccount = Boolean(user.login42)
 
@@ -175,9 +173,7 @@ function PublicProfile() {
                   aria-hidden="true"
                   className={`size-2.5 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
                 />
-                {user.isOnline
-                  ? t('publicProfilePage.online')
-                  : t('publicProfilePage.offline')}
+                {user.isOnline ? t('publicProfilePage.online') : t('publicProfilePage.offline')}
               </div>
               {!isSelf && (
                 <button
@@ -186,9 +182,11 @@ function PublicProfile() {
                   disabled={isOpeningChat}
                   onClick={() => void openChat()}
                 >
-                  {isOpeningChat
-                    ? <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-                    : <MessageCircle aria-hidden="true" className="size-4" />}
+                  {isOpeningChat ? (
+                    <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+                  ) : (
+                    <MessageCircle aria-hidden="true" className="size-4" />
+                  )}
                   {t('publicProfilePage.message')}
                 </button>
               )}

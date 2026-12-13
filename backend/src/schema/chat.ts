@@ -1,8 +1,5 @@
 import type { FastifySchema, RouteGenericInterface } from 'fastify'
-import {
-  PublicUserSummarySchema,
-  type PublicUserSummary,
-} from './users.ts'
+import { PublicUserSummarySchema, type PublicUserSummary } from './users.ts'
 
 export const MESSAGE_MAX_LENGTH = 2000
 export const CONVERSATION_NAME_MAX_LENGTH = 50

@@ -17,11 +17,13 @@ describe('toSeconds', () => {
 
 describe('parseLogtime', () => {
   it('turns each day into seconds', () => {
-    expect(parseLogtime({
-      '2026-12-01': '00:30:00',
-      '2026-12-02': '01:00:00.5',
-      '2026-12-03': 'oops',
-    })).toEqual([
+    expect(
+      parseLogtime({
+        '2026-12-01': '00:30:00',
+        '2026-12-02': '01:00:00.5',
+        '2026-12-03': 'oops',
+      }),
+    ).toEqual([
       { day: '2026-12-01', seconds: 1800 },
       { day: '2026-12-02', seconds: 3600 },
     ])
@@ -31,11 +33,19 @@ describe('parseLogtime', () => {
 describe('parseCorrectionPoints', () => {
   it('keeps the fields we need', () => {
     const rows = parseCorrectionPoints([
-      { id: 7, sum: -1, total: 4, reason: 'Defense plannification', created_at: '2026-12-01T10:00:00.000Z' },
+      {
+        id: 7,
+        sum: -1,
+        total: 4,
+        reason: 'Defense plannification',
+        created_at: '2026-12-01T10:00:00.000Z',
+      },
       { id: 8, sum: 1, total: 5, reason: null, created_at: '2026-12-02T10:00:00.000Z' },
     ])
 
-    expect(rows.map(({ historicId, sum, total, reason }) => ({ historicId, sum, total, reason }))).toEqual([
+    expect(
+      rows.map(({ historicId, sum, total, reason }) => ({ historicId, sum, total, reason })),
+    ).toEqual([
       { historicId: 7, sum: -1, total: 4, reason: 'Defense plannification' },
       { historicId: 8, sum: 1, total: 5, reason: '' },
     ])
@@ -48,7 +58,9 @@ function fakeApp(last: { day?: string; createdAt?: string } = {}) {
   const upserts: Record<string, unknown[]> = { IntraLogtime: [], IntraCorrectionPoint: [] }
   const model = (name: string, row: unknown) => ({
     where: () => ({ select: () => ({ orderBy: () => ({ first: async () => row }) }) }),
-    upsert: async (input: unknown) => { upserts[name]?.push(input) },
+    upsert: async (input: unknown) => {
+      upserts[name]?.push(input)
+    },
   })
   const orm = {
     public: {
@@ -62,7 +74,10 @@ function fakeApp(last: { day?: string; createdAt?: string } = {}) {
   const log = { info: vi.fn(), warn: vi.fn() }
   const app = {
     log,
-    prisma: { orm, transaction: async (run: (tx: { orm: typeof orm }) => Promise<void>) => run({ orm }) },
+    prisma: {
+      orm,
+      transaction: async (run: (tx: { orm: typeof orm }) => Promise<void>) => run({ orm }),
+    },
   } as unknown as FastifyInstance
 
   return { app, upserts, log }
@@ -83,8 +98,7 @@ describe('syncIntraHistory', () => {
     const paths: string[] = []
     const fetchJson = vi.fn(async (path: string) => {
       paths.push(path)
-      if (path.includes('locations_stats'))
-        return { '2026-12-01': '02:00:00' }
+      if (path.includes('locations_stats')) return { '2026-12-01': '02:00:00' }
       return path.includes('page%5Bnumber%5D=1') ? correctionPage(100, 1) : correctionPage(3, 101)
     })
     const wait = vi.fn(async () => {})
@@ -96,7 +110,11 @@ describe('syncIntraHistory', () => {
     expect(paths[1]).not.toContain('range')
     expect(wait).toHaveBeenCalledTimes(2)
     expect(upserts.IntraLogtime).toEqual([
-      { create: { userId: 1, day: '2026-12-01', seconds: 7200 }, update: { seconds: 7200 }, conflictOn: { userId: 1, day: '2026-12-01' } },
+      {
+        create: { userId: 1, day: '2026-12-01', seconds: 7200 },
+        update: { seconds: 7200 },
+        conflictOn: { userId: 1, day: '2026-12-01' },
+      },
     ])
     expect(upserts.IntraCorrectionPoint).toHaveLength(103)
   })
@@ -122,7 +140,9 @@ describe('syncIntraHistory', () => {
       throw new Error('42 api 403')
     })
 
-    await expect(syncIntraHistory(app, 1, 4242, 'token', { fetchJson, wait: async () => {} })).resolves.toBeUndefined()
+    await expect(
+      syncIntraHistory(app, 1, 4242, 'token', { fetchJson, wait: async () => {} }),
+    ).resolves.toBeUndefined()
     expect(log.warn).toHaveBeenCalledTimes(1)
   })
 })

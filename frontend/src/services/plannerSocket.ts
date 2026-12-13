@@ -17,9 +17,7 @@ export type ServerPlannerEvent =
 // What listeners receive: server events, plus the socket's own news.
 // 'reconnected': events may have been missed while the socket was down.
 export type PlannerSocketEvent =
-  | ServerPlannerEvent
-  | { type: 'status'; status: SocketStatus }
-  | { type: 'reconnected' }
+  ServerPlannerEvent | { type: 'status'; status: SocketStatus } | { type: 'reconnected' }
 
 function isId(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0
@@ -46,7 +44,9 @@ export function parsePlannerEvent(raw: string): ServerPlannerEvent | null {
   if (isId(event.scheduleId) && !('listId' in event)) {
     switch (event.type) {
       case 'schedule:updated':
-        return isId(event.by) ? { type: 'schedule:updated', scheduleId: event.scheduleId, by: event.by } : null
+        return isId(event.by)
+          ? { type: 'schedule:updated', scheduleId: event.scheduleId, by: event.by }
+          : null
       case 'schedule:removed':
         return { type: 'schedule:removed', scheduleId: event.scheduleId }
       case 'join:refused':
@@ -87,7 +87,8 @@ type PlannerSocketOptions = {
 
 type Room = { listId: number } | { scheduleId: number }
 
-const roomKey = (room: Room) => ('listId' in room ? `list:${room.listId}` : `schedule:${room.scheduleId}`)
+const roomKey = (room: Room) =>
+  'listId' in room ? `list:${room.listId}` : `schedule:${room.scheduleId}`
 
 /**
  * One connection to /planner/ws that keeps itself open until stop(). It
@@ -183,7 +184,8 @@ export class PlannerSocket {
       if (this.socket !== socket) return
       opened = true
       this.attempt = 0
-      for (const room of this.joined.values()) socket.send(JSON.stringify({ type: 'join', ...room }))
+      for (const room of this.joined.values())
+        socket.send(JSON.stringify({ type: 'join', ...room }))
       this.setStatus('open')
       if (this.hasOpened) this.emit({ type: 'reconnected' })
       this.hasOpened = true
@@ -194,8 +196,14 @@ export class PlannerSocket {
       const event = parsePlannerEvent(message.data)
       if (!event) return
       // A refused or deleted list or schedule is not joined again after a reconnection
-      if (event.type === 'join:refused' || event.type === 'list:removed' || event.type === 'schedule:removed')
-        this.joined.delete(roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }))
+      if (
+        event.type === 'join:refused' ||
+        event.type === 'list:removed' ||
+        event.type === 'schedule:removed'
+      )
+        this.joined.delete(
+          roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }),
+        )
       this.emit(event)
     }
 

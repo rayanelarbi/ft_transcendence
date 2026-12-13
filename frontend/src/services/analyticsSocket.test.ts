@@ -17,7 +17,9 @@ function fakeSockets() {
       onopen: null,
       onmessage: null,
       onclose: null,
-      close: (code) => { socket.closedWith = code },
+      close: (code) => {
+        socket.closedWith = code
+      },
     }
     created.push(socket)
     return socket as unknown as WebSocket
@@ -29,7 +31,12 @@ function connect(createSocket: () => WebSocket, refreshSession = vi.fn(async () 
   const onChanged = vi.fn()
   const onStatus = vi.fn()
   const stop = connectAnalyticsSocket({
-    url: 'ws://test/analytics/ws', onChanged, onStatus, refreshSession, createSocket, random: () => 0,
+    url: 'ws://test/analytics/ws',
+    onChanged,
+    onStatus,
+    refreshSession,
+    createSocket,
+    random: () => 0,
   })
   return { onChanged, onStatus, refreshSession, stop }
 }

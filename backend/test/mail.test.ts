@@ -4,7 +4,10 @@ import { sendPasswordChangedEmail } from '../src/service/mail.ts'
 
 function fakeApp() {
   const sendMail = vi.fn().mockResolvedValue(undefined)
-  return { app: { mailer: { sendMail }, config: { MAIL_FROM: 'Peerly <noreply@peerly.test>' } } as never, sendMail }
+  return {
+    app: { mailer: { sendMail }, config: { MAIL_FROM: 'Peerly <noreply@peerly.test>' } } as never,
+    sendMail,
+  }
 }
 
 describe('sendPasswordChangedEmail', () => {
@@ -20,7 +23,12 @@ describe('sendPasswordChangedEmail', () => {
 
   it('writes in the language of the account', async () => {
     const { app, sendMail } = fakeApp()
-    await sendPasswordChangedEmail(app, 'ada@peerly.test', 'https://peerly.test/forgot-password', 'es')
+    await sendPasswordChangedEmail(
+      app,
+      'ada@peerly.test',
+      'https://peerly.test/forgot-password',
+      'es',
+    )
 
     expect(sendMail.mock.calls[0][0].subject).toBe('Se ha cambiado tu contraseña de Peerly')
   })
@@ -29,7 +37,12 @@ describe('sendPasswordChangedEmail', () => {
 describe('email change emails', () => {
   it('sends the confirmation link to the new address', async () => {
     const { app, sendMail } = fakeApp()
-    await mail.sendEmailChangeConfirmation(app, 'new@peerly.test', 'ada', 'https://peerly.test/confirm-email#token=abc')
+    await mail.sendEmailChangeConfirmation(
+      app,
+      'new@peerly.test',
+      'ada',
+      'https://peerly.test/confirm-email#token=abc',
+    )
 
     const message = sendMail.mock.calls[0][0]
     expect(message.to).toBe('new@peerly.test')
@@ -39,7 +52,13 @@ describe('email change emails', () => {
 
   it('names the new address in the alert to the previous one', async () => {
     const { app, sendMail } = fakeApp()
-    await mail.sendEmailChangedAlert(app, 'ada@peerly.test', 'new@peerly.test', 'https://peerly.test', 'fr')
+    await mail.sendEmailChangedAlert(
+      app,
+      'ada@peerly.test',
+      'new@peerly.test',
+      'https://peerly.test',
+      'fr',
+    )
 
     const message = sendMail.mock.calls[0][0]
     expect(message.to).toBe('ada@peerly.test')

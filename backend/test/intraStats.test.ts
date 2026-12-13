@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IntraUserResponse } from '../src/schema/auth.ts'
-import {
-  createIntraStatsSnapshot,
-  selectMainCursus,
-} from '../src/service/intraStats.ts'
+import { createIntraStatsSnapshot, selectMainCursus } from '../src/service/intraStats.ts'
 
 const cursusUsers: NonNullable<IntraUserResponse['cursus_users']> = [
   {

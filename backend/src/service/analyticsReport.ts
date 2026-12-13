@@ -14,8 +14,7 @@ export function parseRange(query: AnalyticsQuery, now: string): Range | { error:
   try {
     to = Temporal.PlainDate.from(query.to ?? now)
     from = query.from ? Temporal.PlainDate.from(query.from) : to.subtract({ days: 29 })
-  }
-  catch {
+  } catch {
     return { error: 'Invalid date' }
   }
 
@@ -23,8 +22,7 @@ export function parseRange(query: AnalyticsQuery, now: string): Range | { error:
     return { error: 'The end date is in the future' }
   if (Temporal.PlainDate.compare(from, to) > 0)
     return { error: 'The start date is after the end date' }
-  if (from.until(to).days + 1 > MAX_DAYS)
-    return { error: `${MAX_DAYS} days max` }
+  if (from.until(to).days + 1 > MAX_DAYS) return { error: `${MAX_DAYS} days max` }
 
   const asked = (query.sources ?? 'app,intra').split(',')
   const sources = (['app', 'intra'] as const).filter((source) => asked.includes(source))
@@ -62,15 +60,13 @@ export type Rows = {
 
 function countByDay(days: string[]) {
   const counts = new Map<string, number>()
-  for (const day of days)
-    counts.set(day, (counts.get(day) ?? 0) + 1)
+  for (const day of days) counts.set(day, (counts.get(day) ?? 0) + 1)
   return counts
 }
 
 function percent(now: number, before: number) {
-  if (before === 0)
-    return null
-  return Math.round((now - before) / before * 100)
+  if (before === 0) return null
+  return Math.round(((now - before) / before) * 100)
 }
 
 // No database in here so it can be tested easily
@@ -85,11 +81,11 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
 
   const getDay = (day: string): AnalyticsDay => ({
     day,
-    minutesOnline: app ? activity.get(day)?.minutesOnline ?? 0 : null,
-    logins: app ? activity.get(day)?.logins ?? 0 : null,
-    tasksCompleted: app ? activity.get(day)?.tasksCompleted ?? 0 : null,
-    friendsAdded: app ? friends.get(day) ?? 0 : null,
-    messagesSent: app ? messages.get(day) ?? 0 : null,
+    minutesOnline: app ? (activity.get(day)?.minutesOnline ?? 0) : null,
+    logins: app ? (activity.get(day)?.logins ?? 0) : null,
+    tasksCompleted: app ? (activity.get(day)?.tasksCompleted ?? 0) : null,
+    friendsAdded: app ? (friends.get(day) ?? 0) : null,
+    messagesSent: app ? (messages.get(day) ?? 0) : null,
     logtimeMinutes: intra ? Math.round((logtime.get(day) ?? 0) / 60) : null,
   })
 
@@ -98,8 +94,13 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
 
   // active = anything at all that day
   const isActive = (day: AnalyticsDay) =>
-    (day.minutesOnline ?? 0) + (day.logins ?? 0) + (day.tasksCompleted ?? 0)
-    + (day.friendsAdded ?? 0) + (day.messagesSent ?? 0) + (day.logtimeMinutes ?? 0) > 0
+    (day.minutesOnline ?? 0) +
+      (day.logins ?? 0) +
+      (day.tasksCompleted ?? 0) +
+      (day.friendsAdded ?? 0) +
+      (day.messagesSent ?? 0) +
+      (day.logtimeMinutes ?? 0) >
+    0
 
   const days = daysBetween(range.from, range.to).map(getDay)
   const previous = previousRange(range.from, range.to)
@@ -108,9 +109,16 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
   const correctionPoints = !intra
     ? []
     : rows.correctionPoints
-        .filter((point) => today(point.createdAt) >= range.from && today(point.createdAt) <= range.to)
+        .filter(
+          (point) => today(point.createdAt) >= range.from && today(point.createdAt) <= range.to,
+        )
         .sort((a, b) => Temporal.Instant.compare(a.createdAt, b.createdAt))
-        .map((point) => ({ at: point.createdAt.toString(), sum: point.sum, total: point.total, reason: point.reason }))
+        .map((point) => ({
+          at: point.createdAt.toString(),
+          sum: point.sum,
+          total: point.total,
+          reason: point.reason,
+        }))
 
   let streak = 0
   let longestStreak = 0
@@ -122,7 +130,8 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
   // weekday with the most time (peerly + cluster)
   const minutesPerWeekday = [0, 0, 0, 0, 0, 0, 0, 0]
   for (const day of days)
-    minutesPerWeekday[Temporal.PlainDate.from(day.day).dayOfWeek]! += (day.minutesOnline ?? 0) + (day.logtimeMinutes ?? 0)
+    minutesPerWeekday[Temporal.PlainDate.from(day.day).dayOfWeek]! +=
+      (day.minutesOnline ?? 0) + (day.logtimeMinutes ?? 0)
   const best = Math.max(...minutesPerWeekday)
 
   const activeDays = days.filter(isActive).length
@@ -134,8 +143,12 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
     messagesSent: total(days, 'messagesSent'),
     logtimeMinutes: total(days, 'logtimeMinutes'),
     activeDays,
-    correctionPointsEarned: correctionPoints.filter((p) => p.sum > 0).reduce((sum, p) => sum + p.sum, 0),
-    correctionPointsSpent: correctionPoints.filter((p) => p.sum < 0).reduce((sum, p) => sum - p.sum, 0),
+    correctionPointsEarned: correctionPoints
+      .filter((p) => p.sum > 0)
+      .reduce((sum, p) => sum + p.sum, 0),
+    correctionPointsSpent: correctionPoints
+      .filter((p) => p.sum < 0)
+      .reduce((sum, p) => sum - p.sum, 0),
   }
 
   return {
@@ -155,12 +168,18 @@ export function buildReport(range: Range, rows: Rows): AnalyticsReport {
         ],
     insights: {
       longestStreak,
-      activeDaysRatio: Math.round(activeDays / days.length * 100),
+      activeDaysRatio: Math.round((activeDays / days.length) * 100),
       bestWeekday: best > 0 ? minutesPerWeekday.indexOf(best) : null,
       changes: {
-        minutesOnline: app ? percent(totals.minutesOnline, total(previousDays, 'minutesOnline')) : null,
-        tasksCompleted: app ? percent(totals.tasksCompleted, total(previousDays, 'tasksCompleted')) : null,
-        logtimeMinutes: intra ? percent(totals.logtimeMinutes, total(previousDays, 'logtimeMinutes')) : null,
+        minutesOnline: app
+          ? percent(totals.minutesOnline, total(previousDays, 'minutesOnline'))
+          : null,
+        tasksCompleted: app
+          ? percent(totals.tasksCompleted, total(previousDays, 'tasksCompleted'))
+          : null,
+        logtimeMinutes: intra
+          ? percent(totals.logtimeMinutes, total(previousDays, 'logtimeMinutes'))
+          : null,
       },
     },
   }
@@ -181,37 +200,42 @@ export async function getReport(app: FastifyInstance, userId: number, range: Ran
 
   const [activity, friendships, messages, logtime, correctionPoints] = await Promise.all([
     wantsApp
-      ? db.UserDailyActivity
-          .where((row) => and(row.userId.eq(userId), row.day.gte(from), row.day.lte(range.to)))
+      ? db.UserDailyActivity.where((row) =>
+          and(row.userId.eq(userId), row.day.gte(from), row.day.lte(range.to)),
+        )
           .select('day', 'minutesOnline', 'logins', 'tasksCompleted')
           .all()
       : [],
     wantsApp
-      ? db.Friendship
-          .where((row) => and(
+      ? db.Friendship.where((row) =>
+          and(
             or(row.requesterId.eq(userId), row.addresseeId.eq(userId)),
             row.status.eq('ACCEPTED'),
             row.updatedAt.gte(start),
             row.updatedAt.lt(end),
-          ))
+          ),
+        )
           .select('updatedAt')
           .all()
       : [],
     wantsApp
-      ? db.Message
-          .where((row) => and(row.senderId.eq(userId), row.createdAt.gte(start), row.createdAt.lt(end)))
+      ? db.Message.where((row) =>
+          and(row.senderId.eq(userId), row.createdAt.gte(start), row.createdAt.lt(end)),
+        )
           .select('createdAt')
           .all()
       : [],
     wantsIntra
-      ? db.IntraLogtime
-          .where((row) => and(row.userId.eq(userId), row.day.gte(from), row.day.lte(range.to)))
+      ? db.IntraLogtime.where((row) =>
+          and(row.userId.eq(userId), row.day.gte(from), row.day.lte(range.to)),
+        )
           .select('day', 'seconds')
           .all()
       : [],
     wantsIntra
-      ? db.IntraCorrectionPoint
-          .where((row) => and(row.userId.eq(userId), row.createdAt.gte(start), row.createdAt.lt(end)))
+      ? db.IntraCorrectionPoint.where((row) =>
+          and(row.userId.eq(userId), row.createdAt.gte(start), row.createdAt.lt(end)),
+        )
           .select('createdAt', 'sum', 'total', 'reason')
           .all()
       : [],
@@ -229,23 +253,46 @@ export async function getReport(app: FastifyInstance, userId: number, range: Ran
 
 const CSV_TITLES = {
   en: {
-    days: ['Day', 'Minutes online', 'Logins', 'Tasks completed', 'Friends added', 'Messages sent', '42 logtime (minutes)'],
+    days: [
+      'Day',
+      'Minutes online',
+      'Logins',
+      'Tasks completed',
+      'Friends added',
+      'Messages sent',
+      '42 logtime (minutes)',
+    ],
     points: ['Date', 'Correction points', 'Balance', 'Reason'],
   },
   fr: {
-    days: ['Jour', 'Minutes en ligne', 'Connexions', 'Tâches terminées', 'Amis ajoutés', 'Messages envoyés', 'Temps de log 42 (minutes)'],
+    days: [
+      'Jour',
+      'Minutes en ligne',
+      'Connexions',
+      'Tâches terminées',
+      'Amis ajoutés',
+      'Messages envoyés',
+      'Temps de log 42 (minutes)',
+    ],
     points: ['Date', 'Points de correction', 'Solde', 'Raison'],
   },
   es: {
-    days: ['Día', 'Minutos en línea', 'Inicios de sesión', 'Tareas completadas', 'Amigos añadidos', 'Mensajes enviados', 'Tiempo de log 42 (minutos)'],
+    days: [
+      'Día',
+      'Minutos en línea',
+      'Inicios de sesión',
+      'Tareas completadas',
+      'Amigos añadidos',
+      'Mensajes enviados',
+      'Tiempo de log 42 (minutos)',
+    ],
     points: ['Fecha', 'Puntos de corrección', 'Saldo', 'Motivo'],
   },
 }
 
 // ; because that's what excel expects in french
 export function csvCell(value: string | number | null) {
-  if (value === null)
-    return ''
+  if (value === null) return ''
   const text = String(value)
   return /[";\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
@@ -256,7 +303,17 @@ export function toCsv(report: AnalyticsReport, lang: 'en' | 'fr' | 'es' = 'en') 
   const titles = CSV_TITLES[lang]
   const lines = [csvLine(titles.days)]
   for (const d of report.days)
-    lines.push(csvLine([d.day, d.minutesOnline, d.logins, d.tasksCompleted, d.friendsAdded, d.messagesSent, d.logtimeMinutes]))
+    lines.push(
+      csvLine([
+        d.day,
+        d.minutesOnline,
+        d.logins,
+        d.tasksCompleted,
+        d.friendsAdded,
+        d.messagesSent,
+        d.logtimeMinutes,
+      ]),
+    )
 
   if (report.correctionPoints.length) {
     lines.push('', csvLine(titles.points))

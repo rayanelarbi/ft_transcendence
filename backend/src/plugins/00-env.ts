@@ -3,7 +3,7 @@ import fp from 'fastify-plugin'
 import fastifyEnv from '@fastify/env'
 import { resolve } from 'node:path'
 
-import { type Static, Type } from 'typebox';
+import { type Static, Type } from 'typebox'
 
 const EnvSchema = Type.Object({
   CLIENT_ID: Type.String({ minLength: 1 }),
@@ -25,9 +25,9 @@ const EnvSchema = Type.Object({
   MAIL_FROM: Type.String({ minLength: 1 }),
   // Comma-separated emails promoted to ADMIN when they sign in
   ADMIN_EMAILS: Type.String({ default: '' }),
-});
+})
 
-type Env = Static<typeof EnvSchema>;
+type Env = Static<typeof EnvSchema>
 
 // TypeScript declaration merging so fastify.config is strictly typed
 declare module 'fastify' {

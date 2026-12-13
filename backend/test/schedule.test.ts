@@ -28,7 +28,12 @@ function accessFor(userId: number, visibility: 'PRIVATE' | 'PUBLIC'): ScheduleAc
     [EDITOR]: { canEdit: true },
     [MEMBER]: { canEdit: false },
   }
-  return scheduleAccess({ ownerId: OWNER, visibility }, userId, memberships[userId] ?? null, userId === FRIEND)
+  return scheduleAccess(
+    { ownerId: OWNER, visibility },
+    userId,
+    memberships[userId] ?? null,
+    userId === FRIEND,
+  )
 }
 
 describe('scheduleAccess', () => {

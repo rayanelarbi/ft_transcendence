@@ -3,23 +3,20 @@
 
 export const PASSWORD_MIN_LENGTH = 8
 
-export type PasswordErrorKey = 'validation.required' | 'validation.password' | 'validation.passwordMatch'
+export type PasswordErrorKey =
+  'validation.required' | 'validation.password' | 'validation.passwordMatch'
 
 export type NewPasswordErrors = {
-	password?: PasswordErrorKey
-	confirmPassword?: PasswordErrorKey
+  password?: PasswordErrorKey
+  confirmPassword?: PasswordErrorKey
 }
 
 export function validateNewPassword(password: string, confirmPassword: string): NewPasswordErrors {
-	const errors: NewPasswordErrors = {}
-	if (!password)
-		errors.password = 'validation.required'
-	// Counted in characters like the backend: .length would count an emoji as two
-	else if ([...password].length < PASSWORD_MIN_LENGTH)
-		errors.password = 'validation.password'
-	if (!confirmPassword)
-		errors.confirmPassword = 'validation.required'
-	else if (password !== confirmPassword)
-		errors.confirmPassword = 'validation.passwordMatch'
-	return errors
+  const errors: NewPasswordErrors = {}
+  if (!password) errors.password = 'validation.required'
+  // Counted in characters like the backend: .length would count an emoji as two
+  else if ([...password].length < PASSWORD_MIN_LENGTH) errors.password = 'validation.password'
+  if (!confirmPassword) errors.confirmPassword = 'validation.required'
+  else if (password !== confirmPassword) errors.confirmPassword = 'validation.passwordMatch'
+  return errors
 }

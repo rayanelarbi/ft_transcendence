@@ -19,14 +19,15 @@ export function analyticsSocketUrl() {
 
 // read as JSON: spaces, field order or extra fields don't matter, only the type
 export function isChangedEvent(data: unknown) {
-  if (typeof data !== 'string')
-    return false
+  if (typeof data !== 'string') return false
   try {
     const event: unknown = JSON.parse(data)
-    return typeof event === 'object' && event !== null
-      && (event as { type?: unknown }).type === 'analytics:changed'
-  }
-  catch {
+    return (
+      typeof event === 'object' &&
+      event !== null &&
+      (event as { type?: unknown }).type === 'analytics:changed'
+    )
+  } catch {
     return false
   }
 }
@@ -50,20 +51,15 @@ export function connectAnalyticsSocket(options: Options) {
     }
 
     ws.onmessage = (event) => {
-      if (isChangedEvent(event.data))
-        options.onChanged()
+      if (isChangedEvent(event.data)) options.onChanged()
     }
 
     ws.onclose = async () => {
-      if (stopped || socket !== ws)
-        return
-      if (opened)
-        options.onStatus(false)
+      if (stopped || socket !== ws) return
+      if (opened) options.onStatus(false)
       // never opened = refused, most of the time the 15 min token expired
-      else
-        await options.refreshSession()
-      if (stopped)
-        return
+      else await options.refreshSession()
+      if (stopped) return
       retry = setTimeout(connect, reconnectDelay(attempt, options.random))
       attempt++
     }

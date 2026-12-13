@@ -7,7 +7,9 @@ function fakeSocket(readyState = 1) {
   const socket: HubSocket & { sent: string[] } = {
     readyState,
     sent,
-    send: (data: string) => { sent.push(data) },
+    send: (data: string) => {
+      sent.push(data)
+    },
   }
   return socket
 }
@@ -55,7 +57,12 @@ describe('ChatHub', () => {
 
   it('keeps going when a socket throws', () => {
     const hub = new ChatHub()
-    const broken: HubSocket = { readyState: 1, send: () => { throw new Error('closed') } }
+    const broken: HubSocket = {
+      readyState: 1,
+      send: () => {
+        throw new Error('closed')
+      },
+    }
     const working = fakeSocket()
     hub.add(1, broken)
     hub.add(1, working)
@@ -92,8 +99,10 @@ describe('parseClientEvent', () => {
   })
 
   it('reads a typing event and drops extra fields', () => {
-    expect(parseClientEvent('{"type":"typing","conversationId":3,"userId":99}'))
-      .toEqual({ type: 'typing', conversationId: 3 })
+    expect(parseClientEvent('{"type":"typing","conversationId":3,"userId":99}')).toEqual({
+      type: 'typing',
+      conversationId: 3,
+    })
   })
 
   it('refuses a typing event without a valid conversation', () => {

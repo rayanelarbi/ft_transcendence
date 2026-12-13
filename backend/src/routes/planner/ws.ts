@@ -135,14 +135,14 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
         clearInterval(heartbeat)
 
         for (const listId of hub.leaveAll(socket)) {
-            hub.sendPresence(listId)
+          hub.sendPresence(listId)
         }
 
         fastify.scheduleHub.leaveAll(socket)
 
         // Remove this socket from the user's connections
         hub.unregisterUser(socket)
-    })
+      })
 
       socket.on('error', (error) => {
         fastify.log.warn({ err: error }, 'planner socket error')

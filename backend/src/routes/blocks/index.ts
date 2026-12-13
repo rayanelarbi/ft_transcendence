@@ -1,12 +1,7 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
 import { findFriendTarget, isUniqueConstraintViolation } from '../../service/friends.ts'
-import {
-  blockUser,
-  findBlock,
-  listBlockedUsers,
-  unblockUser,
-} from '../../service/blocks.ts'
+import { blockUser, findBlock, listBlockedUsers, unblockUser } from '../../service/blocks.ts'
 import { notifyBlockChanged } from '../../service/chatNotify.ts'
 import {
   CreateBlockSchema,
@@ -25,11 +20,7 @@ const blockRoutes: FastifyPluginAsync = async (fastify) => {
       schema: ListBlocksSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -47,11 +38,7 @@ const blockRoutes: FastifyPluginAsync = async (fastify) => {
       schema: CreateBlockSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -63,7 +50,7 @@ const blockRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(400).send({ error: 'You cannot block yourself' })
       }
 
-      if (!await findFriendTarget(fastify, userId)) {
+      if (!(await findFriendTarget(fastify, userId))) {
         return reply.code(404).send({ error: 'User not found' })
       }
 
@@ -93,11 +80,7 @@ const blockRoutes: FastifyPluginAsync = async (fastify) => {
       schema: DeleteBlockSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })

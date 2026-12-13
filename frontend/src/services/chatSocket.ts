@@ -39,9 +39,14 @@ function isId(value: unknown): value is number {
 function isMessage(value: unknown): value is ChatMessage {
   if (!value || typeof value !== 'object') return false
   const message = value as Record<string, unknown>
-  return isId(message.id) && isId(message.conversationId) && isId(message.senderId)
-    && typeof message.senderName === 'string'
-    && typeof message.content === 'string' && typeof message.createdAt === 'string'
+  return (
+    isId(message.id) &&
+    isId(message.conversationId) &&
+    isId(message.senderId) &&
+    typeof message.senderName === 'string' &&
+    typeof message.content === 'string' &&
+    typeof message.createdAt === 'string'
+  )
 }
 
 // Returns null for anything that is not a known, well-formed server event
@@ -60,13 +65,17 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
       return isMessage(event.message) ? { type: 'message:new', message: event.message } : null
     case 'conversation:updated':
     case 'conversation:removed':
-      return isId(event.conversationId) ? { type: event.type, conversationId: event.conversationId } : null
+      return isId(event.conversationId)
+        ? { type: event.type, conversationId: event.conversationId }
+        : null
     case 'typing':
       return isId(event.conversationId) && isId(event.userId)
         ? { type: 'typing', conversationId: event.conversationId, userId: event.userId }
         : null
     case 'conversation:read':
-      return isId(event.conversationId) && isId(event.userId) && typeof event.lastReadAt === 'string'
+      return isId(event.conversationId) &&
+        isId(event.userId) &&
+        typeof event.lastReadAt === 'string'
         ? {
             type: 'conversation:read',
             conversationId: event.conversationId,

@@ -18,19 +18,12 @@ export function isCustomAvatar(avatarUrl: string) {
 export function detectAvatarExtension(buffer: Buffer): AvatarExtension | null {
   if (
     buffer.length >= 8 &&
-    buffer.subarray(0, 8).equals(
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    )
+    buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
   ) {
     return 'png'
   }
 
-  if (
-    buffer.length >= 3 &&
-    buffer[0] === 0xff &&
-    buffer[1] === 0xd8 &&
-    buffer[2] === 0xff
-  ) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'jpg'
   }
 
@@ -45,11 +38,7 @@ export function detectAvatarExtension(buffer: Buffer): AvatarExtension | null {
   return null
 }
 
-export async function saveAvatar(
-  userId: number,
-  buffer: Buffer,
-  extension: AvatarExtension,
-) {
+export async function saveAvatar(userId: number, buffer: Buffer, extension: AvatarExtension) {
   await mkdir(AVATAR_DIRECTORY, { recursive: true })
 
   const filename = `${userId}-${randomUUID()}.${extension}`
@@ -58,11 +47,7 @@ export async function saveAvatar(
   return `${AVATAR_URL_PREFIX}${filename}`
 }
 
-export async function saveIntraAvatar(
-  userId: number,
-  buffer: Buffer,
-  extension: AvatarExtension,
-) {
+export async function saveIntraAvatar(userId: number, buffer: Buffer, extension: AvatarExtension) {
   await mkdir(INTRA_AVATAR_DIRECTORY, { recursive: true })
 
   const filename = `${userId}-${randomUUID()}.${extension}`

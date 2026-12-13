@@ -1,4 +1,12 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { refreshSession } from '../../api/auth'
@@ -37,10 +45,13 @@ function ChatProvider({ children }: { children: ReactNode }) {
   const [notificationRevision, setNotificationRevision] = useState(0)
   const [typingExpiries, setTypingExpiries] = useState<TypingExpiries>({})
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null)
-  const [socket] = useState(() => new ChatSocket({
-    url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/chat/ws`,
-    refreshSession,
-  }))
+  const [socket] = useState(
+    () =>
+      new ChatSocket({
+        url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/chat/ws`,
+        refreshSession,
+      }),
+  )
 
   // Read by the socket listener, which is attached once
   const stateRef = useRef(state)
@@ -51,28 +62,31 @@ function ChatProvider({ children }: { children: ReactNode }) {
     currentUserIdRef.current = currentUserId
   })
 
-  const reloadConversations = useCallback(async (signal?: AbortSignal) => {
-    setIsRefreshing(true)
-    setListError(false)
+  const reloadConversations = useCallback(
+    async (signal?: AbortSignal) => {
+      setIsRefreshing(true)
+      setListError(false)
 
-    try {
-      const [user, conversations] = await Promise.all([
-        getCurrentUser(signal),
-        listConversations(signal),
-      ])
-      setCurrentUserId(user.id)
-      dispatch({ type: 'conversationsLoaded', conversations })
-    } catch (error: unknown) {
-      if (isAbortError(error)) return
-      if (error instanceof ApiError && error.status === 401) {
-        navigate('/401', { replace: true })
-        return
+      try {
+        const [user, conversations] = await Promise.all([
+          getCurrentUser(signal),
+          listConversations(signal),
+        ])
+        setCurrentUserId(user.id)
+        dispatch({ type: 'conversationsLoaded', conversations })
+      } catch (error: unknown) {
+        if (isAbortError(error)) return
+        if (error instanceof ApiError && error.status === 401) {
+          navigate('/401', { replace: true })
+          return
+        }
+        setListError(true)
+      } finally {
+        if (!signal?.aborted) setIsRefreshing(false)
       }
-      setListError(true)
-    } finally {
-      if (!signal?.aborted) setIsRefreshing(false)
-    }
-  }, [navigate])
+    },
+    [navigate],
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -104,7 +118,9 @@ function ChatProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'threadsCleared', keep: activeId })
     if (activeId !== null) {
       listMessages(activeId, { limit: PAGE_SIZE })
-        .then((page) => dispatch({ type: 'messagesLoaded', conversationId: activeId, ...page, page: 'replace' }))
+        .then((page) =>
+          dispatch({ type: 'messagesLoaded', conversationId: activeId, ...page, page: 'replace' }),
+        )
         .catch(() => undefined)
     }
   }, [reloadConversations])
@@ -117,40 +133,54 @@ function ChatProvider({ children }: { children: ReactNode }) {
   }, [socket, resync])
 
   // A session that ended goes to /401; any other error is the caller's to show
-  const handleBlockError = useCallback((error: unknown, harmlessStatus: number) => {
-    if (error instanceof ApiError && error.status === harmlessStatus) return
-    if (error instanceof ApiError && error.status === 401) navigate('/401', { replace: true })
-    throw error
-  }, [navigate])
+  const handleBlockError = useCallback(
+    (error: unknown, harmlessStatus: number) => {
+      if (error instanceof ApiError && error.status === harmlessStatus) return
+      if (error instanceof ApiError && error.status === 401) navigate('/401', { replace: true })
+      throw error
+    },
+    [navigate],
+  )
 
-  const block = useCallback(async (user: ChatUser) => {
-    try {
-      await blockUser(user.id)
-    } catch (error: unknown) {
-      // 409: already blocked, nothing to change
-      handleBlockError(error, 409)
-    }
-    setBlockedUsers((current) => current?.some((item) => item.user.id === user.id)
-      ? current
-      : [{ blockedAt: new Date().toISOString(), user }, ...(current ?? [])])
-    afterBlockChange()
-  }, [afterBlockChange, handleBlockError])
+  const block = useCallback(
+    async (user: ChatUser) => {
+      try {
+        await blockUser(user.id)
+      } catch (error: unknown) {
+        // 409: already blocked, nothing to change
+        handleBlockError(error, 409)
+      }
+      setBlockedUsers((current) =>
+        current?.some((item) => item.user.id === user.id)
+          ? current
+          : [{ blockedAt: new Date().toISOString(), user }, ...(current ?? [])],
+      )
+      afterBlockChange()
+    },
+    [afterBlockChange, handleBlockError],
+  )
 
-  const unblock = useCallback(async (userId: number) => {
-    try {
-      await unblockUser(userId)
-    } catch (error: unknown) {
-      // 404: not blocked anymore, nothing to change
-      handleBlockError(error, 404)
-    }
-    setBlockedUsers((current) => current?.filter((item) => item.user.id !== userId) ?? current)
-    afterBlockChange()
-  }, [afterBlockChange, handleBlockError])
+  const unblock = useCallback(
+    async (userId: number) => {
+      try {
+        await unblockUser(userId)
+      } catch (error: unknown) {
+        // 404: not blocked anymore, nothing to change
+        handleBlockError(error, 404)
+      }
+      setBlockedUsers((current) => current?.filter((item) => item.user.id !== userId) ?? current)
+      afterBlockChange()
+    },
+    [afterBlockChange, handleBlockError],
+  )
 
   // Fetches a conversation again after a change; drops it when no longer a member
   const refreshConversation = useCallback(async (conversationId: number) => {
     try {
-      dispatch({ type: 'conversationUpserted', conversation: await getConversation(conversationId) })
+      dispatch({
+        type: 'conversationUpserted',
+        conversation: await getConversation(conversationId),
+      })
     } catch (error: unknown) {
       if (error instanceof ApiError && error.status === 404) {
         dispatch({ type: 'conversationRemoved', conversationId })
@@ -200,7 +230,9 @@ function ChatProvider({ children }: { children: ReactNode }) {
           if (userId === null) return
 
           clearTyping(message.conversationId, message.senderId)
-          const known = stateRef.current.conversations?.some((item) => item.id === message.conversationId)
+          const known = stateRef.current.conversations?.some(
+            (item) => item.id === message.conversationId,
+          )
           const onScreen = isOnScreen(message.conversationId)
 
           dispatch({
@@ -238,7 +270,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
             type: 'conversationRemoved',
             conversationId: event.conversationId,
           })
-        return
+          return
 
         case 'conversation:read': {
           const userId = currentUserIdRef.current
@@ -257,7 +289,10 @@ function ChatProvider({ children }: { children: ReactNode }) {
 
           setTypingExpiries((current) => ({
             ...current,
-            [conversationId]: { ...current[conversationId], [userId]: Date.now() + TYPING_VISIBLE_MS },
+            [conversationId]: {
+              ...current[conversationId],
+              [userId]: Date.now() + TYPING_VISIBLE_MS,
+            },
           }))
           setTimeout(() => {
             setTypingExpiries((current) => {
@@ -313,29 +348,43 @@ function ChatProvider({ children }: { children: ReactNode }) {
     [blockedUsers],
   )
 
-  const value = useMemo<ChatContextValue>(() => ({
-    state,
-    dispatch,
-    currentUserId,
-    listError,
-    isRefreshing,
-    reloadConversations: () => reloadConversations(),
-    socketStatus,
-    typing,
-    sendTyping: (conversationId) => socket.sendTyping(conversationId),
-    setActiveConversation: (conversationId) => {
-      activeIdRef.current = conversationId
-    },
-    unreadTotal: totalUnread(state.conversations),
-    notificationRevision,
-    blockedUsers,
-    blockedIds,
-    block,
-    unblock,
-  }), [
-    state, currentUserId, listError, isRefreshing, reloadConversations, socketStatus, typing, socket,
-    notificationRevision, blockedUsers, blockedIds, block, unblock,
-  ])
+  const value = useMemo<ChatContextValue>(
+    () => ({
+      state,
+      dispatch,
+      currentUserId,
+      listError,
+      isRefreshing,
+      reloadConversations: () => reloadConversations(),
+      socketStatus,
+      typing,
+      sendTyping: (conversationId) => socket.sendTyping(conversationId),
+      setActiveConversation: (conversationId) => {
+        activeIdRef.current = conversationId
+      },
+      unreadTotal: totalUnread(state.conversations),
+      notificationRevision,
+      blockedUsers,
+      blockedIds,
+      block,
+      unblock,
+    }),
+    [
+      state,
+      currentUserId,
+      listError,
+      isRefreshing,
+      reloadConversations,
+      socketStatus,
+      typing,
+      socket,
+      notificationRevision,
+      blockedUsers,
+      blockedIds,
+      block,
+      unblock,
+    ],
+  )
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>
 }

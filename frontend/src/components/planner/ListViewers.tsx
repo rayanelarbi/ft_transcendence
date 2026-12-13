@@ -7,10 +7,16 @@ const MAX_USERNAME_LENGTH = 8
 
 // Who has the open list on screen now, from the planner socket. Hidden while
 // the user is alone on it.
-function ListViewers({ viewers, currentUserId }: { viewers: PlannerViewer[], currentUserId: number }) {
+function ListViewers({
+  viewers,
+  currentUserId,
+}: {
+  viewers: PlannerViewer[]
+  currentUserId: number
+}) {
   const { t } = useTranslation()
   const otherViewers = viewers.filter((viewer) => viewer.id !== currentUserId)
-  
+
   if (otherViewers.length === 0) return null
 
   const hidden = otherViewers.length - SHOWN
@@ -38,9 +44,7 @@ function ListViewers({ viewers, currentUserId }: { viewers: PlannerViewer[], cur
                 alt={viewer.username}
                 className="w-8 h-8 rounded-full border-2 border-base-100 object-cover"
               />
-              <span className="text-[10px] leading-tight opacity-70">
-                {username}
-              </span>
+              <span className="text-[10px] leading-tight opacity-70">{username}</span>
             </div>
           )
         })}

@@ -27,8 +27,7 @@ export async function findFriendshipByPairKey(app: FastifyInstance, pairKey: str
 }
 
 export async function findFriendshipById(app: FastifyInstance, friendshipId: number) {
-  return app.prisma.orm.public.Friendship
-    .select('id', 'requesterId', 'addresseeId', 'status')
+  return app.prisma.orm.public.Friendship.select('id', 'requesterId', 'addresseeId', 'status')
     .where({ id: friendshipId })
     .first()
 }
@@ -38,32 +37,29 @@ export async function createFriendRequest(
   requesterId: number,
   addresseeId: number,
 ): Promise<FriendRequestSummary> {
-  return app.prisma.orm.public.Friendship
-    .select('id', 'requesterId', 'addresseeId', 'status')
-    .create({
-      pairKey: createPairKey(requesterId, addresseeId),
-      requesterId,
-      addresseeId,
-    })
+  return app.prisma.orm.public.Friendship.select(
+    'id',
+    'requesterId',
+    'addresseeId',
+    'status',
+  ).create({
+    pairKey: createPairKey(requesterId, addresseeId),
+    requesterId,
+    addresseeId,
+  })
 }
 
 export async function acceptFriendRequest(
   app: FastifyInstance,
   requestId: number,
 ): Promise<FriendRequestSummary | null> {
-  return app.prisma.orm.public.Friendship
-    .select('id', 'requesterId', 'addresseeId', 'status')
+  return app.prisma.orm.public.Friendship.select('id', 'requesterId', 'addresseeId', 'status')
     .where({ id: requestId })
     .update({ status: 'ACCEPTED' })
 }
 
-export async function deleteFriendship(
-  app: FastifyInstance,
-  friendshipId: number,
-) {
-  return app.prisma.orm.public.Friendship
-    .where({ id: friendshipId })
-    .delete()
+export async function deleteFriendship(app: FastifyInstance, friendshipId: number) {
+  return app.prisma.orm.public.Friendship.where({ id: friendshipId }).delete()
 }
 
 export async function listAcceptedFriends(
@@ -71,15 +67,13 @@ export async function listAcceptedFriends(
   userId: number,
 ): Promise<AcceptedFriendship[]> {
   const [requestedFriendships, receivedFriendships] = await Promise.all([
-    app.prisma.orm.public.Friendship
-      .where({ requesterId: userId, status: 'ACCEPTED' })
+    app.prisma.orm.public.Friendship.where({ requesterId: userId, status: 'ACCEPTED' })
       .select('id', 'updatedAt')
       .include('addressee', (users) =>
         users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
       )
       .all(),
-    app.prisma.orm.public.Friendship
-      .where({ addresseeId: userId, status: 'ACCEPTED' })
+    app.prisma.orm.public.Friendship.where({ addresseeId: userId, status: 'ACCEPTED' })
       .select('id', 'updatedAt')
       .include('requester', (users) =>
         users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
@@ -91,16 +85,12 @@ export async function listAcceptedFriends(
     ...requestedFriendships.map((friendship) => ({
       id: friendship.id,
       since: friendship.updatedAt.toString(),
-      user: toPublicUserSummary(
-        requireRelatedUser(friendship.addressee, friendship.id),
-      ),
+      user: toPublicUserSummary(requireRelatedUser(friendship.addressee, friendship.id)),
     })),
     ...receivedFriendships.map((friendship) => ({
       id: friendship.id,
       since: friendship.updatedAt.toString(),
-      user: toPublicUserSummary(
-        requireRelatedUser(friendship.requester, friendship.id),
-      ),
+      user: toPublicUserSummary(requireRelatedUser(friendship.requester, friendship.id)),
     })),
   ].sort((first, second) => second.since.localeCompare(first.since))
 }
@@ -110,16 +100,14 @@ export async function listPendingFriendRequests(
   userId: number,
 ): Promise<{ incoming: PendingFriendRequest[]; outgoing: PendingFriendRequest[] }> {
   const [receivedRequests, sentRequests] = await Promise.all([
-    app.prisma.orm.public.Friendship
-      .where({ addresseeId: userId, status: 'PENDING' })
+    app.prisma.orm.public.Friendship.where({ addresseeId: userId, status: 'PENDING' })
       .select('id', 'createdAt')
       .include('requester', (users) =>
         users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
       )
       .orderBy((request) => request.createdAt.desc())
       .all(),
-    app.prisma.orm.public.Friendship
-      .where({ requesterId: userId, status: 'PENDING' })
+    app.prisma.orm.public.Friendship.where({ requesterId: userId, status: 'PENDING' })
       .select('id', 'createdAt')
       .include('addressee', (users) =>
         users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
@@ -133,17 +121,13 @@ export async function listPendingFriendRequests(
       id: request.id,
       status: 'PENDING',
       createdAt: request.createdAt.toString(),
-      user: toPublicUserSummary(
-        requireRelatedUser(request.requester, request.id),
-      ),
+      user: toPublicUserSummary(requireRelatedUser(request.requester, request.id)),
     })),
     outgoing: sentRequests.map((request) => ({
       id: request.id,
       status: 'PENDING',
       createdAt: request.createdAt.toString(),
-      user: toPublicUserSummary(
-        requireRelatedUser(request.addressee, request.id),
-      ),
+      user: toPublicUserSummary(requireRelatedUser(request.addressee, request.id)),
     })),
   }
 }
@@ -159,8 +143,5 @@ export function isUniqueConstraintViolation(error: unknown): boolean {
     return true
   }
 
-  return (
-    isUniqueConstraintViolation(details.cause) ||
-    isUniqueConstraintViolation(details.details)
-  )
+  return isUniqueConstraintViolation(details.cause) || isUniqueConstraintViolation(details.details)
 }

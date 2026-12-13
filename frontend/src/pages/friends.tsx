@@ -23,8 +23,8 @@ import {
 } from '../services/friendApi'
 import { createConversation } from '../services/chatApi'
 import { ApiError } from '../services/http'
-import PrivacyPolicy from "../components/PrivacyPolicy";
-import TermsOfUse from "../components/TermsOfUse";
+import PrivacyPolicy from '../components/PrivacyPolicy'
+import TermsOfUse from '../components/TermsOfUse'
 
 function Friends() {
   const { t } = useTranslation()
@@ -46,7 +46,7 @@ function Friends() {
   const [friendsError, setFriendsError] = useState(false)
   const [removingFriendshipId, setRemovingFriendshipId] = useState<number | null>(null)
   const [openingChatUserId, setOpeningChatUserId] = useState<number | null>(null)
-  const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
+  const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | null>(null)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
@@ -54,70 +54,69 @@ function Friends() {
 
   useEffect(() => () => searchController.current?.abort(), [])
 
-  const loadFriendRequests = useCallback(async (signal?: AbortSignal) => {
-    setIsLoadingRequests(true)
-    setRequestsError(false)
+  const loadFriendRequests = useCallback(
+    async (signal?: AbortSignal) => {
+      setIsLoadingRequests(true)
+      setRequestsError(false)
 
-    try {
-      const requests = await getFriendRequests(signal)
-      setFriendRequests(requests)
-      setSentUserIds(new Set(requests.outgoing.map((request) => request.user.id)))
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'AbortError') return
+      try {
+        const requests = await getFriendRequests(signal)
+        setFriendRequests(requests)
+        setSentUserIds(new Set(requests.outgoing.map((request) => request.user.id)))
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === 'AbortError') return
 
-      if (error instanceof FriendApiError && error.status === 401) {
-        navigate('/401', { replace: true })
-        return
+        if (error instanceof FriendApiError && error.status === 401) {
+          navigate('/401', { replace: true })
+          return
+        }
+
+        setRequestsError(true)
+      } finally {
+        setIsLoadingRequests(false)
       }
-
-      setRequestsError(true)
-    } finally {
-      setIsLoadingRequests(false)
-    }
-  }, [navigate])
+    },
+    [navigate],
+  )
 
   useEffect(() => {
     const controller = new AbortController()
-    const loadRequests = Promise.resolve().then(() =>
-      loadFriendRequests(controller.signal),
-    )
+    const loadRequests = Promise.resolve().then(() => loadFriendRequests(controller.signal))
 
     void loadRequests
 
     return () => controller.abort()
   }, [loadFriendRequests])
 
-  const loadFriends = useCallback(async (
-    signal?: AbortSignal,
-    showLoading = true,
-  ) => {
-    if (showLoading) {
-      setIsLoadingFriends(true)
-      setFriendsError(false)
-    }
-
-    try {
-      const response = await getFriends(signal)
-      setFriends(response.friends)
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'AbortError') return
-
-      if (error instanceof FriendApiError && error.status === 401) {
-        navigate('/401', { replace: true })
-        return
+  const loadFriends = useCallback(
+    async (signal?: AbortSignal, showLoading = true) => {
+      if (showLoading) {
+        setIsLoadingFriends(true)
+        setFriendsError(false)
       }
 
-      if (showLoading) setFriendsError(true)
-    } finally {
-      if (showLoading) setIsLoadingFriends(false)
-    }
-  }, [navigate])
+      try {
+        const response = await getFriends(signal)
+        setFriends(response.friends)
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === 'AbortError') return
+
+        if (error instanceof FriendApiError && error.status === 401) {
+          navigate('/401', { replace: true })
+          return
+        }
+
+        if (showLoading) setFriendsError(true)
+      } finally {
+        if (showLoading) setIsLoadingFriends(false)
+      }
+    },
+    [navigate],
+  )
 
   useEffect(() => {
     const controller = new AbortController()
-    const loadFriendList = Promise.resolve().then(() =>
-      loadFriends(controller.signal),
-    )
+    const loadFriendList = Promise.resolve().then(() => loadFriends(controller.signal))
     const refreshInterval = window.setInterval(() => {
       void loadFriends(controller.signal, false)
     }, 30_000)
@@ -181,18 +180,22 @@ function Friends() {
       }
       const { request } = result
       setSentUserIds((currentIds) => new Set(currentIds).add(user.id))
-      setFriendRequests((currentRequests) => currentRequests ? {
-        ...currentRequests,
-        outgoing: [
-          {
-            id: request.id,
-            status: 'PENDING',
-            createdAt: new Date().toISOString(),
-            user,
-          },
-          ...currentRequests.outgoing,
-        ],
-      } : currentRequests)
+      setFriendRequests((currentRequests) =>
+        currentRequests
+          ? {
+              ...currentRequests,
+              outgoing: [
+                {
+                  id: request.id,
+                  status: 'PENDING',
+                  createdAt: new Date().toISOString(),
+                  user,
+                },
+                ...currentRequests.outgoing,
+              ],
+            }
+          : currentRequests,
+      )
       setFeedback({
         type: 'success',
         message: t('friendsPage.actions.success', { name: user.username }),
@@ -205,9 +208,10 @@ function Friends() {
 
       setFeedback({
         type: 'error',
-        message: error instanceof FriendApiError && error.status === 403
-          ? t('friendsPage.actions.addBlocked')
-          : t('friendsPage.actions.error'),
+        message:
+          error instanceof FriendApiError && error.status === 403
+            ? t('friendsPage.actions.addBlocked')
+            : t('friendsPage.actions.error'),
       })
     } finally {
       setSendingUserId(null)
@@ -224,14 +228,18 @@ function Friends() {
     try {
       if (action === 'accept') {
         await acceptFriendRequest(request.id)
-        setFriends((currentFriends) => currentFriends ? [
-          {
-            id: request.id,
-            since: new Date().toISOString(),
-            user: request.user,
-          },
-          ...currentFriends,
-        ] : currentFriends)
+        setFriends((currentFriends) =>
+          currentFriends
+            ? [
+                {
+                  id: request.id,
+                  since: new Date().toISOString(),
+                  user: request.user,
+                },
+                ...currentFriends,
+              ]
+            : currentFriends,
+        )
       } else if (action === 'reject') {
         await rejectFriendRequest(request.id)
       } else {
@@ -301,9 +309,10 @@ function Friends() {
 
       setFeedback({
         type: 'error',
-        message: error instanceof ApiError && error.status === 403
-          ? t('friendsPage.actions.messageBlocked')
-          : t('friendsPage.actions.messageError'),
+        message:
+          error instanceof ApiError && error.status === 403
+            ? t('friendsPage.actions.messageBlocked')
+            : t('friendsPage.actions.messageError'),
       })
     } finally {
       setOpeningChatUserId(null)
@@ -316,9 +325,11 @@ function Friends() {
 
     try {
       await removeFriend(friendship.id)
-      setFriends((currentFriends) => currentFriends?.filter(
-        (currentFriendship) => currentFriendship.id !== friendship.id,
-      ) ?? currentFriends)
+      setFriends(
+        (currentFriends) =>
+          currentFriends?.filter((currentFriendship) => currentFriendship.id !== friendship.id) ??
+          currentFriends,
+      )
       setFeedback({
         type: 'success',
         message: t('friendsPage.list.removeSuccess', {
@@ -363,20 +374,14 @@ function Friends() {
         </div>
       )}
 
-      <section
-        className="mb-8"
-        aria-busy={isLoadingFriends}
-        aria-labelledby="friend-list-title"
-      >
+      <section className="mb-8" aria-busy={isLoadingFriends} aria-labelledby="friend-list-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="friend-list-title" className="flex items-center gap-2 text-2xl">
               <UserRoundCheck aria-hidden="true" className="size-6 text-primary" />
               {t('friendsPage.list.title')}
             </h2>
-            <p className="mt-1 text-sm text-base-content/60">
-              {t('friendsPage.list.description')}
-            </p>
+            <p className="mt-1 text-sm text-base-content/60">{t('friendsPage.list.description')}</p>
           </div>
           {friends && (
             <span className="badge badge-primary badge-outline">
@@ -393,11 +398,7 @@ function Friends() {
         ) : friendsError ? (
           <div role="alert" className="alert alert-error">
             <span>{t('friendsPage.list.error')}</span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => void loadFriends()}
-            >
+            <button type="button" className="btn btn-sm" onClick={() => void loadFriends()}>
               {t('friendsPage.list.retry')}
             </button>
           </div>
@@ -406,21 +407,23 @@ function Friends() {
             <Users aria-hidden="true" className="mx-auto size-10 text-primary/70" />
             <p className="mt-4 text-base-content/60">{t('friendsPage.list.empty')}</p>
           </div>
-        ) : friends && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {friends.map((friendship) => (
-              <FriendCard
-                key={friendship.id}
-                friendship={friendship}
-                isRemoving={removingFriendshipId === friendship.id}
-                onRemove={(selectedFriendship) => {
-                  void handleRemoveFriend(selectedFriendship)
-                }}
-                isOpeningChat={openingChatUserId === friendship.user.id}
-                onMessage={(userId) => void handleMessage(userId)}
-              />
-            ))}
-          </div>
+        ) : (
+          friends && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {friends.map((friendship) => (
+                <FriendCard
+                  key={friendship.id}
+                  friendship={friendship}
+                  isRemoving={removingFriendshipId === friendship.id}
+                  onRemove={(selectedFriendship) => {
+                    void handleRemoveFriend(selectedFriendship)
+                  }}
+                  isOpeningChat={openingChatUserId === friendship.user.id}
+                  onMessage={(userId) => void handleMessage(userId)}
+                />
+              ))}
+            </div>
+          )
         )}
       </section>
 
@@ -448,79 +451,77 @@ function Friends() {
         ) : requestsError ? (
           <div role="alert" className="alert alert-error">
             <span>{t('friendsPage.requests.error')}</span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => void loadFriendRequests()}
-            >
+            <button type="button" className="btn btn-sm" onClick={() => void loadFriendRequests()}>
               {t('friendsPage.requests.retry')}
             </button>
           </div>
-        ) : friendRequests && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
-              <h3 className="flex items-center gap-2 text-xl">
-                <Inbox aria-hidden="true" className="size-5 text-primary" />
-                {t('friendsPage.requests.incoming')}
-                <span className="badge badge-primary badge-sm">
-                  {friendRequests.incoming.length}
-                </span>
-              </h3>
+        ) : (
+          friendRequests && (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
+                <h3 className="flex items-center gap-2 text-xl">
+                  <Inbox aria-hidden="true" className="size-5 text-primary" />
+                  {t('friendsPage.requests.incoming')}
+                  <span className="badge badge-primary badge-sm">
+                    {friendRequests.incoming.length}
+                  </span>
+                </h3>
 
-              {friendRequests.incoming.length === 0 ? (
-                <p className="mt-5 text-sm text-base-content/55">
-                  {t('friendsPage.requests.incomingEmpty')}
-                </p>
-              ) : (
-                <div className="mt-4 grid gap-3">
-                  {friendRequests.incoming.map((request) => (
-                    <FriendRequestCard
-                      key={request.id}
-                      request={request}
-                      direction="incoming"
-                      isProcessing={processingRequestId === request.id}
-                      onAccept={(selectedRequest) => {
-                        void handleRequestAction(selectedRequest, 'accept')
-                      }}
-                      onReject={(selectedRequest) => {
-                        void handleRequestAction(selectedRequest, 'reject')
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
+                {friendRequests.incoming.length === 0 ? (
+                  <p className="mt-5 text-sm text-base-content/55">
+                    {t('friendsPage.requests.incomingEmpty')}
+                  </p>
+                ) : (
+                  <div className="mt-4 grid gap-3">
+                    {friendRequests.incoming.map((request) => (
+                      <FriendRequestCard
+                        key={request.id}
+                        request={request}
+                        direction="incoming"
+                        isProcessing={processingRequestId === request.id}
+                        onAccept={(selectedRequest) => {
+                          void handleRequestAction(selectedRequest, 'accept')
+                        }}
+                        onReject={(selectedRequest) => {
+                          void handleRequestAction(selectedRequest, 'reject')
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
+                <h3 className="flex items-center gap-2 text-xl">
+                  <Send aria-hidden="true" className="size-5 text-primary" />
+                  {t('friendsPage.requests.outgoing')}
+                  <span className="badge badge-outline badge-sm">
+                    {friendRequests.outgoing.length}
+                  </span>
+                </h3>
+
+                {friendRequests.outgoing.length === 0 ? (
+                  <p className="mt-5 text-sm text-base-content/55">
+                    {t('friendsPage.requests.outgoingEmpty')}
+                  </p>
+                ) : (
+                  <div className="mt-4 grid gap-3">
+                    {friendRequests.outgoing.map((request) => (
+                      <FriendRequestCard
+                        key={request.id}
+                        request={request}
+                        direction="outgoing"
+                        isProcessing={processingRequestId === request.id}
+                        onCancel={(selectedRequest) => {
+                          void handleRequestAction(selectedRequest, 'cancel')
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-
-            <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
-              <h3 className="flex items-center gap-2 text-xl">
-                <Send aria-hidden="true" className="size-5 text-primary" />
-                {t('friendsPage.requests.outgoing')}
-                <span className="badge badge-outline badge-sm">
-                  {friendRequests.outgoing.length}
-                </span>
-              </h3>
-
-              {friendRequests.outgoing.length === 0 ? (
-                <p className="mt-5 text-sm text-base-content/55">
-                  {t('friendsPage.requests.outgoingEmpty')}
-                </p>
-              ) : (
-                <div className="mt-4 grid gap-3">
-                  {friendRequests.outgoing.map((request) => (
-                    <FriendRequestCard
-                      key={request.id}
-                      request={request}
-                      direction="outgoing"
-                      isProcessing={processingRequestId === request.id}
-                      onCancel={(selectedRequest) => {
-                        void handleRequestAction(selectedRequest, 'cancel')
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          )
         )}
       </section>
 
@@ -560,9 +561,7 @@ function Friends() {
               {isSearching && (
                 <span className="loading loading-spinner loading-sm" aria-hidden="true" />
               )}
-              {isSearching
-                ? t('friendsPage.search.searching')
-                : t('friendsPage.search.action')}
+              {isSearching ? t('friendsPage.search.searching') : t('friendsPage.search.action')}
             </button>
           </form>
         </div>
@@ -636,71 +635,53 @@ function Friends() {
         )}
       </section>
 
-            <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-      
-                  <p className="text-sm text-gray-400">
-                      © 2026 Peerly - {t("planner.allRightsReserved")}
-                  </p>
-      
-                  <div className="flex gap-5 text-sm">
-      
-                      <button
-                          type="button"
-                          onClick={() => setLegalPage("privacy")}
-                          className="hover:text-primary"
-                      >
-                          {t("planner.privacyPolicy")}
-                      </button>
-      
-                      <button
-                          type="button"
-                          onClick={() => setLegalPage("terms")}
-                          className="hover:text-primary"
-                      >
-                          {t("planner.termsOfUse")}
-                      </button>
-      
-                  </div>
-              </div>
-          </footer>
-      
-          {legalPage && (
-              <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
-      
-                  <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
-      
-                      <div className="flex justify-between items-center p-5 border-b">
-      
-                          <h2 className="text-xl font-bold">
-                              {legalPage === "privacy"
-                                  ? t("planner.privacyPolicy")
-                                  : t("planner.termsOfUse")}
-                          </h2>
-      
-                          <button
-                              type="button"
-                              onClick={() => setLegalPage(null)}
-                              className="btn btn-ghost btn-sm"
-                          >
-                              ✕
-                          </button>
-      
-                      </div>
-      
-                      <div className="p-6 overflow-y-auto">
-      
-                          {legalPage === "privacy" ? (
-                              <PrivacyPolicy />
-                          ) : (
-                              <TermsOfUse />
-                          )}
-      
-                      </div>
-      
-                  </div>
-              </div>
-          )}
+      <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-sm text-gray-400">© 2026 Peerly - {t('planner.allRightsReserved')}</p>
+
+          <div className="flex gap-5 text-sm">
+            <button
+              type="button"
+              onClick={() => setLegalPage('privacy')}
+              className="hover:text-primary"
+            >
+              {t('planner.privacyPolicy')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLegalPage('terms')}
+              className="hover:text-primary"
+            >
+              {t('planner.termsOfUse')}
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {legalPage && (
+        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+            <div className="flex justify-between items-center p-5 border-b">
+              <h2 className="text-xl font-bold">
+                {legalPage === 'privacy' ? t('planner.privacyPolicy') : t('planner.termsOfUse')}
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => setLegalPage(null)}
+                className="btn btn-ghost btn-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto">
+              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

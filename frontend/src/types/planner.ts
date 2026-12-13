@@ -1,6 +1,6 @@
 // A task of a planner list, as the planner page keeps it (the server's
 // `description` is normalized to `desc` when the list is loaded)
-export type TaskColumn = "todo" | "progress" | "done" | "none"
+export type TaskColumn = 'todo' | 'progress' | 'done' | 'none'
 
 export type PlannerTask = {
   id: number

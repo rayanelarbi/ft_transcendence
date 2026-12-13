@@ -18,7 +18,9 @@ describe('isUniqueConstraintViolation', () => {
   })
 
   it('detects it under cause', () => {
-    expect(isUniqueConstraintViolation(new Error('wrapped', { cause: { sqlState: '23505' } }))).toBe(true)
+    expect(
+      isUniqueConstraintViolation(new Error('wrapped', { cause: { sqlState: '23505' } })),
+    ).toBe(true)
   })
 
   it('detects it under details', () => {

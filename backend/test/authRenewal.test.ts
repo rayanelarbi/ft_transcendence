@@ -57,10 +57,14 @@ it('updates the expiry hint when rotating the refresh token and keeps both crede
     httpOnly: true,
     maxAge: SESSION_TTL_SECONDS,
   })
-  expect(response.cookies.find((cookie) => cookie.name === 'refreshToken42')).toMatchObject({ httpOnly: true })
+  expect(response.cookies.find((cookie) => cookie.name === 'refreshToken42')).toMatchObject({
+    httpOnly: true,
+  })
   const expiry = response.cookies.find((cookie) => cookie.name === 'peerlyAccessExpiresAt')
   expect(expiry?.httpOnly).toBeFalsy()
-  expect(Number(expiry?.value)).toBeGreaterThan(Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS - 5)
+  expect(Number(expiry?.value)).toBeGreaterThan(
+    Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS - 5,
+  )
 })
 
 it('rejects a stale refresh token without overwriting cookies from a concurrent refresh', async () => {

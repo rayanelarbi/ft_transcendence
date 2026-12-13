@@ -54,9 +54,11 @@ function NewConversationDialog({ open, onClose, onCreated }: NewConversationDial
         navigate('/401', { replace: true })
         return
       }
-      setError(caught instanceof ApiError && caught.status === 403
-        ? t('chatPage.newDialog.blocked')
-        : t('chatPage.newDialog.error'))
+      setError(
+        caught instanceof ApiError && caught.status === 403
+          ? t('chatPage.newDialog.blocked')
+          : t('chatPage.newDialog.error'),
+      )
     } finally {
       setIsCreating(false)
     }
@@ -82,14 +84,24 @@ function NewConversationDialog({ open, onClose, onCreated }: NewConversationDial
           </label>
         )}
 
-        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-error">
+            {error}
+          </p>
+        )}
 
         <div className="modal-action mt-2">
           <button type="button" className="btn btn-ghost" onClick={close}>
             {t('chatPage.newDialog.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={selected.length === 0 || isCreating}>
-            {isCreating && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={selected.length === 0 || isCreating}
+          >
+            {isCreating && (
+              <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+            )}
             {isCreating ? t('chatPage.newDialog.creating') : t('chatPage.newDialog.create')}
           </button>
         </div>

@@ -49,8 +49,7 @@ function ChangeEmailForm({ currentEmail, onClose }: { currentEmail: string; onCl
     const nextPasswordError = currentPassword ? undefined : t('validation.required')
     setEmailError(nextEmailError)
     setPasswordError(nextPasswordError)
-    if (nextEmailError || nextPasswordError)
-      return
+    if (nextEmailError || nextPasswordError) return
     if (email === currentEmail) {
       setFormError('sameEmail')
       return
@@ -67,10 +66,14 @@ function ChangeEmailForm({ currentEmail, onClose }: { currentEmail: string; onCl
         return
       }
       setFormError(
-        status === 400 ? 'sameEmail'
-          : status === 403 ? 'wrongPassword'
-            : status === 409 ? 'taken'
-              : status === 429 ? 'tooManyRequests'
+        status === 400
+          ? 'sameEmail'
+          : status === 403
+            ? 'wrongPassword'
+            : status === 409
+              ? 'taken'
+              : status === 429
+                ? 'tooManyRequests'
                 : 'generic',
       )
     } finally {
@@ -82,7 +85,9 @@ function ChangeEmailForm({ currentEmail, onClose }: { currentEmail: string; onCl
     return (
       <div className="flex flex-col items-center gap-3 text-center">
         <MailCheck aria-hidden="true" className="size-10 text-primary" />
-        <p role="status" className="font-semibold">{t('settingsPage.email.sent', { email: sentTo })}</p>
+        <p role="status" className="font-semibold">
+          {t('settingsPage.email.sent', { email: sentTo })}
+        </p>
         <p className="text-sm text-base-content/65">{t('settingsPage.email.sentDetails')}</p>
         <div className="modal-action w-full">
           <button type="button" className="btn btn-primary" onClick={onClose}>
@@ -140,7 +145,9 @@ function ChangeEmailForm({ currentEmail, onClose }: { currentEmail: string; onCl
           {t('settingsPage.actions.cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-          {isSubmitting && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+          {isSubmitting && (
+            <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+          )}
           {t('settingsPage.email.submit')}
         </button>
       </div>

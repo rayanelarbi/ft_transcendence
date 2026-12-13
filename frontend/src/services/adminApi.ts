@@ -32,8 +32,7 @@ async function adminRequest<T>(path: string, request?: Parameters<typeof apiRequ
 
 export function listAdminUsers(query: string, page: number, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(page), limit: String(ADMIN_PAGE_SIZE) })
-  if (query.trim())
-    params.set('q', query.trim())
+  if (query.trim()) params.set('q', query.trim())
   return adminRequest<AdminUserPage>(`/admin/users?${params.toString()}`, { signal })
 }
 
@@ -54,7 +53,10 @@ export function updateAdminUser(userId: number, changes: AdminUserChanges) {
 }
 
 export function setAdminUserRole(userId: number, role: UserRole) {
-  return adminRequest<{ id: number; role: UserRole }>(`/admin/users/${userId}/role`, { method: 'PATCH', body: { role } })
+  return adminRequest<{ id: number; role: UserRole }>(`/admin/users/${userId}/role`, {
+    method: 'PATCH',
+    body: { role },
+  })
 }
 
 export function revokeAdminUserSession(userId: number) {

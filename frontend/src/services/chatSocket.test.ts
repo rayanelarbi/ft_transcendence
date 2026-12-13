@@ -1,10 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  ChatSocket,
-  parseServerEvent,
-  reconnectDelay,
-  type ChatSocketEvent,
-} from './chatSocket'
+import { ChatSocket, parseServerEvent, reconnectDelay, type ChatSocketEvent } from './chatSocket'
 
 // Stand-in for the browser WebSocket, driven by the tests
 class FakeSocket {
@@ -20,11 +15,23 @@ class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send(data: string) { this.sent.push(data) }
-  close(code: number) { this.closedWith = code }
-  open() { this.readyState = 1; this.onopen?.() }
-  receive(data: unknown) { this.onmessage?.({ data: typeof data === 'string' ? data : JSON.stringify(data) }) }
-  drop(code = 1006) { this.readyState = 3; this.onclose?.({ code }) }
+  send(data: string) {
+    this.sent.push(data)
+  }
+  close(code: number) {
+    this.closedWith = code
+  }
+  open() {
+    this.readyState = 1
+    this.onopen?.()
+  }
+  receive(data: unknown) {
+    this.onmessage?.({ data: typeof data === 'string' ? data : JSON.stringify(data) })
+  }
+  drop(code = 1006) {
+    this.readyState = 3
+    this.onclose?.({ code })
+  }
 }
 
 const latest = () => FakeSocket.instances.at(-1)!
@@ -41,7 +48,14 @@ function setup(refreshResult = true) {
   return { socket, events, refreshSession }
 }
 
-const message = { id: 1, conversationId: 2, senderId: 3, senderName: 'bob', content: 'hi', createdAt: '2026-12-02T10:00:00Z' }
+const message = {
+  id: 1,
+  conversationId: 2,
+  senderId: 3,
+  senderName: 'bob',
+  content: 'hi',
+  createdAt: '2026-12-02T10:00:00Z',
+}
 
 describe('reconnectDelay', () => {
   it('doubles up to 30 s', () => {
@@ -58,19 +72,44 @@ describe('reconnectDelay', () => {
 
 describe('parseServerEvent', () => {
   it('reads every known event', () => {
-    expect(parseServerEvent(JSON.stringify({ type: 'message:new', message }))).toEqual({ type: 'message:new', message })
-    expect(parseServerEvent('{"type":"conversation:updated","conversationId":4}')).toEqual({ type: 'conversation:updated', conversationId: 4 })
-    expect(parseServerEvent('{"type":"conversation:removed","conversationId":4}')).toEqual({ type: 'conversation:removed', conversationId: 4 })
-    expect(parseServerEvent('{"type":"typing","conversationId":4,"userId":5}')).toEqual({ type: 'typing', conversationId: 4, userId: 5 })
+    expect(parseServerEvent(JSON.stringify({ type: 'message:new', message }))).toEqual({
+      type: 'message:new',
+      message,
+    })
+    expect(parseServerEvent('{"type":"conversation:updated","conversationId":4}')).toEqual({
+      type: 'conversation:updated',
+      conversationId: 4,
+    })
+    expect(parseServerEvent('{"type":"conversation:removed","conversationId":4}')).toEqual({
+      type: 'conversation:removed',
+      conversationId: 4,
+    })
+    expect(parseServerEvent('{"type":"typing","conversationId":4,"userId":5}')).toEqual({
+      type: 'typing',
+      conversationId: 4,
+      userId: 5,
+    })
     expect(parseServerEvent('{"type":"blocks:updated"}')).toEqual({ type: 'blocks:updated' })
-    expect(parseServerEvent('{"type":"conversation:read","conversationId":4,"userId":5,"lastReadAt":"2026-12-02T10:00:00Z"}'))
-      .toEqual({ type: 'conversation:read', conversationId: 4, userId: 5, lastReadAt: '2026-12-02T10:00:00Z' })
+    expect(
+      parseServerEvent(
+        '{"type":"conversation:read","conversationId":4,"userId":5,"lastReadAt":"2026-12-02T10:00:00Z"}',
+      ),
+    ).toEqual({
+      type: 'conversation:read',
+      conversationId: 4,
+      userId: 5,
+      lastReadAt: '2026-12-02T10:00:00Z',
+    })
   })
 
   it('refuses a message without its sender name or a read event without its time', () => {
     const withoutName = { ...message, senderName: undefined }
-    expect(parseServerEvent(JSON.stringify({ type: 'message:new', message: withoutName }))).toBeNull()
-    expect(parseServerEvent('{"type":"conversation:read","conversationId":4,"userId":5}')).toBeNull()
+    expect(
+      parseServerEvent(JSON.stringify({ type: 'message:new', message: withoutName })),
+    ).toBeNull()
+    expect(
+      parseServerEvent('{"type":"conversation:read","conversationId":4,"userId":5}'),
+    ).toBeNull()
   })
 
   it('refuses malformed or unknown events', () => {

@@ -17,12 +17,13 @@ const normalizeLanguage = (language: string): string => language.split('-')[0]
 
 const savedLanguage = localStorage.getItem(languageStorageKey)
 // Language selection : 1 localStorage (was set by user) | 2 Browser language | 3 English
-const browserLanguage = normalizeLanguage(
-  navigator.languages?.[0] ?? navigator.language,
-)
-const initialLanguage = savedLanguage && isSupportedLanguage(savedLanguage)
-  ? savedLanguage
-  : isSupportedLanguage(browserLanguage) ? browserLanguage : 'en'
+const browserLanguage = normalizeLanguage(navigator.languages?.[0] ?? navigator.language)
+const initialLanguage =
+  savedLanguage && isSupportedLanguage(savedLanguage)
+    ? savedLanguage
+    : isSupportedLanguage(browserLanguage)
+      ? browserLanguage
+      : 'en'
 
 // The language the emails will use
 export function currentLanguage(): SupportedLanguage {

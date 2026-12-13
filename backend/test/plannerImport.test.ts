@@ -9,10 +9,33 @@ const backup = {
   version: 1,
   purpose: 'backup',
   copyMode: null,
-  metadata: { title: 'Weekly plan', type: 'Weekly', author: 'ada', createdAt: timestamp, exportedAt: timestamp },
+  metadata: {
+    title: 'Weekly plan',
+    type: 'Weekly',
+    author: 'ada',
+    createdAt: timestamp,
+    exportedAt: timestamp,
+  },
   tasks: [
-    { title: 'First task', desc: '', status: true, position: 0, column: 'done', owner: null, createdAt: timestamp },
-    { title: 'Second task', desc: '', status: false, position: 1, column: 'todo', owner: null, createdAt: timestamp, dueDate: timestamp },
+    {
+      title: 'First task',
+      desc: '',
+      status: true,
+      position: 0,
+      column: 'done',
+      owner: null,
+      createdAt: timestamp,
+    },
+    {
+      title: 'Second task',
+      desc: '',
+      status: false,
+      position: 1,
+      column: 'todo',
+      owner: null,
+      createdAt: timestamp,
+      dueDate: timestamp,
+    },
   ],
 } satisfies ImportedPlannerFile
 
@@ -59,7 +82,8 @@ function testServer(failSecondTask = false) {
       public: {
         User: {
           where: (where: { id?: number }) => ({
-            first: async () => where.id === 7 ? { id: 7, username: 'ada' } : { id: 8, username: 'bob' },
+            first: async () =>
+              where.id === 7 ? { id: 7, username: 'ada' } : { id: 8, username: 'bob' },
           }),
         },
         Notification: { create: notified },
@@ -82,12 +106,13 @@ function testServer(failSecondTask = false) {
     transaction,
     notified,
     sendToUser,
-    post: (path: 'importPlanner' | 'sendPlanner', payload: object, signedIn = true) => app.inject({
-      method: 'POST',
-      url: `/planner/${path}`,
-      headers: signedIn ? { 'x-test-user': 'ada' } : {},
-      payload,
-    }),
+    post: (path: 'importPlanner' | 'sendPlanner', payload: object, signedIn = true) =>
+      app.inject({
+        method: 'POST',
+        url: `/planner/${path}`,
+        headers: signedIn ? { 'x-test-user': 'ada' } : {},
+        payload,
+      }),
   }
 }
 
@@ -148,11 +173,17 @@ it('sends a fresh clone to the recipient and only notifies after the copy', asyn
 
 it('rejects a backup sent as a clone and leaves failed copies unannounced', async () => {
   const { post, saved, notified, sendToUser } = testServer(true)
-  expect((await post('sendPlanner', { recipientUsername: 'bob', planner: backup })).statusCode).toBe(400)
-  expect((await post('sendPlanner', {
-    recipientUsername: 'bob',
-    planner: { ...backup, purpose: 'clone', copyMode: 'exact' },
-  })).statusCode).toBe(500)
+  expect(
+    (await post('sendPlanner', { recipientUsername: 'bob', planner: backup })).statusCode,
+  ).toBe(400)
+  expect(
+    (
+      await post('sendPlanner', {
+        recipientUsername: 'bob',
+        planner: { ...backup, purpose: 'clone', copyMode: 'exact' },
+      })
+    ).statusCode,
+  ).toBe(500)
   expect(saved).toEqual({ lists: [], tasks: [] })
   expect(notified).not.toHaveBeenCalled()
   expect(sendToUser).not.toHaveBeenCalled()

@@ -8,7 +8,9 @@ function fakeSocket(readyState = 1) {
   const socket: HubSocket & { sent: string[] } = {
     readyState,
     sent,
-    send: (data: string) => { sent.push(data) },
+    send: (data: string) => {
+      sent.push(data)
+    },
   }
   return socket
 }

@@ -3,7 +3,12 @@ import { accessOf, canModifyList, canReadList, withOwnerNames } from '../src/ser
 
 describe('accessOf', () => {
   it('puts the owner first, then the members', () => {
-    expect(accessOf(7, [{ userId: 12, canModify: true }, { userId: 30, canModify: false }])).toEqual({
+    expect(
+      accessOf(7, [
+        { userId: 12, canModify: true },
+        { userId: 30, canModify: false },
+      ]),
+    ).toEqual({
       allowedToRead: [7, 12, 30],
       allowedToModify: [7, 12],
     })
@@ -14,7 +19,10 @@ describe('accessOf', () => {
   })
 
   it('never lists the owner twice', () => {
-    expect(accessOf(7, [{ userId: 7, canModify: false }])).toEqual({ allowedToRead: [7], allowedToModify: [7] })
+    expect(accessOf(7, [{ userId: 7, canModify: false }])).toEqual({
+      allowedToRead: [7],
+      allowedToModify: [7],
+    })
   })
 })
 
@@ -59,7 +67,10 @@ describe('withOwnerNames', () => {
   // A User table holding ann (1) and bob (2); records the ids each query asks for
   function fakeDb() {
     const asked: number[][] = []
-    const users = [{ id: 1, username: 'ann' }, { id: 2, username: 'bob' }]
+    const users = [
+      { id: 1, username: 'ann' },
+      { id: 2, username: 'bob' },
+    ]
     const User = {
       select: () => ({
         where: (filter: (user: { id: { in: (ids: number[]) => number[] } }) => number[]) => {
@@ -74,14 +85,21 @@ describe('withOwnerNames', () => {
 
   it('adds the assignee username, null for nobody or a deleted account', async () => {
     const { db } = fakeDb()
-    const tasks = [{ id: 10, ownerId: 1 }, { id: 11, ownerId: null }, { id: 12, ownerId: 99 }] as never[]
+    const tasks = [
+      { id: 10, ownerId: 1 },
+      { id: 11, ownerId: null },
+      { id: 12, ownerId: 99 },
+    ] as never[]
     const named = await withOwnerNames(db, tasks)
     expect(named.map((task: { owner: string | null }) => task.owner)).toEqual(['ann', null, null])
   })
 
   it('asks for each user once, and not at all without assignees', async () => {
     const { db, asked } = fakeDb()
-    await withOwnerNames(db, [{ id: 10, ownerId: 2 }, { id: 11, ownerId: 2 }] as never[])
+    await withOwnerNames(db, [
+      { id: 10, ownerId: 2 },
+      { id: 11, ownerId: 2 },
+    ] as never[])
     await withOwnerNames(db, [{ id: 12, ownerId: null }] as never[])
     expect(asked).toEqual([[2]])
   })

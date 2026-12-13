@@ -14,11 +14,23 @@ class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send(data: string) { this.sent.push(data) }
-  close() { this.readyState = 3 }
-  open() { this.readyState = 1; this.onopen?.() }
-  receive(data: unknown) { this.onmessage?.({ data: JSON.stringify(data) }) }
-  drop(code = 1006) { this.readyState = 3; this.onclose?.({ code }) }
+  send(data: string) {
+    this.sent.push(data)
+  }
+  close() {
+    this.readyState = 3
+  }
+  open() {
+    this.readyState = 1
+    this.onopen?.()
+  }
+  receive(data: unknown) {
+    this.onmessage?.({ data: JSON.stringify(data) })
+  }
+  drop(code = 1006) {
+    this.readyState = 3
+    this.onclose?.({ code })
+  }
 }
 
 const latest = () => FakeSocket.instances.at(-1)!
@@ -40,24 +52,47 @@ const bob = { id: 3, username: 'bob', avatar: '/uploads/bob.png' }
 
 describe('parsePlannerEvent', () => {
   it('reads the schedule events', () => {
-    expect(parsePlannerEvent('{"type":"schedule:updated","scheduleId":4,"by":2}')).toEqual({ type: 'schedule:updated', scheduleId: 4, by: 2 })
-    expect(parsePlannerEvent('{"type":"schedule:removed","scheduleId":4}')).toEqual({ type: 'schedule:removed', scheduleId: 4 })
-    expect(parsePlannerEvent('{"type":"join:refused","scheduleId":4}')).toEqual({ type: 'join:refused', scheduleId: 4 })
+    expect(parsePlannerEvent('{"type":"schedule:updated","scheduleId":4,"by":2}')).toEqual({
+      type: 'schedule:updated',
+      scheduleId: 4,
+      by: 2,
+    })
+    expect(parsePlannerEvent('{"type":"schedule:removed","scheduleId":4}')).toEqual({
+      type: 'schedule:removed',
+      scheduleId: 4,
+    })
+    expect(parsePlannerEvent('{"type":"join:refused","scheduleId":4}')).toEqual({
+      type: 'join:refused',
+      scheduleId: 4,
+    })
     expect(parsePlannerEvent('{"type":"schedule:updated","scheduleId":4}')).toBeNull()
   })
 
   it('reads every known event', () => {
-    expect(parsePlannerEvent('{"type":"list:updated","listId":4,"by":2}')).toEqual({ type: 'list:updated', listId: 4, by: 2 })
-    expect(parsePlannerEvent('{"type":"list:removed","listId":4}')).toEqual({ type: 'list:removed', listId: 4 })
-    expect(parsePlannerEvent('{"type":"join:refused","listId":4}')).toEqual({ type: 'join:refused', listId: 4 })
-    expect(parsePlannerEvent(JSON.stringify({ type: 'presence', listId: 4, viewers: [bob] })))
-      .toEqual({ type: 'presence', listId: 4, viewers: [bob] })
+    expect(parsePlannerEvent('{"type":"list:updated","listId":4,"by":2}')).toEqual({
+      type: 'list:updated',
+      listId: 4,
+      by: 2,
+    })
+    expect(parsePlannerEvent('{"type":"list:removed","listId":4}')).toEqual({
+      type: 'list:removed',
+      listId: 4,
+    })
+    expect(parsePlannerEvent('{"type":"join:refused","listId":4}')).toEqual({
+      type: 'join:refused',
+      listId: 4,
+    })
+    expect(
+      parsePlannerEvent(JSON.stringify({ type: 'presence', listId: 4, viewers: [bob] })),
+    ).toEqual({ type: 'presence', listId: 4, viewers: [bob] })
   })
 
   it('refuses malformed events', () => {
     expect(parsePlannerEvent('{"type":"list:updated","listId":4}')).toBeNull()
     expect(parsePlannerEvent('{"type":"list:removed","listId":"4"}')).toBeNull()
-    expect(parsePlannerEvent(JSON.stringify({ type: 'presence', listId: 4, viewers: [{ id: 3 }] }))).toBeNull()
+    expect(
+      parsePlannerEvent(JSON.stringify({ type: 'presence', listId: 4, viewers: [{ id: 3 }] })),
+    ).toBeNull()
     expect(parsePlannerEvent('{"type":"pong"}')).toBeNull()
     expect(parsePlannerEvent('garbage')).toBeNull()
   })
@@ -140,7 +175,10 @@ describe('PlannerSocket', () => {
 
     await vi.advanceTimersByTimeAsync(1_000)
     latest().open()
-    expect(sentEvents(latest())).toEqual([{ type: 'join', listId: 4 }, { type: 'join', scheduleId: 4 }])
+    expect(sentEvents(latest())).toEqual([
+      { type: 'join', listId: 4 },
+      { type: 'join', scheduleId: 4 },
+    ])
   })
 
   it('leaves a schedule without leaving the list of the same id', () => {

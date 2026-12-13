@@ -65,8 +65,7 @@ export function getAnalytics(filters: Filters, signal?: AbortSignal) {
 export async function downloadCsv(filters: Filters, lang: string) {
   const url = `${Conf.BACKEND_URL}/analytics/me/export.csv?${query(filters)}&lang=${lang}`
   const res = await requestWithSession(() => fetch(url, { credentials: 'include' }))
-  if (!res.ok)
-    throw new ApiError(res.status)
+  if (!res.ok) throw new ApiError(res.status)
 
   const link = document.createElement('a')
   link.href = URL.createObjectURL(await res.blob())

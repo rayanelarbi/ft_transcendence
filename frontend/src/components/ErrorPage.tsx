@@ -1,14 +1,14 @@
-import { Link } from "react-router";
+import { Link } from 'react-router'
 
 type ErrorPageProps = {
-  code: string;
-  title: string;
-  description: string;
-  imageSrc: string;
-  imageAlt: string;
-  actionLabel: string;
-  actionTo: string;
-};
+  code: string
+  title: string
+  description: string
+  imageSrc: string
+  imageAlt: string
+  actionLabel: string
+  actionTo: string
+}
 
 function ErrorPage({
   code,
@@ -29,9 +29,7 @@ function ErrorPage({
         />
 
         <div className="text-center md:text-left">
-          <p className="text-sm font-bold uppercase tracking-[0.3em] text-primary">
-            {code}
-          </p>
+          <p className="text-sm font-bold uppercase tracking-[0.3em] text-primary">{code}</p>
           <h1 className="mt-3 text-4xl sm:text-5xl">{title}</h1>
           <p className="mt-4 leading-7 text-base-content/65">{description}</p>
           <Link to={actionTo} className="btn btn-primary mt-7">
@@ -40,7 +38,7 @@ function ErrorPage({
         </div>
       </section>
     </main>
-  );
+  )
 }
 
-export default ErrorPage;
+export default ErrorPage

@@ -21,13 +21,14 @@ type JsonRequest = {
 // Calls the backend with the session cookies. On 401 the session is refreshed
 // once and the call retried.
 export async function apiRequest<T>(path: string, request: JsonRequest = {}): Promise<T> {
-  const send = () => fetch(`${Conf.BACKEND_URL}${path}`, {
-    method: request.method ?? 'GET',
-    credentials: 'include',
-    headers: request.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-    body: request.body !== undefined ? JSON.stringify(request.body) : undefined,
-    signal: request.signal,
-  })
+  const send = () =>
+    fetch(`${Conf.BACKEND_URL}${path}`, {
+      method: request.method ?? 'GET',
+      credentials: 'include',
+      headers: request.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: request.body !== undefined ? JSON.stringify(request.body) : undefined,
+      signal: request.signal,
+    })
 
   const response = await requestWithSession(send)
 

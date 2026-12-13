@@ -4,7 +4,7 @@ import { getSignedInUser, type CurrentUser } from './userApi'
 import { deleteAdminUser } from './adminApi'
 
 vi.mock('./http', async (importOriginal) => ({
-  ...await importOriginal<typeof import('./http')>(),
+  ...(await importOriginal<typeof import('./http')>()),
   apiRequest: vi.fn(),
 }))
 vi.mock('./userApi', () => ({ getSignedInUser: vi.fn() }))
