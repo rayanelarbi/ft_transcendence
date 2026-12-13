@@ -441,7 +441,7 @@ links.
 | Profiles | Editable profile, avatar upload/reset with default avatar, public profiles | `rlarbi` |
 | Friends and presence | Member search with pagination, requests (send/accept/reject/cancel), removal, online status | `rlarbi`, `boschwie` |
 | Chat | Direct and group conversations, typing indicator, read receipts, unread badge, live updates | `boschwie` |
-| Group chat administration | Owner/admin roles, invite, rename, remove members, delete groups and conversations | `sben-has` |
+| Group chat administration | Owner/admin roles, invite, rename, remove members, delete groups and conversations | `sben-has`, `boschwie` |
 | Blocking | Block/unblock from chat or settings. Blocking ends the friendship and closes direct messages | `boschwie` |
 | Planner | To-Do, Kanban and weekly lists, tasks with due dates and assignees, drag-and-drop, search | `sben-has`, `boschwie`, `rlarbi` |
 | Collaborative planner | Sharing with read/write permission, live list updates, viewer presence, conflict-safe reordering | `boschwie`, `sben-has` |
