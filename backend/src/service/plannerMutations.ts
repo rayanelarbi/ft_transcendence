@@ -391,6 +391,7 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
   const found = await app.prisma.orm.public.Tasks.select('plannerId').where({ id: first.id }).first()
   if (!found) return { ok: false as const, reason: 'not_found' as const }
 
+  let recipientIds: number[] = []
   const result = await mutateList(app, found.plannerId, userId, async (tx, list, now) => {
     const ids = moves.map((move) => move.id)
     const tasks = await tx.orm.public.Tasks
@@ -400,7 +401,12 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
     if (!checkMoves(moves, tasks, list.id)) throw new MutationRefused('invalid')
     if (staleMoves(moves, tasks).length > 0) throw new MutationRefused('conflict')
 
+    const previousPlaces = new Map(tasks.map((task) => [task.id, task]))
     for (const move of moves) {
+      const previous = previousPlaces.get(move.id)
+      if (previous && (previous.position !== move.position || previous.column !== move.column)) {
+        recipientIds = list.allowedToRead
+      }
       await tx.orm.public.Tasks
         .where({ id: move.id })
         .update({ position: move.position, column: move.column, ...editStamp(userId, now) })
@@ -410,6 +416,14 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
 
   if (!result.ok && result.reason === 'conflict')
     return { ...result, tasks: await listTasksInOrder(app, found.plannerId) }
+  if (result.ok && recipientIds.length > 0) {
+    await createNotifications(app, recipientIds, {
+      actorId: userId,
+      type: 'TASK_REORDERED',
+      resourceType: 'list',
+      resourceId: found.plannerId,
+    })
+  }
   return result
 }
 
@@ -423,15 +437,17 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
  * `from`, the due date the client saw, refuses with 'conflict' when another
  * user changed it since.
  */
-export function setTaskDueDate(
+export async function setTaskDueDate(
   app: FastifyInstance,
   userId: number,
   taskId: number,
   dueDate: Temporal.Instant | null,
   from?: Temporal.Instant | null,
 ) {
-  return mutateTask(app, taskId, userId, async (tx, task, _list, now) => {
+  let recipientIds: number[] = []
+  const result = await mutateTask(app, taskId, userId, async (tx, task, list, now) => {
     if (from !== undefined && !sameDueDate(from, task.dueDate)) throw new MutationRefused('conflict')
+    if (!sameDueDate(dueDate, task.dueDate)) recipientIds = list.allowedToRead
 
     const updated = await tx.orm.public.Tasks
       .where({ id: task.id })
@@ -439,6 +455,16 @@ export function setTaskDueDate(
     if (!updated) throw new MutationRefused('not_found')
     return withOwnerName(tx, updated)
   })
+
+  if (result.ok && recipientIds.length > 0) {
+    await createNotifications(app, recipientIds, {
+      actorId: userId,
+      type: 'TASK_DUE_DATE_UPDATED',
+      resourceType: 'task',
+      resourceId: taskId,
+    })
+  }
+  return result
 }
 
 export async function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {

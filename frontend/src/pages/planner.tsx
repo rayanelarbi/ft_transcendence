@@ -374,7 +374,7 @@ async function closeTaskDetails() {
             );
 
             if (!response.ok) {
-                alert(`Something went wrong. try again.`);
+                alert(t("planner.errors.generic"));
             }
 
             const user = await response.json();
@@ -505,7 +505,7 @@ async function closeTaskDetails() {
         checked: boolean
     ) {
         if (!canManagePermissions) {
-            alert("Only the owner can manage permissions.");
+            alert(t("planner.errors.ownerPermissions"));
             return;
         }
 

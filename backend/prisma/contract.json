@@ -167,6 +167,14 @@
                 "value": "TASK_UPDATED"
               },
               {
+                "name": "TASK_DUE_DATE_UPDATED",
+                "value": "TASK_DUE_DATE_UPDATED"
+              },
+              {
+                "name": "TASK_REORDERED",
+                "value": "TASK_REORDERED"
+              },
+              {
                 "name": "TASK_DELETED",
                 "value": "TASK_DELETED"
               },
@@ -223,12 +231,32 @@
                 "value": "CHAT_MEMBER_ADDED"
               },
               {
+                "name": "CHAT_CONVERSATION_CREATED",
+                "value": "CHAT_CONVERSATION_CREATED"
+              },
+              {
+                "name": "CHAT_GROUP_CREATED",
+                "value": "CHAT_GROUP_CREATED"
+              },
+              {
+                "name": "CHAT_GROUP_RENAMED",
+                "value": "CHAT_GROUP_RENAMED"
+              },
+              {
+                "name": "CHAT_MEMBER_LEFT",
+                "value": "CHAT_MEMBER_LEFT"
+              },
+              {
                 "name": "CHAT_MEMBER_DELETED",
                 "value": "CHAT_MEMBER_DELETED"
               },
               {
                 "name": "CHAT_ADMIN_GRANTED",
                 "value": "CHAT_ADMIN_GRANTED"
+              },
+              {
+                "name": "CHAT_ADMIN_REVOKED",
+                "value": "CHAT_ADMIN_REVOKED"
               },
               {
                 "name": "CHAT_GROUP_DELETED",
@@ -4403,8 +4431,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_RENAMED', 'LIST_DELETED', 'LIST_SEND', 'LIST_PERMS_UPDATED', 'SCHEDULE_UPDATED', 'SCHEDULE_DELETED', 'SCHEDULE_MEMBER_ADDED', 'SCHEDULE_MEMBER_REMOVED', 'SCHEDULE_EVENT_CREATED', 'SCHEDULE_EVENT_UPDATED', 'SCHEDULE_EVENT_DELETED', 'CHAT_MEMBER_ADDED', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
-                  "name": "Notification_type_check_17901eae",
+                  "expression": "\"type\" IN ('FRIEND_REQUEST_RECEIVED', 'FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_REJECTED', 'FRIEND_REQUEST_CANCELLED', 'FRIEND_REMOVED', 'CHAT_MESSAGE_RECEIVED', 'PROFILE_UPDATED', 'TASK_CREATED', 'TASK_UPDATED', 'TASK_DUE_DATE_UPDATED', 'TASK_REORDERED', 'TASK_DELETED', 'TASK_MEMBER_ADDED', 'LIST_RENAMED', 'LIST_DELETED', 'LIST_SEND', 'LIST_PERMS_UPDATED', 'SCHEDULE_UPDATED', 'SCHEDULE_DELETED', 'SCHEDULE_MEMBER_ADDED', 'SCHEDULE_MEMBER_REMOVED', 'SCHEDULE_EVENT_CREATED', 'SCHEDULE_EVENT_UPDATED', 'SCHEDULE_EVENT_DELETED', 'CHAT_MEMBER_ADDED', 'CHAT_CONVERSATION_CREATED', 'CHAT_GROUP_CREATED', 'CHAT_GROUP_RENAMED', 'CHAT_MEMBER_LEFT', 'CHAT_MEMBER_DELETED', 'CHAT_ADMIN_GRANTED', 'CHAT_ADMIN_REVOKED', 'CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED')",
+                  "name": "Notification_type_check_7d3101f7",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5563,6 +5591,8 @@
                 "PROFILE_UPDATED",
                 "TASK_CREATED",
                 "TASK_UPDATED",
+                "TASK_DUE_DATE_UPDATED",
+                "TASK_REORDERED",
                 "TASK_DELETED",
                 "TASK_MEMBER_ADDED",
                 "LIST_RENAMED",
@@ -5577,8 +5607,13 @@
                 "SCHEDULE_EVENT_UPDATED",
                 "SCHEDULE_EVENT_DELETED",
                 "CHAT_MEMBER_ADDED",
+                "CHAT_CONVERSATION_CREATED",
+                "CHAT_GROUP_CREATED",
+                "CHAT_GROUP_RENAMED",
+                "CHAT_MEMBER_LEFT",
                 "CHAT_MEMBER_DELETED",
                 "CHAT_ADMIN_GRANTED",
+                "CHAT_ADMIN_REVOKED",
                 "CHAT_GROUP_DELETED",
                 "CHAT_CONV_DELETED"
               ]
@@ -5603,7 +5638,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "baf39c5c0482e0d109d35fd8910cb56884f51f62e4090bac8be8866c730b3bb6"
+    "storageHash": "a23c500e052107d1291ff65790ef2464e32b3f5d3b476f69d67aa1d7a439cf47"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",
