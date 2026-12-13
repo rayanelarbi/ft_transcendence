@@ -49,7 +49,7 @@ function MessageInput({ onSend, onTyping, error }: MessageInputProps) {
         <label className="sr-only" htmlFor="chat-message-input">{t('chatPage.input.label')}</label>
         <textarea
           id="chat-message-input"
-          className="textarea field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-2xl"
+          className="textarea field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-2xl"
           rows={1}
           value={content}
           placeholder={t('chatPage.input.placeholder')}
@@ -63,7 +63,7 @@ function MessageInput({ onSend, onTyping, error }: MessageInputProps) {
         />
         <button
           type="submit"
-          className="btn btn-primary btn-circle"
+          className="btn btn-primary btn-circle shrink-0"
           disabled={!canSend}
           aria-label={t('chatPage.input.send')}
         >
@@ -72,7 +72,7 @@ function MessageInput({ onSend, onTyping, error }: MessageInputProps) {
             : <SendHorizontal aria-hidden="true" className="size-5" />}
         </button>
       </div>
-      <div className="mt-1 flex justify-between gap-2 px-1 text-xs text-base-content/45">
+      <div className="mt-1 flex flex-wrap justify-between gap-2 px-1 text-xs text-base-content/45">
         <span id="chat-message-hint" className="hidden sm:inline">{t('chatPage.input.hint')}</span>
         {overLimit > 0 ? (
           <span className="text-error">{t('chatPage.input.tooLong', { count: overLimit })}</span>

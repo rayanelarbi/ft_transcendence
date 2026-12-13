@@ -138,7 +138,7 @@ function MessageList({
                 </div>
               )}
 
-              <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+              <div className={`flex flex-col wrap-anywhere ${mine ? 'items-end' : 'items-start'}`}>
                 {newBlock && (
                   <p className="mb-1 px-1 text-xs text-base-content/50">
                     {!mine && isGroup && (
@@ -153,7 +153,7 @@ function MessageList({
                   </p>
                 )}
                 <p
-                  className={`max-w-[85%] rounded-2xl px-4 py-2 break-words whitespace-pre-wrap sm:max-w-[70%] ${mine ? 'bg-primary text-primary-content' : 'bg-base-300'}`}
+                  className={`max-w-[85%] rounded-2xl px-4 py-2 whitespace-pre-wrap wrap-anywhere sm:max-w-[70%] ${mine ? 'bg-primary text-primary-content' : 'bg-base-300'}`}
                 >
                   {message.content}
                 </p>

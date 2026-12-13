@@ -401,7 +401,7 @@ function Friends() {
             <p className="mt-4 text-base-content/60">{t('friendsPage.list.empty')}</p>
           </div>
         ) : friends && (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {friends.map((friendship) => (
               <FriendCard
                 key={friendship.id}
@@ -451,7 +451,7 @@ function Friends() {
             </button>
           </div>
         ) : friendRequests && (
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="rounded-2xl border border-primary/15 bg-base-200 p-5 shadow-sm">
               <h3 className="flex items-center gap-2 text-xl">
                 <Inbox aria-hidden="true" className="size-5 text-primary" />
@@ -530,11 +530,12 @@ function Friends() {
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSearch}>
             <label
               htmlFor="friend-search"
-              className="input input-lg w-full border-base-content/15 bg-base-300 focus-within:border-primary"
+              className="input input-lg w-full min-w-0 border-base-content/15 sm:flex-1 bg-base-300 focus-within:border-primary"
             >
               <Search aria-hidden="true" className="size-5 text-base-content/45" />
               <span className="sr-only">{t('friendsPage.search.label')}</span>
               <input
+                className="min-w-0"
                 id="friend-search"
                 name="friendSearch"
                 type="search"
@@ -585,7 +586,7 @@ function Friends() {
             <p className="text-base-content/60">{t('friendsPage.results.empty')}</p>
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {searchResult.users.map((user) => (
               <FriendUserCard
                 key={user.id}

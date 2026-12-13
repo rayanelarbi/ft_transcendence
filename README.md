@@ -1,216 +1,230 @@
-*This project has been created as part of the 42 curriculum by rlarbi, boschwie, alrey, eperrier, sben-has.*
+*This project has been created as part of the 42 curriculum by rlarbi, boschwie, sben-has, eperrier.*
 
 # Peerly
 
 ## Description
 
-Peerly is a collaborative social platform created for the 42 `ft_transcendence`
-project. It gives students a shared space to manage their identity, find other
-members, build a friend network, organize tasks, and visualize information
-imported from their 42 account.
+**Peerly** is a collaborative social platform for 42 students, built for the
+`ft_transcendence` project. Students get one place to manage their identity, meet other
+students, chat, plan work together and follow their progress at 42.
 
-The application currently provides:
+The goal is to replace the mix of separate tools that students use for group projects
+(a chat app, a to-do app, a shared calendar, the intra) with one web application. Peers
+see the same data in real time, and each user's 42 data is part of their profile.
 
-- account creation with email and password;
-- email verification and password recovery;
-- authentication through the 42 OAuth 2.0 API;
-- protected sessions with secure cookies and refresh handling;
-- editable profiles and avatar management;
-- member search, friend requests, friend removal, and presence indicators;
-- a personal planner with lists, tasks, ordering, sharing permissions, and due dates;
-- a 42 dashboard with cursus, level, skills, projects, wallet points, and correction points;
-- an activity analytics page with interactive charts, date ranges, source filters, live
-  updates, written insights, and PDF/CSV exports;
-- English, French, and Spanish interfaces;
-- responsive desktop and mobile navigation.
+### Key features
+
+- **Accounts**: sign-up with email and password (salted bcrypt hashes), email
+  verification, forgot/reset password, change of email with a confirmation link, change
+  of password, sign-out from every device, and account deletion.
+- **42 OAuth 2.0**: sign in with 42. The 42 profile, avatar, cursus, skills, projects,
+  logtime and correction points are synchronized.
+- **Profiles and friends**: editable profile, avatar upload with a default avatar, public
+  profiles, member search with pagination, friend requests, friend list and online status.
+- **Chat**: direct and group conversations in real time, with typing indicators, read
+  receipts, unread badges, group roles (owner/admin/member), invitations, renaming,
+  member removal, conversation deletion and user blocking.
+- **Collaborative planner**: To-Do, Kanban and weekly lists. Includes tasks with due dates,
+  assignees, drag-and-drop ordering, sharing with read or write permission, live updates
+  and "who is viewing" presence, bulk actions, and import/export (JSON, CSV, PDF).
+- **Shared schedules**: weekly calendars shared with members (read only or editor), with
+  public/private schedules and events, updated live.
+- **Notifications**: a persistent notification center with real-time toasts for friend,
+  chat, planner, schedule and profile events.
+- **Analytics**: a 42 dashboard (level, skill radar, projects, wallet, correction points)
+  and an activity analytics page. It has interactive charts, date ranges, source filters,
+  live updates, written insights and PDF/CSV exports.
+- **Administration**: admin role, admin panel to search, edit, promote, sign out or delete
+  users, and Portainer reachable only by Peerly admins.
+- **Internationalization**: English, French and Spanish, with a language switcher.
+- **Legal pages**: Privacy Policy and Terms of Use, linked from every page footer.
+- Responsive desktop and mobile layout, served only over HTTPS.
 
 ## Instructions
 
 ### Prerequisites
 
-- Docker Engine with Docker Compose;
+- Docker Engine with Docker Compose v2;
 - GNU Make;
 - Git;
-- a 42 API application for OAuth authentication;
-- Node.js 24 and npm only when running checks outside Docker.
+- a 42 API application (client ID and secret) for 42 sign-in;
+- Node.js 24 and npm, only to run the checks outside Docker;
+- the latest stable Google Chrome.
 
-### Environment configuration
-
-Copy the example file and fill in the required values:
+### 1. Configure the environment
 
 ```sh
+git clone <repository-url> ft_transcendence
+cd ft_transcendence
 cp .env.example .env
 ```
 
-At minimum, configure:
+Fill in `.env`:
 
-- `CLIENT_ID` and `CLIENT_SECRET` with the credentials of the 42 application;
-- `CALLBACK_URL` with the callback registered on the 42 API portal;
-- `COOKIE_SECRET` and `JWT_SECRET` with long, random values;
-- the `POSTGRES_*` variables;
-- `FRONTEND_URL` and `VITE_BACKEND_URL` with the URLs used by the browser;
-- the `SMTP_*` variables when real email delivery is required.
+| Variable | Purpose |
+| --- | --- |
+| `CLIENT_ID`, `CLIENT_SECRET` | Credentials of the 42 API application |
+| `CALLBACK_URL` | `https://localhost:8443/api/auth/intra/callback` (must be registered as Redirect URI on the 42 API portal) |
+| `COOKIE_NAME`, `COOKIE_SECRET`, `JWT_SECRET` | Session cookie name and long random secrets |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database credentials |
+| `FRONTEND_URL` | `https://localhost:8443` |
+| `VITE_BACKEND_URL` | `/api` (nginx proxies it to the backend) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Mail server. The defaults use the local Mailpit inbox |
+| `ADMIN_EMAILS` | Comma-separated emails promoted to `ADMIN` at their next sign-in |
 
-For the Docker stack, the usual local URLs are:
+`.env` is ignored by Git. Only `.env.example` is committed.
 
-```env
-CALLBACK_URL=https://localhost:8443/api/auth/intra/callback
-FRONTEND_URL=https://localhost:8443
-VITE_BACKEND_URL=/api
-```
-
-Never commit `.env` or real credentials. Only `.env.example` belongs in the repository.
-
-### Start the complete application
-
-Build and start PostgreSQL, the backend, and the frontend with one command:
+### 2. Start the application
 
 ```sh
 make up
 ```
 
-The services are then available at:
+This single command builds and starts PostgreSQL, the backend, the frontend (nginx),
+Mailpit and Portainer. Database migrations run automatically when the backend starts.
 
-- secured application: <https://localhost:8443>;
-- HTTP redirect to HTTPS: <http://localhost:8080>;
-- local email inbox: <http://localhost:8025>;
-- PostgreSQL: `localhost:5432`.
-
-The frontend container creates a local self-signed certificate on first start and
-stores it in the `tls_certificates` Docker volume. The browser may display a
-certificate warning the first time; accept it only for this local `localhost`
-environment. Register
-`https://localhost:8443/api/auth/intra/callback` as the Redirect URI of the 42
-OAuth application.
-
-Database migrations are applied automatically when the backend starts.
-
-| Command | Purpose |
+| Service | URL |
 | --- | --- |
-| `make ps` | Show the state and health of every container |
-| `make logs` | Follow all service logs |
-| `make logs SERVICE=backend` | Follow only the backend logs |
-| `make restart` | Restart the running services |
-| `make down` | Stop the stack |
-| `make clean` | Stop the stack and, after confirmation, delete its volumes |
+| Application (HTTPS) | <https://localhost:8443> |
+| HTTP, redirected to HTTPS | <http://localhost:8080> |
+| Local email inbox (Mailpit) | <http://localhost:8025> |
+| Portainer (admins only) | <https://localhost:8443/portainer/> |
 
-### Development mode
+On first start, the frontend container generates a self-signed certificate for
+`localhost` and stores it in the `tls_certificates` volume. Accept the browser warning
+once for this local environment.
 
-Start the stack with Vite and backend hot reload:
+Optional: create the test users `alice`, `bob`, `cedric` and the admin `admin`
+(`<name>@peerly.local`, password `12345678`):
+
+```sh
+make seed
+```
+
+### 3. Development mode
 
 ```sh
 make up-dev
 ```
 
-The development frontend is also served at <https://localhost:8443>: nginx stays in
-front and proxies pages to the Vite dev server (hot reload included) and `/api` to the
-backend. The 42 Redirect URI, `CALLBACK_URL`, `FRONTEND_URL` and cookies are therefore
-the same as in the production stack. Mailpit captures development emails at
-<http://localhost:8025>.
+This starts the same stack with Vite and backend hot reload, still behind nginx at
+<https://localhost:8443>, and seeds the test users automatically.
 
-`make up-dev` also seeds the test users `alice`, `bob`, `cedric` and the admin
-`admin` (`<name>@peerly.local`, password `12345678`). With `make up`, run `make seed`
-once the stack is running. Seeding again is safe: it only creates or resets these users.
+### Useful commands
+
+| Command | Purpose |
+| --- | --- |
+| `make help` | List every command |
+| `make ps` | State and health of the containers |
+| `make logs` / `make logs SERVICE=backend` | Follow the logs of all services or of one service |
+| `make restart` | Restart the services |
+| `make down` / `make down-dev` | Stop the stack |
+| `make clean` | Stop the stack and delete its volumes (after confirmation) |
+| `make install` | Install the locked npm dependencies locally |
+| `make check` | Backend type check, frontend lint and build, and all unit tests |
 
 ### Administration and Portainer
 
 Accounts with the `ADMIN` role see an **Admin** entry in the navigation
-(<https://localhost:8443/admin>): search users, change their role, sign them out
-everywhere or delete their account. To make an account admin, list its email in
-`ADMIN_EMAILS` (comma-separated) in `.env`: it is promoted at its next sign-in,
-including through 42. Admins can then promote others from the panel.
+(<https://localhost:8443/admin>). To create the first admin, put its email in
+`ADMIN_EMAILS`. Admins can then promote other users from the panel.
 
-[Portainer](https://www.portainer.io/) is served at <https://localhost:8443/portainer/>,
-in both stacks. nginx lets only signed-in Peerly admins through (it asks the backend's
-`/admin/check`), then Portainer asks for its own login. On first start, open it within
-5 minutes to create the Portainer admin account; otherwise Portainer locks itself and
-needs `docker compose restart portainer`. The setup screen asks for a one-time setup
-token, printed in Portainer's logs at each start:
+Portainer is only reachable through nginx, which first asks the backend
+(`/api/admin/check`) whether the user is a Peerly admin. On first start, create the
+Portainer admin account within 5 minutes using the setup token:
 
 ```sh
 docker compose logs portainer | grep -o 'setup_token=[0-9a-f]*'
 ```
 
-Portainer has the Docker socket, which means full control of Docker on the host. Its
-port is never published: keep it reachable only through the nginx admin check.
-
-### Validation and tests
-
-```sh
-make check
-```
-
-This command runs backend TypeScript checking, frontend ESLint, the production
-frontend build, and the complete backend and frontend unit test suites. The same
-checks run in GitHub Actions for pull requests.
-
 ## Team Information
 
-Every member also contributed as a developer. The additional roles describe the
-main coordination responsibility assigned within the team.
+The team has four members. Everyone is a developer. Three members also hold an
+additional role.
 
-| 42 login | Role | Main responsibilities |
+| Login | Role(s) | Responsibilities |
 | --- | --- | --- |
-| `rlarbi` | Project Manager, Developer | Coordinated communication and task distribution; developed profiles, friendships, presence, 42 statistics, and their interfaces. |
-| `boschwie` | Product Owner, Developer | Maintained product priorities; worked on routing, sessions, settings, development tooling, CI, and tests. |
-| `alrey` | Tech Lead, Developer | Supported integration decisions; worked on registration, the initial 42 OAuth flow, reusable form elements, and the friend-request indicator. |
-| `eperrier` | Developer | Developed the email lifecycle, authentication hardening, legal and authentication pages, translations, and security-related tests. |
-| `sben-has` | Developer | Developed the planner domain and interface, including lists, tasks, persistence, ordering, and early session integration. |
+| `rlarbi` | **Project Manager**, Developer | Organizes meetings and planning, tracks progress and deadlines, distributes tasks, manages blockers and risks, and handles merges into `develop`. Develops profiles, friends, presence, notifications, 42 statistics, HTTPS and legal content. |
+| `boschwie` | **Technical Lead / Architect**, Developer | Defines the architecture and technical stack (React, Fastify, Prisma, Docker, nginx), sets the code conventions, reviews critical changes, and maintains the tooling, CI and tests. Develops the chat, real-time WebSockets, shared schedules, settings and administration. |
+| `sben-has` | **Product Owner**, Developer | Defines the product vision and maintains the backlog, sets feature priorities, validates completed work and presents the product to evaluators. Develops the planner, import/export, planner notifications, group chat administration and legal pages. |
+| `eperrier` | Developer | Develops the email lifecycle, authentication hardening, authentication pages and design tokens, and the activity analytics page. |
 
-These roles are coordination roles rather than strict boundaries: code was reviewed,
-debugged, and integrated collaboratively.
+Roles describe the main responsibility of each member, not strict boundaries. Code was
+reviewed, debugged and integrated together.
 
 ## Project Management
 
-Work was split into feature branches and integrated through pull requests. Each
-substantial feature or fix used a focused commit and was reviewed before being merged
-into `develop`. GitHub Issues and pull requests were used to track tasks, reviews, CI
-results, and integration status. The team used regular syncs and a shared messaging
-channel for blockers, ownership, and merge coordination.
-
-The repository workflow is documented in [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Organization**: the product was split into feature areas (authentication, social,
+  chat, planner, schedules, analytics, administration). Each area had a main owner and at
+  least one reviewer. The Project Manager ran regular syncs on progress and blockers. The
+  Product Owner ordered the backlog by priority and by how much each feature adds to the
+  module count.
+- **Git workflow**: feature branches (`feat/`, `fix/`, `docs/`, `refactor/`, `test/`,
+  `chore/`) start from `develop` and are merged with pull requests. `main` is protected and
+  needs an approval. Commits follow Conventional Commits. See
+  [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Tools**: GitHub Issues (with bug and feature templates) and pull requests to track
+  tasks and reviews. GitHub Actions runs type checking, linting, unit tests, the
+  production build and Compose validation on every pull request.
+- **Communication**: a shared team messaging channel for daily discussion, blockers,
+  ownership and merge coordination, plus pull request comments for code review.
 
 ## Technical Stack
 
 ### Frontend
 
-- **React 19 and TypeScript** provide typed, component-based interfaces.
-- **Vite 8** provides a fast development server and optimized production builds.
-- **React Router** protects authenticated routes and organizes navigation.
-- **Tailwind CSS and daisyUI** provide responsive utilities and reusable visual primitives.
-- **i18next and react-i18next** provide English, French, and Spanish resources.
-- **Lucide React** provides accessible and consistent interface icons.
-
-React was selected because the application contains many stateful and reusable views.
-TypeScript reduces integration errors between the frontend and API.
+- **React 19 + TypeScript**, built with **Vite 8**: component-based, typed interfaces for
+  a highly interactive application.
+- **React Router**: routing, with guards for authenticated and admin-only routes.
+- **Tailwind CSS 4 + daisyUI**: styling solution, with a custom Peerly theme.
+- **i18next / react-i18next**: English, French and Spanish.
+- **Recharts**: analytics charts. **jsPDF** + **svg2pdf.js**: PDF exports.
+- **Lucide React**: icons. **iziToast**: notification toasts.
 
 ### Backend
 
-- **Fastify 5 and TypeScript** expose the HTTP API, validation schemas, plugins, and authentication hooks.
-- **Prisma ORM 8** defines the database contract and manages authored migrations.
-- **bcrypt** hashes passwords before storage.
-- **Fastify JWT and cookies** implement authenticated sessions.
-- **Nodemailer** sends email verification and password-reset messages.
-- **Vitest** runs isolated backend and frontend unit tests.
+- **Fastify 5 + TypeScript** (run directly by Node 24): plugin architecture, JSON
+  schema validation of every route with **TypeBox**, low overhead.
+- **@fastify/websocket**: real-time channels for chat, planner and schedules, and
+  analytics.
+- **@fastify/jwt + @fastify/cookie**: sessions in HTTP-only cookies, with refresh and
+  server-side revocation.
+- **@fastify/rate-limit**, **bcrypt**, **@fastify/multipart** (avatar upload),
+  **Nodemailer** (transactional emails).
+- **Vitest**: backend and frontend unit tests.
 
-Fastify was chosen for its plugin architecture, schema support, and low runtime
-overhead. Prisma provides a typed database contract and reproducible migration history.
+### Database
 
-### Infrastructure and database
+- **PostgreSQL 18** with **Prisma ORM 8**. Users, friendships, conversations, lists,
+  schedules and notifications are strongly relational and need foreign keys, cascades,
+  unique constraints and transactions (for example when several users reorder the same
+  list at once). PostgreSQL provides all of these. Prisma gives a typed contract and a
+  reviewed migration history.
 
-- **PostgreSQL 18** stores relational application data and enforces constraints.
-- **Docker Compose** starts the database, backend, and frontend consistently.
-- **Nginx** serves the frontend production bundle and supports SPA routing.
-- **GitHub Actions** runs checks on pull requests.
-- **Mailpit** captures email safely in development.
+### Infrastructure
 
-PostgreSQL was chosen because users, friendships, tokens, planner data, and 42
-statistics have explicit relationships and require transactional integrity.
+- **Docker Compose**: one command (`make up`) starts the whole stack.
+- **nginx**: serves the production bundle, ends TLS (HTTPS only, HTTP redirected), and
+  proxies `/api` and the WebSockets to the backend.
+- **Mailpit**: catches emails locally. **Portainer**: container administration, behind
+  an admin check.
+- **GitHub Actions**: continuous integration.
+
+### Main technical choices
+
+- **Fastify instead of Express**: built-in schema validation and serialization fit the
+  requirement that every input is validated on the backend.
+- **WebSockets instead of polling**: chat, collaborative lists, schedules and
+  notifications must update immediately for every connected user. Polling stays only as
+  a fallback.
+- **One origin behind nginx**: the frontend and the API share
+  `https://localhost:8443`, so cookies stay `SameSite` and the browser only uses HTTPS.
 
 ## Database Schema
 
-The following diagram represents the main logical relationships. `TasksList` and
-`Tasks` currently use planner identifiers maintained by the planner service.
+The full schema is in [`backend/prisma/contract.prisma`](backend/prisma/contract.prisma).
+Every relation uses a foreign key. Deleting a user cascades to their own data, and
+shared data (tasks, events, notifications) keeps a `NULL` reference instead.
 
 ```mermaid
 erDiagram
@@ -222,9 +236,25 @@ erDiagram
     User ||--o{ UserDailyActivity : has
     User ||--o{ PasswordResetToken : owns
     User ||--o{ EmailVerificationToken : owns
-    User ||--o{ Friendship : requests
-    User ||--o{ Friendship : receives
+    User ||--o{ EmailChangeToken : owns
+    User ||--o{ Friendship : "requests / receives"
+    User ||--o{ Block : "blocks / is blocked"
+    User ||--o{ ConversationMember : joins
+    Conversation ||--o{ ConversationMember : has
+    Conversation ||--o{ Message : contains
+    User ||--o{ Message : sends
+    User ||--o{ TasksList : owns
+    TasksList ||--o{ ListMember : "shared with"
+    User ||--o{ ListMember : is
     TasksList ||--o{ Tasks : contains
+    User |o--o{ Tasks : "assigned / modified / completed"
+    User ||--o{ Schedule : owns
+    Schedule ||--o{ ScheduleMember : has
+    User ||--o{ ScheduleMember : is
+    Schedule ||--o{ ScheduleEvent : contains
+    User |o--o{ ScheduleEvent : creates
+    User ||--o{ Notification : receives
+    User |o--o{ Notification : triggers
 
     User {
         int id PK
@@ -232,8 +262,10 @@ erDiagram
         string login42 UK
         string email UK
         string username
-        string password
+        string password "bcrypt hash, null for 42-only"
         string avatar
+        enum role "USER | ADMIN"
+        string sessionToken UK
         boolean emailVerified
         datetime lastSeenAt
     }
@@ -242,18 +274,100 @@ erDiagram
         string pairKey UK
         int requesterId FK
         int addresseeId FK
-        enum status
+        enum status "PENDING | ACCEPTED"
+    }
+    Block {
+        int id PK
+        string blockKey UK
+        int blockerId FK
+        int blockedId FK
+    }
+    Conversation {
+        int id PK
+        boolean isGroup
+        string name
+        string dmKey UK
+        datetime lastMessageAt
+    }
+    ConversationMember {
+        int id PK
+        string memberKey UK
+        int conversationId FK
+        int userId FK
+        enum role "OWNER | ADMIN | MEMBER"
+        datetime lastReadAt
+    }
+    Message {
+        int id PK
+        int conversationId FK
+        int senderId FK
+        string content
         datetime createdAt
-        datetime updatedAt
+    }
+    TasksList {
+        int id PK
+        string title
+        string type "To-Do | Kanban | Weekly"
+        int ownerId FK
+        boolean private
+    }
+    ListMember {
+        int id PK
+        int listId FK
+        int userId FK
+        boolean canModify
+    }
+    Tasks {
+        int id PK
+        int plannerId FK
+        int ownerId FK
+        string title
+        boolean status
+        datetime dueDate
+        int position
+        string column
+        int modifiedBy FK
+        int completedBy FK
+    }
+    Schedule {
+        int id PK
+        int ownerId FK
+        string title
+        enum visibility "PRIVATE | PUBLIC"
+    }
+    ScheduleMember {
+        int id PK
+        string memberKey UK
+        int scheduleId FK
+        int userId FK
+        boolean canEdit
+    }
+    ScheduleEvent {
+        int id PK
+        int scheduleId FK
+        int creatorId FK
+        string title
+        datetime startsAt
+        datetime endsAt
+        boolean allDay
+        enum visibility
+    }
+    Notification {
+        int id PK
+        int recipientId FK
+        int actorId FK
+        enum type
+        string resourceType
+        int resourceId
+        boolean isRead
     }
     IntraProfile {
-        int userId PK, FK
+        int userId PK
         string campus
         string cursus
         float level
         int wallet
         int correctionPoints
-        datetime updatedAt
     }
     IntraSkill {
         int id PK
@@ -282,8 +396,6 @@ erDiagram
         int historicId UK
         int sum
         int total
-        string reason
-        datetime createdAt
     }
     UserDailyActivity {
         int id PK
@@ -305,164 +417,205 @@ erDiagram
         int userId FK
         string tokenHash UK
         datetime expiresAt
-        datetime usedAt
     }
-    TasksList {
+    EmailChangeToken {
         int id PK
-        int ownerId
-        string title
-        boolean private
-        int_array allowedToRead
-        int_array allowedToModify
-    }
-    Tasks {
-        int id PK
-        int plannerId
-        string title
-        string description
-        boolean status
-        datetime dueDate
-        int_array position
+        int userId FK
+        string newEmail
+        string tokenHash UK
+        datetime expiresAt
     }
 ```
 
-## Features and Contributors
+Email tokens are stored only as SHA-256 hashes, so a leaked database contains no usable
+links.
 
-| Feature | Functionality | Main contributors |
+## Features List
+
+| Feature | Description | Member(s) |
 | --- | --- | --- |
-| Authentication | Registration, login, logout, protected routes, secure session renewal, and password selection for 42 accounts | `boschwie`, `alrey`, `sben-has`, `eperrier` |
-| Email lifecycle | Verification, resend, forgot-password, reset-password, localized templates, Mailpit, and SMTP configuration | `eperrier` |
-| 42 OAuth | 42 authorization, account linking, locally stored avatar, and 42 profile synchronization | `alrey`, `rlarbi` |
-| User profile | Public/private profile data, username editing, avatar upload/reset, account type, and profile presentation | `rlarbi` |
-| Friends and presence | Member search, pagination, requests, accept/reject/cancel, friend removal, and online status | `rlarbi`, `alrey` |
-| Planner | Lists and tasks, CRUD operations, completion, due dates, drag-and-drop ordering, search, visibility, and permissions | `sben-has`, `rlarbi` |
-| 42 analytics | Cursus level, skill radar, project history, results, wallet, and correction points | `rlarbi` |
-| Activity analytics | Daily activity tracking, 42 logtime and correction point history, charts, filters, insights, live updates, and PDF/CSV exports | `eperrier` |
-| Settings | Account summary, language controls, logout, and the foundation for future preferences | `boschwie` |
-| Internationalization | English, French, and Spanish resources for authentication and the main application interfaces | `eperrier`, `rlarbi`, `boschwie` |
-| Responsive shell | Reusable header, protected layout, desktop navigation, and mobile bottom navigation | `boschwie`, `rlarbi` |
-| Testing and CI | Unit tests, type checking, linting, production builds, and Compose validation | `boschwie`, all contributors |
+| Registration and login | Email/password sign-up and login, validated in frontend and backend, salted bcrypt hashes, protected routes | `sben-has`, `boschwie`, `eperrier` |
+| Sessions | JWT in HTTP-only cookies, session refresh shared between parallel requests, revocation, sign-out from every device | `boschwie`, `sben-has` |
+| Email lifecycle | Verification, resend, forgot/reset password, localized templates, Mailpit, SMTP with TLS | `eperrier` |
+| 42 OAuth | 42 sign-in with state check, password creation for 42 accounts, locally stored 42 avatar | `rlarbi`, `boschwie`, `eperrier` |
+| Profiles | Editable profile, avatar upload/reset with default avatar, public profiles | `rlarbi` |
+| Friends and presence | Member search with pagination, requests (send/accept/reject/cancel), removal, online status | `rlarbi`, `boschwie` |
+| Chat | Direct and group conversations, typing indicator, read receipts, unread badge, live updates | `boschwie` |
+| Group chat administration | Owner/admin roles, invite, rename, remove members, delete groups and conversations | `sben-has`, `boschwie` |
+| Blocking | Block/unblock from chat or settings. Blocking ends the friendship and closes direct messages | `boschwie` |
+| Planner | To-Do, Kanban and weekly lists, tasks with due dates and assignees, drag-and-drop, search | `sben-has`, `boschwie`, `rlarbi` |
+| Collaborative planner | Sharing with read/write permission, live list updates, viewer presence, conflict-safe reordering | `boschwie`, `sben-has` |
+| Planner import/export | JSON, CSV and PDF export, validated atomic import of one or several files, bulk list actions | `sben-has`, `rlarbi` |
+| Shared schedules | Weekly shared calendars, members with edit rights, private/public schedules and events, live updates | `boschwie` |
+| Notifications | Persistent notification center, real-time toasts, covers friend, chat, planner, schedule and profile events | `rlarbi`, `sben-has` |
+| 42 dashboard | Cursus level, skill radar, project history, wallet, correction points | `rlarbi` |
+| Activity analytics | Daily activity, 42 logtime and correction history, charts, filters, insights, live updates, PDF/CSV export | `eperrier` |
+| Settings | Change email or password, delete account, blocked users, language, legal pages | `boschwie`, `sben-has` |
+| Administration | Admin role, admin panel (search, edit, promote, revoke, delete users), Portainer behind an admin check | `boschwie` |
+| Internationalization | English, French and Spanish across the application, language switcher | all members |
+| Legal pages | Privacy Policy and Terms of Use in three languages, linked in every footer | `sben-has`, `rlarbi`, `eperrier` |
+| HTTPS and deployment | Self-signed TLS certificate, HTTP→HTTPS redirect, nginx proxy, one-command Docker stack | `rlarbi`, `boschwie` |
+| Testing and CI | Vitest suites, type checking, lint, build and Compose validation in GitHub Actions | `boschwie`, `eperrier`, `rlarbi` |
 
 ## Modules
 
-The table below lists only modules that are currently implemented and claimed. Major
-modules are worth 2 points and minor modules are worth 1 point.
+Major = 2 points, Minor = 1 point. We list only modules that are implemented and
+working.
 
-| Module | Type | Points | Implementation | Contributors |
-| --- | --- | ---: | --- | --- |
-| Frontend and backend frameworks | Major | 2 | React/Vite frontend and Fastify backend, both written in TypeScript | All members |
-| Standard user management | Major | 2 | Editable profiles, avatar upload/default avatar, friends, presence, and public profiles | `rlarbi`, `boschwie`, `alrey` |
-| Remote authentication | Minor | 1 | OAuth 2.0 authentication and profile synchronization through the 42 API | `alrey`, `rlarbi` |
-| ORM | Minor | 1 | Prisma contract, typed queries, authored migrations, and PostgreSQL integration | All members |
-| Custom design system | Minor | 1 | Peerly tokens plus more than ten reusable layout, form, profile, friend, navigation, and chart components | `eperrier`, `rlarbi`, `boschwie` |
-| Advanced analytics dashboard with data visualization | Major | 2 | `/analytics` page: line, bar, step and donut charts with tooltips and toggles, date ranges and source filters, live updates over a WebSocket, PDF and CSV exports | `eperrier`, `rlarbi` |
-| User activity analytics and insights dashboard | Minor | 1 | Daily activity per user (time online, sign-ins, tasks, friends, messages, 42 logtime) with streaks, active days, best weekday, and comparison with the previous period | `eperrier` |
-| **Total currently claimed** |  | **10** |  |  |
+| # | Module | Type | Pts | How it is implemented | Member(s) |
+| --- | --- | --- | ---: | --- | --- |
+| 1 | Use a framework for both the frontend and backend | Major | 2 | React 19 (Vite) frontend and Fastify 5 backend, both in TypeScript | all members |
+| 2 | Real-time features using WebSockets | Major | 2 | `@fastify/websocket` channels: `/chat/ws`, `/planner/ws` (lists and schedules), `/analytics/ws`. Broadcast to the members of each room, automatic reconnection on the client, clean handling of disconnections | `boschwie`, `rlarbi`, `eperrier` |
+| 3 | Allow users to interact with other users | Major | 2 | Chat (direct and group), public profiles, friends system (add, remove, list) | `boschwie`, `rlarbi`, `sben-has` |
+| 4 | Standard user management and authentication | Major | 2 | Profile editing, avatar upload with default avatar, friends with online status, profile page | `rlarbi`, `boschwie` |
+| 5 | Advanced permissions system | Major | 2 | `USER`/`ADMIN` roles. Admins view, edit, promote and delete users. Navigation and routes depend on the role, checked by the frontend router and by every `/admin` backend route | `boschwie` |
+| 6 | Advanced analytics dashboard with data visualization | Major | 2 | `/analytics`: line, bar, step and donut charts, date ranges, source filters, live updates, PDF and CSV export | `eperrier`, `rlarbi` |
+| 7 | Use an ORM for the database | Minor | 1 | Prisma 8 contract, typed queries, versioned migrations | all members |
+| 8 | Remote authentication with OAuth 2.0 | Minor | 1 | 42 OAuth with `state` check and profile synchronization | `rlarbi`, `boschwie` |
+| 9 | Complete notification system | Minor | 1 | Persistent `Notification` table and real-time toasts for creation, update and deletion of friendships, conversations, lists, tasks, schedules, events and profiles | `rlarbi`, `sben-has` |
+| 10 | Real-time collaborative features | Minor | 1 | Shared planner lists and schedules edited by several users at once, with live updates, viewer presence and conflict detection on reorder | `boschwie`, `sben-has` |
+| 11 | Support for multiple languages | Minor | 1 | i18next with full English, French and Spanish translations and a language switcher. Emails are localized too | all members |
+| 12 | Custom-made design system | Minor | 1 | Peerly daisyUI theme, palette, typography (DM Sans, Titan One), icons, and more than 10 reusable components (`AppHeader`, `LabelInput`, `UserAvatar`, `FriendCard`, `ChartCard`, `NotificationMenu`, …) | `eperrier`, `rlarbi`, `boschwie` |
+| 13 | User activity analytics and insights dashboard | Minor | 1 | Daily activity per user (time online, sign-ins, tasks, friends, messages, 42 logtime) with streaks, active days, best weekday and comparison with the previous period | `eperrier` |
+| 14 | Data export and import | Minor | 1 | Planner export as JSON, CSV and PDF. Validated, atomic import of one or several JSON/CSV files. Bulk actions on lists | `sben-has`, `rlarbi` |
+| | **Total** | | **20** | 14 required + bonus (capped at 5 points) | |
 
-The point list must be updated as additional modules become complete. An unfinished
-page or a partially implemented requirement is intentionally not claimed.
+### Why these modules
 
-### Analytics data and live updates
+- The **framework, ORM, WebSockets and user interaction** modules make up the core of a
+  collaborative social application. Every other feature is built on them.
+- **User management, OAuth and permissions** fit a platform for 42 students: they sign in
+  with their school account, and admins can moderate the community.
+- **Collaborative features, notifications and data import/export** make the planner
+  and schedules useful for real group projects.
+- The **analytics** modules use the 42 data that Peerly already synchronizes, to give
+  students feedback on their own activity.
+- **Multiple languages** and the **design system** keep the application consistent and
+  usable by every student of an international campus.
+
+### Analytics details
 
 - **Peerly activity**: time online (one minute per presence heartbeat, counted once
-  across tabs), sign-ins, and completed tasks are counted per user and per day
-  (`UserDailyActivity`, Paris time). Friends added and messages sent are read from
-  the existing `Friendship` and `Message` tables.
-- **42 history**: after each 42 sign-in, the backend fetches the daily cluster logtime
-  (`locations_stats`) and the correction point history (`correction_point_historics`)
-  in the background. Only new data is requested, with at most 6 calls spaced 500 ms
-  apart; a 42 API failure never blocks the sign-in.
-- **Report**: `GET /analytics/me?from&to&sources` returns the days, totals, breakdown,
-  and insights for a period of up to 366 days. `GET /analytics/me/export.csv` returns
-  the same data as a CSV file; the PDF is built in the browser with jsPDF.
-- **Live updates**: the page listens on `GET /analytics/ws`. The backend sends an
-  `analytics:changed` event when the user's data changes, and the page reloads its
-  report. While the socket is down, the page polls every 30 seconds instead.
+  across tabs), sign-ins and completed tasks are counted per user and per day
+  (`UserDailyActivity`, Paris time). Friends added and messages sent are read from the
+  `Friendship` and `Message` tables.
+- **42 history**: after each 42 sign-in, the backend fetches the daily logtime and the
+  correction point history in the background (only new data, at most 6 calls 500 ms
+  apart). A 42 API failure never blocks the sign-in.
+- **API**: `GET /analytics/me?from&to&sources` returns days, totals, breakdown and
+  insights for up to 366 days. `GET /analytics/me/export.csv` returns the same data as
+  CSV. The PDF is built in the browser.
+- **Live updates**: `/analytics/ws` sends `analytics:changed` events. While the socket is
+  down, the page polls every 30 seconds.
 
 ## Individual Contributions
 
-### rlarbi
+### rlarbi: Project Manager, Developer
 
-- coordinated team communication and feature distribution;
-- implemented profile viewing/editing, avatars, and public profiles;
-- implemented the friendship data model, API, interface, and presence tracking;
-- integrated and presented 42 cursus, skill, project, and account statistics;
-- contributed responsive navigation, Docker fixes, CORS, and CI corrections;
-- resolved authentication, Prisma timestamp, and planner authorization issues.
+- Coordinated the team: meetings, task distribution, follow-up of pull requests and
+  merges into `develop`.
+- Profiles: profile editing, avatars, public profile endpoint and page.
+- Friends: data model, API, interface and presence tracking.
+- 42 integration: storing 42 avatars locally, syncing cursus, skills, projects and
+  account statistics, 42 dashboard.
+- Notification system: persistent model, API, notification center, real-time toasts, and
+  coverage of every chat, friend, planner and schedule event.
+- HTTPS for the local stack, nginx proxy for the API and WebSockets, replacement of the
+  placeholder legal content.
+- Planner: bulk list actions, multi-file import with validation and atomic saving, task
+  ownership fixes, translations.
+- **Challenge**: notifications had to cover dozens of event types without storing
+  translated text. *Solution*: store only a typed event (`NotificationType` plus
+  resource) and translate it in the frontend.
 
-### boschwie
+### boschwie: Technical Lead, Developer
 
-- implemented the authenticated application layout and protected routing;
-- centralized frontend authentication calls, session refresh, and logout;
-- developed the settings foundation and related translations;
-- maintained Docker development workflows, Make targets, environment handling, and CI;
-- introduced and expanded backend/frontend Vitest coverage;
-- fixed form validation, CORS, JWT configuration, and application routing issues.
+- Defined the architecture: Fastify plugins, React Router guards, the Prisma contract,
+  Docker Compose and Makefile, dev stack behind nginx.
+- Chat: conversation and message API, WebSocket hub, chat page, typing indicator, read
+  receipts, unread counters, blocking.
+- Real-time planner: live list updates and viewer presence, list locking and conflict-safe
+  moves, weekly view with drag and drop, list/task foreign keys and `ListMember` table.
+- Shared schedules: data model, API, page and live updates.
+- Settings: change email or password, sign out other devices, delete account, blocked
+  users.
+- Administration: user roles, `ADMIN_EMAILS` promotion, admin API and panel, Portainer
+  behind the nginx admin check, seeded test users.
+- Security: OAuth `state` check, revoked sessions, login rate limiting.
+- Testing and CI: introduced Vitest, wrote most backend tests, GitHub Actions workflow.
+- **Challenge**: several users reordering the same list at once could corrupt positions.
+  *Solution*: transactions with a per-list lock, rejection of moves based on stale
+  data, and the server order sent back to clients on conflict.
 
-### alrey
+### sben-has: Product Owner, Developer
 
-- implemented registration backend routes and part of the login flow;
-- implemented the initial 42 OAuth handler and 42 authentication button;
-- improved reusable form inputs and registration behavior;
-- added the incoming friend-request indicator to the navigation;
-- contributed authentication fixes and integration support.
+- Product: vision, backlog and priorities, validation of finished features, demo flow for
+  the evaluation.
+- Early authentication: registration completion, `/me` route, cookie and session token
+  integration, centralized frontend fetch calls.
+- Planner: lists and tasks, Kanban view, list types and icons, list sharing ("Send" and
+  "Invite") with permissions and friend suggestions, owner-only deletion.
+- Import/export: first JSON/CSV import and export, weekly PDF export, import into the
+  weekly view.
+- Group chat administration: admin role, invitations, renaming, member removal,
+  group and conversation deletion.
+- Notifications for planner and group chat events, and WebSocket for shared lists.
+- Footer with Terms of Use and Privacy Policy on every page, planner translations.
+- **Challenge**: merging the collaborative planner branch with the WebSocket rework
+  caused many conflicts. *Solution*: merge in steps with the Tech Lead, regenerate
+  the Prisma contract and migrations, and test the sharing flows again.
 
-### eperrier
+### eperrier: Developer
 
-- designed the authentication pages and shared design tokens;
-- implemented password reset, email confirmation, and password creation for 42 accounts;
-- implemented Nodemailer, Mailpit, localized templates, and SMTP security;
-- added rate limiting, transaction-safe token handling, password consistency, and tests;
-- implemented legal pages and authentication translations in three languages;
-- implemented the activity analytics page: activity tracking, 42 history sync, report
-  and CSV API, charts, insights, PDF export, and live updates.
-
-### sben-has
-
-- implemented the planner backend and frontend;
-- developed list/task creation, persistence, editing, deletion, completion, and ordering;
-- added planner search, visibility controls, sharing permissions, and due dates;
-- contributed early registration, token, cookie, and session integration;
-- fixed planner controls and database synchronization issues.
+- Authentication pages and shared design tokens (typography, alerts, mascot artwork).
+- Email lifecycle: Nodemailer, Mailpit, localized templates, TLS for SMTP logins,
+  confirmation email rate limiting.
+- Security: email tokens used inside transactions and kept out of logs, simultaneous
+  first 42 logins handled, 42 password required on the server.
+- Activity analytics: daily activity tables, 42 logtime and correction point sync,
+  report and CSV API, charts and filters, insights, PDF export, live updates.
+- Translation key tests and authentication translations in three languages.
+- **Challenge**: counting online time correctly with several open tabs and across
+  midnight. *Solution*: one counter update per heartbeat per user, a single `UPDATE`,
+  and Paris-time days.
 
 ## Resources
 
-Primary references used during development:
-
-- [React documentation](https://react.dev/)
-- [Vite documentation](https://vite.dev/)
-- [Fastify documentation](https://fastify.dev/docs/latest/)
-- [Prisma documentation](https://www.prisma.io/docs/)
-- [PostgreSQL documentation](https://www.postgresql.org/docs/)
-- [Docker Compose documentation](https://docs.docker.com/compose/)
-- [Tailwind CSS documentation](https://tailwindcss.com/docs)
-- [i18next documentation](https://www.i18next.com/)
-- [42 API documentation](https://api.intra.42.fr/apidoc)
-- [OAuth 2.0 authorization framework](https://datatracker.ietf.org/doc/html/rfc6749)
+- [React](https://react.dev/) · [Vite](https://vite.dev/) · [React Router](https://reactrouter.com/)
+- [Fastify](https://fastify.dev/docs/latest/) · [@fastify/websocket](https://github.com/fastify/fastify-websocket)
+- [Prisma](https://www.prisma.io/docs/) · [PostgreSQL](https://www.postgresql.org/docs/)
+- [Tailwind CSS](https://tailwindcss.com/docs) · [daisyUI](https://daisyui.com/)
+- [i18next](https://www.i18next.com/) · [Recharts](https://recharts.org/)
+- [Docker Compose](https://docs.docker.com/compose/) · [nginx](https://nginx.org/en/docs/)
+- [42 API](https://api.intra.42.fr/apidoc) · [OAuth 2.0 (RFC 6749)](https://datatracker.ietf.org/doc/html/rfc6749)
+- [MDN WebSockets API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
 - [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+- [Conventional Commits](https://www.conventionalcommits.org/)
 
-### Use of artificial intelligence
+### Use of AI
 
-AI-assisted tools were used as development aids for:
+AI assistants were used as development aids, never as a replacement for understanding:
 
-- explaining unfamiliar React, TypeScript, Docker, Prisma, OAuth, and Git concepts;
-- investigating compiler, runtime, migration, and CI errors;
-- proposing small refactors, test cases, translations, and documentation drafts;
-- reviewing accessibility, security, and responsive-layout risks;
-- comparing the implementation with the project subject requirements.
+- **Learning**: explanations of React, TypeScript, Fastify, Prisma, WebSocket, OAuth and
+  Docker concepts.
+- **Debugging**: reading compiler, runtime, migration and CI errors.
+- **Code support**: suggestions for small refactors, unit test cases, and edge cases to
+  check (reconnection, race conditions, validation).
+- **Content**: first drafts of translations, legal pages and documentation (including
+  this README), which the team then rewrote and checked against the project.
+- **Review**: checking the project against the subject's requirements, and looking for
+  accessibility, security and responsive-layout issues.
 
-AI output was reviewed and adapted by team members. Architecture decisions,
-credentials, final code, testing, and merge decisions remained the responsibility of
-the team. No secret values are intentionally included in AI prompts or committed files.
+Each member reviewed, tested and adapted any AI output before committing it, and can
+explain it. Architecture decisions, final code and merges stayed the team's
+responsibility. No secrets were shared with AI tools.
 
 ## Known Limitations
 
-- The chat page and several advanced settings are not complete and are not claimed as modules.
-- Local development currently uses HTTP. TLS termination is a remaining mandatory task.
-- The three-language module is not claimed until every planner string uses i18next.
-- The privacy policy does not yet describe the activity data used by the analytics page.
-- Planner ownership is enforced by the service; its logical task/list relation should
-  later be represented by an explicit database foreign key.
+- The local certificate is self-signed, so the browser shows a warning on first visit.
+- 42 sign-in needs valid 42 API credentials in `.env`.
+- The chat has no game features (game invitations, tournament notifications), because
+  Peerly has no game. The "Advanced chat features" module is therefore not claimed.
 
 ## Additional Documentation
 

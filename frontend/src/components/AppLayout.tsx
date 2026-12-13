@@ -28,7 +28,7 @@ function AppLayout() {
   return (
     <ChatProvider>
       <AppHeader />
-      <div className="pb-20 lg:pb-0">
+      <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Outlet />
       </div>
     </ChatProvider>

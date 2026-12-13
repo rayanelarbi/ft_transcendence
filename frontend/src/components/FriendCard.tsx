@@ -35,7 +35,7 @@ function FriendCard({ friendship, isRemoving, onRemove, isOpeningChat, onMessage
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-xl">
+          <h3 className="text-xl wrap-anywhere">
             <Link
               to={`/users/${user.id}`}
               className="transition-colors hover:text-primary focus-visible:text-primary"
@@ -43,9 +43,9 @@ function FriendCard({ friendship, isRemoving, onRemove, isOpeningChat, onMessage
               {user.username}
             </Link>
           </h3>
-          <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-base-content/60">
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-base-content/60">
             <AtSign aria-hidden="true" className="size-4 shrink-0" />
-            {displayedLogin}
+            <span className="min-w-0 wrap-anywhere">{displayedLogin}</span>
           </p>
           <p className="mt-2 text-xs text-base-content/45">
             {t('friendsPage.list.since', { date: friendshipDate })}

@@ -1,6 +1,7 @@
-import { Container, ExternalLink, LogOut, Pencil, Search, ShieldCheck, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Container, ExternalLink, Search, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import AdminUserDirectory from "../components/AdminUserDirectory";
 import {
   ADMIN_PAGE_SIZE,
   deleteAdminUser,
@@ -40,7 +41,9 @@ function changedFields(user: AdminUser, form: EditForm): AdminUserChanges {
 }
 
 function Admin() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const editTitleId = useId();
+  const deleteTitleId = useId();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -187,26 +190,22 @@ function Admin() {
     }
   };
 
-  const formatLastSeen = (value: string | null) =>
-    value
-      ? new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })
-      : t("adminPage.never");
-
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="flex items-center gap-3 text-3xl sm:text-4xl">
-            <ShieldCheck aria-hidden="true" className="size-8 text-primary" />
-            {t("adminPage.title")}
+            <ShieldCheck aria-hidden="true" className="size-8 shrink-0 text-primary" />
+            <span className="min-w-0 wrap-anywhere">{t("adminPage.title")}</span>
           </h1>
           <p className="mt-2 text-base-content/60">{t("adminPage.subtitle")}</p>
         </div>
-        <label className="input input-bordered flex w-full items-center gap-2 sm:w-80">
-          <Search aria-hidden="true" className="size-4 opacity-60" />
+        <label className="input input-bordered flex w-full min-w-0 items-center gap-2 sm:w-80 sm:shrink-0">
+          <Search aria-hidden="true" className="size-4 shrink-0 opacity-60" />
           <input
             type="search"
-            className="grow"
+            className="min-w-0 grow"
+            name="adminSearch"
             aria-label={t("adminPage.searchLabel")}
             placeholder={t("adminPage.searchPlaceholder")}
             value={search}
@@ -235,7 +234,7 @@ function Admin() {
           role={feedback.kind === "error" ? "alert" : "status"}
           className={`alert mb-4 ${feedback.kind === "error" ? "alert-error" : "alert-success"}`}
         >
-          <span>{feedback.message}</span>
+          <span className="min-w-0 wrap-anywhere">{feedback.message}</span>
         </div>
       )}
 
@@ -257,119 +256,31 @@ function Admin() {
         ) : !loading && users.length === 0 ? (
           <p className="px-4 py-12 text-center text-base-content/60">{t("adminPage.empty")}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("adminPage.columns.user")}</th>
-                  <th>{t("adminPage.columns.email")}</th>
-                  <th>{t("adminPage.columns.role")}</th>
-                  <th>{t("adminPage.columns.status")}</th>
-                  <th>{t("adminPage.columns.lastSeen")}</th>
-                  <th className="text-right">{t("adminPage.columns.actions")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => {
-                  const isSelf = user.id === currentUserId;
-                  const busy = busyUserId === user.id;
-                  return (
-                    <tr key={user.id}>
-                      <td>
-                        <div className="flex items-center gap-3">
-                          <img src={user.avatar} alt="" className="size-9 shrink-0 rounded-xl bg-base-300 object-cover" />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold">
-                              {user.username}
-                              {isSelf && (
-                                <span className="badge badge-ghost badge-sm ml-2">{t("adminPage.you")}</span>
-                              )}
-                            </p>
-                            {user.login42 && (
-                              <p className="truncate text-xs text-base-content/60">42 · {user.login42}</p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="max-w-56 truncate">{user.email}</td>
-                      <td>
-                        <select
-                          className="select select-bordered select-sm"
-                          aria-label={t("adminPage.roleLabel", { username: user.username })}
-                          value={user.role}
-                          disabled={isSelf || busy}
-                          onChange={(event) => changeRole(user, event.target.value as UserRole)}
-                        >
-                          <option value="USER">{t("adminPage.roles.USER")}</option>
-                          <option value="ADMIN">{t("adminPage.roles.ADMIN")}</option>
-                        </select>
-                      </td>
-                      <td>
-                        {user.login42 ? (
-                          <span className="badge badge-info badge-outline badge-sm">{t("adminPage.status.intra")}</span>
-                        ) : user.emailVerified ? (
-                          <span className="badge badge-success badge-outline badge-sm">{t("adminPage.status.verified")}</span>
-                        ) : (
-                          <span className="badge badge-warning badge-outline badge-sm">{t("adminPage.status.unverified")}</span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap text-sm text-base-content/70">{formatLastSeen(user.lastSeenAt)}</td>
-                      <td>
-                        <div className="flex justify-end gap-1">
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            title={t("adminPage.edit")}
-                            aria-label={`${t("adminPage.edit")} (${user.username})`}
-                            disabled={isSelf || busy}
-                            onClick={() => askEdit(user)}
-                          >
-                            <Pencil aria-hidden="true" className="size-4" />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            title={t("adminPage.revoke")}
-                            aria-label={`${t("adminPage.revoke")} (${user.username})`}
-                            disabled={isSelf || busy}
-                            onClick={() => revoke(user)}
-                          >
-                            <LogOut aria-hidden="true" className="size-4" />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm text-error"
-                            title={t("adminPage.delete")}
-                            aria-label={`${t("adminPage.delete")} (${user.username})`}
-                            disabled={isSelf || busy}
-                            onClick={() => askDelete(user)}
-                          >
-                            <Trash2 aria-hidden="true" className="size-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <AdminUserDirectory
+            users={users}
+            currentUserId={currentUserId}
+            busyUserId={busyUserId}
+            onChangeRole={changeRole}
+            onEdit={askEdit}
+            onRevoke={revoke}
+            onDelete={askDelete}
+          />
         )}
 
         {pages > 1 && (
-          <div className="flex items-center justify-between border-t border-base-content/10 px-4 py-3">
+          <div className="grid grid-cols-2 items-center gap-2 border-t border-base-content/10 p-3 sm:grid-cols-[auto_1fr_auto]">
+            <span className="col-span-2 text-center text-sm text-base-content/70 sm:col-span-1 sm:col-start-2 sm:row-start-1">{t("adminPage.page", { page, pages })}</span>
             <button
               type="button"
-              className="btn btn-sm"
+              className="btn min-h-11 sm:col-start-1 sm:row-start-1"
               disabled={page <= 1 || loading}
               onClick={() => setPage(page - 1)}
             >
               {t("adminPage.previous")}
             </button>
-            <span className="text-sm text-base-content/70">{t("adminPage.page", { page, pages })}</span>
             <button
               type="button"
-              className="btn btn-sm"
+              className="btn min-h-11 sm:col-start-3 sm:row-start-1"
               disabled={page >= pages || loading}
               onClick={() => setPage(page + 1)}
             >
@@ -381,14 +292,15 @@ function Admin() {
 
       <dialog
         ref={editDialog}
-        className="modal"
+        className="modal modal-bottom [&:not([open])]:hidden sm:modal-middle"
+        aria-labelledby={editTitleId}
         onClose={() => {
           setPendingEdit(null);
           setEditForm(null);
         }}
       >
-        <div className="modal-box">
-          <h2 className="text-lg font-semibold">
+        <div className="modal-box max-h-[85dvh] min-w-0 p-4 wrap-anywhere sm:p-6">
+          <h2 id={editTitleId} className="text-xl">
             {t("adminPage.editForm.title", { username: pendingEdit?.username ?? "" })}
           </h2>
           {editForm && (
@@ -407,7 +319,7 @@ function Admin() {
                   onChange={(event) => updateEditForm({ username: event.target.value })}
                 />
               </label>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="form-control w-full">
                   <span className="label-text mb-1">{t("adminPage.editForm.firstName")}</span>
                   <input
@@ -429,21 +341,15 @@ function Admin() {
                   />
                 </label>
               </div>
-              <label className="form-control w-full">
-                <span className="label-text mb-1">{t("adminPage.editForm.email")}</span>
-                <input
-                  type="email"
-                  className="input input-bordered w-full"
-                  value={pendingEdit?.email ?? ""}
-                  disabled
-                  readOnly
-                />
-                <span className="label-text-alt mt-1 text-base-content/60">{t("adminPage.editForm.emailHint")}</span>
-              </label>
-              <label className="label cursor-pointer justify-start gap-3">
+              <dl className="rounded-lg border border-base-content/10 p-3">
+                <dt className="text-sm text-base-content/60">{t("adminPage.editForm.email")}</dt>
+                <dd className="mt-1">{pendingEdit?.email}</dd>
+                <dd className="mt-1 text-xs text-base-content/60">{t("adminPage.editForm.emailHint")}</dd>
+              </dl>
+              <label className="flex cursor-pointer items-start gap-3 py-2">
                 <input
                   type="checkbox"
-                  className="checkbox checkbox-sm"
+                  className="checkbox checkbox-sm shrink-0"
                   checked={editForm.resetAvatar}
                   onChange={(event) => updateEditForm({ resetAvatar: event.target.checked })}
                 />
@@ -454,7 +360,7 @@ function Admin() {
                   <span>{editError}</span>
                 </div>
               )}
-              <div className="modal-action">
+              <div className="modal-action flex-col sm:flex-row">
                 <button type="button" className="btn" onClick={() => editDialog.current?.close()}>
                   {t("adminPage.editForm.cancel")}
                 </button>
@@ -471,13 +377,13 @@ function Admin() {
         </form>
       </dialog>
 
-      <dialog ref={deleteDialog} className="modal" onClose={() => setPendingDelete(null)}>
-        <div className="modal-box">
-          <h2 className="text-lg font-semibold">{t("adminPage.confirmDelete.title")}</h2>
+      <dialog ref={deleteDialog} className="modal modal-bottom [&:not([open])]:hidden sm:modal-middle" aria-labelledby={deleteTitleId} onClose={() => setPendingDelete(null)}>
+        <div className="modal-box max-h-[85dvh] min-w-0 p-4 wrap-anywhere sm:p-6">
+          <h2 id={deleteTitleId} className="text-xl">{t("adminPage.confirmDelete.title")}</h2>
           <p className="py-4 text-base-content/70">
             {t("adminPage.confirmDelete.description", { username: pendingDelete?.username ?? "" })}
           </p>
-          <div className="modal-action">
+          <div className="modal-action flex-col sm:flex-row">
             <button type="button" className="btn" onClick={() => deleteDialog.current?.close()}>
               {t("adminPage.confirmDelete.cancel")}
             </button>

@@ -143,8 +143,8 @@ function SchedulePage() {
         {t('schedulePage.title')}
       </h1>
 
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <aside className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="flex min-w-0 flex-col gap-4">
           <SchedulePicker schedules={schedules} selectedId={selectedId}
             onSelect={(scheduleId) => navigate(`/schedule/${scheduleId}`)} onCreate={create} />
           {listError && (

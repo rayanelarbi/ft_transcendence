@@ -10,7 +10,7 @@ import type {
 import { blockedIdsOf, blockerIdsOf } from './blocks.ts'
 import { createPairKey, isUniqueConstraintViolation } from './friends.ts'
 import { toPublicUserSummary } from './presence.ts'
-import { createNotification } from './notifications.ts'
+import { createNotifications } from './notifications.ts'
 
 //////// Pure helpers ////////
 
@@ -408,7 +408,7 @@ export async function createGroup(
   memberIds: number[],
   name: string | null,
 ) {
-  return app.prisma.transaction(async (tx) => {
+  const conversationId = await app.prisma.transaction(async (tx) => {
     const conversation = await tx.orm.public.Conversation
       .select('id')
       .create({ isGroup: true, name })
@@ -427,17 +427,18 @@ export async function createGroup(
         userId,
         role: 'MEMBER',
       })
-      await createNotification(app, {
-            recipientId: userId,
-            actorId: ownerId,
-            type: 'CHAT_MEMBER_ADDED',
-            resourceType: 'chat',
-            resourceId: conversation.id,
-          })
     }
 
     return conversation.id
   })
+
+  await createNotifications(app, memberIds, {
+    actorId: ownerId,
+    type: 'CHAT_GROUP_CREATED',
+    resourceType: 'chat',
+    resourceId: conversationId,
+  })
+  return conversationId
 }
 
 export async function renameConversation(
@@ -583,7 +584,7 @@ export async function leaveConversation(
   app: FastifyInstance,
   conversationId: number,
   userId: number,
-): Promise<{ deleted: boolean }> {
+): Promise<{ deleted: boolean; left: boolean }> {
   return app.prisma.transaction(async (tx) => {
     // Locks the conversation so that two members leaving at once see each other
     await tx.orm.public.Conversation.where({ id: conversationId }).forNoKeyUpdate().first()
@@ -600,7 +601,7 @@ export async function leaveConversation(
 
     if (remaining.length === 0) {
       await tx.orm.public.Conversation.where({ id: conversationId }).delete()
-      return { deleted: true }
+      return { deleted: true, left: Boolean(leaving) }
     }
 
     const hasOwner = remaining.some((member) => member.role === 'OWNER')
@@ -613,7 +614,7 @@ export async function leaveConversation(
       }
     }
 
-    return { deleted: false }
+    return { deleted: false, left: Boolean(leaving) }
   })
 }
 

@@ -44,7 +44,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             modifiedAt: Temporal.Now.instant(),
             private: true,
         }
-        const list= await Service.createList(app, newList);
+        const list= await Service.createList(app.prisma, newList);
         return rep.code(201).send({
             message: "List created successfully",
             id:list.id,
@@ -439,15 +439,6 @@ export async function importPlanner(
         const username = req.user.username;
         const planner = req.body.planner;
 
-        if (
-            planner.format !== "peerly-planner" ||
-            planner.version !== 1 
-        ) {
-            return rep.code(400).send({
-                message: "Invalid planner file"
-            });
-        }
-
         const importedList = await Service.importPlannerData(
             app,
             planner,
@@ -460,14 +451,11 @@ export async function importPlanner(
             planner: importedList
         });
 
-    } catch (error: any) {
-        console.error("IMPORT PLANNER ERROR:", error);
+    } catch (error) {
+        if (error instanceof Service.InvalidPlannerDate)
+            return rep.code(400).send({ message: error.message });
 
-        if (error.code === "FST_JWT_AUTHORIZATION_TOKEN_EXPIRED") {
-            return rep.code(401).send({
-                message: "Access token expired"
-            });
-        }
+        req.log.error(error);
 
         return rep.code(500).send({
             message: "Error while importing planner"
@@ -477,16 +465,10 @@ export async function importPlanner(
 
 export async function sendPlanner(
     app: FastifyInstance,
-    req: FastifyRequest<{
-        Body: {
-            recipientUsername: string,
-            planner: forms.importPlannerRoute["Body"]["planner"]
-        }
-    }>,
+    req: FastifyRequest<forms.sendPlannerRoute>,
     rep: FastifyReply
 ) {
     try {
-        await req.jwtVerify();
         const username = req.body.recipientUsername;
         const planner = req.body.planner;
         const senderId = req.user.id;
@@ -499,29 +481,26 @@ export async function sendPlanner(
         if (sender.username !== planner.metadata.author) 
             {return rep.code(403).send({message: "User is not planner author."});}
 
-        if (
-            planner.format !== "peerly-planner" ||
-            planner.version !== 1 ||
-            planner.purpose !== "clone"
-        ) {
-            return rep.code(400).send({
-                message: "Invalid planner format."
-            });
-        }
-
         const newPlanner = await Service.sendPlannerData(app,planner,receiver.id,receiver.username);
         const listId= newPlanner.id;
         app.plannerHub.sendToUser(receiver.id, {type: 'list:send',listId}) //updated: for send list to get list without reloading page
-        await createNotification(app, {
-            recipientId: receiver.id,
-            actorId: sender.id,
-            type: 'LIST_SEND',
-            resourceType: 'list',
-            resourceId: listId,
-        })
+        try {
+            await createNotification(app, {
+                recipientId: receiver.id,
+                actorId: sender.id,
+                type: 'LIST_SEND',
+                resourceType: 'list',
+                resourceId: listId,
+            });
+        } catch (error) {
+            req.log.error({ err: error, listId }, "Unable to notify recipient of sent planner");
+        }
         return rep.code(201).send({message: "Planner successfully sent.",planner: newPlanner});
 
     } catch (error) {
+        if (error instanceof Service.InvalidPlannerDate)
+            return rep.code(400).send({ message: error.message });
+
         req.log.error(error);
 
         return rep.code(500).send({

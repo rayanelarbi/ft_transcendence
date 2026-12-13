@@ -1,7 +1,7 @@
 import { type FastifyPluginAsync, type FastifyRequest } from 'fastify'
 import { getSessionUser } from '../../service/auth.ts'
 import { isBlockedEitherWay } from '../../service/blocks.ts'
-import { createNotification } from '../../service/notifications.ts'
+import { createNotification, createNotifications } from '../../service/notifications.ts'
 import {
   addMembers,
   createGroup,
@@ -139,6 +139,12 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         }
 
         if (created) {
+          await createNotifications(fastify, [plan.otherUserId], {
+            actorId: sessionUser.id,
+            type: 'CHAT_CONVERSATION_CREATED',
+            resourceType: 'chat',
+            resourceId: conversationId,
+          })
           await notifyConversationUpdated(fastify, conversationId)
         }
 
@@ -226,7 +232,15 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(403).send({ error: 'Insufficient permissions to rename this group' })
       }
 
-      await renameConversation(fastify, conversationId, request.body.name.trim())
+      const name = request.body.name.trim()
+      if (target.name !== name && await renameConversation(fastify, conversationId, name)) {
+        await createNotifications(fastify, await listMemberIds(fastify, conversationId), {
+          actorId: sessionUser.id,
+          type: 'CHAT_GROUP_RENAMED',
+          resourceType: 'chat',
+          resourceId: conversationId,
+        })
+      }
       await notifyConversationUpdated(fastify, conversationId)
 
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
@@ -465,22 +479,21 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(400).send({ error: 'Cannot change the owner role' })
       }
 
-      await updateMemberRole(
+      const updatedMembership = await updateMemberRole(
         fastify,
         conversationId,
         userId,
         request.body.role,
       )
 
-      if (request.body.role === 'ADMIN' && targetMembership.role !== 'ADMIN') {
-        await createNotification(fastify, {
-            recipientId: userId,
-            actorId: sessionUser.id,
-            type: 'CHAT_ADMIN_GRANTED',
-            resourceType: 'chat',
-            resourceId: conversationId,
-          })
-    }
+      if (updatedMembership && request.body.role !== targetMembership.role) {
+        await createNotifications(fastify, [userId], {
+          actorId: sessionUser.id,
+          type: request.body.role === 'ADMIN' ? 'CHAT_ADMIN_GRANTED' : 'CHAT_ADMIN_REVOKED',
+          resourceType: 'chat',
+          resourceId: conversationId,
+        })
+      }
 
       await notifyConversationUpdated(fastify, conversationId)
 
@@ -738,10 +751,18 @@ fastify.delete<RemoveMemberRoute>(
         return reply.code(400).send({ error: 'You cannot leave a direct message' })
       }
 
-      const { deleted } = await leaveConversation(fastify, conversationId, sessionUser.id)
+      const { deleted, left } = await leaveConversation(fastify, conversationId, sessionUser.id)
 
       await notifyConversationRemoved(fastify, conversationId, sessionUser.id)
       if (!deleted) {
+        if (left) {
+          await createNotifications(fastify, await listMemberIds(fastify, conversationId), {
+            actorId: sessionUser.id,
+            type: 'CHAT_MEMBER_LEFT',
+            resourceType: 'chat',
+            resourceId: conversationId,
+          })
+        }
         await notifyConversationUpdated(fastify, conversationId)
       }
 

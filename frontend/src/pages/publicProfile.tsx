@@ -159,10 +159,10 @@ function PublicProfile() {
             </div>
 
             <div className="min-w-0 flex-1 sm:pb-2">
-              <h1 className="break-words text-3xl sm:text-4xl">{displayName}</h1>
+              <h1 className="text-3xl wrap-anywhere sm:text-4xl">{displayName}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-base-content/60">
                 <AtSign aria-hidden="true" className="size-4 shrink-0" />
-                {displayedLogin}
+                <span className="min-w-0 wrap-anywhere">{displayedLogin}</span>
               </p>
               <p className="mt-3 max-w-xl text-sm leading-6 text-base-content/55">
                 {t('publicProfilePage.description')}
@@ -218,7 +218,7 @@ function PublicProfile() {
                 </p>
                 <p className="mt-1 flex items-center gap-2 text-lg font-semibold">
                   <AtSign aria-hidden="true" className="size-5 text-primary" />
-                  {user.login42}
+                  <span className="min-w-0 wrap-anywhere">{user.login42}</span>
                 </p>
               </div>
             )}

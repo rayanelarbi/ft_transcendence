@@ -25,8 +25,7 @@ export default function TaskDetails({
     onClose,
     onChange
 }: Props) {
-
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
 
     // Update local task state through Planner
     function updateField<K extends keyof Task>(
@@ -54,8 +53,12 @@ export default function TaskDetails({
 
     // Format creation date
     const formattedDate = task.createdAt
-        ? new Date(task.createdAt).toLocaleDateString()
-        : t("taskDetails.unknown");
+        ? new Date(task.createdAt).toLocaleDateString(i18n.resolvedLanguage, {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        })
+        : t("planner.taskDetails.unknownDate");
 
     return (
         <div
@@ -68,18 +71,18 @@ export default function TaskDetails({
             }}
         >
 
-            <div className="bg-base-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
+            <div className="w-full min-w-0 max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-2xl wrap-anywhere sm:p-6">
 
                 {/* HEADER */}
                 <div className="flex justify-between items-center mb-6">
 
                     <div>
                         <p className="text-2xl font-semibold text-gray-500">
-                            {t("taskDetails.title")}
+                            {t("planner.taskDetails.heading")}
                         </p>
                         {!canEdit && (
                             <p className="text-sm text-gray-500 mb-4">
-                                <span>{t("taskDetails.readOnly")}</span>
+                                <span>{t("planner.taskDetails.readOnly")}</span>
                             </p>
                         )}
                     </div>
@@ -88,7 +91,7 @@ export default function TaskDetails({
                         type="button"
                         onClick={onClose}
                         className="btn btn-ghost btn-circle"
-                        title={t("taskDetails.closeAndSave")}
+                        title={t("planner.taskDetails.closeAndSave")}
                     >
                         <X size={22} />
                     </button>
@@ -100,7 +103,7 @@ export default function TaskDetails({
                 <div className="mb-6">
 
                     <label className="font-semibold text-sm">
-                        {t("taskDetails.taskTitle")}
+                        {t("planner.taskDetails.title")}
                     </label>
 
                     <input
@@ -114,39 +117,39 @@ export default function TaskDetails({
                 </div>
 
                 {/* STATUS */}
-                <div className="mb-6">
+            <div className="mb-6">
 
-                    <label className="font-semibold text-sm">
-                        {t("taskDetails.status")}
-                    </label>
+                <label className="font-semibold text-sm">
+                    {t("planner.taskDetails.status")}
+                </label>
 
-                    <select
-                        className="select select-bordered w-full mt-2"
-                        value={task.column}
-                        disabled={!canEdit}
-                        onChange={(e) => {
-                            const newColumn = e.target.value as Task["column"];
+                <select
+                className="select select-bordered w-full mt-2"
+                value={task.column}
+                disabled={!canEdit}
+                onChange={(e) => {
+                    const newColumn = e.target.value as Task["column"];
 
-                            onChange({
-                                ...task,
-                                column: newColumn,
-                                status: newColumn === "done"
-                            });
-                        }}
-                    >
-                        <option value="todo">{t("taskDetails.todo")}</option>
-                        <option value="progress">{t("taskDetails.progress")}</option>
-                        <option value="done">{t("taskDetails.done")}</option>
-                    </select>
+                    onChange({
+                        ...task,
+                        column: newColumn,
+                        status: newColumn === "done"
+                    });
+                }}
+            >
+                <option value="todo">{t("planner.toDo")}</option>
+                <option value="progress">{t("planner.inProgress")}</option>
+                <option value="done">{t("planner.done")}</option>
+            </select>
 
-                </div>
+            </div>
 
 
                 {/* DESCRIPTION */}
                 <div className="mb-6">
 
                     <label className="font-semibold text-sm">
-                        {t("taskDetails.description")}
+                        {t("planner.taskDetails.description")}
                     </label>
 
                     <textarea
@@ -155,17 +158,9 @@ export default function TaskDetails({
                         // onChange={(e) => updateField("desc", e.target.value)}
                         onChange={(e) => onChange({...task,desc: e.target.value})}
                         className="textarea textarea-bordered w-full mt-2 min-h-[130px] resize-y"
-                        placeholder={t("taskDetails.descriptionPlaceholder")}
+                        placeholder={t("planner.taskDetails.descriptionPlaceholder")}
                     />
 
-                    {/* <textarea
-                        value={task.desc ?? ""}
-                        onChange={(e) => onChange({
-                            ...task,
-                            desc: e.target.value
-                        })}
-                        placeholder={t("taskDetails.descriptionPlaceholder")}
-                    /> */}
 
                 </div>
 
@@ -175,7 +170,7 @@ export default function TaskDetails({
 
                     <label className="font-semibold text-sm flex items-center gap-2">
                         <UserRound size={18} />
-                        {t("taskDetails.owner")}
+                        {t("planner.taskDetails.owner")}
                     </label>
 
                     <div className="flex items-center gap-3 mt-3 mb-4">
@@ -186,7 +181,7 @@ export default function TaskDetails({
 
                         <div className="flex flex-col">
                             <span className="font-semibold">
-                                {task.owner || t("taskDetails.unassigned")}
+                                {task.owner || t("planner.taskDetails.unassigned")}
                             </span>
                         </div>
 
@@ -194,7 +189,7 @@ export default function TaskDetails({
 
 
                     <label className="text-sm text-gray-500">
-                        {t("taskDetails.reassignTask")}
+                        {t("planner.taskDetails.reassign")}
                     </label>
 
                     <select
@@ -221,7 +216,7 @@ export default function TaskDetails({
                     >
 
                         <option value="">
-                            {t("taskDetails.unassigned")}
+                            {t("planner.taskDetails.unassigned")}
                         </option>
 
                         {authorizedUsers.map(user => (
@@ -242,7 +237,7 @@ export default function TaskDetails({
                 <div className="border-t border-gray-300/30 pt-5 mt-6">
 
                     <h3 className="font-semibold text-sm mb-4">
-                        {t("taskDetails.information")}
+                        {t("planner.taskDetails.information")}
                     </h3>
 
                     <div className="flex items-center justify-between gap-3">
@@ -250,7 +245,7 @@ export default function TaskDetails({
                         <div className="flex items-center gap-2 text-gray-500">
                             <CalendarDays size={18} />
                             <span className="text-sm">
-                                {t("taskDetails.createdOn")}
+                                {t("planner.taskDetails.createdOn")}
                             </span>
                         </div>
 
@@ -272,7 +267,7 @@ export default function TaskDetails({
                         className="btn btn-primary"
                     >
                         <X size={16} />
-                        {t("taskDetails.closeAndSave")}
+                        {t("planner.taskDetails.closeAndSave")}
                     </button>
 
                 </div>
