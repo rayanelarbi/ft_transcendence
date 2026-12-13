@@ -60,6 +60,7 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
     case 'message:new':
       return isMessage(event.message) ? { type: 'message:new', message: event.message } : null
     case 'conversation:updated':
+    case 'conversation:deleted':
     case 'conversation:removed':
       return isId(event.conversationId) ? { type: event.type, conversationId: event.conversationId } : null
     case 'typing':

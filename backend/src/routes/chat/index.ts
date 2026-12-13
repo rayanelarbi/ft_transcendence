@@ -665,7 +665,7 @@ fastify.delete<RemoveMemberRoute>(
           });
         }
 
-        await notifyConversationDeleted(fastify, conversationId)
+        await notifyConversationDeleted(fastify, conversationId, members)
 
         return reply.code(200).send({
           message: 'Group deleted successfully',
@@ -730,7 +730,7 @@ fastify.delete<RemoveMemberRoute>(
       }
 
       // Notify realtime clients
-      await notifyConversationDeleted(fastify, conversationId);
+      await notifyConversationDeleted(fastify, conversationId, members);
 
       return reply.code(200).send({
         message: 'Conversation deleted successfully',

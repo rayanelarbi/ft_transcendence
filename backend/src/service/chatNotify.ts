@@ -70,10 +70,9 @@ export async function notifyConversationUpdated(app: FastifyInstance, conversati
   })
 }
 
-export async function notifyConversationDeleted(app: FastifyInstance, conversationId: number) {
+export async function notifyConversationDeleted(app: FastifyInstance, conversationId: number, memberIds: number[]) {
   await safely(app, async () => {
-    const recipients = await listMemberIds(app, conversationId)
-    app.chatHub.send(recipients, { type: 'conversation:deleted', conversationId })
+    app.chatHub.send(memberIds, { type: 'conversation:deleted', conversationId })
   })
 }
 
