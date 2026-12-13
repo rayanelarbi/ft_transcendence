@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { or } from '@prisma/orm-postgres/orm-client'
 import { DEFAULT_AVATAR_URL, deleteCustomAvatar, deleteIntraAvatar } from './avatar.ts'
+import { isUniqueConstraintViolation } from './friends.ts'
 import { escapeLikePattern } from './users.ts'
 
 export type UserRole = 'USER' | 'ADMIN'
@@ -95,8 +96,15 @@ export async function updateUser(app: FastifyInstance, userId: number, changes: 
     ...(resetAvatar && { avatar: DEFAULT_AVATAR_URL }),
   }
   // { resetAvatar: false } alone passes the schema but changes nothing
-  if (Object.keys(update).length > 0)
-    await users.where({ id: userId }).update(update)
+  if (Object.keys(update).length > 0) {
+    try {
+      await users.where({ id: userId }).update(update)
+    } catch (error) {
+      if (username !== undefined && isUniqueConstraintViolation(error))
+        return { ok: false, reason: 'username_taken' }
+      throw error
+    }
+  }
   // The files go once the account no longer points to them
   if (resetAvatar) {
     await deleteCustomAvatar(user.avatar)

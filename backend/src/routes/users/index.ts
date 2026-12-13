@@ -26,6 +26,7 @@ import { recordOnlineMinute } from '../../service/analytics.ts'
 import {
   createPairKey,
   findFriendshipByPairKey,
+  isUniqueConstraintViolation,
 } from '../../service/friends.ts'
 import { getIntraStats } from '../../service/intraStats.ts'
 import { notifyFriendsOfProfileUpdate } from '../../service/profileNotifications.ts'
@@ -214,10 +215,16 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       const existingUser = await findUserByUsername(fastify, username)
 
       if (existingUser && existingUser.id !== sessionUser.id) {
-        return reply.code(409).send({ error: 'Username already in use' })
+        return reply.code(200).send({ status: 'username_taken' })
       }
 
-      await updateUsername(fastify, sessionUser.id, username)
+      try {
+        await updateUsername(fastify, sessionUser.id, username)
+      } catch (error) {
+        if (isUniqueConstraintViolation(error))
+          return reply.code(200).send({ status: 'username_taken' })
+        throw error
+      }
       await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
       const user = await getSessionUser(

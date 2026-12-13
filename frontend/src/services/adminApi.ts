@@ -46,9 +46,11 @@ export type AdminUserChanges = {
   resetAvatar?: boolean
 }
 
-// 409: the username is already used by another account
 export function updateAdminUser(userId: number, changes: AdminUserChanges) {
-  return adminRequest<AdminUser>(`/admin/users/${userId}`, { method: 'PATCH', body: changes })
+  return adminRequest<AdminUser | { status: 'username_taken' }>(`/admin/users/${userId}`, {
+    method: 'PATCH',
+    body: changes,
+  })
 }
 
 export function setAdminUserRole(userId: number, role: UserRole) {

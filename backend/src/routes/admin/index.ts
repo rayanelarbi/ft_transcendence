@@ -34,7 +34,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       return result.user
     if (result.reason === 'not_found')
       return reply.code(404).send({ error: 'User not found' })
-    return reply.code(409).send({ error: 'Username already in use' })
+    return reply.code(200).send({ status: 'username_taken' })
   })
 
   app.patch<forms.SetRoleRoute>('/users/:userId/role', { schema: forms.SetRoleSchema }, async (request, reply) => {

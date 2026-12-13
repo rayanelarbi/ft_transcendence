@@ -99,8 +99,7 @@ export async function sendFriendRequest(addresseeId: number, signal?: AbortSigna
     }),
   )
 
-  const data = await parseResponse<{ request: FriendRequest }>(response)
-  return data.request
+  return parseResponse<{ request: FriendRequest } | { status: 'already_exists' }>(response)
 }
 
 export async function getFriendRequests(signal?: AbortSignal) {

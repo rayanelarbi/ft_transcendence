@@ -111,7 +111,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       const existingFriendship = await findFriendshipByPairKey(fastify, pairKey)
 
       if (existingFriendship) {
-        return reply.code(409).send({ error: 'A friendship or request already exists' })
+        return reply.code(200).send({ status: 'already_exists' })
       }
 
       try {
@@ -132,7 +132,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(201).send({ request: friendRequest })
       } catch (error: unknown) {
         if (isUniqueConstraintViolation(error)) {
-          return reply.code(409).send({ error: 'A friendship or request already exists' })
+          return reply.code(200).send({ status: 'already_exists' })
         }
 
         throw error

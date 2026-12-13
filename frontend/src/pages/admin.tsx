@@ -170,6 +170,10 @@ function Admin() {
     setEditError(null);
     try {
       const updated = await updateAdminUser(user.id, changes);
+      if ('status' in updated) {
+        setEditError(t("adminPage.editTaken"));
+        return;
+      }
       setUsers((current) => current.map((u) => (u.id === updated.id ? updated : u)));
       setFeedback({ kind: "success", message: t("adminPage.edited", { username: updated.username }) });
       editDialog.current?.close();
@@ -180,7 +184,7 @@ function Admin() {
         return;
       }
       // The dialog stays open so the admin can fix the field
-      setEditError(t(error instanceof ApiError && error.status === 409 ? "adminPage.editTaken" : "adminPage.actionError"));
+      setEditError(t("adminPage.actionError"));
     } finally {
       setSaving(false);
     }

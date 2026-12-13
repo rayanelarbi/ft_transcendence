@@ -235,15 +235,18 @@ function Profile() {
     setIsSaving(true);
 
     try {
-      const updatedUser = await updateCurrentUsername(username);
+      const result = await updateCurrentUsername(username);
+      if ('status' in result) {
+        setEditError(t("profilePage.edit.errors.conflict"));
+        return;
+      }
+      const { user: updatedUser } = result;
       setUser(updatedUser);
       setUsernameDraft(updatedUser.username);
       setIsEditing(false);
       setEditSuccess(true);
     } catch (error: unknown) {
-      if (error instanceof UserApiError && error.status === 409) {
-        setEditError(t("profilePage.edit.errors.conflict"));
-      } else if (error instanceof UserApiError && error.status === 401) {
+      if (error instanceof UserApiError && error.status === 401) {
         navigate("/login", { replace: true });
       } else {
         setEditError(t("profilePage.edit.errors.generic"));

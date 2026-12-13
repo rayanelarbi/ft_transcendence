@@ -238,7 +238,8 @@ export async function getCurrentUser42Stats(signal?: AbortSignal) {
 export async function updateCurrentUsername(username: string, signal?: AbortSignal) {
   const response = await requestWithSession(() => patchCurrentUsername(username, signal))
 
-  return parseCurrentUser(response)
+  if (!response.ok) throw new UserApiError(response.status)
+  return response.json() as Promise<CurrentUserResponse | { status: 'username_taken' }>
 }
 
 export async function updateCurrentAvatar(file: File, signal?: AbortSignal) {

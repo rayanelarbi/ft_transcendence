@@ -171,7 +171,15 @@ function Friends() {
     setFeedback(null)
 
     try {
-      const request = await sendFriendRequest(user.id)
+      const result = await sendFriendRequest(user.id)
+      if ('status' in result) {
+        setFeedback({
+          type: 'error',
+          message: t('friendsPage.actions.alreadyExists'),
+        })
+        return
+      }
+      const { request } = result
       setSentUserIds((currentIds) => new Set(currentIds).add(user.id))
       setFriendRequests((currentRequests) => currentRequests ? {
         ...currentRequests,
@@ -197,11 +205,9 @@ function Friends() {
 
       setFeedback({
         type: 'error',
-        message: error instanceof FriendApiError && error.status === 409
-          ? t('friendsPage.actions.alreadyExists')
-          : error instanceof FriendApiError && error.status === 403
-            ? t('friendsPage.actions.addBlocked')
-            : t('friendsPage.actions.error'),
+        message: error instanceof FriendApiError && error.status === 403
+          ? t('friendsPage.actions.addBlocked')
+          : t('friendsPage.actions.error'),
       })
     } finally {
       setSendingUserId(null)
