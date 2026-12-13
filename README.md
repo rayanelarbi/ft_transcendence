@@ -65,7 +65,7 @@ Fill in `.env`:
 | --- | --- |
 | `CLIENT_ID`, `CLIENT_SECRET` | Credentials of the 42 API application |
 | `CALLBACK_URL` | `https://localhost:8443/api/auth/intra/callback` (must be registered as Redirect URI on the 42 API portal) |
-| `COOKIE_NAME`, `COOKIE_SECRET`, `JWT_SECRET` | Session cookie name and long random secrets |
+| `COOKIE_SECRET`, `JWT_SECRET` | Long random secrets that sign the session cookies and tokens |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database credentials |
 | `FRONTEND_URL` | `https://localhost:8443` |
 | `VITE_BACKEND_URL` | `/api` (nginx proxies it to the backend) |
