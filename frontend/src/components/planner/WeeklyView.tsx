@@ -5,6 +5,7 @@ import { saveTaskDueDate, saveTaskMoves } from '../../services/plannerMoves'
 import type { PlannerTask } from '../../types/planner'
 import { addDays, dayOf, dueDateFor, formatDay, startOfWeek, today, weekDays, type Day } from '../../utils/week'
 import { byPosition, dropOnTask } from '../../utils/weeklyOrder'
+import { isValidTitle, isValidTitleEdit, TITLE_MAX_LENGTH } from '../../utils/plannerTitle'
 
 type WeeklyViewProps = {
   tasks: PlannerTask[]
@@ -123,13 +124,17 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
     setTaskDesc('')
   }
 
+  // Editing keeps a short imported title left unchanged; a new title needs 3 letters
+  const titleValid = editingTask ? isValidTitleEdit(taskTitle, editingTask.title) : isValidTitle(taskTitle)
+  const showTitleError = taskTitle.trim() !== '' && !titleValid
+
   async function saveTask() {
-    if (!taskTitle.trim())
+    if (!titleValid)
       return
     if (editingTask)
-      await onUpdateTask(editingTask, taskTitle, taskDesc)
+      await onUpdateTask(editingTask, taskTitle.trim(), taskDesc)
     else if (selectedDay)
-      await onCreateTask(taskTitle, taskDesc, dueDateFor(selectedDay))
+      await onCreateTask(taskTitle.trim(), taskDesc, dueDateFor(selectedDay))
     closeModal()
   }
 
@@ -338,6 +343,9 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
               autoFocus
               className="input input-bordered mb-3 w-full"
               value={taskTitle}
+              maxLength={TITLE_MAX_LENGTH}
+              aria-invalid={showTitleError}
+              aria-describedby={showTitleError ? 'weekly-task-title-error' : undefined}
               onChange={(event) => setTaskTitle(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -347,6 +355,11 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
               }}
               placeholder={t('plannerPage.weekly.titlePlaceholder')}
             />
+            {showTitleError && (
+              <p id="weekly-task-title-error" className="-mt-2 mb-3 text-xs text-error" role="alert">
+                {t('planner.errors.titleLength')}
+              </p>
+            )}
 
             <label htmlFor="weekly-task-desc" className="text-sm font-semibold">{t('plannerPage.weekly.descriptionLabel')}</label>
             <textarea
@@ -364,7 +377,7 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
                   {t('plannerPage.weekly.deleteButton')}
                 </button>
               ) : <div />}
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => void saveTask()} disabled={!taskTitle.trim()}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void saveTask()} disabled={!titleValid}>
                 {t('plannerPage.weekly.save')}
               </button>
             </div>

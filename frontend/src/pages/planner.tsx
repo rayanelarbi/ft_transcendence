@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import PrivacyPolicy from "../components/PrivacyPolicy";
 import type { PlannerTask } from "../types/planner";
 import TermsOfUse from "../components/TermsOfUse";
+import { isValidTitle, isValidTitleEdit, TITLE_MAX_LENGTH } from "../utils/plannerTitle";
 
 type AuthorizedUser = {
     id: number;
@@ -236,6 +237,9 @@ async function closeTaskDetails() {
         setShowTaskDetails(false);
         return;
     }
+    // A changed title that is too short stays in the dialog, which says why
+    if (!isValidTitleEdit(selectedTask.title, selectedTaskOriginalTitle))
+        return;
 
     try {
         const response = await authenticatedFetch(
@@ -773,7 +777,7 @@ async function closeTaskDetails() {
                     },
                     body: JSON.stringify({
                         id: task.id,
-                        newTitle: newTitleTask
+                        newTitle: newTitleTask.trim()
                     })
                 }
             );
@@ -1039,7 +1043,7 @@ async function closeTaskDetails() {
 
 
     async function createList() {
-        if (!listName.trim())
+        if (!isValidTitle(listName))
             return;
         const newType= typeOfListVar;
         try {
@@ -1098,6 +1102,9 @@ const saveListbutton = (event: React.KeyboardEvent<HTMLInputElement>) => {
                 setEditingTaskId(null);
                 return;
             }
+            // Too short: the input stays open and says why
+            if (!isValidTitle(newTitleTask))
+                return;
 
             await saveTaskTitle(task);
         }
@@ -1135,7 +1142,7 @@ const saveListbutton = (event: React.KeyboardEvent<HTMLInputElement>) => {
 };
 
 async function createTask() {
-    if (!activeList || !taskName.trim())
+    if (!activeList || !isValidTitle(taskName))
         return;
     if (!canEdit) {
         alert(t("planner.errors.noCreateTask"));
@@ -1146,7 +1153,7 @@ async function createTask() {
     const newTask ={
         id: Date.now(),
         plannerId: activeList.id,
-        title: taskName,
+        title: taskName.trim(),
         desc: "",
         status: false, 
         column: "todo",
@@ -1386,7 +1393,14 @@ function filterList() {
         currentPage * listsPerPage
     );
 
-    
+    // Shown once something is typed: an empty field needs no warning
+    const listNameTooShort = listName.trim() !== "" && !isValidTitle(listName);
+    const taskNameTooShort = taskName.trim() !== "" && !isValidTitle(taskName);
+    const listTitleTooShort = !isValidTitleEdit(newTitle, activeList.title);
+    // The title the task had when its dialog opened (an imported one may be short)
+    const selectedTaskOriginalTitle = activeList.fullTasks.find(task => task.id === selectedTask?.id)?.title
+        ?? selectedTask?.title ?? "";
+
 return (
     <div className="planner-page min-h-screen flex flex-col">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-end gap-4 px-4 pt-6 pb-2 sm:px-6 lg:px-8">
@@ -1400,12 +1414,20 @@ return (
                             type="text"
                             placeholder={t("planner.newListName")}
                             value={listName}
+                            maxLength={TITLE_MAX_LENGTH}
                             onChange={handleInputChange}
                             onKeyDown={saveListbutton}
+                            aria-invalid={listNameTooShort}
+                            aria-describedby={listNameTooShort ? "planner-new-list-error" : undefined}
                         />
-                        <button className="addList" onClick={createList}>
+                        <button className="addList" onClick={createList} disabled={!isValidTitle(listName)}>
                             {t("planner.save")}
                         </button>
+                        {listNameTooShort && (
+                            <p id="planner-new-list-error" className="w-full text-xs text-error" role="alert">
+                                {t("planner.errors.titleLength")}
+                            </p>
+                        )}
                     </>
                 )}
             </div>
@@ -1701,14 +1723,21 @@ return (
                                     onChange={(e) => setNewTitle(e.target.value)}
                                     onBlur={() => setIsEditingTitle(false)}
                                     onKeyDown={(e) => {
-                                        if (e.key === "Enter")
-                                            updateListTitle(newTitle);
+                                        if (e.key === "Enter") {
+                                            if (newTitle.trim() === activeList.title)
+                                                setIsEditingTitle(false);
+                                            else if (isValidTitle(newTitle))
+                                                updateListTitle(newTitle.trim());
+                                        }
                                         if (e.key === "Escape")
                                             setIsEditingTitle(false);
                                     }}
+                                    maxLength={TITLE_MAX_LENGTH}
                                     aria-label={t("planner.renameList")}
+                                    aria-invalid={listTitleTooShort}
+                                    title={listTitleTooShort ? t("planner.errors.titleLength") : undefined}
                                     autoFocus
-                                    className="input input-bordered min-w-0 flex-1 text-xl font-bold"
+                                    className={`input input-bordered min-w-0 flex-1 text-xl font-bold ${listTitleTooShort ? "input-error" : ""}`}
                                 />
                             ) : (
                                 <h2 className="min-w-0 flex-1">
@@ -1777,11 +1806,14 @@ return (
                                             placeholder={t("planner.writeTasks")}
                                             aria-label={t("planner.writeTasks")}
                                             value={taskName}
+                                            maxLength={TITLE_MAX_LENGTH}
                                             onChange={(event) => setTaskName(event.target.value)}
                                             onKeyDown={(event) => { if (event.key === "Escape") setShowTaskInput(false); }}
+                                            aria-invalid={taskNameTooShort}
+                                            title={taskNameTooShort ? t("planner.errors.titleLength") : undefined}
                                             autoFocus
                                         />
-                                        <button type="submit" className="btn btn-primary" aria-label={t("planner.addTask")} disabled={!taskName.trim()}>
+                                        <button type="submit" className="btn btn-primary" aria-label={t("planner.addTask")} disabled={!isValidTitle(taskName)}>
                                             <Plus size={18} />
                                             <span className="hidden sm:inline">{t("planner.addTask")}</span>
                                         </button>
@@ -1970,7 +2002,10 @@ return (
                                 <input
                                     type="text"
                                     value={newTitleTask}
-                                    className="w-full min-w-0 border-0 border-b border-primary bg-transparent px-0 py-1 text-base font-semibold outline-none"
+                                    maxLength={TITLE_MAX_LENGTH}
+                                    aria-invalid={!isValidTitleEdit(newTitleTask, task.title)}
+                                    title={isValidTitleEdit(newTitleTask, task.title) ? undefined : t("planner.errors.titleLength")}
+                                    className={`w-full min-w-0 border-0 border-b bg-transparent px-0 py-1 text-base font-semibold outline-none ${isValidTitleEdit(newTitleTask, task.title) ? "border-primary" : "border-error"}`}
                                     onChange={(event) => setNewTitleTask(event.target.value)}
                                     onKeyDown={(event) => {
                                         if (event.key === "Escape")
@@ -2021,6 +2056,7 @@ return (
         task={selectedTask}
         authorizedUsers={taskAuthorizedUsers}
         canEdit={canEdit}
+        originalTitle={selectedTaskOriginalTitle}
         onClose={closeTaskDetails}
         onChange={(updatedTask) => {
             setSelectedTask(updatedTask);

@@ -880,6 +880,7 @@ const en = {
         "updatePermission": "Could not update the permission.",
         "noDeleteList": "You don't have permission to delete this list.",
         "noDeleteTask": "You don't have permission to delete tasks in this list.",
+        "titleLength": "A title needs 3 to 150 characters.",
         "noCreateTask": "You don't have permission to create tasks in this list.",
         "forbidden": "You don't have the rights for this action.",
         "createTask": "Could not create the task. Please try again.",

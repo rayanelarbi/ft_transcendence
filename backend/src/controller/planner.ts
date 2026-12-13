@@ -37,7 +37,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
         const decoded= req.user;
 
         const newList: forms.tasksList={
-            title: req.body.title,
+            title: req.body.title.trim(),
             type: req.body.typeOfList,
             ownerId: decoded.id,
             createdAt: Temporal.Now.instant(),

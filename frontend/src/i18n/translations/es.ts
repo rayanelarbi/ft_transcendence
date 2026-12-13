@@ -883,6 +883,7 @@ const es = {
         "updatePermission": "No se ha podido cambiar el permiso.",
         "noDeleteList": "No tienes permiso para eliminar esta lista.",
         "noDeleteTask": "No tienes permiso para eliminar tareas de esta lista.",
+        "titleLength": "Un título necesita entre 3 y 150 caracteres.",
         "noCreateTask": "No tienes permiso para crear tareas en esta lista.",
         "forbidden": "No tienes los derechos para esta acción.",
         "createTask": "No se ha podido crear la tarea. Inténtalo de nuevo.",

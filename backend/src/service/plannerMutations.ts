@@ -199,7 +199,7 @@ export function createTask(app: FastifyInstance, userId: number, input: NewTask)
   return mutateList(app, input.listId, userId, async (tx, list, now) => {
     const task = await tx.orm.public.Tasks.create({
       plannerId: list.id,
-      title: input.title,
+      title: input.title.trim(),
       description: input.description,
       createdAt: now,
       ...statusStamp(input.status, userId, now),
@@ -228,7 +228,7 @@ export function renameTask(app: FastifyInstance, userId: number, taskId: number,
   return mutateTask(app, taskId, userId, async (tx, task, _list, now) => {
     const updated = await tx.orm.public.Tasks
       .where({ id: task.id })
-      .update({ title, ...editStamp(userId, now) })
+      .update({ title: title.trim(), ...editStamp(userId, now) })
     if (!updated) throw new MutationRefused('not_found')
     return withOwnerName(tx, updated)
   })
@@ -242,6 +242,16 @@ export function deleteTask(app: FastifyInstance, userId: number, taskId: number)
 }
 
 const COLUMNS = ['todo', 'progress', 'done', 'none']
+
+// Titles are saved trimmed. A new or changed title needs 3 to 150 characters
+// (titleSchema checks the same on the routes); imported ones can be shorter.
+export const TITLE_MIN_LENGTH = 3
+export const TITLE_MAX_LENGTH = 150
+
+export function isValidTitle(title: string) {
+  const trimmed = title.trim()
+  return trimmed.length >= TITLE_MIN_LENGTH && trimmed.length <= TITLE_MAX_LENGTH
+}
 
 // What the task details dialog sends. A field left out keeps its value; the
 // task is done when it is in the "done" column.
@@ -278,11 +288,19 @@ export function updateTaskDetails(app: FastifyInstance, userId: number, taskId: 
       owner = { ownerId: user.id }
     }
 
+    // The dialog always sends the title: unchanged, it is kept as it is (an
+    // imported title may be shorter than a new one); changed, it must be valid
+    let title: string | undefined
+    if (details.title !== undefined && details.title.trim() !== task.title.trim()) {
+      if (!isValidTitle(details.title)) throw new MutationRefused('invalid')
+      title = details.title.trim()
+    }
+
     const done = details.column === undefined ? task.status : details.column === 'done'
     const updated = await tx.orm.public.Tasks
       .where({ id: task.id })
       .update({
-        ...(details.title !== undefined ? { title: details.title } : {}),
+        ...(title !== undefined ? { title } : {}),
         ...(details.description !== undefined ? { description: details.description } : {}),
         ...(details.column !== undefined ? { column: details.column } : {}),
         ...owner,
@@ -471,7 +489,7 @@ export async function renameList(app: FastifyInstance, userId: number, listId: n
   let recipientIds: number[] = []
   const result = await mutateList(app, listId, userId, async (tx, list) => {
     recipientIds = [list.ownerId, ...list.allowedToRead]
-    const updated = await tx.orm.public.TasksList.where({ id: list.id }).update({ title })
+    const updated = await tx.orm.public.TasksList.where({ id: list.id }).update({ title: title.trim() })
     if (!updated) throw new MutationRefused('not_found')
     return updated
   })

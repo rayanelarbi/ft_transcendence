@@ -177,10 +177,12 @@ const idSchema = {
     minimum: 1
 } as const;
 
+// A new or renamed title: 3 to 150 characters once its spaces are trimmed
+// (the controllers trim it before saving). "   " or " a " is refused.
 const titleSchema = {
     type: "string",
-    minLength: 3,
-    maxLength: 150
+    maxLength: 150,
+    pattern: "^\\s*\\S[\\s\\S]+\\S\\s*$"
 } as const;
 
 const usernameSchema = {
@@ -314,8 +316,9 @@ export const UpdateTaskDetailsSchema = {
                 additionalProperties: false,
                 minProperties: 1,
                 properties: {
-                    // Imported tasks can have any non-blank title, so editing one
-                    // must not require the 3 letters a new title needs
+                    // Imported tasks can have any non-blank title: the dialog sends
+                    // it back unchanged. A changed title needs the 3 letters of a
+                    // new one; the service checks that (it knows the old title).
                     title: {
                         type: "string",
                         pattern: "\\S"
@@ -407,7 +410,7 @@ export const ListSchema = {
     required: ["title", "typeOfList"],
     additionalProperties: false,
     properties: {
-      title: { type: "string", minLength: 3 },
+      title: titleSchema,
       typeOfList: { type: "string"},
     },
   },
@@ -419,7 +422,7 @@ export const TaskSchema = {
     required: ["title", "status", "plannerId", "desc", "position"],
     additionalProperties: true,
     properties: {
-      title: { type: "string", minLength: 3 },
+      title: titleSchema,
       status: { type: "boolean"},
       plannerId: { type: "number"},
       desc: { type: "string"},

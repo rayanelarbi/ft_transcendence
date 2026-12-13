@@ -5,6 +5,7 @@ import {
   checkMoves,
   checkTaskDetails,
   editStamp,
+  isValidTitle,
   parseDueDate,
   removeList,
   sameDueDate,
@@ -237,5 +238,21 @@ describe('checkTaskDetails', () => {
     expect(checkTaskDetails({ title: '  ' })).toBe(false)
     expect(checkTaskDetails({ column: 'archived' })).toBe(false)
     expect(checkTaskDetails({ ownerId: 1.5 })).toBe(false)
+  })
+})
+
+describe('isValidTitle', () => {
+  it('counts the letters once the spaces are trimmed', () => {
+    expect(isValidTitle('abc')).toBe(true)
+    expect(isValidTitle('  abc  ')).toBe(true)
+    expect(isValidTitle('a b')).toBe(true)
+    expect(isValidTitle('')).toBe(false)
+    expect(isValidTitle('   ')).toBe(false)
+    expect(isValidTitle(' ab ')).toBe(false)
+  })
+
+  it('refuses more than 150 letters', () => {
+    expect(isValidTitle('a'.repeat(150))).toBe(true)
+    expect(isValidTitle('a'.repeat(151))).toBe(false)
   })
 })

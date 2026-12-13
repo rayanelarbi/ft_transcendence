@@ -2,6 +2,7 @@
 import { X, CalendarDays, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PlannerTask } from "../types/planner";
+import { isValidTitleEdit, TITLE_MAX_LENGTH } from "../utils/plannerTitle";
 
 type AuthorizedUser = {
     id: number;
@@ -14,6 +15,8 @@ type Props = {
     task: Task;
     authorizedUsers: AuthorizedUser[];
     canEdit: boolean;
+    // The title before this dialog: left as it is, it is kept even when short
+    originalTitle: string;
     onClose: () => void;
     onChange: (task: Task) => void;
 };
@@ -22,10 +25,12 @@ export default function TaskDetails({
     task,
     authorizedUsers,
     canEdit,
+    originalTitle,
     onClose,
     onChange
 }: Props) {
     const { t, i18n } = useTranslation();
+    const titleInvalid = canEdit && !isValidTitleEdit(task.title, originalTitle);
 
     // Update local task state through Planner
     function updateField<K extends keyof Task>(
@@ -110,9 +115,17 @@ export default function TaskDetails({
                         type="text"
                         value={task.title}
                         readOnly={!canEdit}
+                        maxLength={TITLE_MAX_LENGTH}
                         onChange={(e) => updateField("title", e.target.value)}
-                        className="input input-bordered w-full mt-2 text-xl font-bold"
+                        aria-invalid={titleInvalid}
+                        aria-describedby={titleInvalid ? "task-details-title-error" : undefined}
+                        className={`input input-bordered w-full mt-2 text-xl font-bold ${titleInvalid ? "input-error" : ""}`}
                     />
+                    {titleInvalid && (
+                        <p id="task-details-title-error" className="mt-1 text-xs text-error" role="alert">
+                            {t("planner.errors.titleLength")}
+                        </p>
+                    )}
 
                 </div>
 
