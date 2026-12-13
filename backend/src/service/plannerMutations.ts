@@ -449,11 +449,6 @@ export async function moveTasks(app: FastifyInstance, userId: number, moves: rea
  * Plans the task on another day of the Weekly view (null: unscheduled). With
  * `from`, the due date the client saw, refuses with 'conflict' when another
  * user changed it since.
-
-/**
- * Plans the task on another day of the Weekly view (null: unscheduled). With
- * `from`, the due date the client saw, refuses with 'conflict' when another
- * user changed it since.
  */
 export async function setTaskDueDate(
   app: FastifyInstance,
