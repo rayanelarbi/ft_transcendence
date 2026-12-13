@@ -68,8 +68,8 @@ function SchedulePicker({ schedules, selectedId, onSelect, onCreate }: ScheduleP
       <form className="flex flex-col gap-2 border-t border-base-content/10 pt-3" onSubmit={create}>
         <input className="input input-sm w-full" maxLength={60} placeholder={t('schedulePage.newSchedule')}
           aria-label={t('schedulePage.newSchedule')} value={title} onChange={(event) => setTitle(event.target.value)} />
-        <div className="flex items-center justify-between gap-2">
-          <select className="select select-sm" value={visibility} aria-label={t('schedulePage.visibility.label')}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <select className="select select-sm max-w-full" value={visibility} aria-label={t('schedulePage.visibility.label')}
             onChange={(event) => setVisibility(event.target.value as Visibility)}>
             <option value="PRIVATE">{t('schedulePage.visibility.PRIVATE')}</option>
             <option value="PUBLIC">{t('schedulePage.visibility.PUBLIC')}</option>

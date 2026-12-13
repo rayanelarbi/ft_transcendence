@@ -159,6 +159,7 @@ const fr = {
         analytics: 'Statistiques',
         settings: 'Paramètres',
         logout: 'Se déconnecter',
+        more: 'Plus',
         comingSoon: 'Bientôt disponible',
         admin: 'Admin',
       },

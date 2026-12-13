@@ -94,7 +94,7 @@ function DeleteAccountForm({ username, onClose }: { username: string; onClose: (
         </p>
       )}
 
-      <div className="modal-action">
+      <div className="modal-action flex-wrap [&_.btn]:h-auto [&_.btn]:min-h-10 [&_.btn]:max-w-full [&_.btn]:py-2 [&_.btn]:whitespace-normal">
         <button type="button" className="btn btn-ghost" disabled={isSubmitting} onClick={onClose}>
           {t('settingsPage.actions.cancel')}
         </button>

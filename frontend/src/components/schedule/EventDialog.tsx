@@ -155,7 +155,7 @@ function EventDialog({ target, onSave, onDelete, onClose }: EventDialogProps) {
               </button>
             )
             : <span />}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-ghost" onClick={onClose}>{t('schedulePage.event.cancel')}</button>
             <button type="submit" className="btn btn-primary" disabled={isSaving || !form.title.trim()}>
               {t('schedulePage.event.save')}

@@ -26,10 +26,10 @@ function ScheduleHeader({ schedule, onRename, onVisibility, onDelete }: Schedule
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
+      <div className="min-w-0 max-w-full">
         {draft !== null
           ? (
-            <input className="input input-lg" autoFocus maxLength={60} value={draft}
+            <input className="input input-lg w-full min-w-0 max-w-full" autoFocus maxLength={60} value={draft}
               aria-label={t('schedulePage.rename')}
               onChange={(event) => setDraft(event.target.value)} onBlur={finishRename}
               onKeyDown={(event) => {
@@ -39,13 +39,13 @@ function ScheduleHeader({ schedule, onRename, onVisibility, onDelete }: Schedule
           )
           : isOwner
             ? (
-              <button type="button" className="text-3xl font-bold underline underline-offset-8 text-left break-words"
+              <button type="button" className="max-w-full text-left text-3xl font-bold underline underline-offset-8 wrap-anywhere"
                 title={t('schedulePage.rename')} onClick={() => setDraft(schedule.title)}>
                 {schedule.title}
               </button>
             )
-            : <h1 className="text-3xl font-bold break-words">{schedule.title}</h1>}
-        <p className="mt-2 text-sm text-base-content/70">
+            : <h1 className="text-3xl font-bold wrap-anywhere">{schedule.title}</h1>}
+        <p className="mt-2 text-sm wrap-anywhere text-base-content/70">
           {schedule.access === 'owner'
             ? t(`schedulePage.visibility.${schedule.visibility}Hint`)
             : `${t('schedulePage.ownedBy', { name: schedule.owner.username })} · ${t(`schedulePage.access.${schedule.access}`)}`}

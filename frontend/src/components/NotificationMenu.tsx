@@ -235,7 +235,7 @@ function NotificationMenu() {
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="sm:relative">
       <button
         type="button"
         className="btn btn-ghost btn-square relative"
@@ -255,7 +255,7 @@ function NotificationMenu() {
 
       {isOpen && (
         <section
-          className="absolute top-full right-0 z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-base-content/10 bg-base-200 shadow-2xl"
+          className="absolute inset-x-2 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-base-content/10 bg-base-200 shadow-2xl sm:right-0 sm:left-auto sm:w-96"
           aria-label={t('notifications.title')}
         >
           <header className="flex items-center justify-between gap-3 border-b border-base-content/10 px-4 py-3">
@@ -270,6 +270,7 @@ function NotificationMenu() {
             <button
               type="button"
               className="btn btn-ghost btn-sm"
+              aria-label={t('notifications.markAllRead')}
               disabled={unreadCount === 0 || isMarkingAll}
               onClick={handleMarkAllRead}
             >
@@ -287,7 +288,7 @@ function NotificationMenu() {
             </button>
           </header>
 
-          <div className="max-h-96 overflow-y-auto" role="menu">
+          <div className="max-h-[min(24rem,55dvh)] overflow-y-auto" role="menu">
             {isLoading && (
               <div className="flex items-center justify-center gap-2 p-8 text-sm text-base-content/60">
                 <LoaderCircle
@@ -338,7 +339,7 @@ function NotificationMenu() {
                     )}
 
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm text-base-content">
+                      <span className="block text-sm wrap-anywhere text-base-content">
                         {notificationText(notification.type, actorName)}
                       </span>
                       <time

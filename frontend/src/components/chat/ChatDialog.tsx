@@ -24,11 +24,11 @@ function ChatDialog({ open, title, onClose, children }: ChatDialogProps) {
   return (
     <dialog
       ref={dialogRef}
-      className="modal modal-bottom sm:modal-middle"
+      className="modal modal-bottom [&:not([open])]:hidden sm:modal-middle"
       aria-label={title}
       onClose={onClose}
     >
-      <div className="modal-box max-h-[85dvh] bg-base-200">
+      <div className="modal-box max-h-[85dvh] min-w-0 bg-base-200 p-4 wrap-anywhere sm:p-6">
         <h2 className="mb-4 text-2xl">{title}</h2>
         {open && children}
       </div>

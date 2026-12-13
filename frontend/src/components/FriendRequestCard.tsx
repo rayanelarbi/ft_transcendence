@@ -31,7 +31,7 @@ function FriendRequestCard(props: FriendRequestCardProps) {
   const displayedLogin = user.login42 ?? user.username
 
   return (
-    <article className="rounded-2xl border border-base-content/10 bg-base-300 p-4">
+    <article className="min-w-0 rounded-2xl border border-base-content/10 bg-base-300 p-4">
       <div className="flex items-center gap-3">
         <div className="avatar shrink-0">
           <div className="size-12 rounded-xl bg-base-200 ring-1 ring-primary/30">
@@ -44,10 +44,10 @@ function FriendRequestCard(props: FriendRequestCardProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-base-content">{user.username}</h3>
-          <p className="flex items-center gap-1 truncate text-sm text-base-content/55">
+          <h3 className="font-semibold wrap-anywhere text-base-content">{user.username}</h3>
+          <p className="flex items-center gap-1 text-sm text-base-content/55">
             <AtSign aria-hidden="true" className="size-3.5 shrink-0" />
-            {displayedLogin}
+            <span className="min-w-0 wrap-anywhere">{displayedLogin}</span>
           </p>
           <p className="mt-1 flex items-center gap-2 text-xs text-base-content/45">
             <span
@@ -61,7 +61,7 @@ function FriendRequestCard(props: FriendRequestCardProps) {
         </div>
       </div>
 
-      <div className="mt-4 flex w-full min-w-0 flex-col gap-2 sm:flex-row">
+      <div className="mt-4 flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap [&_.btn]:h-auto [&_.btn]:min-h-8 [&_.btn]:py-1.5 [&_.btn]:whitespace-normal">
         <Link
           to={`/users/${user.id}`}
           className="btn btn-ghost btn-sm min-w-0 flex-1"
@@ -119,7 +119,7 @@ function FriendRequestCard(props: FriendRequestCardProps) {
             ) : (
               <Undo2 aria-hidden="true" className="size-4 shrink-0" />
             )}
-            <span className="truncate">
+            <span className="min-w-0 wrap-anywhere">
               {t('friendsPage.requests.cancel')}
             </span>
           </button>

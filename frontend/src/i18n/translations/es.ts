@@ -159,6 +159,7 @@ const es = {
         analytics: 'Estadísticas',
         settings: 'Ajustes',
         logout: 'Cerrar sesión',
+        more: 'Más',
         comingSoon: 'Próximamente',
         admin: 'Admin',
       },
