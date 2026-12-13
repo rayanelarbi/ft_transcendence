@@ -1,5 +1,5 @@
 import Conf from '../config'
-import { reconnectDelay } from './chatSocket'
+import { reconnectDelay } from './reconnectingSocket'
 
 export type SocketHandlers = {
   onChanged: () => void
