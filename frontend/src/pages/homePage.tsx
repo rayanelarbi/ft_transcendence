@@ -178,7 +178,7 @@ function HomePage() {
                       className="size-2.5 rounded-full bg-success"
                       aria-hidden="true"
                     />
-                    <span>{t("home.profile.authenticated")}</span>
+                    <span>{t("home.profile.online")}</span>
                   </div>
                 </div>
               </div>

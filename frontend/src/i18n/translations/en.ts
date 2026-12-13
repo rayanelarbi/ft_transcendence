@@ -172,7 +172,7 @@ const en = {
         accountStatus: 'Account status',
         active: 'Active',
         incomplete: 'Incomplete',
-        authenticated: 'Authenticated with Peerly',
+        online: 'Online',
         notAvailable: 'Not available',
       },
       analytics: {
