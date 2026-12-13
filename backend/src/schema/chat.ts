@@ -118,6 +118,8 @@ export interface SendMessageRoute extends RouteGenericInterface {
     401: ErrorReply
     403: ErrorReply
     404: ErrorReply
+    // the other account of a direct message was deleted
+    410: ErrorReply
   }
 }
 
@@ -413,6 +415,7 @@ export const SendMessageSchema = {
     401: ErrorResponseSchema,
     403: ErrorResponseSchema,
     404: ErrorResponseSchema,
+    410: ErrorResponseSchema,
   },
 } satisfies FastifySchema
 

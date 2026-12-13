@@ -423,6 +423,8 @@ const en = {
         tooLong: '{{count}} characters too many',
         sendError: 'The message could not be sent. Try again.',
         blocked: 'You cannot message this user.',
+        partnerDeleted: 'This account was deleted. You can no longer send messages here.',
+        rateLimited: 'You are sending messages too fast. Wait a few seconds.',
       },
       newDialog: {
         title: 'New conversation',

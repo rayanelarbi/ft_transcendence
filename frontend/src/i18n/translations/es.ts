@@ -423,6 +423,8 @@ const es = {
         tooLong: '{{count}} caracteres de más',
         sendError: 'No se pudo enviar el mensaje. Inténtalo de nuevo.',
         blocked: 'No puedes escribir a este usuario.',
+        partnerDeleted: 'Esta cuenta fue eliminada. Ya no puedes enviar mensajes aquí.',
+        rateLimited: 'Envías mensajes demasiado rápido. Espera unos segundos.',
       },
       newDialog: {
         title: 'Nueva conversación',

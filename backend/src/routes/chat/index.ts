@@ -67,6 +67,7 @@ import { notifyAnalyticsChanged } from '../../service/analyticsHub.ts'
 const MESSAGES_PAGE_DEFAULT = 50
 const NOT_FOUND = 'Conversation not found'
 const BLOCKED = 'You cannot message this user'
+const PARTNER_DELETED = 'This account was deleted'
 
 const chatRoutes: FastifyPluginAsync = async (fastify) => {
   await fastify.register(chatSocketRoutes)
@@ -286,7 +287,16 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
     {
       onRequest: [fastify.authenticate],
       schema: SendMessageSchema,
-      config: { rateLimit: { max: 30, timeWindow: '10 seconds' } },
+      // Counted per account, not per IP: people on the same network (or two
+      // test accounts on one machine) must not share a limit. authenticate runs
+      // before the rate-limit hook, so request.user is set here.
+      config: {
+        rateLimit: {
+          max: 30,
+          timeWindow: '10 seconds',
+          keyGenerator: (request) => request.user ? `user:${request.user.id}` : request.ip,
+        },
+      },
     },
     async (request, reply) => {
       const sessionUser = await sessionUserOf(request)
@@ -303,11 +313,15 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
-      // A block in either direction closes a direct message
+      // A block in either direction closes a direct message, and so does the
+      // other account being deleted: the conversation stays only as history
       if (!conversation.isGroup) {
         const partnerId = await findDmPartnerId(fastify, conversationId, sessionUser.id)
 
-        if (partnerId !== null && await isBlockedEitherWay(fastify, sessionUser.id, partnerId)) {
+        if (partnerId === null) {
+          return reply.code(410).send({ error: PARTNER_DELETED })
+        }
+        if (await isBlockedEitherWay(fastify, sessionUser.id, partnerId)) {
           return reply.code(403).send({ error: BLOCKED })
         }
       }

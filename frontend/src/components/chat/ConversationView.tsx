@@ -214,6 +214,11 @@ function ConversationView({
             </button>
           </div>
         </div>
+      ) : !conversation.isGroup && !partner ? (
+        // The other account was deleted: the messages stay, as history
+        <p role="status" className="border-t border-base-content/10 px-5 py-4 text-sm text-base-content/70">
+          {t('chatPage.input.partnerDeleted')}
+        </p>
       ) : conversation.isBlocked ? (
         // The other user blocked me: the reason is not shown
         <p role="status" className="border-t border-base-content/10 px-5 py-4 text-sm text-base-content/70">

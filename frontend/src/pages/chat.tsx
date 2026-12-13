@@ -131,6 +131,14 @@ function Chat() {
     }
   }
 
+  const sendErrorText = (error: unknown) => {
+    const status = error instanceof ApiError ? error.status : 0
+    if (status === 403) return t('chatPage.input.blocked')
+    if (status === 410) return t('chatPage.input.partnerDeleted')
+    if (status === 429) return t('chatPage.input.rateLimited')
+    return t('chatPage.input.sendError')
+  }
+
   const handleSend = async (content: string) => {
     if (activeId === null || currentUserId === null) return false
 
@@ -142,9 +150,7 @@ function Chat() {
       return true
     } catch (error: unknown) {
       if (handleSessionError(error)) return false
-      setSendError(error instanceof ApiError && error.status === 403
-        ? t('chatPage.input.blocked')
-        : t('chatPage.input.sendError'))
+      setSendError(sendErrorText(error))
       return false
     }
   }
