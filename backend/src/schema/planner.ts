@@ -137,26 +137,21 @@ export const TaskSchema = {
 
 export type ImportedPlannerTask = {
   title: string;
-  desc: string;
+  desc: string | null;
   status: boolean;
-  position: number;
-  column: "todo" | "progress" | "done" | "none";
+  position: number | null;
+  column: "todo" | "progress" | "done" | "none" | null;
   owner: string | null;
   createdAt: string;
   dayOfWeek?: number;
   startTime?: string;
   endTime?: string;
-  dueDate: Temporal.Instant
+  dueDate?: string | null;
 };
 
 export type ImportedPlannerFile = {
   format: "peerly-planner";
   version: 1;
-  purpose: "clone";
-
-  // Choix effectué par la checkbox lors de l'envoi
-  copyMode: "exact" | "fresh";
-
   metadata: {
     title: string;
     type: string;
@@ -166,14 +161,17 @@ export type ImportedPlannerFile = {
     exportedAt: string;
   };
 
-  permissions: {
+  permissions?: {
     private: boolean;
     authorizedToRead: string[];
     authorizedToModify: string[];
   };
 
   tasks: ImportedPlannerTask[];
-};
+} & (
+  | { purpose: "backup"; copyMode: null }
+  | { purpose: "clone"; copyMode: "exact" | "fresh" }
+);
 
 export interface importPlannerRoute extends RouteGenericInterface {
   Body: {
@@ -184,88 +182,95 @@ export interface importPlannerRoute extends RouteGenericInterface {
 export interface sendPlannerRoute extends RouteGenericInterface {
   Body: {
     recipientUsername: string;
-    planner: ImportedPlannerFile;
+    planner: Extract<ImportedPlannerFile, { purpose: "clone" }>;
   };
 }
+
+const cloneMode = {
+  properties: {
+    purpose: { const: "clone" },
+    copyMode: { enum: ["exact", "fresh"] },
+  },
+};
+
+const plannerFileSchema = {
+  type: "object",
+  required: ["format", "version", "purpose", "copyMode", "metadata", "tasks"],
+  properties: {
+    format: { const: "peerly-planner" },
+    version: { const: 1 },
+    purpose: { enum: ["backup", "clone"] },
+    copyMode: { enum: [null, "exact", "fresh"] },
+    metadata: {
+      type: "object",
+      required: ["title", "type", "author", "createdAt", "exportedAt"],
+      properties: {
+        title: { type: "string", pattern: "\\S" },
+        type: { type: "string", pattern: "\\S" },
+        author: { type: "string" },
+        description: { type: "string" },
+        createdAt: { type: "string" },
+        exportedAt: { type: "string" },
+      },
+    },
+    permissions: {
+      type: "object",
+      required: ["private", "authorizedToRead", "authorizedToModify"],
+      properties: {
+        private: { type: "boolean" },
+        authorizedToRead: { type: "array", items: { type: "string" } },
+        authorizedToModify: { type: "array", items: { type: "string" } },
+      },
+    },
+    tasks: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["title", "desc", "status", "position", "column", "createdAt"],
+        properties: {
+          title: { type: "string", pattern: "\\S" },
+          desc: { type: ["string", "null"] },
+          status: { type: "boolean" },
+          position: { type: ["integer", "null"], minimum: -2147483648, maximum: 2147483647 },
+          column: { enum: ["todo", "progress", "done", "none", null] },
+          owner: { type: ["string", "null"] },
+          createdAt: { type: "string" },
+          dueDate: { type: ["string", "null"] },
+          dayOfWeek: { type: "integer", minimum: 0, maximum: 6 },
+          startTime: { type: "string" },
+          endTime: { type: "string" },
+        },
+      },
+    },
+  },
+};
 
 export const ImportPlannerSchema = {
   body: {
     type: "object",
     required: ["planner"],
-    additionalProperties: false,
     properties: {
       planner: {
-        type: "object",
-        required: [
-          "format",
-          "version",
-          "purpose",
-          "copyMode",
-          "metadata",
-          "tasks"
+        ...plannerFileSchema,
+        anyOf: [
+          { properties: { purpose: { const: "backup" }, copyMode: { const: null } } },
+          cloneMode,
         ],
-        properties: {
-          format: { type: "string", const: "peerly-planner" },
-          version: { type: "number", const: 1 },
-          purpose: { type: "string", const: "clone" },
-          copyMode: {
-            type: "string",
-            enum: ["exact", "fresh"]
-          },
-          
-        metadata: {
-            type: "object",
-            required: [
-                "title",
-                "type",
-                "author",
-                "createdAt",
-                "exportedAt"
-            ],
-            properties: {
-                title: { type: "string", minLength: 1 },
-                type: { type: "string" },
-                author: { type: "string" },
-                description: { type: "string" },
-                createdAt: { type: "string" },
-                exportedAt: { type: "string" },
-                dayOfWeek: {
-                      type: "integer",
-                      minimum: 0,
-                      maximum: 6
-                  },
-                  startTime: {
-                      type: "string"
-                  },
-                  endTime: {
-                      type: "string"
-                  }
-            },
-            additionalProperties: false
-        },
+      },
+    },
+  },
+} satisfies FastifySchema;
 
-        permissions: {
-            type: "object",
-            required: [
-                "private",
-                "authorizedToRead",
-                "authorizedToModify"
-            ],
-            properties: {
-                private: { type: "boolean" },
-                authorizedToRead: {
-                    type: "array",
-                    items: { type: "string" }
-                },
-                authorizedToModify: {
-                    type: "array",
-                    items: { type: "string" }
-                }
-            },
-            additionalProperties: false
-            }
-          }
-        }
-      }
-    }
+export const SendPlannerSchema = {
+  body: {
+    type: "object",
+    required: ["recipientUsername", "planner"],
+    properties: {
+      recipientUsername: { type: "string", pattern: "\\S" },
+      planner: {
+        ...plannerFileSchema,
+        properties: { ...plannerFileSchema.properties, ...cloneMode.properties },
+      },
+    },
+  },
 } satisfies FastifySchema;

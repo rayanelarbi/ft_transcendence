@@ -144,14 +144,9 @@ export async function updateListTime(app: FastifyInstance, listId: number, newTi
     return list;
 }
 
-export async function createList(app: FastifyInstance, newList: forms.tasksList){
-    const list = await app.prisma.orm.public.TasksList.create(newList)
+export async function createList(db: { orm: Orm }, newList: forms.tasksList){
+    const list = await db.orm.public.TasksList.create(newList)
     return list;
-}
-
-export async function createTask(app: FastifyInstance, newTask: forms.task){
-    const task = await app.prisma.orm.public.Tasks.create(newTask)
-    return task;
 }
 
 export async function searcheTaskInDb(app: FastifyInstance, id: number, title: string){
@@ -210,119 +205,81 @@ export async function getUserById(app: FastifyInstance, id: number){
 }
 
 
+export class InvalidPlannerDate extends Error {
+    constructor() {
+        super("Invalid task date in planner file");
+    }
+}
+
+function parsePlannerDate(value: string) {
+    try {
+        return Temporal.Instant.from(value);
+    } catch (error) {
+        if (error instanceof RangeError) throw new InvalidPlannerDate();
+        throw error;
+    }
+}
+
+async function copyPlanner(app: FastifyInstance, planner: forms.ImportedPlannerFile, ownerId: number) {
+    const now = Temporal.Now.instant();
+    const isFresh = planner.copyMode === "fresh";
+    const tasks = planner.tasks.map(task => ({
+        title: task.title,
+        description: task.desc,
+        status: isFresh ? false : task.status,
+        position: isFresh ? 0 : task.position,
+        column: isFresh ? "todo" : task.column,
+        ownerId,
+        createdAt: parsePlannerDate(task.createdAt),
+        modifiedAt: now,
+        private: true,
+        dueDate: task.dueDate == null ? null : parsePlannerDate(task.dueDate),
+    }));
+
+    return app.prisma.transaction(async (tx) => {
+        const list = await createList(tx, {
+            title: planner.metadata.title,
+            type: planner.metadata.type,
+            ownerId,
+            createdAt: now,
+            modifiedAt: now,
+            private: true,
+        });
+        if (!list) throw new Error("Unable to create planner");
+
+        const taskIds: number[] = [];
+        for (const task of tasks) {
+            const created = await tx.orm.public.Tasks.create({ ...task, plannerId: list.id });
+            if (!created) throw new Error("Unable to create imported task");
+            taskIds.push(created.id);
+        }
+
+        return { list, taskIds };
+    });
+}
+
 export async function importPlannerData(
     app: FastifyInstance,
     planner: forms.ImportedPlannerFile,
     userId: number,
-    username: string
+    username: string,
 ) {
-    const now = Temporal.Now.instant();
-
-    const newList: forms.tasksList = {
-        title: planner.metadata.title,
-        type: planner.metadata.type,
-        ownerId: userId,
-        createdAt: now,
-        modifiedAt: now,
-        private: true,
-    };
-
-    const createdList = await createList(app, newList);
-
-    if (!createdList) {
-        throw new Error("Unable to create planner");
-    }
-
-    const newTaskIds: number[] = [];
-    for (const importedTask of planner.tasks) {
-
-        const isFresh = planner.copyMode === "fresh";
-
-        const newTask: forms.task = {
-            title: importedTask.title,
-            description: importedTask.desc,
-            status: isFresh ? false : importedTask.status,
-            position: isFresh ? 0 : importedTask.position,
-            column: isFresh ? "todo" : importedTask.column,
-            ownerId: userId,
-            plannerId: createdList.id,
-            createdAt: Temporal.Instant.from(importedTask.createdAt),
-            modifiedAt: now,
-            private: true,
-            dueDate: importedTask.dueDate
-                ? Temporal.Instant.from(importedTask.dueDate)
-                : null
-        };
-
-        const createdTask = await createTask(app, newTask);
-
-        if (!createdTask) {
-            throw new Error("Unable to create imported task");
-        }
-
-        newTaskIds.push(createdTask.id);
-    }
-
+    const { list, taskIds } = await copyPlanner(app, planner, userId);
     return {
-        id: createdList.id,
-        title: createdList.title,
+        id: list.id,
+        title: list.title,
         owner: username,
-        ownerId: createdList.ownerId,
-        tasks: newTaskIds
+        ownerId: list.ownerId,
+        tasks: taskIds,
     };
 }
 
-
 export async function sendPlannerData(
     app: FastifyInstance,
-    planner: forms.ImportedPlannerFile,
+    planner: forms.sendPlannerRoute["Body"]["planner"],
     receiverId: number,
-    receiverUsername: string
+    receiverUsername: string,
 ) {
-    const now = Temporal.Now.instant();
-
-    const newList: forms.tasksList = {
-        title: planner.metadata.title,
-        type: planner.metadata.type,
-
-        ownerId: receiverId,
-
-        createdAt: now,
-        modifiedAt: now,
-
-        private: true,
-    };
-
-    const createdList = await createList(app, newList);
-    if (!createdList) {
-        throw new Error("Unable to create planner");
-    }
-
-    for (const importedTask of planner.tasks) {
-
-        const isFresh = planner.copyMode === "fresh";
-
-        const newTask: forms.task = {
-            title: importedTask.title,
-            description: importedTask.desc,
-            ownerId: receiverId,
-            plannerId: createdList.id,
-            status: isFresh ? false : importedTask.status,
-            position: isFresh ? 0 : importedTask.position,
-            column: isFresh ? "todo" : importedTask.column,
-            createdAt: Temporal.Instant.from(importedTask.createdAt),
-            modifiedAt: now,
-            dueDate: importedTask.dueDate
-                ? Temporal.Instant.from(importedTask.dueDate)
-                : null,
-            private: true
-        };
-
-        const createdTask = await createTask(app, newTask);
-        if (!createdTask) {
-            throw new Error("Unable to create task");
-        }
-    }
-
-    return { ...createdList, owner: receiverUsername };
+    const { list } = await copyPlanner(app, planner, receiverId);
+    return { ...list, owner: receiverUsername };
 }

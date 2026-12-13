@@ -25,8 +25,8 @@ const plannerRoutes: FastifyPluginAsync = async (app) => {
   app.post<{Body: {id: number}}>('/getUsers', (req, rep) => controller.getUsers(app, req, rep));
   // app.post<{Body: {id: number}}>('/isOwner', (req, rep) => controller.isOwner(app, req, rep));
   app.post<{Body: {id: number, desc?: string, task: forms.taskDetails}}>('/updateTaskDetails', (req, rep) => controller.updateTaskDetails(app, req, rep));
-  app.post<forms.importPlannerRoute>('/importPlanner', (req, rep) => controller.importPlanner(app, req, rep));
-  app.post<forms.sendPlannerRoute>('/sendPlanner', (req, rep) => controller.sendPlanner(app, req, rep));
+  app.post<forms.importPlannerRoute>('/importPlanner', { schema: forms.ImportPlannerSchema }, (req, rep) => controller.importPlanner(app, req, rep));
+  app.post<forms.sendPlannerRoute>('/sendPlanner', { schema: forms.SendPlannerSchema }, (req, rep) => controller.sendPlanner(app, req, rep));
   app.post<{Body: {listId: number, userId: number, permission:"allowedToRead" | "allowedToModify", checked: boolean}}>('/updatePermissions', (req, rep) => controller.updatePermissions(app, req, rep));
 }
 
