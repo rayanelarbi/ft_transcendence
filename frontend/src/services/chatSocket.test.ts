@@ -29,6 +29,12 @@ class FakeSocket {
 
 const latest = () => FakeSocket.instances.at(-1)!
 
+// start() connects on the next tick
+function start(socket: { start(): void }) {
+  socket.start()
+  vi.advanceTimersByTime(0)
+}
+
 function setup(refreshResult = true) {
   const refreshSession = vi.fn(async () => refreshResult)
   const socket = new ChatSocket({
@@ -94,7 +100,7 @@ describe('ChatSocket', () => {
 
   it('reports its status and passes server events on', () => {
     const { socket, events } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     latest().receive({ type: 'message:new', message })
     latest().receive('garbage')
@@ -108,7 +114,7 @@ describe('ChatSocket', () => {
 
   it('reconnects after a drop and announces it', async () => {
     const { socket, events, refreshSession } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     latest().drop()
     expect(refreshSession).not.toHaveBeenCalled()
@@ -121,7 +127,7 @@ describe('ChatSocket', () => {
 
   it('refreshes the session when the upgrade is refused', async () => {
     const { socket, refreshSession } = setup()
-    socket.start()
+    start(socket)
     latest().drop()
     await vi.advanceTimersByTimeAsync(0)
     expect(refreshSession).toHaveBeenCalledTimes(1)
@@ -129,7 +135,7 @@ describe('ChatSocket', () => {
 
   it('refreshes the session when the server ends it', async () => {
     const { socket, refreshSession } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     latest().drop(4001)
     await vi.advanceTimersByTimeAsync(0)
@@ -138,7 +144,7 @@ describe('ChatSocket', () => {
 
   it('reconnects when the ended session could be renewed', async () => {
     const { socket, events } = setup(true)
-    socket.start()
+    start(socket)
     latest().open()
     latest().drop(4001)
     await vi.advanceTimersByTimeAsync(1_000)
@@ -149,7 +155,7 @@ describe('ChatSocket', () => {
 
   it('stops and announces it when the ended session cannot be renewed', async () => {
     const { socket, events } = setup(false)
-    socket.start()
+    start(socket)
     latest().open()
     latest().drop(4001)
     await vi.advanceTimersByTimeAsync(60_000)
@@ -161,7 +167,7 @@ describe('ChatSocket', () => {
 
   it('keeps retrying a refused upgrade even if the refresh fails', async () => {
     const { socket, events } = setup(false)
-    socket.start()
+    start(socket)
     latest().drop()
     await vi.advanceTimersByTimeAsync(1_000)
 
@@ -172,7 +178,7 @@ describe('ChatSocket', () => {
   it('backs off between failed attempts', async () => {
     const { socket } = setup()
     vi.spyOn(Math, 'random').mockReturnValue(1)
-    socket.start()
+    start(socket)
     latest().drop()
     await vi.advanceTimersByTimeAsync(1_000)
     expect(FakeSocket.instances).toHaveLength(2)
@@ -185,7 +191,7 @@ describe('ChatSocket', () => {
 
   it('stays closed after stop()', async () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     const first = latest()
     socket.stop()
@@ -196,9 +202,70 @@ describe('ChatSocket', () => {
     expect(socket.status).toBe('stopped')
   })
 
-  it('retries at once when asked', async () => {
+  it('opens a single socket when started, stopped and started again at once', () => {
     const { socket } = setup()
     socket.start()
+    socket.stop()
+    start(socket)
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
+  it('waits for a socket still connecting to open before closing it', () => {
+    const { socket, events } = setup()
+    start(socket)
+    const first = latest()
+    socket.stop()
+    expect(first.closedWith).toBeNull()
+
+    first.open()
+    expect(first.closedWith).toBe(1000)
+    expect(events).not.toContainEqual({ type: 'status', status: 'open' })
+  })
+
+  it('ignores a session refresh that finishes after a restart', async () => {
+    let finishRefresh: (ok: boolean) => void = () => undefined
+    const socket = new ChatSocket({
+      url: 'ws://test/chat/ws',
+      refreshSession: () => new Promise<boolean>((resolve) => { finishRefresh = resolve }),
+      createSocket: () => new FakeSocket() as unknown as WebSocket,
+    })
+    start(socket)
+    latest().drop()
+    socket.stop()
+    start(socket)
+    latest().open()
+
+    finishRefresh(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(FakeSocket.instances).toHaveLength(2)
+    expect(socket.status).toBe('open')
+  })
+
+  it('does not end a restarted socket because of an old failed refresh', async () => {
+    let finishRefresh: (ok: boolean) => void = () => undefined
+    const socket = new ChatSocket({
+      url: 'ws://test/chat/ws',
+      refreshSession: () => new Promise<boolean>((resolve) => { finishRefresh = resolve }),
+      createSocket: () => new FakeSocket() as unknown as WebSocket,
+    })
+    const events: ChatSocketEvent[] = []
+    socket.subscribe((event) => events.push(event))
+    start(socket)
+    latest().open()
+    latest().drop(4001)
+    socket.stop()
+    start(socket)
+    latest().open()
+
+    finishRefresh(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(events).not.toContainEqual({ type: 'sessionEnded' })
+    expect(socket.status).toBe('open')
+  })
+
+  it('retries at once when asked', async () => {
+    const { socket } = setup()
+    start(socket)
     latest().open()
     latest().drop()
     await vi.advanceTimersByTimeAsync(0)
@@ -208,7 +275,7 @@ describe('ChatSocket', () => {
 
   it('throttles typing per conversation and only sends when open', () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     socket.sendTyping(7, 0)
     expect(latest().sent).toEqual([])
 

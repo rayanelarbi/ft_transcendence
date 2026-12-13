@@ -46,9 +46,13 @@ function ChatProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state)
   const currentUserIdRef = useRef(currentUserId)
   const activeIdRef = useRef<number | null>(null)
+  // Changes with the language: kept out of the socket effect so switching
+  // language does not restart the socket
+  const tRef = useRef(t)
   useEffect(() => {
     stateRef.current = state
     currentUserIdRef.current = currentUserId
+    tRef.current = t
   })
 
   const reloadConversations = useCallback(async (signal?: AbortSignal) => {
@@ -162,6 +166,8 @@ function ChatProvider({ children }: { children: ReactNode }) {
     activeIdRef.current === conversationId && document.visibilityState === 'visible'
 
   useEffect(() => {
+    const typingTimers = new Set<ReturnType<typeof setTimeout>>()
+
     const clearTyping = (conversationId: number, userId: number) => {
       setTypingExpiries((current) => {
         if (!current[conversationId]?.[userId]) return current
@@ -213,6 +219,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
           if (message.senderId !== userId) {
             setNotificationRevision((current) => current + 1)
             if (!onScreen) {
+              const t = tRef.current
               showPeerlyToast({
                 title: t('notifications.title'),
                 message: t('notifications.types.CHAT_MESSAGE_RECEIVED', {
@@ -259,7 +266,8 @@ function ChatProvider({ children }: { children: ReactNode }) {
             ...current,
             [conversationId]: { ...current[conversationId], [userId]: Date.now() + TYPING_VISIBLE_MS },
           }))
-          setTimeout(() => {
+          const timer = setTimeout(() => {
+            typingTimers.delete(timer)
             setTypingExpiries((current) => {
               const expiry = current[conversationId]?.[userId]
               if (!expiry || expiry > Date.now()) return current
@@ -268,6 +276,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
               return { ...current, [conversationId]: users }
             })
           }, TYPING_VISIBLE_MS + 50)
+          typingTimers.add(timer)
         }
       }
     }
@@ -292,12 +301,13 @@ function ChatProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', resume)
 
     return () => {
+      for (const timer of typingTimers) clearTimeout(timer)
       unsubscribe()
       socket.stop()
       window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [socket, resync, reloadBlocks, refreshConversation, navigate, t])
+  }, [socket, resync, reloadBlocks, refreshConversation, navigate])
 
   const typing = useMemo(() => {
     const result: Record<number, number[]> = {}
