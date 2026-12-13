@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0abfcf27b9813703544d959e719ff1a4db8f04de4ff7dc0a3ea26ef1389c91f0'>;
+  StorageHashBase<'baf39c5c0482e0d109d35fd8910cb56884f51f62e4090bac8be8866c730b3bb6'>;
 export type ExecutionHash =
   ExecutionHashBase<'bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457'>;
 export type ProfileHash =
@@ -267,9 +267,17 @@ type FieldTypeOverrides = {
             | 'TASK_UPDATED'
             | 'TASK_DELETED'
             | 'TASK_MEMBER_ADDED'
+            | 'LIST_RENAMED'
             | 'LIST_DELETED'
             | 'LIST_SEND'
             | 'LIST_PERMS_UPDATED'
+            | 'SCHEDULE_UPDATED'
+            | 'SCHEDULE_DELETED'
+            | 'SCHEDULE_MEMBER_ADDED'
+            | 'SCHEDULE_MEMBER_REMOVED'
+            | 'SCHEDULE_EVENT_CREATED'
+            | 'SCHEDULE_EVENT_UPDATED'
+            | 'SCHEDULE_EVENT_DELETED'
             | 'CHAT_MEMBER_ADDED'
             | 'CHAT_MEMBER_DELETED'
             | 'CHAT_ADMIN_GRANTED'
@@ -287,9 +295,17 @@ type FieldTypeOverrides = {
             | 'TASK_UPDATED'
             | 'TASK_DELETED'
             | 'TASK_MEMBER_ADDED'
+            | 'LIST_RENAMED'
             | 'LIST_DELETED'
             | 'LIST_SEND'
             | 'LIST_PERMS_UPDATED'
+            | 'SCHEDULE_UPDATED'
+            | 'SCHEDULE_DELETED'
+            | 'SCHEDULE_MEMBER_ADDED'
+            | 'SCHEDULE_MEMBER_REMOVED'
+            | 'SCHEDULE_EVENT_CREATED'
+            | 'SCHEDULE_EVENT_UPDATED'
+            | 'SCHEDULE_EVENT_DELETED'
             | 'CHAT_MEMBER_ADDED'
             | 'CHAT_MEMBER_DELETED'
             | 'CHAT_ADMIN_GRANTED'
@@ -357,9 +373,17 @@ type ColumnTypeOverrides = {
           | 'TASK_UPDATED'
           | 'TASK_DELETED'
           | 'TASK_MEMBER_ADDED'
+          | 'LIST_RENAMED'
           | 'LIST_DELETED'
           | 'LIST_SEND'
           | 'LIST_PERMS_UPDATED'
+          | 'SCHEDULE_UPDATED'
+          | 'SCHEDULE_DELETED'
+          | 'SCHEDULE_MEMBER_ADDED'
+          | 'SCHEDULE_MEMBER_REMOVED'
+          | 'SCHEDULE_EVENT_CREATED'
+          | 'SCHEDULE_EVENT_UPDATED'
+          | 'SCHEDULE_EVENT_DELETED'
           | 'CHAT_MEMBER_ADDED'
           | 'CHAT_MEMBER_DELETED'
           | 'CHAT_ADMIN_GRANTED'
@@ -377,9 +401,17 @@ type ColumnTypeOverrides = {
           | 'TASK_UPDATED'
           | 'TASK_DELETED'
           | 'TASK_MEMBER_ADDED'
+          | 'LIST_RENAMED'
           | 'LIST_DELETED'
           | 'LIST_SEND'
           | 'LIST_PERMS_UPDATED'
+          | 'SCHEDULE_UPDATED'
+          | 'SCHEDULE_DELETED'
+          | 'SCHEDULE_MEMBER_ADDED'
+          | 'SCHEDULE_MEMBER_REMOVED'
+          | 'SCHEDULE_EVENT_CREATED'
+          | 'SCHEDULE_EVENT_UPDATED'
+          | 'SCHEDULE_EVENT_DELETED'
           | 'CHAT_MEMBER_ADDED'
           | 'CHAT_MEMBER_DELETED'
           | 'CHAT_ADMIN_GRANTED'
@@ -2736,9 +2768,17 @@ type ContractBase = Omit<
                 'TASK_UPDATED',
                 'TASK_DELETED',
                 'TASK_MEMBER_ADDED',
+                'LIST_RENAMED',
                 'LIST_DELETED',
                 'LIST_SEND',
                 'LIST_PERMS_UPDATED',
+                'SCHEDULE_UPDATED',
+                'SCHEDULE_DELETED',
+                'SCHEDULE_MEMBER_ADDED',
+                'SCHEDULE_MEMBER_REMOVED',
+                'SCHEDULE_EVENT_CREATED',
+                'SCHEDULE_EVENT_UPDATED',
+                'SCHEDULE_EVENT_DELETED',
                 'CHAT_MEMBER_ADDED',
                 'CHAT_MEMBER_DELETED',
                 'CHAT_ADMIN_GRANTED',
@@ -4686,9 +4726,20 @@ type ContractBase = Omit<
               { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
               { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
               { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+              { readonly name: 'LIST_RENAMED'; readonly value: 'LIST_RENAMED' },
               { readonly name: 'LIST_DELETED'; readonly value: 'LIST_DELETED' },
               { readonly name: 'LIST_SEND'; readonly value: 'LIST_SEND' },
               { readonly name: 'LIST_PERMS_UPDATED'; readonly value: 'LIST_PERMS_UPDATED' },
+              { readonly name: 'SCHEDULE_UPDATED'; readonly value: 'SCHEDULE_UPDATED' },
+              { readonly name: 'SCHEDULE_DELETED'; readonly value: 'SCHEDULE_DELETED' },
+              { readonly name: 'SCHEDULE_MEMBER_ADDED'; readonly value: 'SCHEDULE_MEMBER_ADDED' },
+              {
+                readonly name: 'SCHEDULE_MEMBER_REMOVED';
+                readonly value: 'SCHEDULE_MEMBER_REMOVED';
+              },
+              { readonly name: 'SCHEDULE_EVENT_CREATED'; readonly value: 'SCHEDULE_EVENT_CREATED' },
+              { readonly name: 'SCHEDULE_EVENT_UPDATED'; readonly value: 'SCHEDULE_EVENT_UPDATED' },
+              { readonly name: 'SCHEDULE_EVENT_DELETED'; readonly value: 'SCHEDULE_EVENT_DELETED' },
               { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
               { readonly name: 'CHAT_MEMBER_DELETED'; readonly value: 'CHAT_MEMBER_DELETED' },
               { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },
@@ -4736,9 +4787,17 @@ type ContractBase = Omit<
             { readonly name: 'TASK_UPDATED'; readonly value: 'TASK_UPDATED' },
             { readonly name: 'TASK_DELETED'; readonly value: 'TASK_DELETED' },
             { readonly name: 'TASK_MEMBER_ADDED'; readonly value: 'TASK_MEMBER_ADDED' },
+            { readonly name: 'LIST_RENAMED'; readonly value: 'LIST_RENAMED' },
             { readonly name: 'LIST_DELETED'; readonly value: 'LIST_DELETED' },
             { readonly name: 'LIST_SEND'; readonly value: 'LIST_SEND' },
             { readonly name: 'LIST_PERMS_UPDATED'; readonly value: 'LIST_PERMS_UPDATED' },
+            { readonly name: 'SCHEDULE_UPDATED'; readonly value: 'SCHEDULE_UPDATED' },
+            { readonly name: 'SCHEDULE_DELETED'; readonly value: 'SCHEDULE_DELETED' },
+            { readonly name: 'SCHEDULE_MEMBER_ADDED'; readonly value: 'SCHEDULE_MEMBER_ADDED' },
+            { readonly name: 'SCHEDULE_MEMBER_REMOVED'; readonly value: 'SCHEDULE_MEMBER_REMOVED' },
+            { readonly name: 'SCHEDULE_EVENT_CREATED'; readonly value: 'SCHEDULE_EVENT_CREATED' },
+            { readonly name: 'SCHEDULE_EVENT_UPDATED'; readonly value: 'SCHEDULE_EVENT_UPDATED' },
+            { readonly name: 'SCHEDULE_EVENT_DELETED'; readonly value: 'SCHEDULE_EVENT_DELETED' },
             { readonly name: 'CHAT_MEMBER_ADDED'; readonly value: 'CHAT_MEMBER_ADDED' },
             { readonly name: 'CHAT_MEMBER_DELETED'; readonly value: 'CHAT_MEMBER_DELETED' },
             { readonly name: 'CHAT_ADMIN_GRANTED'; readonly value: 'CHAT_ADMIN_GRANTED' },

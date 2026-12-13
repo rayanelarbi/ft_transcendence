@@ -1,8 +1,17 @@
 import type { FastifyInstance } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 import type { Models } from '../../prisma/contract.d'
-import { canModifyList, canReadList, toSharedList, withAccess, withOwnerName, withOwnerNames, type ListWithAccess, type SharedList } from './planner.ts'
-import { createNotification } from './notifications.ts'
+import {
+  canModifyList,
+  canReadList,
+  toSharedList,
+  withAccess,
+  withOwnerName,
+  withOwnerNames,
+  type ListWithAccess,
+  type SharedList,
+} from './planner.ts'
+import { createNotification, createNotifications } from './notifications.ts'
 
 // Every write to a task goes through here, in one transaction that also saves
 // who changed the task and when, and moves the list's modifiedAt forward. The
@@ -432,12 +441,25 @@ export function setTaskDueDate(
   })
 }
 
-export function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {
-  return mutateList(app, listId, userId, async (tx, list) => {
+export async function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {
+  let recipientIds: number[] = []
+  const result = await mutateList(app, listId, userId, async (tx, list) => {
+    recipientIds = [list.ownerId, ...list.allowedToRead]
     const updated = await tx.orm.public.TasksList.where({ id: list.id }).update({ title })
     if (!updated) throw new MutationRefused('not_found')
     return updated
   })
+
+  if (result.ok) {
+    await createNotifications(app, recipientIds, {
+      actorId: userId,
+      type: 'LIST_RENAMED',
+      resourceType: 'list',
+      resourceId: listId,
+    })
+  }
+
+  return result
 }
 
 /**

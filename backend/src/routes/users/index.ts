@@ -28,6 +28,7 @@ import {
   findFriendshipByPairKey,
 } from '../../service/friends.ts'
 import { getIntraStats } from '../../service/intraStats.ts'
+import { notifyFriendsOfProfileUpdate } from '../../service/profileNotifications.ts'
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get<SearchUsersRoute>(
@@ -217,6 +218,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await updateUsername(fastify, sessionUser.id, username)
+      await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
       const user = await getSessionUser(
         fastify,
@@ -286,6 +288,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       await deleteCustomAvatar(sessionUser.avatar)
+      await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
       const user = await getSessionUser(
         fastify,
@@ -315,6 +318,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
 
       await updateAvatar(fastify, sessionUser.id, DEFAULT_AVATAR_URL)
       await deleteCustomAvatar(sessionUser.avatar)
+      await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
       const user = await getSessionUser(
         fastify,

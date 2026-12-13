@@ -512,6 +512,19 @@ const es = {
         TASK_CREATED: '{{name}} ha creado una tarea.',
         TASK_UPDATED: '{{name}} ha actualizado una tarea.',
         TASK_DELETED: '{{name}} ha eliminado una tarea.',
+        LIST_RENAMED: '{{name}} ha renombrado una lista.',
+        SCHEDULE_UPDATED: '{{name}} ha actualizado un calendario compartido.',
+        SCHEDULE_DELETED: '{{name}} ha eliminado un calendario compartido.',
+        SCHEDULE_MEMBER_ADDED:
+          '{{name}} te ha añadido a un calendario compartido.',
+        SCHEDULE_MEMBER_REMOVED:
+          '{{name}} te ha eliminado de un calendario compartido.',
+        SCHEDULE_EVENT_CREATED:
+          '{{name}} ha creado un evento en un calendario compartido.',
+        SCHEDULE_EVENT_UPDATED:
+          '{{name}} ha actualizado un evento en un calendario compartido.',
+        SCHEDULE_EVENT_DELETED:
+          '{{name}} ha eliminado un evento de un calendario compartido.',
         "CHAT_MEMBER_ADDED": "{{name}} te ha añadido a un chat grupal.",
         "CHAT_ADMIN_GRANTED": "{{name}} te ha concedido permisos de administrador en el chat grupal.",
         "TASK_MEMBER_ADDED": "{{name}} te ha añadido a un proyecto de tarea.",

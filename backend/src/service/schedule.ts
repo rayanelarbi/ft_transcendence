@@ -363,7 +363,10 @@ export function setMember(
     if (existing) await tx.orm.public.ScheduleMember.where({ memberKey }).update({ canEdit })
     else await tx.orm.public.ScheduleMember.create({ memberKey, scheduleId: schedule.id, userId: user.id, canEdit })
 
-    return { userId: user.id, username: user.username, avatar: user.avatar, canEdit }
+    return {
+      member: { userId: user.id, username: user.username, avatar: user.avatar, canEdit },
+      wasAdded: !existing,
+    }
   })
 }
 
