@@ -18,7 +18,7 @@ import { NavLink, useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
-import { getCurrentUser } from "../services/userApi";
+import { getCurrentUser, ROLE_CHANGED_EVENT } from "../services/userApi";
 import LanguageSwitcher from "./LanguageSwitcher";
 import NotificationMenu from "./NotificationMenu";
 import { useChat } from "./chat/chatContext";
@@ -65,17 +65,31 @@ function AppHeader() {
 
     fetchIncomingRequests();
 
-    // Only shows the link: /admin and the API check the role themselves
-    getCurrentUser()
-      .then((user) => {
-        if (!cancelled) setIsAdmin(user.role === "ADMIN");
-      })
-      .catch(() => {});
-
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Only shows the link: /admin and the API check the role themselves. An admin
+  // can change this account's role at any time, so the role is loaded again on
+  // each page change and when a page sees it changed (ROLE_CHANGED_EVENT)
+  useEffect(() => {
+    let controller = new AbortController();
+    const loadRole = () => {
+      controller.abort();
+      controller = new AbortController();
+      getCurrentUser(controller.signal)
+        .then((user) => setIsAdmin(user.role === "ADMIN"))
+        .catch(() => {});
+    };
+
+    loadRole();
+    window.addEventListener(ROLE_CHANGED_EVENT, loadRole);
+    return () => {
+      controller.abort();
+      window.removeEventListener(ROLE_CHANGED_EVENT, loadRole);
+    };
+  }, [pathname]);
 
   const navigationItems: NavigationItem[] = [
     { labelKey: "home.navigation.home", icon: House, path: "/" },

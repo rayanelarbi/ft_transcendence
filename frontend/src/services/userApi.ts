@@ -151,6 +151,14 @@ async function parseCurrentUser(response: Response) {
   return data.user
 }
 
+// Sent when a page finds out the account's role changed (an /admin route
+// answered 403): the header loads the role again to hide or show its Admin link
+export const ROLE_CHANGED_EVENT = 'peerly:role-changed'
+
+export function notifyRoleChanged() {
+  window.dispatchEvent(new Event(ROLE_CHANGED_EVENT))
+}
+
 export async function getCurrentUser(signal?: AbortSignal) {
   let response = await fetchCurrentUser(signal)
 

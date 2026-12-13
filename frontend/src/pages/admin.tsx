@@ -14,7 +14,7 @@ import {
   type AdminUserChanges,
 } from "../services/adminApi";
 import { ApiError, isAbortError } from "../services/http";
-import { getCurrentUser, type UserRole } from "../services/userApi";
+import { getCurrentUser, notifyRoleChanged, type UserRole } from "../services/userApi";
 
 type Feedback = { kind: "success" | "error"; message: string } | null;
 
@@ -72,6 +72,11 @@ function Admin() {
   const editDialog = useRef<HTMLDialogElement>(null);
 
   const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE));
+
+  // The header hides its Admin link once it reloads the role
+  useEffect(() => {
+    if (noLongerAdmin) notifyRoleChanged();
+  }, [noLongerAdmin]);
 
   useEffect(() => {
     getCurrentUser()

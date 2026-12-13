@@ -20,7 +20,7 @@ import Settings from "../pages/settings.tsx";
 import Analytics from "../pages/analytics.tsx";
 import Admin from "../pages/admin.tsx";
 import AppLayout from "../components/AppLayout.tsx";
-import { getSignedInUser } from "../services/userApi.ts";
+import { getSignedInUser, notifyRoleChanged } from "../services/userApi.ts";
 
 // Pages under AppLayout need a session. Other errors (backend down...) are left to the pages to display.
 // An account created through 42 must choose a password first (/set-password).
@@ -44,8 +44,11 @@ async function requireAdmin() {
 		const user = await getSignedInUser();
 		if (!user)
 			return redirect('/login');
-		if (user.role !== 'ADMIN')
+		if (user.role !== 'ADMIN') {
+			// The header may still show the Admin link from before the role changed
+			notifyRoleChanged();
 			return redirect('/');
+		}
 	} catch {
 		return redirect('/');
 	}
