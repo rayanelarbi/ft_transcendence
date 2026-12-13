@@ -137,7 +137,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
     }
 }
 
-export async function completTask(app: FastifyInstance, req: FastifyRequest<{Body: {id: number}}>, rep: FastifyReply)
+export async function completTask(app: FastifyInstance, req: FastifyRequest<forms.CompleteTaskRoute>, rep: FastifyReply)
 {
     try {
         // collab: toggled under the list transaction, with completedAt/completedBy
@@ -168,7 +168,7 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<{Bod
     }
 }
 
-export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<{Body: {newTitle: string, id: number}}>, rep: FastifyReply)
+export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<forms.UpdateListTitleRoute>, rep: FastifyReply)
 {
     try {
         // collab: renames and dates the list in one transaction
@@ -279,7 +279,7 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
     }
 }
 
-export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<{Body: { id: number, desc?: string, task: forms.taskDetails}}>, rep: FastifyReply)
+export async function updateTaskDetails(app: FastifyInstance, req: FastifyRequest<forms.UpdateTaskDetailsRoute>, rep: FastifyReply)
 {
     try {
         const id= req.body.id
@@ -298,7 +298,7 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
         const result = await Mutations.updateTaskDetails(app, req.user.id, id, {
             title: newTask.title,
             description,
-            column: newTask.column,
+            column: newTask.column ?? undefined, // null: keep the task's column
             ownerId: newTask.ownerId,
         })
         if (!result.ok)
@@ -328,11 +328,12 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
     }
 }
 
-export async function updateTasksPositions(app: FastifyInstance, req: FastifyRequest<{Body: {tasks:forms.taskWithIds[]}}>, rep: FastifyReply)
+export async function updateTasksPositions(app: FastifyInstance, req: FastifyRequest<forms.UpdateTasksPositionsRoute>, rep: FastifyReply)
 {
     try {
         // collab: all moves of one list in one transaction; every task must be in that list
-        const moves = (req.body.tasks ?? []).map((task) => ({id: task.id, position: task.position, column: task.column, from: task.from}))
+        // A null place is stored as -1 / "none", which the move check treats the same
+        const moves = req.body.tasks.map((task) => ({id: task.id, position: task.position ?? -1, column: task.column ?? "none", from: task.from}))
         const result = await Mutations.moveTasks(app, req.user.id, moves)
         // collab: another user moved first; the client shows these tasks instead
         if (!result.ok && "tasks" in result)
@@ -345,7 +346,7 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
     }
 }
 
-export async function inviteToList(app: FastifyInstance, req: FastifyRequest<{Body: {id:number, invited: string}}>, rep: FastifyReply)
+export async function inviteToList(app: FastifyInstance, req: FastifyRequest<forms.InviteRoute>, rep: FastifyReply)
 {
     try {
         const username = req.body.invited;

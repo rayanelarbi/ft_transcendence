@@ -1101,8 +1101,27 @@ const es = {
       "inviteNotFound": "La lista o el usuario no parecen existir.",
       "inviteForbidden": "No tienes permiso para invitar a alguien a esta lista.",
       "inviteFailed": "No se pudo invitar al usuario. Inténtalo de nuevo."
-    }
-  }
+    },
+  },
+    permissions: {
+        listPermissions: "Permisos de la lista",
+        id: "ID",
+        close: "Cerrar",
+        listName: "Nombre de la lista",
+        owner: "Propietario",
+        createdAt: "Creada el",
+        lastModified: "Última modificación",
+        unknown: "Desconocido",
+        privateList: "Lista privada",
+        restrictAccess: "Restringir el acceso a las personas autorizadas",
+        authorizedPeople: "Personas autorizadas",
+        user: "Usuario",
+        read: "Lectura",
+        modify: "Modificación",
+        noAuthorizedPeople: "No hay personas autorizadas.",
+        readPermission: "Permiso de lectura para {{username}}",
+        modifyPermission: "Permiso de modificación para {{username}}"
+    },
   }
 } as const
 

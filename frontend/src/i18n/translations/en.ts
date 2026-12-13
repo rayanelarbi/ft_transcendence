@@ -1100,8 +1100,27 @@ const en = {
       "inviteNotFound": "List or user doesn't seem to exist.",
       "inviteForbidden": "You don't have permission to invite someone to this list.",
       "inviteFailed": "Could not invite user. Please try again."
-    }
-  }
+    },
+  },
+    permissions: {
+      listPermissions: "List permissions",
+      id: "ID",
+      close: "Close",
+      listName: "List name",
+      owner: "Owner",
+      createdAt: "Created at",
+      lastModified: "Last modified",
+      unknown: "Unknown",
+      privateList: "Private list",
+      restrictAccess: "Restrict access to authorized people",
+      authorizedPeople: "Authorized people",
+      user: "User",
+      read: "Read",
+      modify: "Modify",
+      noAuthorizedPeople: "No authorized people.",
+      readPermission: "Read permission for {{username}}",
+      modifyPermission: "Modify permission for {{username}}"
+    },
   }
 } as const
 
