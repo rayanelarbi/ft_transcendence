@@ -2,6 +2,7 @@
 import { useTranslation } from "react-i18next";
 import Conf from "../config";
 import { authenticatedFetch } from "../utils/authenticatedFetch";
+import { postPlannerChange, runPlannerBatch } from "../services/plannerBatch";
 import { useState, useEffect } from "react";
 import { Search, Users, Check } from "lucide-react";
 
@@ -36,6 +37,7 @@ import {
 import { downloadPlannerPDF } from "../utils/plannerPdf";
 
 type ExportFormat = "json" | "txt" | "csv" | "pdf";
+type ImportEntry = { file: File } & ({ planner: PeerlyPlannerFile } | { error: string });
 
 type PlannerList = PlannerToExport & {
     id: number;
@@ -62,13 +64,11 @@ function ImportExportModal({
     const [selectedListId, setSelectedListId] =
         useState<number | null>(null);
 
-    const [selectedFile, setSelectedFile] =
-        useState<File | null>(null);
+    const [importFiles, setImportFiles] = useState<ImportEntry[]>([]);
+    const [isReadingFiles, setIsReadingFiles] = useState(false);
+    const [importResult, setImportResult] = useState<{ succeeded: number; failed: number } | null>(null);
 
     const [exactCopy, setExactCopy] = useState(true);
-
-    const [importedPlanner, setImportedPlanner] =
-        useState<PeerlyPlannerFile | null>(null);
 
     const [importError, setImportError] = useState("");
 
@@ -345,108 +345,45 @@ function ImportExportModal({
     // READ IMPORT FILE
     // ------------------------------------
 
-    async function handleFileImport(file: File) {
-
-        setSelectedFile(file);
-        setImportedPlanner(null);
-        setImportError("");
-
+    async function handleFileImport(files: File[]) {
+        if (!files.length) return;
+        setIsReadingFiles(true);
+        setImportResult(null);
+        setImportFiles([]);
         try {
-
-            const extension = file.name
-                .split(".")
-                .pop()
-                ?.toLowerCase();
-
-            const content = await file.text();
-
-            let planner: PeerlyPlannerFile;
-
-            if (extension === "json") {
-
-                planner = parsePeerlyPlannerJSON(content);
-
-            } else if (extension === "csv") {
-
-                planner = parsePeerlyPlannerCSV(
-                    content,
-                    file.name
-                );
-
-            } else {
-
-                throw new Error(
-                    t("ImportExport.errors.unsupportedFormat")
-                );
-            }
-
-            setImportedPlanner(planner);
-
-        } catch (error) {
-
-            setImportError(
-                error instanceof Error
-                    ? error.message
-                    : t("ImportExport.errors.readFailed")
-            );
+            const entries = await Promise.all(files.map(async (file): Promise<ImportEntry> => {
+                const extension = file.name.split(".").pop()?.toLowerCase();
+                if (extension !== "json" && extension !== "csv") {
+                    return { file, error: "ImportExport.errors.unsupportedFormat" };
+                }
+                try {
+                    const content = await file.text();
+                    const planner = extension === "json"
+                        ? parsePeerlyPlannerJSON(content)
+                        : parsePeerlyPlannerCSV(content, file.name);
+                    return { file, planner };
+                } catch {
+                    return { file, error: "ImportExport.errors.readFailed" };
+                }
+            }));
+            setImportFiles(entries);
+        } finally {
+            setIsReadingFiles(false);
         }
     }
 
-    // ------------------------------------
-    // IMPORT TO BACKEND
-    // ------------------------------------
-
     async function handleImport() {
-
-        if (!importedPlanner || isImporting) return;
-
+        const ready = importFiles.filter(entry => "planner" in entry);
+        if (!ready.length || isImporting) return;
         setIsImporting(true);
-        setImportError("");
-
         try {
-
-            const response = await authenticatedFetch(
-                `${Conf.BACKEND_URL}/planner/importPlanner`,
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        planner: importedPlanner
-                    })
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok) {
-
-                throw new Error(
-                    result.message ||
-                    t("ImportExport.errors.importFailed")
-                );
-            }
-
-            await onImported();
-
-            onClose();
-
-        } catch (error) {
-
-            console.error("Import error:", error);
-
-            setImportError(
-                error instanceof Error
-                    ? error.message
-                    : t("ImportExport.errors.readFailed")
-            );
-
+            const result = await runPlannerBatch(ready, ({ planner }) => postPlannerChange("importPlanner", { planner }));
+            const succeeded = new Set(result.succeeded);
+            setImportFiles(current => current.filter(entry => !("planner" in entry && succeeded.has(entry))));
+            setImportResult({ succeeded: succeeded.size, failed: result.failed.length });
+            if (succeeded.size > 0) await onImported();
         } finally {
-
             setIsImporting(false);
-
         }
     }
 
@@ -531,10 +468,10 @@ function ImportExportModal({
     return (
         <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
-            onClick={onClose}
+            onClick={isImporting ? undefined : onClose}
         >
             <div
-                className="bg-base-100 w-full max-w-lg rounded-xl shadow-xl p-6 flex flex-col gap-5"
+                className="flex max-h-[85dvh] w-full min-w-0 max-w-lg flex-col gap-5 overflow-y-auto rounded-xl bg-base-100 p-4 shadow-xl sm:p-6"
                 onClick={e => e.stopPropagation()}
             >
 
@@ -558,6 +495,7 @@ function ImportExportModal({
                     <button
                         type="button"
                         onClick={onClose}
+                        disabled={isImporting}
                         className="btn btn-ghost btn-sm btn-circle"
                         aria-label={t("ImportExport.common.close")}
                     >
@@ -567,149 +505,54 @@ function ImportExportModal({
                 </div>
 
                 {/* IMPORT */}
-
                 {action === "import" && (
-
                     <div className="flex flex-col gap-3">
-
-                        <p className="text-sm opacity-70">
-                            {t("ImportExport.import.description")}
-                        </p>
-
-                        <label className="border-2 border-dashed border-base-300 rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-primary transition-colors">
-
-                            <FileUp size={40} className="opacity-60" />
-
-                            <span className="font-semibold">
-                                {t("ImportExport.import.chooseFile")}
-                            </span>
-
-                            <span className="text-sm opacity-60">
-                                {t("ImportExport.import.fileTypes")}
-                            </span>
-
+                        <p className="text-sm opacity-70">{t("planner.bulk.importDescription")}</p>
+                        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-base-300 p-4 text-center focus-within:border-primary hover:border-primary">
+                            <FileUp size={28} aria-hidden="true" />
+                            <span className="font-semibold">{t("planner.bulk.chooseFiles")}</span>
+                            <span className="text-sm opacity-60">{t("ImportExport.import.fileTypes")}</span>
                             <input
                                 type="file"
+                                name="plannerFiles"
+                                multiple
                                 accept=".json,.csv,application/json,text/csv"
-                                className="hidden"
-                                onChange={e => {
-                                    const file = e.target.files?.[0];
-
-                                    if (file) {
-                                        handleFileImport(file);
-                                    }
-
-                                    e.target.value = "";
+                                className="sr-only"
+                                disabled={isReadingFiles || isImporting}
+                                onChange={event => {
+                                    void handleFileImport(Array.from(event.target.files ?? []));
+                                    event.target.value = "";
                                 }}
                             />
-
                         </label>
-
-                        {selectedFile && (
-
-                            <p className="text-sm text-center">
-                                {t("ImportExport.import.selected")}:{" "}
-                                <strong>{selectedFile.name}</strong>
+                        {isReadingFiles && <span className="loading loading-spinner loading-sm" />}
+                        {importResult && (
+                            <p role="status" className={importResult.failed ? "text-warning" : "text-success"}>
+                                {t("planner.bulk.result", importResult)}
                             </p>
-
                         )}
-
-                        {importError && (
-
-                            <p className="text-sm text-red-500">
-                                {importError}
-                            </p>
-
+                        {importFiles.length > 0 && (
+                            <ul className="max-h-60 space-y-2 overflow-y-auto">
+                                {importFiles.map((entry, index) => (
+                                    <li key={index} className="rounded-lg border border-base-content/10 p-3 text-sm wrap-anywhere">
+                                        <p className="font-semibold">{entry.file.name}</p>
+                                        {"error" in entry ? (
+                                            <p className="text-error">{t(entry.error)}</p>
+                                        ) : (
+                                            <p className="text-base-content/60">
+                                                {entry.planner.metadata.title} · {t("planner.landing.tasks", { count: entry.planner.tasks.length })}
+                                            </p>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
                         )}
-
-                        {/* IMPORT PREVIEW */}
-
-                        {importedPlanner && (
-
-                            <div className="border border-green-500/40 rounded-lg p-4 flex flex-col gap-2">
-
-                                <div className="flex items-center gap-2 text-green-500">
-
-                                    <ListChecks size={20} />
-
-                                    <strong>
-                                        {t("ImportExport.import.validPlanner")}
-                                    </strong>
-
-                                </div>
-
-                                <p>
-                                    <strong>
-                                        {t("ImportExport.import.title")}:
-                                    </strong>{" "}
-                                    {importedPlanner.metadata.title}
-                                </p>
-
-                                <p>
-                                    <strong>
-                                        {t("ImportExport.import.type")}:
-                                    </strong>{" "}
-                                    {t(
-                                        `ImportExport.plannerTypes.${importedPlanner.metadata.type}`,
-                                        {
-                                            defaultValue: importedPlanner.metadata.type
-                                        }
-                                    )}
-                                </p>
-
-                                <p>
-                                    <strong>
-                                        {t("ImportExport.import.author")}:
-                                    </strong>{" "}
-                                    {importedPlanner.metadata.author}
-                                </p>
-
-                                <p>
-                                    <strong>
-                                        {t("ImportExport.import.tasks")}:
-                                    </strong>{" "}
-                                    {importedPlanner.tasks.length}
-                                </p>
-
-                                <p>
-                                    <strong>
-                                        {t("ImportExport.import.copyMode")}:
-                                    </strong>{" "}
-                                    {importedPlanner.copyMode
-                                        ? t(
-                                            `ImportExport.copyModes.${importedPlanner.copyMode}`,
-                                            {
-                                                defaultValue: importedPlanner.copyMode
-                                            }
-                                        )
-                                        : t("ImportExport.import.backup")}
-                                </p>
-
-                            </div>
-
-                        )}
-
-                        {/* IMPORT BUTTON */}
-
-                        {importedPlanner && (
-
-                            <button
-                                type="button"
-                                className="btn btn-primary w-full"
-                                onClick={handleImport}
-                                disabled={isImporting}
-                            >
-
-                                {isImporting
-                                    ? t("ImportExport.import.importing")
-                                    : t("ImportExport.import.importPlanner")}
-
+                        {importFiles.some(entry => "planner" in entry) && (
+                            <button type="button" className="btn btn-primary w-full" onClick={handleImport} disabled={isImporting || isReadingFiles}>
+                                {t(isImporting ? "ImportExport.import.importing" : importResult?.failed ? "planner.bulk.retry" : "planner.bulk.importFiles")}
                             </button>
-
                         )}
-
                     </div>
-
                 )}
 
                 {/* SEND OPTIONS */}

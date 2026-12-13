@@ -6,6 +6,7 @@ import { saveTaskMoves } from "../services/plannerMoves"; // collab:
 import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
 import ListViewers from "../components/planner/ListViewers"; // collab:
 import WeeklyView from "../components/planner/WeeklyView"; // collab:
+import PlannerBulkActions from "../components/planner/PlannerBulkActions";
 import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X, FilterX, EllipsisVertical, Pencil, Trash2, Plus, ChevronLeft, ChevronRight, GripVertical, Users } from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
 import TaskDetails from "../components/TaskDetails";
@@ -162,6 +163,8 @@ function Planner() {
     const [plannerAction, setPlannerAction] = useState<"import" | "export" | "send" | "invite" |null>(null);
     const [legalPage, setLegalPage] = useState<"privacy" | "terms" | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [selectionMode, setSelectionMode] = useState(false);
+    const [selectedListIds, setSelectedListIds] = useState<Set<number>>(() => new Set());
     const [listsPerPage] = useState(5);
     const importMenuRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
@@ -180,6 +183,27 @@ function Planner() {
 
     const canEdit = currentUserId === activeList.ownerId || activeList.allowedToModify.includes(currentUserId);
     const canManagePermissions = currentUserId === activeList.ownerId;
+    const canSelectList = (list: listResponse) =>
+        currentUserId > 0 && (list.ownerId === currentUserId || list.allowedToModify.includes(currentUserId));
+    const selectedLists = userList.filter(list => selectedListIds.has(list.id) && canSelectList(list));
+
+    function toggleSelection(id: number) {
+        setSelectedListIds(current => {
+            const next = new Set(current);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    }
+
+    function completeBulkAction(action: "deleteList" | "invite", ids: number[]) {
+        const completed = new Set(ids);
+        setSelectedListIds(current => new Set([...current].filter(id => !completed.has(id))));
+        if (action === "deleteList") {
+            setList(current => current.filter(list => !completed.has(list.id)));
+            if (completed.has(activeList.id)) closeList();
+        }
+    }
 
     function handleDragStart(taskId: number) {
         setDraggedTaskId(taskId);
@@ -1442,11 +1466,20 @@ return (
 
         <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 sm:px-6 lg:flex-row lg:gap-8 lg:px-8">
             <aside className="flex w-full shrink-0 flex-col gap-3 py-4 lg:w-[280px] lg:border-r lg:border-base-content/10 lg:pr-6" ref={listSearchRef}>
-                <div className="flex items-center justify-between gap-2">
-                    <h1 className="txt flex items-center gap-2 text-2xl font-black">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h1 className="txt flex min-w-0 items-center gap-2 text-2xl font-black wrap-anywhere">
                         {t("planner.title")}
                         <span className="badge badge-ghost badge-sm">{userList.length}</span>
                     </h1>
+                    <div className="flex flex-wrap items-center gap-1">
+                    <button type="button" className="btn btn-ghost btn-sm" aria-pressed={selectionMode}
+                        disabled={!selectionMode && !userList.some(canSelectList)}
+                        onClick={() => {
+                            setSelectionMode(!selectionMode);
+                            setSelectedListIds(new Set());
+                        }}>
+                        {t(selectionMode ? "planner.bulk.done" : "planner.bulk.select")}
+                    </button>
                     <button
                         type="button"
                         onClick={() => setshowListResearch(!showListResearch)}
@@ -1457,7 +1490,12 @@ return (
                     >
                         <Search size={18} />
                     </button>
+                    </div>
                 </div>
+
+                {selectionMode && (
+                    <PlannerBulkActions lists={selectedLists} onCompleted={completeBulkAction} />
+                )}
 
                 {showListResearch && (
                     <div className="flex flex-col gap-2 rounded-xl bg-base-200 p-3">
@@ -1512,23 +1550,38 @@ return (
                     ) : displayedLists.map(list => {
                         const type = typeOf(list.type);
                         const isOpen = list.id === activeList.id;
+                        const selected = selectedListIds.has(list.id) && canSelectList(list);
+                        const rowContent = (
+                            <>
+                                <span className={`shrink-0 rounded-lg p-2 ${type?.bg ?? "bg-base-200"} ${type?.color ?? ""}`}>
+                                    {type ? <type.Icon size={18} /> : <ListChecks size={18} />}
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="text-sm font-semibold wrap-anywhere">{list.title}</span>
+                                    <span className="text-xs wrap-anywhere text-base-content/60">
+                                        {type?.label ?? list.type} · {t("planner.landing.tasks", { count: list.fullTasks.length })}
+                                    </span>
+                                </span>
+                            </>
+                        );
+                        const rowClass = "flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors";
+                        if (selectionMode) return (
+                            <label key={list.id} className={`${rowClass} ${selected ? "bg-primary/10" : "hover:bg-base-200"} has-disabled:opacity-50`}>
+                                <input type="checkbox" className="checkbox checkbox-primary checkbox-sm shrink-0"
+                                    aria-label={list.title} checked={selected} disabled={!canSelectList(list)}
+                                    onChange={() => toggleSelection(list.id)} />
+                                {rowContent}
+                            </label>
+                        );
                         return (
                             <button
                                 key={list.id}
                                 type="button"
                                 onClick={() => openList(list)}
                                 aria-current={isOpen ? "page" : undefined}
-                                className={`flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors ${isOpen ? "bg-primary/10 ring-1 ring-primary/30" : "hover:bg-base-200"}`}
+                                className={`${rowClass} ${isOpen ? "bg-primary/10 ring-1 ring-primary/30" : "hover:bg-base-200"}`}
                             >
-                                <span className={`shrink-0 rounded-lg p-2 ${type?.bg ?? "bg-base-200"} ${type?.color ?? ""}`}>
-                                    {type ? <type.Icon size={18} /> : <ListChecks size={18} />}
-                                </span>
-                                <span className="flex min-w-0 flex-1 flex-col">
-                                    <span className="truncate text-sm font-semibold">{list.title}</span>
-                                    <span className="truncate text-xs text-base-content/60">
-                                        {type?.label ?? list.type} · {t("planner.landing.tasks", { count: list.fullTasks.length })}
-                                    </span>
-                                </span>
+                                {rowContent}
                             </button>
                         );
                     })}
