@@ -165,12 +165,12 @@ function HomePage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="truncate text-2xl">{displayName}</h2>
-                    <span className="badge badge-primary">
+                    <h2 className="text-2xl wrap-anywhere">{displayName}</h2>
+                    <span className="badge badge-primary h-auto max-w-full py-1 wrap-anywhere">
                       @{displayedLogin}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-base-content/60">
+                  <p className="mt-1 wrap-anywhere text-base-content/60">
                     {user.email}
                   </p>
                   <div className="mt-3 flex items-center gap-2 text-sm">
@@ -192,17 +192,17 @@ function HomePage() {
               </h2>
               <span className="badge badge-outline badge-primary">Peerly</span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {profileStats.map(({ label, value, icon: Icon }) => (
                 <article
                   key={label}
                   className="card border border-base-content/10 bg-base-200"
                 >
                   <div className="card-body flex-row items-center gap-4 p-5">
-                    <div className="rounded-xl bg-primary/10 p-3 text-primary">
+                    <div className="shrink-0 rounded-xl bg-primary/10 p-3 text-primary">
                       <Icon aria-hidden="true" className="size-6" />
                     </div>
-                    <div>
+                    <div className="min-w-0 wrap-anywhere">
                       <p className="text-sm text-base-content/55">{label}</p>
                       <p className="text-lg font-bold">{value}</p>
                     </div>

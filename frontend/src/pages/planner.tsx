@@ -1366,13 +1366,13 @@ function filterList() {
 return (
     <div className="planner-page min-h-screen flex flex-col">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-end gap-4 px-4 pt-6 pb-2 sm:px-6 lg:px-8">
-            <div className="flex flex-row items-start gap-3 min-w-0" ref={inputNewListRef}>
+            <div className="flex min-w-0 max-w-full flex-wrap items-start gap-3" ref={inputNewListRef}>
                 {showNewList && (
                     <>
                         <input
                             id="planner-new-list" name="listName" 
                             ref={titleRef}
-                            className="w-48 text-left box-border"
+                            className="box-border w-48 max-w-full min-w-0 text-left"
                             type="text"
                             placeholder={t("planner.newListName")}
                             value={listName}
@@ -1386,9 +1386,9 @@ return (
                 )}
             </div>
 
-            <div className="flex flex-row items-center gap-5 shrink-0" ref={importMenuRef}>
+            <div className="min-w-0 max-w-full" ref={importMenuRef}>
                 <div className="relative" ref={typeOfListRef}>
-                    <div className="flex flex-row items-center justify-center gap-5" ref={importShareRef}>
+                    <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-5" ref={importShareRef}>
                         <button className="btn btn-primary" onClick={openMenu}>
                             {t("planner.new")}
                         </button>
@@ -1662,7 +1662,7 @@ return (
                                     <button
                                         type="button"
                                         onClick={() => { if (canEdit) setIsEditingTitle(true); }}
-                                        className={`txt block max-w-full truncate text-left text-2xl font-bold sm:text-3xl ${canEdit ? "hover:text-primary" : "cursor-default"}`}
+                                        className={`txt block max-w-full text-left wrap-anywhere text-2xl font-bold sm:text-3xl ${canEdit ? "hover:text-primary" : "cursor-default"}`}
                                         title={canEdit ? t("planner.renameList") : undefined}
                                     >
                                         {activeList.title}
@@ -1728,7 +1728,7 @@ return (
                                             onKeyDown={(event) => { if (event.key === "Escape") setShowTaskInput(false); }}
                                             autoFocus
                                         />
-                                        <button type="submit" className="btn btn-primary" disabled={!taskName.trim()}>
+                                        <button type="submit" className="btn btn-primary" aria-label={t("planner.addTask")} disabled={!taskName.trim()}>
                                             <Plus size={18} />
                                             <span className="hidden sm:inline">{t("planner.addTask")}</span>
                                         </button>
@@ -1929,7 +1929,7 @@ return (
                                     autoFocus
                                 />
                             ) : (
-                                <span className={`txt block break-words text-base font-semibold ${task.status ? "text-base-content/40 line-through" : ""}`}>
+                                <span className={`txt block wrap-anywhere text-base font-semibold ${task.status ? "text-base-content/40 line-through" : ""}`}>
                                     {task.title}
                                 </span>
                             )}
@@ -2015,7 +2015,7 @@ return (
                 © 2026 Peerly - {t("planner.allRightsReserved")}
             </p>
 
-            <div className="flex gap-5 text-sm">
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
 
                 <button
                     type="button"

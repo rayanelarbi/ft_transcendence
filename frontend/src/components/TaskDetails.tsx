@@ -69,7 +69,7 @@ export default function TaskDetails({
             }}
         >
 
-            <div className="bg-base-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
+            <div className="w-full min-w-0 max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-2xl wrap-anywhere sm:p-6">
 
                 {/* HEADER */}
                 <div className="flex justify-between items-center mb-6">

@@ -58,9 +58,9 @@ function LabelInput ({ label, placeholder, value, type = 'text', name, autoCompl
 	const [isPasswordVisible, setIsPasswordVisible] = useState(false)
 
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex min-w-0 flex-col gap-2">
 			{labelAction ? (
-				<div className="flex items-center justify-between gap-4">
+				<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 					<label htmlFor={inputId} className="peer-label">{label}</label>
 					{labelAction}
 				</div>
@@ -97,7 +97,7 @@ function LabelInput ({ label, placeholder, value, type = 'text', name, autoCompl
 					</button>
 				)}
 			</div>
-			{error && <p id={`${inputId}-error`} className="text-[13px] leading-tight text-error">{error}</p>}
+			{error && <p id={`${inputId}-error`} className="text-[13px] leading-tight wrap-anywhere text-error">{error}</p>}
 		</div>
 	)
 }

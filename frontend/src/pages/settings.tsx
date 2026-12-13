@@ -158,10 +158,10 @@ function Settings() {
               className="size-16 shrink-0 rounded-2xl bg-base-300 object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xl font-semibold">{displayName}</p>
-              <p className="flex items-center gap-1 truncate text-sm text-base-content/60">
+              <p className="text-xl font-semibold wrap-anywhere">{displayName}</p>
+              <p className="flex items-center gap-1 text-sm text-base-content/60">
                 <AtSign aria-hidden="true" className="size-3.5 shrink-0" />
-                {user.login42 ?? user.username}
+                <span className="min-w-0 wrap-anywhere">{user.login42 ?? user.username}</span>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -191,13 +191,13 @@ function Settings() {
               </button>
             }
           >
-            <span className="truncate font-semibold">{user.email}</span>
+            <span className="font-semibold wrap-anywhere">{user.email}</span>
           </SettingsRow>
           <SettingsRow
             icon={ShieldCheck}
             label={t("settingsPage.fields.authentication")}
           >
-            <span className="truncate font-semibold">
+            <span className="font-semibold wrap-anywhere">
               {user.login42
                 ? t("settingsPage.values.intraAuthentication")
                 : t("settingsPage.values.peerlyAuthentication")}
@@ -382,7 +382,7 @@ function Settings() {
                     © 2026 Peerly - {t("planner.allRightsReserved")}
                 </p>
     
-                <div className="flex gap-5 text-sm">
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
     
                     <button
                         type="button"
@@ -458,7 +458,7 @@ function SettingsSection({ title, description, danger, children }: SettingsSecti
         danger ? "border-error/40" : "border-base-content/10"
       }`}
     >
-      <div className="card-body gap-5 p-6 sm:p-8">
+      <div className="card-body gap-5 p-4 sm:p-8">
         <div>
           <h2 className={`card-title text-2xl ${danger ? "text-error" : ""}`}>
             {title}
@@ -481,7 +481,7 @@ type SettingsRowProps = {
 
 function SettingsRow({ icon: Icon, label, children, action, danger }: SettingsRowProps) {
   return (
-    <div className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-4 first:pt-0 last:pb-0 sm:flex sm:gap-4">
       <div
         className={`rounded-xl p-3 ${
           danger ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
@@ -493,7 +493,7 @@ function SettingsRow({ icon: Icon, label, children, action, danger }: SettingsRo
         <span className="text-sm text-base-content/55">{label}</span>
         {children}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="col-start-2 max-w-full sm:max-w-[45%] sm:shrink-0 [&_.btn]:h-auto [&_.btn]:min-h-8 [&_.btn]:max-w-full [&_.btn]:py-1.5 [&_.btn]:whitespace-normal">{action}</div>}
     </div>
   );
 }

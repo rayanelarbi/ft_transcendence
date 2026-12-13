@@ -3,7 +3,7 @@
   default: true;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: #090C0A;
+  --color-base-100: #081912;
   --color-base-200: #0D120F;
   --color-base-300: #141B16;
   --color-base-content: #EAF2EB;
@@ -307,15 +307,18 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  height: 48px;
-  padding: 0 20px;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 8px 20px;
   border: 1px solid transparent;
   border-radius: 8px;
   font-family: inherit;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  line-height: 1;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition:
     background-color 120ms var(--peerly-ease),
@@ -361,8 +364,8 @@ textarea {
 
 .peer-btn-intra {
   position: relative;
-  height: 56px;
-  padding: 0 56px;
+  min-height: 56px;
+  padding: 8px 48px 8px 56px;
   border-color: var(--peerly-hairline-strong);
   background: transparent;
   color: var(--color-base-content);
@@ -424,6 +427,8 @@ textarea {
 
 .peer-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 48px;
   padding: 0 14px;
   background: var(--color-base-200);
@@ -497,6 +502,7 @@ textarea {
   border-radius: 6px;
   font-size: 13px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Icon before the text (lucide shapes used as masks, so they take the text colour) */

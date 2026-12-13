@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarClock,
   CalendarDays,
+  Ellipsis,
   House,
   LogOut,
   MessageCircle,
@@ -11,9 +12,9 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink, useNavigate } from "react-router";
+import { NavLink, useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth";
 import { peerlyIcon } from "../assets";
 import { getFriendRequests } from "../services/friendApi";
@@ -32,6 +33,8 @@ type NavigationItem = {
 function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const [incomingRequestCount, setIncomingRequestCount] = useState<number>(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const { unreadTotal } = useChat();
@@ -114,14 +117,19 @@ function AppHeader() {
       : []),
   ];
 
+  const primaryItems = navigationItems.slice(0, 4);
+  const moreItems = navigationItems.slice(4);
+  const moreIsActive = moreItems.some(({ path }) => pathname === path || pathname.startsWith(path + "/"))
+    || pathname.startsWith("/users/");
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-base-content/10 bg-base-200/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
             <NavLink
               to="/"
-              className="flex min-w-0 items-center gap-3"
+              className="flex min-w-0 items-center gap-2 sm:gap-3"
               aria-label="Peerly"
             >
               <img
@@ -129,7 +137,7 @@ function AppHeader() {
                 alt=""
                 className="size-11 shrink-0 object-contain"
               />
-              <span className="heading truncate text-2xl">Peerly</span>
+              <span className="heading truncate text-lg sm:text-2xl">Peerly</span>
             </NavLink>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -154,7 +162,7 @@ function AppHeader() {
             aria-label={t("home.navigation.label")}
             className="hidden lg:block"
           >
-            <ul className="flex items-center gap-1">
+            <ul className="flex flex-wrap items-center gap-1">
               {navigationItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
                 <li key={labelKey}>
                   <NavLink
@@ -171,7 +179,7 @@ function AppHeader() {
                     <span>{t(labelKey)}</span>
                     {typeof badgeCount === "number" && badgeCount > 0 && (
                       <span className="badge badge-primary badge-outline">
-                        {badgeCount}
+                        {badgeCount > 99 ? "99+" : badgeCount}
                       </span>
                     )}
                   </NavLink>
@@ -186,15 +194,12 @@ function AppHeader() {
         aria-label={t("home.navigation.label")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-base-content/10 bg-base-200/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <ul
-          className="mx-auto grid max-w-2xl px-1 py-1"
-          style={{ gridTemplateColumns: `repeat(${navigationItems.length}, minmax(0, 1fr))` }}
-        >
-          {navigationItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
+        <ul className="mx-auto grid max-w-2xl grid-cols-5 px-1 py-1">
+          {primaryItems.map(({ labelKey, icon: Icon, path, badgeCount }) => (
             <li key={labelKey} className="min-w-0">
               <NavLink
                 to={path}
-                title={t(labelKey)}
+                end={path === "/"}
                 className={({ isActive }) =>
                   `relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors ${
                     isActive
@@ -207,16 +212,53 @@ function AppHeader() {
                   <Icon aria-hidden="true" className="size-5 shrink-0" />
                   {typeof badgeCount === "number" && badgeCount > 0 && (
                     <span className="badge badge-primary badge-xs absolute -top-1.5 -right-2.5">
-                      {badgeCount}
+                      {badgeCount > 99 ? "99+" : badgeCount}
                     </span>
                   )}
                 </span>
-                <span className="w-full truncate text-center text-[0.625rem] leading-none">
+                <span className="w-full text-center text-[0.625rem] leading-tight wrap-anywhere">
                   {t(labelKey)}
                 </span>
               </NavLink>
             </li>
           ))}
+          <li>
+            <details
+              ref={moreMenuRef}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary className={`flex min-h-14 cursor-pointer list-none flex-col items-center justify-center gap-1 rounded-xl px-1 text-[0.625rem] leading-tight [&::-webkit-details-marker]:hidden ${
+                moreIsActive ? "bg-primary/10 text-primary" : "text-base-content/60"
+              }`}>
+                <Ellipsis aria-hidden="true" className="size-5 shrink-0" />
+                {t("home.navigation.more")}
+              </summary>
+              <ul className="absolute inset-x-2 bottom-full mx-auto mb-2 grid max-h-[60dvh] max-w-md gap-1 overflow-y-auto rounded-xl border border-base-content/10 bg-base-200 p-2 shadow-xl">
+                {moreItems.map(({ labelKey, icon: Icon, path }) => (
+                  <li key={path}>
+                    <NavLink
+                      to={path}
+                      className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm wrap-anywhere ${
+                        isActive ? "bg-primary/10 text-primary" : "hover:bg-base-300"
+                      }`}
+                      onClick={() => { if (moreMenuRef.current) moreMenuRef.current.open = false; }}
+                    >
+                      <Icon aria-hidden="true" className="size-5 shrink-0" />
+                      {t(labelKey)}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
         </ul>
       </nav>
     </>

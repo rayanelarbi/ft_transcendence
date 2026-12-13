@@ -54,8 +54,8 @@ function DateRangeFilter({ range, today, onChange }: Props) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("analytics.filters.period")}>
-      <div className="join">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2" role="group" aria-label={t("analytics.filters.period")}>
+      <div className="flex flex-wrap gap-1">
         {PRESETS.map((days) => {
           const from = addDays(today, -(days - 1));
           const active = range.from === from && range.to === today;
@@ -64,7 +64,7 @@ function DateRangeFilter({ range, today, onChange }: Props) {
               key={days}
               type="button"
               aria-pressed={active}
-              className={`btn btn-sm join-item ${active ? "btn-primary" : "btn-ghost border-base-content/15"}`}
+              className={`btn btn-sm ${active ? "btn-primary" : "btn-ghost border-base-content/15"}`}
               onClick={() => apply({ from, to: today })}
             >
               {t("analytics.filters.lastDays", { count: days })}
@@ -77,7 +77,7 @@ function DateRangeFilter({ range, today, onChange }: Props) {
       <input
         id="analytics-from"
         type="date"
-        className="input input-sm w-40"
+        className="input input-sm w-40 max-w-full"
         value={typed.from}
         max={range.to}
         onChange={(event) => setFrom(event.target.value)}
@@ -88,7 +88,7 @@ function DateRangeFilter({ range, today, onChange }: Props) {
       <input
         id="analytics-to"
         type="date"
-        className="input input-sm w-40"
+        className="input input-sm w-40 max-w-full"
         value={typed.to}
         min={range.from}
         max={today}

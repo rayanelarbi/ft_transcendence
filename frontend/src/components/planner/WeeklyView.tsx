@@ -197,7 +197,7 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
         onClick={() => openEditTask(task)}
         disabled={!canEdit}
       >
-        <span className={`block break-words text-sm font-semibold ${task.status ? 'text-base-content/40 line-through' : ''}`}>
+        <span className={`block wrap-anywhere text-sm font-semibold ${task.status ? 'text-base-content/40 line-through' : ''}`}>
           {task.title}
         </span>
         {task.desc?.trim() && (
@@ -213,12 +213,12 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-2">
       <div className="flex flex-col items-center gap-2">
-        <div className="flex items-center justify-center gap-2">
+        <div className="grid w-full max-w-fit grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:justify-center">
           <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => setMonday(addDays(monday, -7))}
             aria-label={t('plannerPage.weekly.previous')} title={t('plannerPage.weekly.previous')}>
             <ChevronLeft size={18} />
           </button>
-          <span className="min-w-48 text-center font-semibold">
+          <span className="min-w-0 text-center text-sm font-semibold wrap-anywhere sm:text-base">
             {formatDay(days[0], i18n.language, { day: 'numeric', month: 'short' })}
             {' – '}
             {formatDay(days[6], i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -227,7 +227,7 @@ function WeeklyView({ tasks, onToggle, onDelete, onDated, onConflict, onCreateTa
             aria-label={t('plannerPage.weekly.next')} title={t('plannerPage.weekly.next')}>
             <ChevronRight size={18} />
           </button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setMonday(startOfWeek(currentDay))}
+          <button type="button" className="btn btn-outline btn-sm col-span-3 justify-self-center" onClick={() => setMonday(startOfWeek(currentDay))}
             disabled={monday === startOfWeek(currentDay)}>
             {t('plannerPage.weekly.thisWeek')}
           </button>

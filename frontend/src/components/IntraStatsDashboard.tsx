@@ -86,7 +86,7 @@ function IntraStatsDashboard({
           </p>
         </div>
         {stats.level !== null && (
-          <span className="badge badge-primary gap-1 whitespace-nowrap px-4 py-3">
+          <span className="badge badge-primary h-auto max-w-full gap-1 px-4 py-1 wrap-anywhere">
             <GraduationCap aria-hidden="true" className="size-3.5" />
             {t("home.analytics.level", { level: stats.level.toFixed(2) })}
           </span>
@@ -146,7 +146,7 @@ function IntraStatsDashboard({
                       className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{project.name}</p>
+                        <p className="text-sm font-semibold wrap-anywhere">{project.name}</p>
                         <p className="text-xs text-base-content/50">
                           {t(`home.analytics.status.${status}`)}
                         </p>

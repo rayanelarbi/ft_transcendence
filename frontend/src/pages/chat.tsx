@@ -201,8 +201,8 @@ function Chat() {
         aria-label={t('chatPage.conversations')}
       >
         <div className="flex items-center justify-between gap-2 border-b border-base-content/10 px-4 py-3">
-          <h2 className="text-xl">{t('chatPage.conversations')}</h2>
-          <div className="flex gap-1">
+          <h2 className="min-w-0 text-xl wrap-anywhere">{t('chatPage.conversations')}</h2>
+          <div className="flex shrink-0 gap-1">
             <button
               type="button"
               className="btn btn-ghost btn-circle btn-sm"

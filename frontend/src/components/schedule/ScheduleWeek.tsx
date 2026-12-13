@@ -49,9 +49,9 @@ function ScheduleWeek({ monday, onMonday, events, canAdd, onAdd, onOpen }: Sched
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-7 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {days.map((day) => (
-          <section key={day} className="rounded-xl bg-base-200 p-2 min-h-[120px] md:min-h-[320px] flex flex-col gap-2">
+          <section key={day} className="flex min-h-[120px] min-w-0 flex-col gap-2 rounded-xl bg-base-200 p-2 xl:min-h-[320px]">
             <div className="flex items-center justify-between gap-1">
               <h3 className={`text-sm font-bold ${day === currentDay ? 'text-green-500' : ''}`}>
                 <span className="capitalize">{formatDay(day, i18n.language, { weekday: 'short' })}</span>
@@ -76,11 +76,11 @@ function ScheduleWeek({ monday, onMonday, events, canAdd, onAdd, onOpen }: Sched
               : (
                 <button key={event.id} type="button" onClick={() => onOpen(event)}
                   className="rounded-lg bg-base-100 p-2 text-left text-xs shadow hover:ring-2 hover:ring-green-500">
-                  <p className="flex items-center gap-1 font-semibold break-words">
+                  <p className="flex items-center gap-1 font-semibold">
                     {event.visibility === 'PRIVATE' && (
                       <Lock aria-label={t('schedulePage.visibility.PRIVATE')} className="size-3 shrink-0" />
                     )}
-                    {event.title}
+                    <span className="min-w-0 wrap-anywhere">{event.title}</span>
                   </p>
                   <p className="text-base-content/70">{when(event)}</p>
                 </button>

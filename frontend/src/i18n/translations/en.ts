@@ -159,6 +159,7 @@ const en = {
         analytics: 'Analytics',
         settings: 'Settings',
         logout: 'Sign out',
+        more: 'More',
         comingSoon: 'Coming soon',
         admin: 'Admin',
       },

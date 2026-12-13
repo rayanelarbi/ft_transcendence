@@ -379,7 +379,7 @@ function Profile() {
             </div>
 
             <div className="min-w-0 flex-1 pb-1">
-              <h1 className="truncate text-3xl sm:text-4xl">{displayName}</h1>
+              <h1 className="text-3xl wrap-anywhere sm:text-4xl">{displayName}</h1>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="badge badge-primary">
@@ -417,7 +417,7 @@ function Profile() {
                       id="profile-username"
                       name="username"
                       type="text"
-                      className="input input-sm input-bordered min-w-52 flex-1 bg-base-300 focus:border-primary focus:outline-primary"
+                      className="input input-sm input-bordered w-full min-w-0 sm:w-auto sm:flex-1 bg-base-300 focus:border-primary focus:outline-primary"
                       value={usernameDraft}
                       minLength={3}
                       maxLength={30}
@@ -631,7 +631,7 @@ function ProfileSection({
               </div>
               <div className="min-w-0">
                 <dt className="text-sm text-base-content/55">{label}</dt>
-                <dd className="mt-0.5 truncate text-base font-semibold sm:text-lg">
+                <dd className="mt-0.5 text-base font-semibold wrap-anywhere sm:text-lg">
                   {value}
                 </dd>
               </div>

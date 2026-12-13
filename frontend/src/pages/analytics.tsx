@@ -279,7 +279,7 @@ function Analytics() {
             </ChartCard>
           )}
 
-          <div className={`grid gap-4 ${app ? "lg:grid-cols-[1.5fr_1fr]" : ""}`}>
+          <div className={`grid gap-4 ${app ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : ""}`}>
             <ChartCard title={t("analytics.charts.time")}>
               <TimeBarChart days={report.days} />
             </ChartCard>
@@ -299,7 +299,7 @@ function Analytics() {
           </div>
 
           {intra && (
-            <div className={`grid gap-4 ${intraStats ? "lg:grid-cols-[1.5fr_1fr]" : ""}`}>
+            <div className={`grid gap-4 ${intraStats ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : ""}`}>
               <ChartCard title={t("analytics.charts.correctionPoints")}>
                 {report.correctionPoints.length > 0 ? (
                   <CorrectionPointsChart points={report.correctionPoints} />
@@ -357,7 +357,7 @@ function Analytics() {
                     © 2026 Peerly - {t("planner.allRightsReserved")}
                 </p>
     
-                <div className="flex gap-5 text-sm">
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
     
                     <button
                         type="button"
