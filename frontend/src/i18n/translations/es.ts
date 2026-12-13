@@ -827,6 +827,21 @@ const es = {
       },
     },
     planner:{
+      taskDetails: {
+        heading: 'Detalles de la tarea',
+        readOnly: 'Acceso de solo lectura. No puedes editar esta tarea.',
+        closeAndSave: 'Cerrar y guardar',
+        title: 'Título',
+        status: 'Estado',
+        description: 'Descripción',
+        descriptionPlaceholder: 'Escribe la descripción de tu tarea…',
+        owner: 'Responsable',
+        unassigned: 'Sin asignar',
+        reassign: 'Reasignar tarea',
+        information: 'Información',
+        createdOn: 'Creada el',
+        unknownDate: 'Desconocida',
+      },
       bulk: {
         select: 'Seleccionar',
         done: 'Listo',
