@@ -975,6 +975,8 @@ const es = {
       next: 'Siguiente',
       page: 'Página {{page}} de {{pages}}',
       actionError: 'La acción ha fallado. Inténtalo de nuevo.',
+      noLongerAdmin: 'Tu cuenta ya no es administradora. Pide ayuda a otro admin si es un error.',
+      backHome: 'Volver al inicio',
       revoked: 'Se ha cerrado la sesión de {{username}} en todas partes.',
       roleChanged: '{{username}} ahora es {{role}}.',
       deleted: 'La cuenta de {{username}} ha sido eliminada.',

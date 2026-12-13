@@ -974,6 +974,8 @@ const en = {
       next: 'Next',
       page: 'Page {{page}} of {{pages}}',
       actionError: 'The action failed. Please try again.',
+      noLongerAdmin: 'Your account is no longer an administrator. Ask another admin if this is a mistake.',
+      backHome: 'Back to home',
       revoked: '{{username}} was signed out everywhere.',
       roleChanged: '{{username}} is now {{role}}.',
       deleted: 'The account of {{username}} was deleted.',

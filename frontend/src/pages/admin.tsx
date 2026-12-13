@@ -1,6 +1,7 @@
 import { Container, ExternalLink, Search, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import AdminUserDirectory from "../components/AdminUserDirectory";
 import {
   ADMIN_PAGE_SIZE,
@@ -40,6 +41,8 @@ function changedFields(user: AdminUser, form: EditForm): AdminUserChanges {
   return changes;
 }
 
+const isForbidden = (error: unknown) => error instanceof ApiError && error.status === 403;
+
 function Admin() {
   const { t } = useTranslation();
   const editTitleId = useId();
@@ -50,6 +53,8 @@ function Admin() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [total, setTotal] = useState(0);
   const [loadError, setLoadError] = useState(false);
+  // 403 from an /admin route: this account lost the ADMIN role while the page was open
+  const [noLongerAdmin, setNoLongerAdmin] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   // The list is loading until the answer to the current request has arrived
   const requestKey = `${query}\n${page}\n${reloadKey}`;
@@ -94,6 +99,7 @@ function Admin() {
       })
       .catch((error) => {
         if (isAbortError(error)) return;
+        if (isForbidden(error)) setNoLongerAdmin(true);
         setLoadError(true);
         setLoadedKey(requestKey);
       });
@@ -108,8 +114,9 @@ function Admin() {
         await action();
         setFeedback({ kind: "success", message: successMessage });
         return true;
-      } catch {
-        setFeedback({ kind: "error", message: t("adminPage.actionError") });
+      } catch (error) {
+        if (isForbidden(error)) setNoLongerAdmin(true);
+        else setFeedback({ kind: "error", message: t("adminPage.actionError") });
         return false;
       } finally {
         setBusyUserId(null);
@@ -162,6 +169,11 @@ function Admin() {
       setFeedback({ kind: "success", message: t("adminPage.edited", { username: updated.username }) });
       editDialog.current?.close();
     } catch (error) {
+      if (isForbidden(error)) {
+        editDialog.current?.close();
+        setNoLongerAdmin(true);
+        return;
+      }
       // The dialog stays open so the admin can fix the field
       setEditError(t(error instanceof ApiError && error.status === 409 ? "adminPage.editTaken" : "adminPage.actionError"));
     } finally {
@@ -189,6 +201,17 @@ function Admin() {
       else setReloadKey((key) => key + 1);
     }
   };
+
+  if (noLongerAdmin) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div role="alert" className="alert alert-warning flex flex-wrap justify-between gap-3">
+          <span>{t("adminPage.noLongerAdmin")}</span>
+          <Link to="/" replace className="btn btn-sm">{t("adminPage.backHome")}</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">

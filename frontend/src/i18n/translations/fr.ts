@@ -975,6 +975,8 @@ const fr = {
       next: 'Suivant',
       page: 'Page {{page}} sur {{pages}}',
       actionError: "L'action a échoué. Réessaie.",
+      noLongerAdmin: "Ton compte n'est plus administrateur. Demande à un autre admin si c'est une erreur.",
+      backHome: "Retour à l'accueil",
       revoked: '{{username}} a été déconnecté partout.',
       roleChanged: '{{username}} est maintenant {{role}}.',
       deleted: 'Le compte de {{username}} a été supprimé.',
