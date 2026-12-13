@@ -59,7 +59,6 @@ function GroupDetailsDialog({
   const canManageGroup = isOwner || isAdmin
     const freeSlots = GROUP_MAX_INVITES + 1 - conversation.members.length
 
-  // const run = async (action: 'rename' | 'add' | 'leave' | 'block', task: () => Promise<void>) => {
   const run = async (action: 'delete' | 'rename' | 'add' | 'leave' | 'block' | 'role'| 'remove' ,task: () => Promise<void>,) => {
     setBusy(action)
     setError(null)
@@ -100,20 +99,6 @@ function GroupDetailsDialog({
       setToAdd([])
     })
   }
-
-//   const changeRole = (member: ChatUser & { role: 'OWNER' | 'ADMIN' | 'MEMBER' }) => {
-//   const newRole = member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'
-
-//   void run('role', async () => {
-//     const updated = await updateMemberRole(
-//       conversation.id,
-//       member.id,
-//       newRole,
-//     )
-
-//     onUpdated(updated)
-//   })
-// }
 
 const changeRole = (
   member: ConversationSummary['members'][number],
@@ -351,7 +336,6 @@ const changeRole = (
 
   <div className="flex flex-wrap items-center gap-2">
 
-    {/* Quitter le groupe */}
     {confirmLeave ? (
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm">
@@ -390,7 +374,7 @@ const changeRole = (
       </button>
     )}
 
-    {/* Supprimer le groupe : propriétaire uniquement */}
+    {/* Delete the group: owner only */}
     {isOwner && (
       confirmDelete ? (
         <div className="flex flex-wrap items-center gap-2">

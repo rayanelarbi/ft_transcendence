@@ -1,21 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { legalContent } from '../pages/legalContent.ts'
 
-// function PrivacyPolicy() {
-//     const { i18n } = useTranslation();
-
-//     const language = i18n.resolvedLanguage || i18n.language;
-
-//     if (language.toLowerCase().startsWith("fr")) {
-//         return <TermsOfUseFR />;
-//     }
-//     if (language.startsWith("es")) {
-//         return <TermsOfUseES />;
-//     }
-
-//     return <TermsOfUseENG />;
-// }
-
 function TermsOfUse() {
     const { i18n } = useTranslation()
 

@@ -2,10 +2,10 @@ import { useState } from "react"
 import { useRef, useEffect } from "react";
 import Conf from '../config'
 import { authenticatedFetch } from "../utils/authenticatedFetch";
-import { saveTaskMoves } from "../services/plannerMoves"; // collab:
-import { usePlannerRoom } from "../hooks/usePlannerRoom"; // collab:
-import ListViewers from "../components/planner/ListViewers"; // collab:
-import WeeklyView from "../components/planner/WeeklyView"; // collab:
+import { saveTaskMoves } from "../services/plannerMoves";
+import { usePlannerRoom } from "../hooks/usePlannerRoom";
+import ListViewers from "../components/planner/ListViewers";
+import WeeklyView from "../components/planner/WeeklyView";
 import PlannerBulkActions from "../components/planner/PlannerBulkActions";
 import { Search, ArrowDownAZ, ArrowUpZA, ListChecks, Kanban, CalendarDays, X, FilterX, EllipsisVertical, Pencil, Trash2, Plus, ChevronLeft, ChevronRight, GripVertical, Users } from "lucide-react";
 import ListPermissions from "../components/ListPermissions";
@@ -56,7 +56,7 @@ const guardPage: listResponse={
     authorizedToModify: []
 }
 
-// collab: the server names a task's description `description`; the page reads `desc`
+// The server names a task's description `description`; the page reads `desc`
 type ServerTask = Task & { description?: string | null };
 type ServerList = Omit<listResponse, "fullTasks"> & { fullTasks?: ServerTask[] };
 
@@ -99,7 +99,7 @@ async function fetchPlannerSession(): Promise<{userId: number, lists: listRespon
             authorizedToModify: Array.isArray(list.authorizedToModify)
                 ? list.authorizedToModify
                 : [],
-            // collab: the server names the description `description`, the page reads `desc`
+            // The server names the description `description`, the page reads `desc`
             fullTasks: Array.isArray(list.fullTasks)
                 ? list.fullTasks.map((task: ServerTask) => ({...task, desc: task.desc ?? task.description ?? ""}))
                 : [],
@@ -140,7 +140,7 @@ function Planner() {
         activeListRef.current = activeList;
     }, [activeList]);
 
-    // collab: bumped to fetch the lists again when another user changes the open one
+    // Bumped to fetch the lists again when another user changes the open one
     const [reloadKey, setReloadKey] = useState(0);
     const { viewers } = usePlannerRoom(activeList.id !== -1 ? activeList.id : null, {
         onChanged: () => setReloadKey(key => key + 1),
@@ -231,7 +231,7 @@ function Planner() {
     }
 
 async function closeTaskDetails() {
-    // collab: read-only users have nothing to save; the server would refuse it
+    // Read-only users have nothing to save; the server would refuse it
     if (!selectedTask || !canEdit) {
         setSelectedTask(null);
         setShowTaskDetails(false);
@@ -268,7 +268,6 @@ async function closeTaskDetails() {
             desc: answer.description ?? answer.desc ?? ""
         };
 
-        // Update active list
         setActiveList(prev => ({
             ...prev,
             fullTasks: prev.fullTasks.map(task =>
@@ -278,7 +277,6 @@ async function closeTaskDetails() {
             )
         }));
 
-        // Updates all list
         setList(prev => prev.map(list =>
             list.id === activeList.id
                 ? {
@@ -416,117 +414,6 @@ async function closeTaskDetails() {
         return users;
     }
 
-    // async function handlePermissionChange(
-    //     userId: number,
-    //     permission: "allowedToRead" | "allowedToModify",
-    //     checked: boolean
-    // ) {
-    //     // Save old state for rollBack
-    //     const previousList = activeList;
-    //     const previousReadUsers = readUsers;
-    //     const previousModifyUsers = modifyUsers;
-
-    //     // Get current permission
-    //     const currentIds = previousList[permission] ?? [];
-
-    //     // Add or Remove user
-    //     const updatedIds = checked
-    //         ? [...new Set([...currentIds, userId])]
-    //         : currentIds.filter(id => id !== userId);
-
-    //     // Build new list
-    //     const updatedList: listResponse = {
-    //         ...previousList,
-    //         [permission]: updatedIds
-    //     };
-
-    //     // Update allowed user
-    //     const updatedReadUsers =
-    //         permission === "allowedToRead"
-    //             ? checked
-    //                 ? [...previousReadUsers, ...previousModifyUsers.filter(u =>
-    //                     u.id === userId && !previousReadUsers.some(r => r.id === userId)
-    //                 )].filter((u, i, arr) =>
-    //                     arr.findIndex(x => x.id === u.id) === i
-    //                 )
-    //                 : previousReadUsers.filter(u => u.id !== userId)
-    //             : previousReadUsers;
-
-    //     const updatedModifyUsers =
-    //         permission === "allowedToModify"
-    //             ? checked
-    //                 ? [...previousModifyUsers, ...previousReadUsers.filter(u =>
-    //                     u.id === userId && !previousModifyUsers.some(m => m.id === userId)
-    //                 )].filter((u, i, arr) =>
-    //                     arr.findIndex(x => x.id === u.id) === i
-    //                 )
-    //                 : previousModifyUsers.filter(u => u.id !== userId)
-    //             : previousModifyUsers;
-
-    //     //Update front
-    //     setActiveList(updatedList);
-
-    //     setList(prev =>
-    //         prev.map(list =>
-    //             list.id === updatedList.id ? updatedList : list
-    //         )
-    //     );
-
-    //     setReadUsers(updatedReadUsers);
-    //     setModifyUsers(updatedModifyUsers);
-
-    //     //Update back
-    //     try {
-    //         const response = await authenticatedFetch(
-    //             `${Conf.BACKEND_URL}/planner/updatePermissions`,
-    //             {
-    //                 method: "POST",
-    //                 credentials: "include",
-    //                 headers: {
-    //                     "Content-Type": "application/json"
-    //                 },
-    //                 body: JSON.stringify({
-    //                     listId: activeList.id,
-    //                     userId: userId,
-    //                     permission: permission,
-    //                     checked: checked
-    //                 })
-    //             }
-    //         );
-
-    //         if (response.status === 403) {
-    //             alert(response.statusText);
-    //             return;
-    //         }
-    //         if (response.status === 404) {
-    //             alert("List not found");
-    //             return;
-    //         }
-    //         if (response.status === 400) {
-    //             alert("Invalide Permissions.");
-    //             return;
-    //         }
-
-    //         if (!response.ok) {
-    //             throw new Error("Could not update permissions");
-    //         }
-    //     } catch {
-    //         alert("Something went wrong: Couldn't update permission.");
-            
-    //         // Rollback frontend
-    //         setActiveList(previousList);
-    //         setList(prev =>
-    //             prev.map(list =>
-    //                 list.id === previousList.id ? previousList : list
-    //             )
-    //         );
-
-    //         setReadUsers(previousReadUsers);
-    //         setModifyUsers(previousModifyUsers);
-    //     }
-    // }
-
-
     async function handlePermissionChange(
         userId: number,
         permission: "allowedToRead" | "allowedToModify",
@@ -611,7 +498,7 @@ async function closeTaskDetails() {
         } catch {
             alert(t("planner.errors.updatePermission"));
             
-            // Rollback frontend
+            // Undo the optimistic change
             setActiveList(previousList);
 
             setList(prev =>
@@ -632,7 +519,7 @@ async function closeTaskDetails() {
             username: activeList.owner
         };
 
-        // collab: anyone who can open the list can own a task, as the server allows
+        // Anyone who can open the list can own a task, as the server allows
         const modifyIds = [
             ...(Array.isArray(activeList.allowedToRead) ? activeList.allowedToRead : []),
             ...(Array.isArray(activeList.allowedToModify) ? activeList.allowedToModify : []),
@@ -855,7 +742,6 @@ async function closeTaskDetails() {
             titleRef.current?.focus();
         }, [showNewList]);
     
-    // collab: the list as the server has it, after another user's move won
     // Changes the tasks of the open list in both copies (the open list and the
     // sidebar's). Functional: several changes in a row each see the previous one.
     function updateOpenTasks(change: (tasks: Task[]) => Task[]) {
@@ -864,6 +750,7 @@ async function closeTaskDetails() {
         setList(prev => prev.map(list => list.id === listId ? { ...list, fullTasks: change(list.fullTasks) } : list));
     }
 
+    // The list as the server has it, after another user's move won
     function showServerTasks(tasks: Task[]) {
         setActiveList(prev => ({...prev, fullTasks: tasks}));
         setList(prev => prev.map(list => list.id === activeList.id ? {...list, fullTasks: tasks} : list));
@@ -879,18 +766,7 @@ async function closeTaskDetails() {
         return session.lists;
     }
 
-    // useEffect(() => {
-    //     // collab: also refetched when another user changes the open list; the open list shows the fresh copy
-    //     void fetchPlannerSession().then(session => {
-    //         if (!session)
-    //             return;
-    //         setCurrentUserId(session.userId);
-    //         setList(session.lists);
-    //         setActiveList(prev => session.lists.find(list => list.id === prev.id) ?? prev)
-    //     });
-    // }, [reloadKey]); // collab:
-
-//Update for closing activeList upon cancellation of right.
+    // Reloads the lists when another user changes the open one, and closes it if access was revoked
     useEffect(() => {
         void fetchPlannerSession().then(session => {
             if (!session)
@@ -951,7 +827,7 @@ async function closeTaskDetails() {
         setActiveList(prev => ({...prev,fullTasks: updatedTasks}));
         setList(prev => prev.map(list => list.id === activeList.id ? { ...list, fullTasks: updatedTasks } : list));
 
-        // collab: refused when someone else moved first; show their order instead
+        // Refused when someone else moved first; show their order instead
         const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
         if (saved.status === "conflict")
             showServerTasks(saved.tasks);
@@ -968,14 +844,13 @@ async function closeTaskDetails() {
 
         const tasks = [...activeList.fullTasks];
 
-        // Mooved tasks
         const draggedTask = tasks.find(
             task => task.id === draggedTaskId
         );
 
         if (!draggedTask) return;
 
-        // Task dest upon selected tasks
+        // The other tasks of the target column, in order
         const destinationTasks = tasks
             .filter(task =>
                 task.column === targetColumn &&
@@ -983,7 +858,6 @@ async function closeTaskDetails() {
             )
             .sort((a, b) => a.position - b.position);
 
-        // Insert position
         const targetIndex = targetTaskId !== undefined
             ? destinationTasks.findIndex(t => t.id === targetTaskId)
             : destinationTasks.length;
@@ -992,7 +866,6 @@ async function closeTaskDetails() {
             ? destinationTasks.length
             : targetIndex;
 
-        // Update column position
         destinationTasks.splice(insertIndex, 0, draggedTask);
 
         const updatedTasks = tasks.map(task => {
@@ -1018,7 +891,7 @@ async function closeTaskDetails() {
             return task;
         });
 
-        // Frontend
+        // Show the move at once, then save it
         setActiveList(prev => ({
             ...prev,
             fullTasks: updatedTasks
@@ -1034,8 +907,7 @@ async function closeTaskDetails() {
         setHoveredColumn(null);
         setHoveredTaskId(null);
 
-        // Backend
-        // collab: refused when someone else moved first; show their order instead
+        // Refused when someone else moved first; show their order instead
         const saved = await saveTaskMoves(updatedTasks, activeList.fullTasks);
         if (saved.status === "conflict")
             showServerTasks(saved.tasks);

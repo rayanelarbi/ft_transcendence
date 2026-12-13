@@ -95,19 +95,6 @@ function FriendRequestCard(props: FriendRequestCardProps) {
             </button>
           </>
         ) : (
-          // <button
-          //   type="button"
-          //   className="btn btn-outline btn-sm w-full"
-          //   disabled={isProcessing}
-          //   onClick={() => props.onCancel(request)}
-          // >
-          //   {isProcessing ? (
-          //     <span className="loading loading-spinner loading-xs" aria-hidden="true" />
-          //   ) : (
-          //     <Undo2 aria-hidden="true" className="size-4" />
-          //   )}
-          //   {t('friendsPage.requests.cancel')}
-          // </button>
           <button
             type="button"
             className="btn btn-outline btn-sm min-w-0 flex-1"

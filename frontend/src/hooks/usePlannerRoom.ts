@@ -44,17 +44,6 @@ export function usePlannerRoom(listId: number | null, handlers: PlannerRoomHandl
       }, REFETCH_DELAY_MS)
     }
 
-    // const unsubscribe = socket.subscribe((event) => {
-    //   if (event.type === 'reconnected') {
-    //     refetchSoon()
-    //     return
-    //   }
-    //   if (!('listId' in event) || event.listId !== listIdRef.current) return
-
-    //   if (event.type === 'list:updated') refetchSoon()
-    //   else if (event.type === 'list:removed') handlersRef.current.onRemoved()
-    //   else if (event.type === 'presence') setPresence({ listId: event.listId, viewers: event.viewers })
-    // })
     const unsubscribe = socket.subscribe((event) => {
       if (event.type === 'reconnected') {
         refetchSoon()

@@ -1,13 +1,8 @@
-// import { useTranslation } from 'react-i18next'
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { PlannerToExport } from "./plannerSerializer";
 
 type RGB = [number, number, number];
-
-// ------------------------------------
-// PEERLY SOFT PALETTE
-// ------------------------------------
 
 const COLORS = {
     primary: [143, 166, 157] as RGB,
@@ -20,10 +15,6 @@ const COLORS = {
     white: [255, 255, 255] as RGB,
     completed: [228, 237, 228] as RGB,
 };
-
-// ------------------------------------
-// HELPERS
-// ------------------------------------
 
 function safeFilename(title: string): string {
     return title
@@ -54,10 +45,6 @@ function formatDate(value: string): string {
             t("plannerPDF.weekly.sunday")
         ];
     }
-
-// ------------------------------------
-// HEADER
-// ------------------------------------
 
 function addHeader(
     doc: jsPDF,
@@ -94,10 +81,6 @@ function addHeader(
     doc.line(14, 30, width - 14, 30);
 }
 
-// ------------------------------------
-// FOOTER
-// ------------------------------------
-
 function addFooter(doc: jsPDF, t: (key: string) => string) {
     const pageCount = doc.getNumberOfPages();
 
@@ -128,144 +111,6 @@ function addFooter(doc: jsPDF, t: (key: string) => string) {
         );
     }
 }
-
-// ====================================
-// 1. TODO LIST - PORTRAIT
-// ====================================
-
-// function generateTodoPDF(
-//     list: PlannerToExport,
-//     doc: jsPDF
-// ) {
-//     addHeader(doc, list.title, "To-Do List");
-
-//     const tasks = [...list.fullTasks].sort(
-//         (a, b) => a.position - b.position
-//     );
-
-//     const rows = tasks.map(task => ({
-//         task,
-//         title: task.title,
-//         date: formatDate(task.createdAt),
-//         description: task.desc || "",
-//         status: task.status ? "[X]" : "[ ]",
-//         notes:
-//             "\n\n____________________________\n\n____________________________"
-//     }));
-
-//     autoTable(doc, {
-//         startY: 37,
-
-//         margin: {
-//             top: 37,
-//             left: 14,
-//             right: 14,
-//             bottom: 18
-//         },
-
-//         head: [[
-//             "",
-//             "TASK",
-//             "DATE",
-//             "NOTES"
-//         ]],
-
-//         body: rows.map(row => [
-//             row.status,
-//             `${row.title}${row.description ? `\n${row.description}` : ""}`,
-//             row.date,
-//             row.notes
-//         ]),
-
-//         theme: "grid",
-
-//         styles: {
-//             font: "helvetica",
-//             fontSize: 9,
-//             cellPadding: 4,
-//             textColor: COLORS.text,
-//             lineColor: COLORS.border,
-//             lineWidth: 0.2,
-//             valign: "middle",
-//             overflow: "linebreak"
-//         },
-
-//         headStyles: {
-//             fillColor: COLORS.primary,
-//             textColor: COLORS.white,
-//             fontStyle: "bold",
-//             halign: "center",
-//             fontSize: 9
-//         },
-
-//         columnStyles: {
-//             0: {
-//                 cellWidth: 13,
-//                 halign: "center",
-//                 fontStyle: "bold"
-//             },
-//             1: {
-//                 cellWidth: 75
-//             },
-//             2: {
-//                 cellWidth: 22,
-//                 halign: "center",
-//                 fontSize: 8
-//             },
-//             3: {
-//                 cellWidth: "auto",
-//                 fontSize: 8,
-//                 textColor: COLORS.muted
-//             }
-//         },
-
-//         didParseCell(data) {
-//             if (data.section !== "body") return;
-
-//             const row = rows[data.row.index];
-
-//             if (!row) return;
-
-//             if (data.column.index === 0) {
-//                 data.cell.styles.fillColor =
-//                     row.task.status
-//                         ? COLORS.completed
-//                         : COLORS.background;
-
-//                 data.cell.styles.textColor =
-//                     COLORS.primaryDark;
-//             }
-
-//             if (
-//                 data.column.index === 1 &&
-//                 row.task.status
-//             ) {
-//                 data.cell.styles.textColor = COLORS.muted;
-//                 data.cell.styles.fontStyle = "normal";
-//             }
-
-//             if (data.column.index === 3) {
-//                 data.cell.styles.fillColor = COLORS.background;
-//             }
-//         },
-
-//         rowPageBreak: "avoid",
-//         showHead: "everyPage"
-//     });
-
-//     // Empty list
-//     if (tasks.length === 0) {
-//         doc.setFont("helvetica", "normal");
-//         doc.setFontSize(11);
-//         doc.setTextColor(...COLORS.muted);
-
-//         doc.text(
-//             "No tasks yet. Use this space to write your tasks.",
-//             15,
-//             48
-//         );
-//     }
-// }
 
     function generateTodoPDF(
             list: PlannerToExport,
@@ -404,165 +249,6 @@ function addFooter(doc: jsPDF, t: (key: string) => string) {
                 );
             }
     }
-
-// ====================================
-// 2. KANBAN - LANDSCAPE
-// ====================================
-
-// function generateKanbanPDF(
-//     list: PlannerToExport,
-//     doc: jsPDF
-// ) {
-//     const pageWidth = doc.internal.pageSize.getWidth();
-//     const pageHeight = doc.internal.pageSize.getHeight();
-
-//     const columns = [
-//         { id: "todo", title: "TO DO" },
-//         { id: "progress", title: "IN PROGRESS" },
-//         { id: "done", title: "DONE" }
-//     ] as const;
-
-//     const margin = 12;
-//     const gap = 5;
-//     const top = 37;
-//     const cardHeight = 42;
-//     const cardGap = 5;
-
-//     const columnWidth =
-//         (pageWidth - margin * 2 - gap * 2) / 3;
-
-//     const availableHeight = pageHeight - top - 20;
-
-//     const cardsPerPage = Math.max(
-//         1,
-//         Math.floor(
-//             (availableHeight - 16) / (cardHeight + cardGap)
-//         )
-//     );
-
-//     const columnTasks = columns.map(column => ({
-//         ...column,
-//         tasks: [...list.fullTasks]
-//             .filter(task => task.column === column.id)
-//             .sort((a, b) => a.position - b.position)
-//     }));
-
-//     const maxPages = Math.max(
-//         1,
-//         ...columnTasks.map(column =>
-//             Math.ceil(column.tasks.length / cardsPerPage)
-//         )
-//     );
-
-//     for (let page = 0; page < maxPages; page++) {
-//         if (page > 0) {
-//             doc.addPage("a4", "landscape");
-//         }
-
-//         addHeader(doc, list.title, "Kanban Board");
-
-//         columnTasks.forEach((column, index) => {
-//             const x = margin + index * (columnWidth + gap);
-
-//             // Column header
-//             doc.setFillColor(...COLORS.primary);
-
-//             doc.roundedRect(
-//                 x,
-//                 top,
-//                 columnWidth,
-//                 12,
-//                 2,
-//                 2,
-//                 "F"
-//             );
-
-//             doc.setFont("helvetica", "bold");
-//             doc.setFontSize(9);
-//             doc.setTextColor(...COLORS.white);
-
-//             doc.text(
-//                 column.title,
-//                 x + columnWidth / 2,
-//                 top + 8,
-//                 { align: "center" }
-//             );
-
-//             const start = page * cardsPerPage;
-
-//             const pageTasks = column.tasks.slice(
-//                 start,
-//                 start + cardsPerPage
-//             );
-
-//             pageTasks.forEach((task, taskIndex) => {
-//                 const y = top + 17 +
-//                     taskIndex * (cardHeight + cardGap);
-
-//                 // Card background
-//                 doc.setFillColor(
-//                     ...(task.status
-//                         ? COLORS.completed
-//                         : COLORS.light)
-//                 );
-
-//                 doc.setDrawColor(...COLORS.border);
-
-//                 doc.roundedRect(
-//                     x,
-//                     y,
-//                     columnWidth,
-//                     cardHeight,
-//                     2,
-//                     2,
-//                     "FD"
-//                 );
-
-//                 // Task title
-//                 doc.setFont("helvetica", "bold");
-//                 doc.setFontSize(9);
-//                 doc.setTextColor(...COLORS.text);
-
-//                 const titleLines = doc.splitTextToSize(
-//                     task.title,
-//                     columnWidth - 10
-//                 );
-
-//                 doc.text(
-//                     titleLines.slice(0, 2),
-//                     x + 5,
-//                     y + 7
-//                 );
-
-//                 // Description
-//                 doc.setFont("helvetica", "normal");
-//                 doc.setFontSize(7);
-//                 doc.setTextColor(...COLORS.muted);
-
-//                 const descLines = doc.splitTextToSize(
-//                     task.desc || "",
-//                     columnWidth - 10
-//                 );
-
-//                 doc.text(
-//                     descLines.slice(0, 3),
-//                     x + 5,
-//                     y + 18
-//                 );
-
-//                 // Writing line
-//                 doc.setDrawColor(...COLORS.border);
-
-//                 doc.line(
-//                     x + 5,
-//                     y + cardHeight - 6,
-//                     x + columnWidth - 5,
-//                     y + cardHeight - 6
-//                 );
-//             });
-//         });
-//     }
-// }
 
 function generateKanbanPDF(
     list: PlannerToExport,
@@ -732,10 +418,6 @@ function generateKanbanPDF(
         });
     }
 }
-
-// ====================================
-// 3. WEEKLY - LANDSCAPE
-// ====================================
 
 function generateWeeklyPDF(
     list: PlannerToExport,
@@ -924,50 +606,6 @@ function generateWeeklyPDF(
         });
     }
 }
-
-// ====================================
-// MAIN PDF EXPORT
-// ====================================
-
-// export function downloadPlannerPDF(
-//     list: PlannerToExport,
-//     filename?: string
-// ) {
-//     const orientation =
-//         list.type === "To-Do"
-//             ? "portrait"
-//             : "landscape";
-
-//     const doc = new jsPDF({
-//         orientation,
-//         unit: "mm",
-//         format: "a4"
-//     });
-
-//     switch (list.type) {
-//         case "To-Do":
-//             generateTodoPDF(list, doc);
-//             break;
-
-//         case "Kanban":
-//             generateKanbanPDF(list, doc);
-//             break;
-
-//         case "Weekly":
-//             generateWeeklyPDF(list, doc);
-//             break;
-
-//         default:
-//             generateTodoPDF(list, doc);
-//             break;
-//     }
-
-//     addFooter(doc);
-
-//     doc.save(
-//         filename || `${safeFilename(list.title)}.pdf`
-//     );
-// }
 
 export function downloadPlannerPDF(
     list: PlannerToExport,

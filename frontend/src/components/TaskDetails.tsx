@@ -78,7 +78,6 @@ export default function TaskDetails({
 
             <div className="w-full min-w-0 max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-2xl wrap-anywhere sm:p-6">
 
-                {/* HEADER */}
                 <div className="flex justify-between items-center mb-6">
 
                     <div>
@@ -104,7 +103,6 @@ export default function TaskDetails({
                 </div>
 
 
-                {/* TITLE */}
                 <div className="mb-6">
 
                     <label className="font-semibold text-sm">
@@ -129,7 +127,6 @@ export default function TaskDetails({
 
                 </div>
 
-                {/* STATUS */}
             <div className="mb-6">
 
                 <label className="font-semibold text-sm">
@@ -158,7 +155,6 @@ export default function TaskDetails({
             </div>
 
 
-                {/* DESCRIPTION */}
                 <div className="mb-6">
 
                     <label className="font-semibold text-sm">
@@ -178,7 +174,6 @@ export default function TaskDetails({
                 </div>
 
 
-                {/* OWNER */}
                 <div className="mb-6">
 
                     <label className="font-semibold text-sm flex items-center gap-2">
@@ -246,7 +241,6 @@ export default function TaskDetails({
                 </div>
 
 
-                {/* CREATION INFORMATION */}
                 <div className="border-t border-gray-300/30 pt-5 mt-6">
 
                     <h3 className="font-semibold text-sm mb-4">
@@ -271,7 +265,6 @@ export default function TaskDetails({
                 </div>
 
 
-                {/* FOOTER */}
                 <div className="flex justify-end mt-8">
 
                     <button

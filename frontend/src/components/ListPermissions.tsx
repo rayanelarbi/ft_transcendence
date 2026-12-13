@@ -72,7 +72,6 @@ function ListPermissions({
     return (
         <div className="relative w-full max-w-md bg-base-100 border border-gray-300 rounded-xl shadow-xl p-5">
 
-            {/* HEADER */}
             <div className="flex items-center justify-between mb-5">
 
                 <h2 className="text-xl font-bold">
@@ -95,7 +94,6 @@ function ListPermissions({
 
             </div>
 
-            {/* LIST INFORMATION */}
             <div className="flex flex-col gap-3 mb-5">
 
                 <div>
@@ -138,7 +136,6 @@ function ListPermissions({
 
                 </div>
 
-                {/* PRIVATE LIST */}
                 {onPrivateChange && (
                     <div className="flex items-center justify-between mt-2">
 
@@ -170,12 +167,10 @@ function ListPermissions({
 
             <div className="border-t border-gray-300 my-4" />
 
-            {/* AUTHORIZED PEOPLE */}
             <h3 className="font-semibold mb-3">
                 {t("permissions.authorizedPeople")}
             </h3>
 
-            {/* COLUMN HEADERS */}
             <div className="grid grid-cols-[1fr_65px_75px] gap-2 mb-2 px-2">
 
                 <span className="text-xs text-gray-500">
@@ -192,7 +187,6 @@ function ListPermissions({
 
             </div>
 
-            {/* USERS LIST */}
             <div className="max-h-[180px] overflow-y-auto flex flex-col gap-2 pr-2">
 
                 {authorizedUsers.map(user => {
@@ -204,7 +198,6 @@ function ListPermissions({
                             className="grid grid-cols-[1fr_65px_75px] gap-2 items-center p-2 rounded-lg hover:bg-gray-500/10"
                         >
 
-                            {/* USERNAME + ID */}
                             <div className="flex flex-col min-w-0">
 
                                 <span className="text-sm font-medium truncate">
@@ -217,7 +210,6 @@ function ListPermissions({
 
                             </div>
 
-                            {/* READ */}
                             <div className="flex justify-center">
 
                                 <input
@@ -243,7 +235,6 @@ function ListPermissions({
 
                             </div>
 
-                            {/* MODIFY */}
                             <div className="flex justify-center">
 
                                 <input

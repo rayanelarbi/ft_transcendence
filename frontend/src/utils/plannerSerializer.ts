@@ -61,10 +61,6 @@ export type PlannerToExport = {
     fullTasks: PeerlyTask[];
 };
 
-// ------------------------------------
-// HELPERS
-// ------------------------------------
-
 const DAYS = [
     "Monday",
     "Tuesday",
@@ -111,10 +107,6 @@ function downloadBlob(blob: Blob, filename: string) {
 function formatTaskStatus(status: boolean): string {
     return status ? "Completed" : "Pending";
 }
-
-// ------------------------------------
-// SERIALIZE PLANNER
-// ------------------------------------
 
 export function serializePlanner(
     list: PlannerToExport,
@@ -169,10 +161,6 @@ export function serializePlanner(
     };
 }
 
-// ------------------------------------
-// JSON EXPORT
-// ------------------------------------
-
 export function downloadPlannerJSON(
     data: PeerlyPlannerFile,
     filename: string
@@ -186,11 +174,6 @@ export function downloadPlannerJSON(
 
     downloadBlob(blob, filename);
 }
-
-// ------------------------------------
-// TXT EXPORT
-// ------------------------------------
-
 
 export function downloadPlannerTXT(
     data: PeerlyPlannerFile,
@@ -274,10 +257,6 @@ export function downloadPlannerTXT(
     downloadBlob(blob, filename);
 }
 
-
-// ------------------------------------
-// CSV EXPORT
-// ------------------------------------
 
 export function downloadPlannerCSV(
     data: PeerlyPlannerFile,
@@ -602,10 +581,6 @@ export function parsePeerlyPlannerCSV(
     };
 }
 
-
-// ------------------------------------
-// JSON IMPORT / VALIDATION
-// ------------------------------------
 
 export function parsePeerlyPlannerJSON(
     json: string

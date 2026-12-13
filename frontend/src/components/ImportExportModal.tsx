@@ -88,10 +88,6 @@ function ImportExportModal({
     const [selectedFriendId, setSelectedFriendId] =
         useState<number | null>(null);
 
-    // ------------------------------------
-    // LOAD FRIENDS
-    // ------------------------------------
-
     useEffect(() => {
 
         if (action !== "send" && action !== "invite") return;
@@ -144,10 +140,6 @@ function ImportExportModal({
 
     }
 
-    // ------------------------------------
-    // TITLE
-    // ------------------------------------
-
     function getTitle() {
 
         switch (action) {
@@ -169,10 +161,6 @@ function ImportExportModal({
         }
     }
 
-    // ------------------------------------
-    // ICON
-    // ------------------------------------
-
     function getIcon(type: string) {
 
         switch (type) {
@@ -187,10 +175,6 @@ function ImportExportModal({
                 return <ListChecks size={20} />;
         }
     }
-
-    // ------------------------------------
-    // EXPORT
-    // ------------------------------------
 
     function handleExport() {
 
@@ -269,10 +253,6 @@ function ImportExportModal({
         onClose();
     }
 
-    // ------------------------------------
-    // SEND PLANNER
-    // ------------------------------------
-
     async function handleSend() {
 
         if (!selectedList || isImporting) return;
@@ -341,10 +321,6 @@ function ImportExportModal({
         }
     }
 
-    // ------------------------------------
-    // READ IMPORT FILE
-    // ------------------------------------
-
     async function handleFileImport(files: File[]) {
         if (!files.length) return;
         setIsReadingFiles(true);
@@ -386,10 +362,6 @@ function ImportExportModal({
             setIsImporting(false);
         }
     }
-
-    // ------------------------------------
-    // INVITE TO LIST
-    // ------------------------------------
 
     async function handleInvite() {
 
@@ -461,10 +433,6 @@ function ImportExportModal({
         }
     }
 
-    // ------------------------------------
-    // RENDER
-    // ------------------------------------
-
     return (
         <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
@@ -475,7 +443,6 @@ function ImportExportModal({
                 onClick={e => e.stopPropagation()}
             >
 
-                {/* HEADER */}
 
                 <div className="flex items-center justify-between">
 
@@ -504,7 +471,6 @@ function ImportExportModal({
 
                 </div>
 
-                {/* IMPORT */}
                 {action === "import" && (
                     <div className="flex flex-col gap-3">
                         <p className="text-sm opacity-70">{t("planner.bulk.importDescription")}</p>
@@ -555,13 +521,11 @@ function ImportExportModal({
                     </div>
                 )}
 
-                {/* SEND OPTIONS */}
 
                 {(action === "send" || action === "invite") && (
 
                     <div className="flex flex-col gap-4">
 
-                        {/* FRIEND SEARCH */}
 
                         <div className="flex flex-col gap-2">
 
@@ -591,7 +555,6 @@ function ImportExportModal({
 
                             </div>
 
-                            {/* FRIEND SUGGESTIONS */}
 
                             {recipientUsername.trim() && (
 
@@ -683,7 +646,6 @@ function ImportExportModal({
 
                         )}
 
-                        {/* COPY MODE */}
 
                         {action === "send" && (
 
@@ -693,7 +655,6 @@ function ImportExportModal({
                                     {t("ImportExport.send.copyMode")}
                                 </p>
 
-                                {/* DEEP COPY */}
 
                                 <label className="flex items-start gap-3 cursor-pointer">
 
@@ -719,7 +680,6 @@ function ImportExportModal({
 
                                 </label>
 
-                                {/* FRESH COPY */}
 
                                 <label className="flex items-start gap-3 cursor-pointer">
 
@@ -753,7 +713,6 @@ function ImportExportModal({
 
                 )}
 
-                {/* EXPORT AND SEND */}
 
                 {(action === "export" || action === "send" || action === "invite") && (
 
@@ -769,7 +728,6 @@ function ImportExportModal({
                             )}
                         </p>
 
-                        {/* EXPORT FORMAT */}
 
                         {action === "export" && (
 
@@ -806,7 +764,6 @@ function ImportExportModal({
 
                         )}
 
-                        {/* PLANNER LIST */}
 
                         {lists.length === 0 ? (
 
@@ -866,7 +823,6 @@ function ImportExportModal({
 
                         )}
 
-                        {/* ACTION BUTTON */}
 
                         {lists.length > 0 && (
 
@@ -924,7 +880,6 @@ function ImportExportModal({
 
                         )}
 
-                        {/* SELECTED PLANNER */}
 
                         {selectedList && (
 
