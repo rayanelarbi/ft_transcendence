@@ -1,11 +1,11 @@
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
-import AuthFormPane from '../components/authFormPane'
-import BrandPane from '../components/brandPane'
+import AuthFormPane from '../components/AuthFormPane'
+import BrandPane from '../components/BrandPane'
 import IntraAuthButton from '../components/IntraAuthButton'
-import LabelInput from '../components/labelInput'
-import { registerApi } from '../api/auth'
+import LabelInput from '../components/LabelInput'
+import { registerApi } from '../services/authApi'
 import { validateNewPassword } from '../utils/passwordRules'
 
 type ValidationMessageKey =

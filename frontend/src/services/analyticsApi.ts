@@ -1,5 +1,5 @@
 import Conf from '../config'
-import { requestWithSession } from '../api/auth'
+import { requestWithSession } from './authApi'
 import { ApiError, apiRequest } from './http'
 
 // same as backend/src/schema/analytics.ts

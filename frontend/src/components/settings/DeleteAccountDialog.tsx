@@ -2,9 +2,9 @@ import { TriangleAlert } from 'lucide-react'
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { AuthApiError, deleteAccountApi } from '../../api/auth'
+import { AuthApiError, deleteAccountApi } from '../../services/authApi'
 import ChatDialog from '../chat/ChatDialog'
-import LabelInput from '../labelInput'
+import LabelInput from '../LabelInput'
 
 type DeleteAccountDialogProps = {
   open: boolean

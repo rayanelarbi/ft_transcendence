@@ -1,10 +1,10 @@
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import AuthFormPane from '../components/authFormPane'
-import BrandPane from '../components/brandPane'
-import LabelInput from '../components/labelInput'
-import { AuthApiError, logoutApi, setPasswordApi } from '../api/auth'
+import AuthFormPane from '../components/AuthFormPane'
+import BrandPane from '../components/BrandPane'
+import LabelInput from '../components/LabelInput'
+import { AuthApiError, logoutApi, setPasswordApi } from '../services/authApi'
 import { validateNewPassword, type NewPasswordErrors } from '../utils/passwordRules'
 
 // Shown after a 42 login to an account without a password, before any other page:

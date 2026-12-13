@@ -15,7 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation, useNavigate } from 'react-router'
-import { logoutApi } from '../api/auth'
+import { logoutApi } from '../services/authApi'
 import { peerlyIcon } from '../assets'
 import { getFriendRequests } from '../services/friendApi'
 import { getCurrentUser, ROLE_CHANGED_EVENT } from '../services/userApi'

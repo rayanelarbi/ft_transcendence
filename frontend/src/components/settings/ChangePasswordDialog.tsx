@@ -2,10 +2,10 @@ import { CircleCheck } from 'lucide-react'
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { AuthApiError, changePasswordApi } from '../../api/auth'
+import { AuthApiError, changePasswordApi } from '../../services/authApi'
 import { validateNewPassword, type NewPasswordErrors } from '../../utils/passwordRules'
 import ChatDialog from '../chat/ChatDialog'
-import LabelInput from '../labelInput'
+import LabelInput from '../LabelInput'
 
 type ChangePasswordDialogProps = {
   open: boolean

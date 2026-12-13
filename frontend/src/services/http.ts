@@ -1,4 +1,4 @@
-import { requestWithSession } from '../api/auth'
+import { requestWithSession } from './authApi'
 import Conf from '../config'
 
 // Error of an API call, with the HTTP status (0 when the backend could not be reached)

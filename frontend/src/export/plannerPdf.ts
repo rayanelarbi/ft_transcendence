@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import type { PlannerToExport } from './plannerSerializer'
+import type { PlannerToExport } from '../utils/plannerSerializer'
 
 type RGB = [number, number, number]
 

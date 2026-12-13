@@ -1,10 +1,10 @@
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import AuthFormPane from '../components/authFormPane'
-import BrandPane from '../components/brandPane'
-import LabelInput from '../components/labelInput'
-import { AuthApiError, resendVerificationApi } from '../api/auth'
+import AuthFormPane from '../components/AuthFormPane'
+import BrandPane from '../components/BrandPane'
+import LabelInput from '../components/LabelInput'
+import { AuthApiError, resendVerificationApi } from '../services/authApi'
 
 type StatusMessageKey = 'status.genericError' | 'status.tooManyRequests'
 

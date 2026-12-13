@@ -30,7 +30,7 @@ import {
   type PeerlyPlannerFile,
 } from '../utils/plannerSerializer'
 
-import { downloadPlannerPDF } from '../utils/plannerPdf'
+import { downloadPlannerPDF } from '../export/plannerPdf'
 
 type ExportFormat = 'json' | 'txt' | 'csv' | 'pdf'
 type ImportEntry = { file: File } & ({ planner: PeerlyPlannerFile } | { error: string })

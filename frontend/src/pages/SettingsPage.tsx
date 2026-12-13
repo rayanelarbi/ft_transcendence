@@ -13,7 +13,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { AuthApiError, logoutApi, logoutOtherSessionsApi } from '../api/auth'
+import { AuthApiError, logoutApi, logoutOtherSessionsApi } from '../services/authApi'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import UserAvatar from '../components/UserAvatar'
 import BlockedUsersList from '../components/settings/BlockedUsersList'

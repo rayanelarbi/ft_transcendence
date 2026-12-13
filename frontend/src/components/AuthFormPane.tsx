@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import PeerLogo from './pearLogo'
+import PeerlyLogo from './PeerlyLogo'
 import LanguageSwitcher from './LanguageSwitcher'
 
 // Text behind form
@@ -22,7 +22,7 @@ function AuthFormPane({ children }: { children: ReactNode }) {
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div id="logo" className="h-7 w-7 lg:h-9 lg:w-9 2xl:h-10 2xl:w-10">
-              <PeerLogo />
+              <PeerlyLogo />
             </div>
             <span className="wordmark text-[15px] leading-none">Peerly</span>
           </div>

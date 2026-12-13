@@ -3,7 +3,7 @@ import type { SocketHandlers } from '../services/analyticsSocket'
 import { startLiveUpdates, startPolling } from './useAnalyticsLive'
 
 // The real one loads the app (i18n, localStorage); the socket is faked here anyway
-vi.mock('../api/auth', () => ({ refreshSession: vi.fn() }))
+vi.mock('../services/authApi', () => ({ refreshSession: vi.fn() }))
 
 // A page whose visibility the test controls
 function fakePage(visibilityState: DocumentVisibilityState = 'visible') {

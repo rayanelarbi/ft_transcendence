@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { refreshSession } from '../../api/auth'
+import { refreshSession } from '../../services/authApi'
 import Conf from '../../config'
 import { blockUser, listBlocks, unblockUser, type BlockedUser } from '../../services/blockApi'
 import {

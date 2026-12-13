@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { refreshSession } from '../api/auth'
+import { refreshSession } from '../services/authApi'
 import {
   analyticsSocketUrl,
   connectAnalyticsSocket,

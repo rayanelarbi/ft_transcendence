@@ -1,4 +1,4 @@
-import { requestWithSession } from '../api/auth'
+import { requestWithSession } from '../services/authApi'
 
 export async function authenticatedFetch(
   url: string,

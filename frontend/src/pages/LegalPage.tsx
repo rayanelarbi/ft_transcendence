@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import PeerLogo from '../components/pearLogo'
+import PeerlyLogo from '../components/PeerlyLogo'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import LegalDocument from '../components/LegalDocument'
 import type { LegalKind } from '../i18n/legal'
@@ -15,7 +15,7 @@ export default function Legal({ kind }: { kind: LegalKind }) {
       <header className="mx-auto flex max-w-3xl items-center justify-between pb-8 border-b border-base-300">
         <Link to="/" className="flex items-center gap-2">
           <div className="h-8 w-8">
-            <PeerLogo />
+            <PeerlyLogo />
           </div>
           <span className="wordmark text-[16px]">Peerly</span>
         </Link>

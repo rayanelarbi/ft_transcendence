@@ -13,7 +13,7 @@ const {
   loginApi,
   logoutOtherSessionsApi,
   registerApi,
-} = await import('./auth')
+} = await import('./authApi')
 
 describe('isValidRep', () => {
   const valid = { message: 'ok', user: { id: 1, email: 'a@b.c', username: 'pear' } }

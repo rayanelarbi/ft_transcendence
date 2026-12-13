@@ -1,5 +1,5 @@
 import Conf from '../config'
-import { refreshSession, requestWithSession } from '../api/auth'
+import { refreshSession, requestWithSession } from './authApi'
 
 export type CurrentUser = {
   id: number

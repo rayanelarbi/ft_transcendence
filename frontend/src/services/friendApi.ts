@@ -1,4 +1,4 @@
-import { requestWithSession } from '../api/auth'
+import { requestWithSession } from './authApi'
 import Conf from '../config'
 
 export type FriendSearchUser = {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { refreshSession } from '../api/auth'
+import { refreshSession } from '../services/authApi'
 import Conf from '../config'
 import { PlannerSocket, type PlannerViewer } from '../services/plannerSocket'
 

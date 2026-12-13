@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
-import AuthFormPane from '../components/authFormPane'
-import BrandPane from '../components/brandPane'
-import { AuthApiError, verifyEmailApi } from '../api/auth'
+import AuthFormPane from '../components/AuthFormPane'
+import BrandPane from '../components/BrandPane'
+import { AuthApiError, verifyEmailApi } from '../services/authApi'
 import { linkToken } from '../utils/linkToken'
 
 type State = 'checking' | 'confirmed' | 'invalid' | 'error'

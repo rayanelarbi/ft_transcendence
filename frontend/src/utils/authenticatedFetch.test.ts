@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Conf from '../config'
 import { authenticatedFetch } from './authenticatedFetch'
 
-// The refresh goes through api/auth, which imports the i18n config (reads localStorage)
+// The refresh goes through authApi, which imports the i18n config (reads localStorage)
 vi.mock('../i18n/config', () => ({ currentLanguage: () => 'en' }))
 
 const URL = 'https://api.test/users/me'
