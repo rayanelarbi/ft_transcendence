@@ -26,13 +26,13 @@ async function isOwnerList(app: FastifyInstance, userId: number, listId: number)
 
 export async function createList(
   app: FastifyInstance,
-  req: FastifyRequest<forms.listRoute>,
+  req: FastifyRequest<forms.ListRoute>,
   rep: FastifyReply,
 ) {
   try {
     const decoded = req.user
 
-    const newList: forms.tasksList = {
+    const newList: forms.TasksList = {
       title: req.body.title.trim(),
       type: req.body.typeOfList,
       ownerId: decoded.id,
@@ -75,8 +75,8 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
 
 export async function createTask(
   app: FastifyInstance,
-  req: FastifyRequest<forms.taskRoute>,
-  rep: FastifyReply<forms.taskRoute>,
+  req: FastifyRequest<forms.TaskRoute>,
+  rep: FastifyReply<forms.TaskRoute>,
 ) {
   try {
     // One transaction creates the task, adds it to the list and dates both
@@ -125,7 +125,7 @@ export async function createTask(
   }
 }
 
-export async function completTask(
+export async function completeTask(
   app: FastifyInstance,
   req: FastifyRequest<forms.CompleteTaskRoute>,
   rep: FastifyReply,
@@ -355,7 +355,7 @@ export async function inviteToList(
     if (!Service.canModifyList(list, req.user.id))
       return rep.code(403).send({ message: 'You are not allowed to modify this list' })
 
-    const user = await Service.searcheUserByUsername(app, username)
+    const user = await Service.findUserByUsername(app, username)
 
     if (!user) return rep.code(404).send('Error invite: User not fount.')
     // An invited user can read and modify the list
@@ -435,7 +435,7 @@ export async function updatePermissions(
 
 export async function importPlanner(
   app: FastifyInstance,
-  req: FastifyRequest<forms.importPlannerRoute>,
+  req: FastifyRequest<forms.ImportPlannerRoute>,
   rep: FastifyReply,
 ) {
   try {
@@ -463,7 +463,7 @@ export async function importPlanner(
 
 export async function sendPlanner(
   app: FastifyInstance,
-  req: FastifyRequest<forms.sendPlannerRoute>,
+  req: FastifyRequest<forms.SendPlannerRoute>,
   rep: FastifyReply,
 ) {
   try {
@@ -476,7 +476,7 @@ export async function sendPlanner(
     if (sender.username !== planner.metadata.author)
       return rep.code(403).send({ message: 'User is not planner author.' })
 
-    const receiver = await Service.searcheUserByUsername(app, username)
+    const receiver = await Service.findUserByUsername(app, username)
     if (!receiver) return rep.code(200).send({ status: 'recipient_not_found' })
 
     const newPlanner = await Service.sendPlannerData(app, planner, receiver.id, receiver.username)

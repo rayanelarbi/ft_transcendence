@@ -164,7 +164,7 @@ export const register = async (
 ) => {
   try {
     const { username, email, password } = req.body
-    const exist = await authService.searcheUserInDb(app, email, username)
+    const exist = await authService.findUserByEmailOrUsername(app, email, username)
     if (exist) return rep.code(200).send({ status: 'user_exists' })
 
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
@@ -211,10 +211,10 @@ export const login = async (
   }
 }
 
-export const forgot_password = async (
+export const forgotPassword = async (
   app: FastifyInstance,
-  req: FastifyRequest<forms.forgotPasswordRoute>,
-  rep: FastifyReply<forms.forgotPasswordRoute>,
+  req: FastifyRequest<forms.ForgotPasswordRoute>,
+  rep: FastifyReply<forms.ForgotPasswordRoute>,
 ) => {
   try {
     const { email, language } = req.body
@@ -236,7 +236,7 @@ export const forgot_password = async (
   }
 }
 
-export const reset_password = async (
+export const resetPassword = async (
   app: FastifyInstance,
   req: FastifyRequest<forms.ResetPasswordRoute>,
   rep: FastifyReply<forms.ResetPasswordRoute>,

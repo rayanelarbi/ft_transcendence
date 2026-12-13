@@ -1,7 +1,7 @@
 import type { RouteGenericInterface, FastifySchema } from 'fastify'
 import { Temporal } from 'temporal-polyfill'
 
-export interface tasksList {
+export interface TasksList {
   title: string
   type: string
   ownerId: number
@@ -10,22 +10,8 @@ export interface tasksList {
   private: boolean
 }
 
-export interface task {
-  title: string
-  ownerId: number
-  status: boolean
-  plannerId: number
-  createdAt: Temporal.Instant
-  modifiedAt: Temporal.Instant
-  description: string
-  private: boolean
-  position: number
-  column: string
-  dueDate: Temporal.Instant | null
-}
-
 // What the task details dialog sends; the client names the description desc
-export interface taskDetails {
+export interface TaskDetails {
   title?: string
   desc?: string | null
   description?: string | null
@@ -35,14 +21,14 @@ export interface taskDetails {
 
 // One moved task as the client sends it; `from` is where the client saw the
 // task before moving it (409 when it moved since)
-export interface taskMove {
+export interface TaskMove {
   id: number
   position: number | null
   column: string | null
   from?: { position: number | null; column: string | null }
 }
 
-export interface listResponse {
+export interface ListResponse {
   id: number
   title: string
   ownerId: number
@@ -52,7 +38,7 @@ export interface listResponse {
   createdAt: Temporal.Instant
 }
 
-export interface taskBody {
+export interface TaskBody {
   title: string
   desc: string
   plannerId: number
@@ -63,7 +49,7 @@ export interface taskBody {
   dueDate?: string | null
 }
 
-export interface taskResponse {
+export interface TaskResponse {
   id: number
   title: string
   ownerId: number | null
@@ -76,19 +62,19 @@ export interface taskResponse {
   dueDate: Temporal.Instant | null
 }
 
-export interface listRoute extends RouteGenericInterface {
+export interface ListRoute extends RouteGenericInterface {
   Body: { title: string; typeOfList: string }
   Reply: {
-    201: listResponse
-    401: listResponse
-    500: listResponse
+    201: ListResponse
+    401: ListResponse
+    500: ListResponse
   }
 }
 
-export interface taskRoute extends RouteGenericInterface {
-  Body: taskBody
+export interface TaskRoute extends RouteGenericInterface {
+  Body: TaskBody
   Reply: {
-    201: taskResponse
+    201: TaskResponse
     400: { message: string } // invalid due date
     401: { message: string }
     403: { message: string }
@@ -156,13 +142,13 @@ export interface UpdateTaskDetailsRoute extends RouteGenericInterface {
   Body: {
     id: number
     desc?: string | null
-    task: taskDetails
+    task: TaskDetails
   }
 }
 
 export interface UpdateTasksPositionsRoute extends RouteGenericInterface {
   Body: {
-    tasks: taskMove[]
+    tasks: TaskMove[]
   }
 }
 
@@ -444,13 +430,13 @@ export type ImportedPlannerFile = {
   tasks: ImportedPlannerTask[]
 } & ({ purpose: 'backup'; copyMode: null } | { purpose: 'clone'; copyMode: 'exact' | 'fresh' })
 
-export interface importPlannerRoute extends RouteGenericInterface {
+export interface ImportPlannerRoute extends RouteGenericInterface {
   Body: {
     planner: ImportedPlannerFile
   }
 }
 
-export interface sendPlannerRoute extends RouteGenericInterface {
+export interface SendPlannerRoute extends RouteGenericInterface {
   Body: {
     recipientUsername: string
     planner: Extract<ImportedPlannerFile, { purpose: 'clone' }>

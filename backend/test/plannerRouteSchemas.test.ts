@@ -1,6 +1,9 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify'
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
 
+// The planner routes also register the socket route, which needs the full server
+vi.mock('../src/routes/planner/ws.ts', () => ({ default: async () => {} }))
+
 // Every handler sends back the body it got: a 200 means the schema let the request
 // through, and the body shows what the handler would have read after validation.
 vi.mock('../src/controller/planner.ts', () => {
@@ -10,7 +13,7 @@ vi.mock('../src/controller/planner.ts', () => {
     createList: echo,
     getList: echo,
     inviteToList: echo,
-    completTask: echo,
+    completeTask: echo,
     updateListTitle: echo,
     deleteList: echo,
     deleteTask: echo,
@@ -29,7 +32,7 @@ vi.mock('../src/controller/plannerWeekly.ts', () => ({
     rep.code(200).send(req.body),
 }))
 
-const { default: plannerRoutes } = await import('../src/routes/planner/planner.ts')
+const { default: plannerRoutes } = await import('../src/routes/planner/index.ts')
 
 let app: FastifyInstance
 

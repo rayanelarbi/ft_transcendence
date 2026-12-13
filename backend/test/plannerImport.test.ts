@@ -1,7 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { ImportedPlannerFile } from '../src/schema/planner.ts'
-import plannerRoutes from '../src/routes/planner/planner.ts'
+import plannerRoutes from '../src/routes/planner/index.ts'
+
+// The planner routes also register the socket route, which needs the full server
+vi.mock('../src/routes/planner/ws.ts', () => ({ default: async () => {} }))
 
 const timestamp = '2026-12-01T10:00:00Z'
 const backup = {

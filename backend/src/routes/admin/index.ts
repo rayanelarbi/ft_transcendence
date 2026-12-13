@@ -13,63 +13,67 @@ function refuseSelf(actorId: number, userId: number, reply: FastifyReply) {
 }
 
 // /admin/*: every route needs a session with the ADMIN role
-const adminRoutes: FastifyPluginAsync = async (app) => {
-  app.addHook('onRequest', app.requireAdmin)
+const adminRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.addHook('onRequest', fastify.requireAdmin)
 
   // Used by nginx (auth_request) to let only admins reach /portainer/
-  app.get('/check', async (_request, reply) => reply.code(204).send())
+  fastify.get('/check', async (_request, reply) => reply.code(204).send())
 
-  app.get<forms.ListUsersRoute>('/users', { schema: forms.ListUsersSchema }, async (request) => {
-    const { q = '', page, limit } = request.query
-    return listUsers(app, q, page, limit)
-  })
+  fastify.get<forms.ListUsersRoute>(
+    '/users',
+    { schema: forms.ListUsersSchema },
+    async (request) => {
+      const { q = '', page, limit } = request.query
+      return listUsers(fastify, q, page, limit)
+    },
+  )
 
-  app.patch<forms.UpdateUserRoute>(
+  fastify.patch<forms.UpdateUserRoute>(
     '/users/:userId',
     { schema: forms.UpdateUserSchema },
     async (request, reply) => {
       const { userId } = request.params
       if (refuseSelf(request.user.id, userId, reply)) return
-      const result = await updateUser(app, userId, request.body)
+      const result = await updateUser(fastify, userId, request.body)
       if (result.ok) return result.user
       if (result.reason === 'not_found') return reply.code(404).send({ error: 'User not found' })
       return reply.code(200).send({ status: 'username_taken' })
     },
   )
 
-  app.patch<forms.SetRoleRoute>(
+  fastify.patch<forms.SetRoleRoute>(
     '/users/:userId/role',
     { schema: forms.SetRoleSchema },
     async (request, reply) => {
       const { userId } = request.params
       if (refuseSelf(request.user.id, userId, reply)) return
-      const user = await setUserRole(app, userId, request.body.role)
+      const user = await setUserRole(fastify, userId, request.body.role)
       if (!user) return reply.code(404).send({ error: 'User not found' })
       return { id: user.id, role: user.role }
     },
   )
 
-  app.post<forms.UserIdRoute>(
+  fastify.post<forms.UserIdRoute>(
     '/users/:userId/revoke',
     { schema: forms.UserIdSchema },
     async (request, reply) => {
       const { userId } = request.params
       if (refuseSelf(request.user.id, userId, reply)) return
-      const user = await revokeUserSession(app, userId)
+      const user = await revokeUserSession(fastify, userId)
       if (!user) return reply.code(404).send({ error: 'User not found' })
       return { id: user.id }
     },
   )
 
-  app.delete<forms.UserIdRoute>(
+  fastify.delete<forms.UserIdRoute>(
     '/users/:userId',
     { schema: forms.UserIdSchema },
     async (request, reply) => {
       const { userId } = request.params
       if (refuseSelf(request.user.id, userId, reply)) return
-      const result = await deleteAccount(app, userId)
+      const result = await deleteAccount(fastify, userId)
       if (!result) return reply.code(404).send({ error: 'User not found' })
-      await cleanUpDeletedAccount(app, userId, result)
+      await cleanUpDeletedAccount(fastify, userId, result)
       return { id: userId }
     },
   )

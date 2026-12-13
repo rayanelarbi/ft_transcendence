@@ -155,13 +155,6 @@ export async function addListEditor(
   })
 }
 
-export async function searcheListInDb(app: FastifyInstance, id: number, title: string) {
-  const exist = await app.prisma.orm.public.TasksList.where({ id }).first()
-  if (exist) return exist
-  const list = await app.prisma.orm.public.TasksList.where({ title }).first()
-  return list
-}
-
 export async function updateListTitle(app: FastifyInstance, listId: number, newTitle: string) {
   const list = await app.prisma.orm.public.TasksList.where({ id: listId }).update({
     title: newTitle,
@@ -180,16 +173,9 @@ export async function updateListTime(
   return list
 }
 
-export async function createList(db: { orm: Orm }, newList: forms.tasksList) {
+export async function createList(db: { orm: Orm }, newList: forms.TasksList) {
   const list = await db.orm.public.TasksList.create(newList)
   return list
-}
-
-export async function searcheTaskInDb(app: FastifyInstance, id: number, title: string) {
-  const exist = await app.prisma.orm.public.Tasks.where({ id }).first()
-  if (exist) return exist
-  const task = await app.prisma.orm.public.Tasks.where({ title }).first()
-  return task
 }
 
 export async function getTaskById(app: FastifyInstance, id: number) {
@@ -207,11 +193,6 @@ export async function getListTasks(app: FastifyInstance, listId: number) {
 
 export async function deleteTask(app: FastifyInstance, id: number) {
   const task = await app.prisma.orm.public.Tasks.where({ id }).delete()
-  return task
-}
-
-export async function updateTasktitle(app: FastifyInstance, id: number, newTitle: string) {
-  const task = await app.prisma.orm.public.Tasks.where({ id }).update({ title: newTitle })
   return task
 }
 
@@ -235,7 +216,7 @@ export async function updateTaskPosition(
   return task
 }
 
-export async function searcheUserByUsername(app: FastifyInstance, username: string) {
+export async function findUserByUsername(app: FastifyInstance, username: string) {
   const user = await app.prisma.orm.public.User.where({ username }).first()
   return user
 }
@@ -320,7 +301,7 @@ export async function importPlannerData(
 
 export async function sendPlannerData(
   app: FastifyInstance,
-  planner: forms.sendPlannerRoute['Body']['planner'],
+  planner: forms.SendPlannerRoute['Body']['planner'],
   receiverId: number,
   receiverUsername: string,
 ) {

@@ -4,7 +4,7 @@ import { Temporal } from 'temporal-polyfill'
 import type { Models } from '../../prisma/contract.d'
 import { isBlockedEitherWay } from './blocks.ts'
 import { createPairKey } from './friends.ts'
-import { notifyScheduleRemoved, notifyScheduleUpdated } from './scheduleNotify.ts'
+import { notifyScheduleRemoved, notifyScheduleUpdated } from './scheduleLive.ts'
 
 // Shared schedules: who may see and change what, and the queries.
 //

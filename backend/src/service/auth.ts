@@ -12,7 +12,11 @@ export async function getUserById(app: FastifyInstance, id: number) {
   return user
 }
 
-export async function searcheUserInDb(app: FastifyInstance, email: string, username: string) {
+export async function findUserByEmailOrUsername(
+  app: FastifyInstance,
+  email: string,
+  username: string,
+) {
   const exist = await app.prisma.orm.public.User.where({ email }).first()
   if (exist) return exist
   const user = await app.prisma.orm.public.User.where({ username }).first()

@@ -25,7 +25,7 @@ export interface LoginResponse {
   }
 }
 
-export interface errorResponse {
+export interface ErrorResponse {
   message: string
 }
 
@@ -35,7 +35,7 @@ export interface LoginRoute extends RouteGenericInterface {
   Reply: {
     202: LoginResponse
     200: { status: 'invalid_credentials' | 'email_not_verified' }
-    500: errorResponse
+    500: ErrorResponse
   }
 }
 
@@ -44,11 +44,11 @@ export interface RegisterRoute extends RouteGenericInterface {
   Reply: {
     200: { status: 'user_exists' }
     201: LoginResponse
-    500: errorResponse
+    500: ErrorResponse
   }
 }
 
-export interface forgotPasswordRoute extends RouteGenericInterface {
+export interface ForgotPasswordRoute extends RouteGenericInterface {
   Body: {
     email: string
     language?: Language
@@ -56,7 +56,7 @@ export interface forgotPasswordRoute extends RouteGenericInterface {
   Reply: {
     // sent: reset email sent / intra: account signs in with 42 only / unknown: no account
     200: { status: 'sent' | 'intra' | 'unknown' }
-    500: errorResponse
+    500: ErrorResponse
   }
 }
 
@@ -67,8 +67,8 @@ export interface ResetPasswordRoute extends RouteGenericInterface {
   }
   Reply: {
     204: null
-    400: errorResponse
-    500: errorResponse
+    400: ErrorResponse
+    500: ErrorResponse
   }
 }
 
@@ -78,8 +78,8 @@ export interface VerifyEmailRoute extends RouteGenericInterface {
   }
   Reply: {
     200: LoginResponse
-    400: errorResponse
-    500: errorResponse
+    400: ErrorResponse
+    500: ErrorResponse
   }
 }
 
@@ -91,7 +91,7 @@ export interface ResendVerificationRoute extends RouteGenericInterface {
   Reply: {
     // Same answer whether or not a confirmation email was sent
     204: null
-    500: errorResponse
+    500: ErrorResponse
   }
 }
 
@@ -101,9 +101,9 @@ export interface SetPasswordRoute extends RouteGenericInterface {
   }
   Reply: {
     204: null
-    401: errorResponse
-    409: errorResponse
-    500: errorResponse
+    401: ErrorResponse
+    409: ErrorResponse
+    500: ErrorResponse
   }
 }
 
@@ -306,10 +306,10 @@ export interface ChangePasswordRoute extends RouteGenericInterface {
   }
   Reply: {
     204: null
-    401: errorResponse
+    401: ErrorResponse
     // Wrong current password. Not 401: the frontend would take it for an expired session.
-    403: errorResponse
-    500: errorResponse
+    403: ErrorResponse
+    500: ErrorResponse
   }
 }
 
@@ -335,11 +335,11 @@ export interface ChangeEmailRoute extends RouteGenericInterface {
   Reply: {
     // Link sent to the new address; the email changes once it is opened
     202: { message: string }
-    400: errorResponse
-    401: errorResponse
-    403: errorResponse
-    409: errorResponse
-    500: errorResponse
+    400: ErrorResponse
+    401: ErrorResponse
+    403: ErrorResponse
+    409: ErrorResponse
+    500: ErrorResponse
   }
 }
 
@@ -362,9 +362,9 @@ export interface ConfirmEmailChangeRoute extends RouteGenericInterface {
   }
   Reply: {
     200: { email: string }
-    400: errorResponse
-    409: errorResponse
-    500: errorResponse
+    400: ErrorResponse
+    409: ErrorResponse
+    500: ErrorResponse
   }
 }
 
@@ -387,10 +387,10 @@ export interface DeleteAccountRoute extends RouteGenericInterface {
   }
   Reply: {
     204: null
-    401: errorResponse
+    401: ErrorResponse
     // Wrong password (see ChangePasswordRoute)
-    403: errorResponse
-    500: errorResponse
+    403: ErrorResponse
+    500: ErrorResponse
   }
 }
 
