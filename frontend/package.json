@@ -16,7 +16,7 @@
     "@fontsource/titan-one": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "i18next": "^26.4.5",
-    "izitoast": "^1.4.0",
+    "izitoast": "^1.6.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "jwt-decode": "^4.0.0",
