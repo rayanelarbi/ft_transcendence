@@ -165,11 +165,17 @@ async function checkPassword(user: { password: string | null }, password: string
 
 export async function status(app: FastifyInstance, req: FastifyRequest, rep: FastifyReply<tfaForms.StatusRoute>)
 {
-    const user = await sessionUser(app, req);
-    const result = user && await tfaService.getTwoFactorStatus(app, user.id);
-    if(!result)
-        return rep.code(401).send({message: 'Back: Invalid session'});
-    return rep.code(200).send(result);
+    try{
+        const user = await sessionUser(app, req);
+        const result = user && await tfaService.getTwoFactorStatus(app, user.id);
+        if(!result)
+            return rep.code(401).send({message: 'Back: Invalid session'});
+        return rep.code(200).send(result);
+    }
+    catch(error: unknown){
+        console.error(error);
+        return rep.code(500).send({message: forms.Messages.INTERNAL_ERROR});
+    }
 }
 
 // First step of the authenticator setup: a new secret, used once a code from the app confirms it

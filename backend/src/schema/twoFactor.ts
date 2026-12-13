@@ -80,6 +80,7 @@ export interface StatusRoute extends RouteGenericInterface {
   Reply: {
     200: { totp: boolean; email: boolean }
     401: errorResponse
+    500: errorResponse
   }
 }
 

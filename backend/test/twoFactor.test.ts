@@ -279,6 +279,14 @@ describe('settings', () => {
     vi.mocked(authService.getUserById).mockResolvedValue(baseUser as never)
   })
 
+  it('answers 500 instead of crashing when the status cannot be read', async () => {
+    vi.mocked(authService.getUserById).mockRejectedValue(new Error('database down'))
+    const reply = fakeReply()
+    await tfa.status(app, withSession(), reply as never)
+
+    expect(reply.status).toBe(500)
+  })
+
   it('refuses a session that was replaced meanwhile', async () => {
     vi.mocked(authService.getUserById).mockResolvedValue({ ...baseUser, sessionToken: 'other' } as never)
     const reply = fakeReply()
