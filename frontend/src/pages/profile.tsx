@@ -421,7 +421,7 @@ function Profile() {
                       value={usernameDraft}
                       minLength={3}
                       maxLength={30}
-                      pattern="[A-Za-z0-9_-]+"
+                      pattern="[A-Za-z0-9_\-]+"
                       autoComplete="username"
                       onChange={(event) => setUsernameDraft(event.target.value)}
                       aria-describedby="username-help username-error"
