@@ -827,6 +827,21 @@ const fr = {
       },
     },
     planner: {
+      taskDetails: {
+        heading: 'Détails de la tâche',
+        readOnly: 'Accès en lecture seule. Tu ne peux pas modifier cette tâche.',
+        closeAndSave: 'Fermer et enregistrer',
+        title: 'Titre',
+        status: 'Statut',
+        description: 'Description',
+        descriptionPlaceholder: 'Écris la description de ta tâche…',
+        owner: 'Responsable',
+        unassigned: 'Non attribuée',
+        reassign: 'Réattribuer la tâche',
+        information: 'Informations',
+        createdOn: 'Créée le',
+        unknownDate: 'Inconnue',
+      },
       bulk: {
         select: 'Sélectionner',
         done: 'Terminé',

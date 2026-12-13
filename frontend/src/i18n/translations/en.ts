@@ -826,6 +826,21 @@ const en = {
       },
     },
     planner: {
+      taskDetails: {
+        heading: 'Task details',
+        readOnly: 'Read-only access. You cannot edit this task.',
+        closeAndSave: 'Close and save',
+        title: 'Title',
+        status: 'Status',
+        description: 'Description',
+        descriptionPlaceholder: 'Write your task description…',
+        owner: 'Owner',
+        unassigned: 'Unassigned',
+        reassign: 'Reassign task',
+        information: 'Information',
+        createdOn: 'Created on',
+        unknownDate: 'Unknown',
+      },
       bulk: {
         select: 'Select',
         done: 'Done',
