@@ -16,8 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import UserAvatar from '../components/UserAvatar'
-import PrivacyPolicy from '../components/PrivacyPolicy'
-import TermsOfUse from '../components/TermsOfUse'
+import LegalDocument from '../components/LegalDocument'
 import {
   getCurrentUser,
   getCurrentUser42Stats,
@@ -532,7 +531,7 @@ function Profile() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>

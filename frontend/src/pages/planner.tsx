@@ -29,9 +29,8 @@ import ListPermissions from '../components/ListPermissions'
 import TaskDetails from '../components/TaskDetails'
 import ImportExportModal from '../components/ImportExportModal'
 import { useTranslation } from 'react-i18next'
-import PrivacyPolicy from '../components/PrivacyPolicy'
+import LegalDocument from '../components/LegalDocument'
 import type { PlannerTask } from '../types/planner'
-import TermsOfUse from '../components/TermsOfUse'
 import { isValidTitle, isValidTitleEdit, TITLE_MAX_LENGTH } from '../utils/plannerTitle'
 
 type AuthorizedUser = {
@@ -2065,7 +2064,7 @@ function Planner() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>

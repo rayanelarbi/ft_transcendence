@@ -27,8 +27,7 @@ import {
   type Filters,
 } from '../services/analyticsApi'
 import { ApiError, isAbortError } from '../services/http'
-import PrivacyPolicy from '../components/PrivacyPolicy'
-import TermsOfUse from '../components/TermsOfUse'
+import LegalDocument from '../components/LegalDocument'
 import { getCurrentUser, getCurrentUser42Stats, type IntraStats } from '../services/userApi'
 
 function Analytics() {
@@ -437,7 +436,7 @@ function Analytics() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import type { SupportedLanguage } from '../i18n/config'
+import type { SupportedLanguage } from './config'
 
 export type LegalSection = {
   heading: string
@@ -7,7 +7,9 @@ export type LegalSection = {
   body?: string
 }
 
-export type LegalDocument = {
+export type LegalKind = 'privacy' | 'terms'
+
+export type LegalText = {
   meta: string
   notice: string
   sections: LegalSection[]
@@ -15,7 +17,7 @@ export type LegalDocument = {
   contactText: string
 }
 
-type LegalContent = Record<'privacy' | 'terms', LegalDocument>
+type LegalContent = Record<LegalKind, LegalText>
 
 const en: LegalContent = {
   privacy: {
@@ -376,4 +378,10 @@ const es: LegalContent = {
   },
 }
 
-export const legalContent: Record<SupportedLanguage, LegalContent> = { en, fr, es }
+const legalContent: Record<SupportedLanguage, LegalContent> = { en, fr, es }
+
+// The privacy policy or the terms in the given language ('fr-FR' reads as 'fr'), English by default
+export function legalText(kind: LegalKind, language = 'en'): LegalText {
+  const code = language.split('-')[0]
+  return (Object.hasOwn(legalContent, code) ? legalContent[code as SupportedLanguage] : en)[kind]
+}

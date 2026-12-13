@@ -23,8 +23,7 @@ import {
 } from '../services/friendApi'
 import { createConversation } from '../services/chatApi'
 import { ApiError } from '../services/http'
-import PrivacyPolicy from '../components/PrivacyPolicy'
-import TermsOfUse from '../components/TermsOfUse'
+import LegalDocument from '../components/LegalDocument'
 
 function Friends() {
   const { t } = useTranslation()
@@ -677,7 +676,7 @@ function Friends() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>

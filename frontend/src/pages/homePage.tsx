@@ -11,8 +11,7 @@ import {
   type CurrentUser,
   type IntraStats,
 } from '../services/userApi'
-import PrivacyPolicy from '../components/PrivacyPolicy'
-import TermsOfUse from '../components/TermsOfUse'
+import LegalDocument from '../components/LegalDocument'
 
 function HomePage() {
   const { t } = useTranslation()
@@ -237,7 +236,7 @@ function HomePage() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>

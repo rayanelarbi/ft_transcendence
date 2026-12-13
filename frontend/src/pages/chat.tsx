@@ -17,8 +17,7 @@ import {
   type ConversationSummary,
 } from '../services/chatApi'
 import { ApiError, isAbortError } from '../services/http'
-import PrivacyPolicy from '../components/PrivacyPolicy'
-import TermsOfUse from '../components/TermsOfUse'
+import LegalDocument from '../components/LegalDocument'
 
 const PAGE_SIZE = 50
 
@@ -402,7 +401,7 @@ function Chat() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>

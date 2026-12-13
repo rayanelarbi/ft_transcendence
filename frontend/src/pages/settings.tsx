@@ -20,8 +20,7 @@ import BlockedUsersList from '../components/settings/BlockedUsersList'
 import ChangeEmailDialog from '../components/settings/ChangeEmailDialog'
 import ChangePasswordDialog from '../components/settings/ChangePasswordDialog'
 import DeleteAccountDialog from '../components/settings/DeleteAccountDialog'
-import PrivacyPolicy from '../components/PrivacyPolicy'
-import TermsOfUse from '../components/TermsOfUse'
+import LegalDocument from '../components/LegalDocument'
 import { getCurrentUser, UserApiError, type CurrentUser } from '../services/userApi'
 
 function Settings() {
@@ -394,7 +393,7 @@ function Settings() {
             </div>
 
             <div className="p-6 overflow-y-auto">
-              {legalPage === 'privacy' ? <PrivacyPolicy /> : <TermsOfUse />}
+              <LegalDocument kind={legalPage} />
             </div>
           </div>
         </div>
