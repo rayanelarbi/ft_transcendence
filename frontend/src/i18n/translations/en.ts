@@ -826,6 +826,22 @@ const en = {
       },
     },
     planner: {
+      bulk: {
+        select: 'Select',
+        done: 'Done',
+        selected_one: '{{count}} list selected',
+        selected_other: '{{count}} lists selected',
+        delete: 'Delete',
+        deleteListTitle: 'Delete selected lists',
+        deleteWarning: 'These lists and their tasks will be permanently deleted.',
+        inviteTitle: 'Invite to selected lists',
+        recipient: 'Peerly username',
+        result: 'Completed: {{succeeded}} · Failed: {{failed}}',
+        retry: 'Retry failed items',
+        importDescription: 'Choose JSON or CSV files. Each valid file creates a new list.',
+        chooseFiles: 'Choose files',
+        importFiles: 'Import files',
+      },
       "new": "+ New",
       "listMenu": "List actions",
       "landing": {
