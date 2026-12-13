@@ -40,6 +40,8 @@ import {
 import {
   getScheduleEventNotificationContext,
   getScheduleNotificationRecipientIds,
+  notifyScheduleMemberAdded,
+  notifyScheduleMemberRemoved,
   notifyScheduleParticipants,
 } from '../../service/scheduleNotifications.ts'
 
@@ -146,30 +148,35 @@ const scheduleRoutes: FastifyPluginAsync = async (fastify) => {
       request.body.username.trim(), request.body.canEdit ?? false)
     if (!result.ok) return sendRefusal(reply, result.reason)
     const { member, wasAdded } = result.value
-    await notifyScheduleParticipants(
-      fastify,
-      request.params.scheduleId,
-      request.user.id,
-      wasAdded ? 'SCHEDULE_MEMBER_ADDED' : 'SCHEDULE_UPDATED',
-      'schedule',
-      request.params.scheduleId,
-    )
+    if (wasAdded) {
+      await notifyScheduleMemberAdded(
+        fastify,
+        request.params.scheduleId,
+        request.user.id,
+        member.userId,
+      )
+    } else {
+      await notifyScheduleParticipants(
+        fastify,
+        request.params.scheduleId,
+        request.user.id,
+        'SCHEDULE_UPDATED',
+        'schedule',
+        request.params.scheduleId,
+      )
+    }
     return reply.code(200).send({ member })
   })
 
   // The owner removes a member, or a member leaves (their own id)
   fastify.delete<RemoveMemberRoute>('/:scheduleId/members/:userId', { schema: RemoveMemberSchema }, async (request, reply) => {
-    const recipientIds = await getScheduleNotificationRecipientIds(fastify, request.params.scheduleId)
     const result = await removeMember(fastify, request.user.id, request.params.scheduleId, request.params.userId)
     if (!result.ok) return sendRefusal(reply, result.reason)
-    await notifyScheduleParticipants(
+    await notifyScheduleMemberRemoved(
       fastify,
       request.params.scheduleId,
       request.user.id,
-      'SCHEDULE_MEMBER_REMOVED',
-      'schedule',
-      request.params.scheduleId,
-      recipientIds,
+      result.value.userId,
     )
     return reply.code(200).send(result.value)
   })

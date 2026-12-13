@@ -12,34 +12,11 @@ import {
 } from '../services/notificationApi'
 import { isAbortError } from '../services/http'
 import { showPeerlyToast } from '../services/toast'
+import { notificationDestination } from '../utils/notificationDestination'
 import UserAvatar from './UserAvatar'
 import { useChat } from './chat/chatContext'
 
 const POLLING_INTERVAL = 30_000
-
-function notificationDestination(notification: NotificationItem) {
-  if (notification.type.startsWith('CHAT_')) {
-    return notification.resourceId
-      ? `/chat/${notification.resourceId}`
-      : '/chat'
-  }
-
-  if (
-    notification.type.startsWith('TASK_') ||
-    notification.type.startsWith('LIST_') ||
-    notification.type.startsWith('SCHEDULE_')
-  ) {
-    return '/planner'
-  }
-
-  if (notification.type === 'PROFILE_UPDATED') {
-    return notification.actor
-      ? `/users/${notification.actor.id}`
-      : '/profile'
-  }
-
-  return '/friends'
-}
 
 function NotificationMenu() {
   const { i18n, t } = useTranslation()

@@ -66,3 +66,33 @@ export async function notifyScheduleParticipants(
     resourceId,
   })
 }
+
+export async function notifyScheduleMemberAdded(
+  app: FastifyInstance,
+  scheduleId: number,
+  actorId: number,
+  addedUserId: number,
+) {
+  await createNotifications(app, [addedUserId], {
+    actorId,
+    type: 'SCHEDULE_MEMBER_ADDED',
+    resourceType: 'schedule',
+    resourceId: scheduleId,
+  })
+}
+
+export async function notifyScheduleMemberRemoved(
+  app: FastifyInstance,
+  scheduleId: number,
+  actorId: number,
+  removedUserId: number,
+) {
+  if (actorId === removedUserId) return
+
+  await createNotifications(app, [removedUserId], {
+    actorId,
+    type: 'SCHEDULE_MEMBER_REMOVED',
+    resourceType: 'schedule',
+    resourceId: scheduleId,
+  })
+}

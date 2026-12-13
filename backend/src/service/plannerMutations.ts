@@ -444,7 +444,7 @@ export function setTaskDueDate(
 export async function renameList(app: FastifyInstance, userId: number, listId: number, title: string) {
   let recipientIds: number[] = []
   const result = await mutateList(app, listId, userId, async (tx, list) => {
-    recipientIds = [list.ownerId, ...(list.allowedToRead ?? [])]
+    recipientIds = [list.ownerId, ...list.allowedToRead]
     const updated = await tx.orm.public.TasksList.where({ id: list.id }).update({ title })
     if (!updated) throw new MutationRefused('not_found')
     return updated
