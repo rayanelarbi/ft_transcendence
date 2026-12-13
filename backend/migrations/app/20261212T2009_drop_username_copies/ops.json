@@ -1,0 +1,170 @@
+[
+  {
+    "id": "dropColumn.Tasks.author",
+    "label": "Drop column \"author\" from \"Tasks\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "author",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"author\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Tasks",
+          "author"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"author\"",
+        "sql": "ALTER TABLE \"public\".\"Tasks\" DROP COLUMN \"author\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"author\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Tasks",
+          "author"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.Tasks.owner",
+    "label": "Drop column \"owner\" from \"Tasks\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "owner",
+        "table": "Tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"owner\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Tasks",
+          "owner"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"owner\"",
+        "sql": "ALTER TABLE \"public\".\"Tasks\" DROP COLUMN \"owner\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"owner\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Tasks",
+          "owner"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.TasksList.author",
+    "label": "Drop column \"author\" from \"TasksList\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "author",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"author\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "author"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"author\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP COLUMN \"author\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"author\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "author"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.TasksList.owner",
+    "label": "Drop column \"owner\" from \"TasksList\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "owner",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"owner\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "owner"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"owner\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP COLUMN \"owner\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"owner\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "owner"
+        ]
+      }
+    ]
+  }
+]

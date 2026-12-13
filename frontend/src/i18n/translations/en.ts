@@ -940,6 +940,21 @@ const en = {
         cancel: 'Cancel',
         confirm: 'Delete the account',
       },
+      edit: 'Edit',
+      edited: 'The account of {{username}} was updated.',
+      editTaken: 'This username is already used by another account.',
+      editForm: {
+        title: 'Edit {{username}}',
+        username: 'Username',
+        usernameHint: '3 to 30 characters: letters, digits, _ or -',
+        firstName: 'First name',
+        lastName: 'Last name',
+        email: 'Email',
+        emailHint: 'The email cannot be changed from the admin panel.',
+        resetAvatar: 'Reset the profile picture',
+        cancel: 'Cancel',
+        save: 'Save',
+      },
     },
   "plannerPDF": {
     "common": {

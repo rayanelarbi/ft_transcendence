@@ -48,6 +48,10 @@
       "model": "IntraSkill",
       "namespace": "public"
     },
+    "ListMember": {
+      "model": "ListMember",
+      "namespace": "public"
+    },
     "Message": {
       "model": "Message",
       "namespace": "public"
@@ -1356,6 +1360,90 @@
               "table": "IntraSkill"
             }
           },
+          "ListMember": {
+            "fields": {
+              "canModify": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "listId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "list": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "listId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TasksList",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "canModify": {
+                  "column": "canModify"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "listId": {
+                  "column": "listId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ListMember"
+            }
+          },
           "Message": {
             "fields": {
               "content": {
@@ -2058,13 +2146,6 @@
           },
           "Tasks": {
             "fields": {
-              "author": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "column": {
                 "nullable": true,
                 "type": {
@@ -2128,13 +2209,6 @@
                   "kind": "scalar"
                 }
               },
-              "owner": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "ownerId": {
                 "nullable": true,
                 "type": {
@@ -2178,12 +2252,74 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "assignee": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "ownerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "completer": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "completedBy"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "list": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "plannerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TasksList",
+                  "namespace": "public"
+                }
+              },
+              "modifier": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "modifiedBy"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
-                "author": {
-                  "column": "author"
-                },
                 "column": {
                   "column": "column"
                 },
@@ -2211,9 +2347,6 @@
                 "modifiedBy": {
                   "column": "modifiedBy"
                 },
-                "owner": {
-                  "column": "owner"
-                },
                 "ownerId": {
                   "column": "ownerId"
                 },
@@ -2239,33 +2372,6 @@
           },
           "TasksList": {
             "fields": {
-              "allowedToModify": {
-                "many": {
-                  "elementNullable": false
-                },
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "allowedToRead": {
-                "many": {
-                  "elementNullable": false
-                },
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "author": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -2287,13 +2393,6 @@
                   "kind": "scalar"
                 }
               },
-              "owner": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "ownerId": {
                 "nullable": false,
                 "type": {
@@ -2305,16 +2404,6 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
-                  "kind": "scalar"
-                }
-              },
-              "tasks": {
-                "many": {
-                  "elementNullable": false
-                },
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -2333,18 +2422,56 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "members": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "listId"
+                  ]
+                },
+                "to": {
+                  "model": "ListMember",
+                  "namespace": "public"
+                }
+              },
+              "ownerUser": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "ownerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "tasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "plannerId"
+                  ]
+                },
+                "to": {
+                  "model": "Tasks",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
-                "allowedToModify": {
-                  "column": "allowedToModify"
-                },
-                "allowedToRead": {
-                  "column": "allowedToRead"
-                },
-                "author": {
-                  "column": "author"
-                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -2354,17 +2481,11 @@
                 "modifiedAt": {
                   "column": "modifiedAt"
                 },
-                "owner": {
-                  "column": "owner"
-                },
                 "ownerId": {
                   "column": "ownerId"
                 },
                 "private": {
                   "column": "private"
-                },
-                "tasks": {
-                  "column": "tasks"
                 },
                 "title": {
                   "column": "title"
@@ -2485,6 +2606,21 @@
               }
             },
             "relations": {
+              "assignedTasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "ownerId"
+                  ]
+                },
+                "to": {
+                  "model": "Tasks",
+                  "namespace": "public"
+                }
+              },
               "blocksGiven": {
                 "cardinality": "1:N",
                 "on": {
@@ -2512,6 +2648,21 @@
                 },
                 "to": {
                   "model": "Block",
+                  "namespace": "public"
+                }
+              },
+              "completedTasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "completedBy"
+                  ]
+                },
+                "to": {
+                  "model": "Tasks",
                   "namespace": "public"
                 }
               },
@@ -2648,6 +2799,51 @@
                 },
                 "to": {
                   "model": "IntraSkill",
+                  "namespace": "public"
+                }
+              },
+              "listMemberships": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "ListMember",
+                  "namespace": "public"
+                }
+              },
+              "modifiedTasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "modifiedBy"
+                  ]
+                },
+                "to": {
+                  "model": "Tasks",
+                  "namespace": "public"
+                }
+              },
+              "ownedLists": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "ownerId"
+                  ]
+                },
+                "to": {
+                  "model": "TasksList",
                   "namespace": "public"
                 }
               },
@@ -3987,6 +4183,111 @@
                 }
               ]
             },
+            "ListMember": {
+              "columns": {
+                "canModify": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "listId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ListMember_listId_idx_0033d367"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "listId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ListMember"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TasksList"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ListMember_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ListMember"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "listId"
+                  ],
+                  "name": "ListMember_listId_idx_0033d367",
+                  "prefix": "ListMember_listId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "ListMember_userId_idx_a489d58a",
+                  "prefix": "ListMember_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "listId",
+                    "userId"
+                  ]
+                }
+              ]
+            },
             "Message": {
               "columns": {
                 "content": {
@@ -4710,11 +5011,6 @@
             },
             "Tasks": {
               "columns": {
-                "author": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "column": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4764,11 +5060,6 @@
                   "dataType": "pg/int4",
                   "nullable": true
                 },
-                "owner": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
                 "ownerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4804,8 +5095,122 @@
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Tasks_plannerId_idx_adcf24df"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "plannerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tasks"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TasksList"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Tasks_ownerId_idx_e2d0c1ef"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "ownerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tasks"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Tasks_modifiedBy_idx_06a94b2b"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "modifiedBy"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tasks"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Tasks_completedBy_idx_62c5b60e"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "completedBy"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tasks"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "completedBy"
+                  ],
+                  "name": "Tasks_completedBy_idx_62c5b60e",
+                  "prefix": "Tasks_completedBy_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "modifiedBy"
+                  ],
+                  "name": "Tasks_modifiedBy_idx_06a94b2b",
+                  "prefix": "Tasks_modifiedBy_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ownerId"
+                  ],
+                  "name": "Tasks_ownerId_idx_e2d0c1ef",
+                  "prefix": "Tasks_ownerId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "plannerId"
+                  ],
+                  "name": "Tasks_plannerId_idx_adcf24df",
+                  "prefix": "Tasks_plannerId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -4814,45 +5219,7 @@
               "uniques": []
             },
             "TasksList": {
-              "checks": [
-                {
-                  "expression": "array_position(\"allowedToModify\", NULL) IS NULL",
-                  "name": "TasksList_allowedToModify_elem_not_null_5e243bc6",
-                  "prefix": "TasksList_allowedToModify_elem_not_null"
-                },
-                {
-                  "expression": "array_position(\"allowedToRead\", NULL) IS NULL",
-                  "name": "TasksList_allowedToRead_elem_not_null_f89fc8bc",
-                  "prefix": "TasksList_allowedToRead_elem_not_null"
-                },
-                {
-                  "expression": "array_position(\"tasks\", NULL) IS NULL",
-                  "name": "TasksList_tasks_elem_not_null_eca96c8e",
-                  "prefix": "TasksList_tasks_elem_not_null"
-                }
-              ],
               "columns": {
-                "allowedToModify": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "many": {
-                    "elementNullable": false
-                  },
-                  "nullable": false
-                },
-                "allowedToRead": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "many": {
-                    "elementNullable": false
-                  },
-                  "nullable": false
-                },
-                "author": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
@@ -4872,11 +5239,6 @@
                   "dataType": "pg/timestamptz",
                   "nullable": false
                 },
-                "owner": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "ownerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4886,14 +5248,6 @@
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
                   "nullable": false
-                },
-                "tasks": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "many": {
-                    "elementNullable": false
-                  },
-                  "nullable": true
                 },
                 "title": {
                   "codecId": "pg/text@1",
@@ -4910,8 +5264,38 @@
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "TasksList_ownerId_idx_e2d0c1ef"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "ownerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TasksList"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "ownerId"
+                  ],
+                  "name": "TasksList_ownerId_idx_e2d0c1ef",
+                  "prefix": "TasksList_ownerId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -5219,7 +5603,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b268abb8175354377be45f1309bff98406a75ea35e841f34d4174aa73aaf286b"
+    "storageHash": "baf39c5c0482e0d109d35fd8910cb56884f51f62e4090bac8be8866c730b3bb6"
   },
   "execution": {
     "executionHash": "bf5db9e09b03e8f7748da3d076ee469800883abaae0e62d48c43605a94635457",

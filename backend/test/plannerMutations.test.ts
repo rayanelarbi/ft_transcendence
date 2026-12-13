@@ -10,9 +10,7 @@ import {
   sameDueDate,
   staleMoves,
   statusStamp,
-  withoutTaskId,
-  withPermission,
-  withTaskId,
+  nextMembership,
 } from '../src/service/plannerMutations.ts'
 
 const now = Temporal.Instant.from('2026-12-04T10:00:00Z')
@@ -42,30 +40,6 @@ describe('statusStamp', () => {
       modifiedAt: now,
       modifiedBy: 7,
     })
-  })
-})
-
-describe('withTaskId', () => {
-  it('appends the task', () => {
-    expect(withTaskId([1, 2], 3)).toEqual([1, 2, 3])
-  })
-
-  it('starts a list that has no tasks yet', () => {
-    expect(withTaskId(null, 3)).toEqual([3])
-  })
-
-  it('does not add the same task twice', () => {
-    expect(withTaskId([1, 3], 3)).toEqual([1, 3])
-  })
-})
-
-describe('withoutTaskId', () => {
-  it('removes the task', () => {
-    expect(withoutTaskId([1, 2, 3], 2)).toEqual([1, 3])
-  })
-
-  it('handles a list with no tasks', () => {
-    expect(withoutTaskId(null, 2)).toEqual([])
   })
 })
 
@@ -168,7 +142,7 @@ describe('sameDueDate', () => {
 })
 
 // A transaction that records what it would write; it commits only when the callback returns
-function fakeApp(list: { id: number; ownerId: number; allowedToModify: number[] } | null) {
+function fakeApp(list: { id: number; ownerId: number } | null) {
   const writes: string[] = []
   const sent: unknown[] = []
   const closed: number[] = []
@@ -179,6 +153,11 @@ function fakeApp(list: { id: number; ownerId: number; allowedToModify: number[] 
           where: () => ({
             forNoKeyUpdate: () => ({ first: async () => list }),
             delete: async () => { writes.push('list'); return list },
+          }),
+        },
+        ListMember: {
+          where: () => ({
+            select: () => ({ orderBy: () => ({ all: async () => [{ userId: 2, canModify: true }] }) }),
           }),
         },
         Tasks: {
@@ -197,13 +176,14 @@ function fakeApp(list: { id: number; ownerId: number; allowedToModify: number[] 
 }
 
 describe('removeList', () => {
-  const list = { id: 5, ownerId: 1, allowedToModify: [1, 2] }
+  // User 2 can modify it through its ListMember row (see fakeApp)
+  const list = { id: 5, ownerId: 1 }
 
-  it("deletes the list's tasks with it, then tells the viewers", async () => {
+  it('deletes the list (the foreign key takes its tasks), then tells the viewers', async () => {
     const { app, writes, sent, closed } = fakeApp(list)
     const result = await removeList(app, 2, 5)
-    expect(result).toMatchObject({ ok: true, value: { id: 5, tasks: 3 } })
-    expect(writes).toEqual(['tasks of 5', 'list'])
+    expect(result).toMatchObject({ ok: true, value: { id: 5 } })
+    expect(writes).toEqual(['list'])
     expect(sent).toEqual([{ type: 'list:removed', listId: 5 }])
     expect(closed).toEqual([5])
   })
@@ -222,16 +202,28 @@ describe('removeList', () => {
   })
 })
 
-describe('withPermission', () => {
-  const list = { allowedToRead: [1, 2], allowedToModify: [1] }
-
-  it('adds the user once', () => {
-    expect(withPermission(list, 'allowedToModify', 2, true)).toEqual({ allowedToModify: [1, 2] })
-    expect(withPermission(list, 'allowedToRead', 2, true)).toEqual({ allowedToRead: [1, 2] })
+describe('nextMembership', () => {
+  it('makes a new reader a member who cannot modify', () => {
+    expect(nextMembership(null, 'allowedToRead', true)).toEqual({ canModify: false })
   })
 
-  it('removes the user and only touches that permission', () => {
-    expect(withPermission(list, 'allowedToRead', 2, false)).toEqual({ allowedToRead: [1] })
+  it('keeps the rights of a member granted read again', () => {
+    expect(nextMembership({ canModify: true }, 'allowedToRead', true)).toEqual({ canModify: true })
+  })
+
+  it('removes the member, and so both rights, when read is removed', () => {
+    expect(nextMembership({ canModify: true }, 'allowedToRead', false)).toBeNull()
+    expect(nextMembership(null, 'allowedToRead', false)).toBeNull()
+  })
+
+  it('makes a user granted modify a member, since modifying implies reading', () => {
+    expect(nextMembership(null, 'allowedToModify', true)).toEqual({ canModify: true })
+    expect(nextMembership({ canModify: false }, 'allowedToModify', true)).toEqual({ canModify: true })
+  })
+
+  it('keeps a member who loses modify as a reader', () => {
+    expect(nextMembership({ canModify: true }, 'allowedToModify', false)).toEqual({ canModify: false })
+    expect(nextMembership(null, 'allowedToModify', false)).toBeNull()
   })
 })
 

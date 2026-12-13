@@ -1,5 +1,5 @@
-import { Container, ExternalLink, LogOut, Search, ShieldCheck, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Container, ExternalLink, LogOut, Pencil, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ADMIN_PAGE_SIZE,
@@ -7,14 +7,37 @@ import {
   listAdminUsers,
   revokeAdminUserSession,
   setAdminUserRole,
+  updateAdminUser,
   type AdminUser,
+  type AdminUserChanges,
 } from "../services/adminApi";
-import { isAbortError } from "../services/http";
+import { ApiError, isAbortError } from "../services/http";
 import { getCurrentUser, type UserRole } from "../services/userApi";
 
 type Feedback = { kind: "success" | "error"; message: string } | null;
 
 const SEARCH_DELAY_MS = 300;
+
+type EditForm = { username: string; firstName: string; lastName: string; resetAvatar: boolean };
+
+function toEditForm(user: AdminUser): EditForm {
+  return {
+    username: user.username,
+    firstName: user.firstName ?? "",
+    lastName: user.lastName ?? "",
+    resetAvatar: false,
+  };
+}
+
+// Only the fields the admin changed are sent
+function changedFields(user: AdminUser, form: EditForm): AdminUserChanges {
+  const changes: AdminUserChanges = {};
+  if (form.username !== user.username) changes.username = form.username;
+  if (form.firstName.trim() !== (user.firstName ?? "")) changes.firstName = form.firstName.trim();
+  if (form.lastName.trim() !== (user.lastName ?? "")) changes.lastName = form.lastName.trim();
+  if (form.resetAvatar) changes.resetAvatar = true;
+  return changes;
+}
 
 function Admin() {
   const { t, i18n } = useTranslation();
@@ -34,6 +57,11 @@ function Admin() {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [pendingDelete, setPendingDelete] = useState<AdminUser | null>(null);
   const deleteDialog = useRef<HTMLDialogElement>(null);
+  const [pendingEdit, setPendingEdit] = useState<AdminUser | null>(null);
+  const [editForm, setEditForm] = useState<EditForm | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const editDialog = useRef<HTMLDialogElement>(null);
 
   const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE));
 
@@ -103,6 +131,40 @@ function Admin() {
       () => revokeAdminUserSession(user.id),
       t("adminPage.revoked", { username: user.username }),
     );
+
+  const askEdit = (user: AdminUser) => {
+    setPendingEdit(user);
+    setEditForm(toEditForm(user));
+    setEditError(null);
+    editDialog.current?.showModal();
+  };
+
+  const updateEditForm = (changes: Partial<EditForm>) =>
+    setEditForm((current) => (current ? { ...current, ...changes } : current));
+
+  const submitEdit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const user = pendingEdit;
+    if (!user || !editForm) return;
+    const changes = changedFields(user, editForm);
+    if (Object.keys(changes).length === 0) {
+      editDialog.current?.close();
+      return;
+    }
+    setSaving(true);
+    setEditError(null);
+    try {
+      const updated = await updateAdminUser(user.id, changes);
+      setUsers((current) => current.map((u) => (u.id === updated.id ? updated : u)));
+      setFeedback({ kind: "success", message: t("adminPage.edited", { username: updated.username }) });
+      editDialog.current?.close();
+    } catch (error) {
+      // The dialog stays open so the admin can fix the field
+      setEditError(t(error instanceof ApiError && error.status === 409 ? "adminPage.editTaken" : "adminPage.actionError"));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const askDelete = (user: AdminUser) => {
     setPendingDelete(user);
@@ -257,6 +319,16 @@ function Admin() {
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm"
+                            title={t("adminPage.edit")}
+                            aria-label={`${t("adminPage.edit")} (${user.username})`}
+                            disabled={isSelf || busy}
+                            onClick={() => askEdit(user)}
+                          >
+                            <Pencil aria-hidden="true" className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
                             title={t("adminPage.revoke")}
                             aria-label={`${t("adminPage.revoke")} (${user.username})`}
                             disabled={isSelf || busy}
@@ -306,6 +378,98 @@ function Admin() {
           </div>
         )}
       </section>
+
+      <dialog
+        ref={editDialog}
+        className="modal"
+        onClose={() => {
+          setPendingEdit(null);
+          setEditForm(null);
+        }}
+      >
+        <div className="modal-box">
+          <h2 className="text-lg font-semibold">
+            {t("adminPage.editForm.title", { username: pendingEdit?.username ?? "" })}
+          </h2>
+          {editForm && (
+            <form className="flex flex-col gap-3 pt-4" onSubmit={submitEdit}>
+              <label className="form-control w-full">
+                <span className="label-text mb-1">{t("adminPage.editForm.username")}</span>
+                <input
+                  type="text"
+                  className="input input-bordered w-full"
+                  required
+                  minLength={3}
+                  maxLength={30}
+                  pattern="[A-Za-z0-9_\-]+"
+                  title={t("adminPage.editForm.usernameHint")}
+                  value={editForm.username}
+                  onChange={(event) => updateEditForm({ username: event.target.value })}
+                />
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="form-control w-full">
+                  <span className="label-text mb-1">{t("adminPage.editForm.firstName")}</span>
+                  <input
+                    type="text"
+                    className="input input-bordered w-full"
+                    maxLength={50}
+                    value={editForm.firstName}
+                    onChange={(event) => updateEditForm({ firstName: event.target.value })}
+                  />
+                </label>
+                <label className="form-control w-full">
+                  <span className="label-text mb-1">{t("adminPage.editForm.lastName")}</span>
+                  <input
+                    type="text"
+                    className="input input-bordered w-full"
+                    maxLength={50}
+                    value={editForm.lastName}
+                    onChange={(event) => updateEditForm({ lastName: event.target.value })}
+                  />
+                </label>
+              </div>
+              <label className="form-control w-full">
+                <span className="label-text mb-1">{t("adminPage.editForm.email")}</span>
+                <input
+                  type="email"
+                  className="input input-bordered w-full"
+                  value={pendingEdit?.email ?? ""}
+                  disabled
+                  readOnly
+                />
+                <span className="label-text-alt mt-1 text-base-content/60">{t("adminPage.editForm.emailHint")}</span>
+              </label>
+              <label className="label cursor-pointer justify-start gap-3">
+                <input
+                  type="checkbox"
+                  className="checkbox checkbox-sm"
+                  checked={editForm.resetAvatar}
+                  onChange={(event) => updateEditForm({ resetAvatar: event.target.checked })}
+                />
+                <span className="label-text">{t("adminPage.editForm.resetAvatar")}</span>
+              </label>
+              {editError && (
+                <div role="alert" className="alert alert-error">
+                  <span>{editError}</span>
+                </div>
+              )}
+              <div className="modal-action">
+                <button type="button" className="btn" onClick={() => editDialog.current?.close()}>
+                  {t("adminPage.editForm.cancel")}
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving && <span className="loading loading-spinner loading-sm" />}
+                  {t("adminPage.editForm.save")}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+        <form method="dialog" className="modal-backdrop">
+          <button type="submit" aria-label={t("adminPage.editForm.cancel")} />
+        </form>
+      </dialog>
 
       <dialog ref={deleteDialog} className="modal" onClose={() => setPendingDelete(null)}>
         <div className="modal-box">

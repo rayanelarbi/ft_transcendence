@@ -1,0 +1,461 @@
+[
+  {
+    "id": "table.ListMember",
+    "label": "Create table \"ListMember\"",
+    "summary": "Creates table \"ListMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ListMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ListMember\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ListMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ListMember\"",
+        "sql": "CREATE TABLE \"public\".\"ListMember\" (\n  \"canModify\" bool DEFAULT false NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"listId\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ListMember\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ListMember\"",
+          "r",
+          "p"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ListMember.ListMember_listId_userId_key",
+    "label": "Add unique constraint on \"ListMember\" (listId, userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ListMember_listId_userId_key",
+        "table": "ListMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ListMember_listId_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ListMember_listId_userId_key",
+          "public",
+          "\"public\".\"ListMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ListMember_listId_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"ListMember\" ADD CONSTRAINT \"ListMember_listId_userId_key\" UNIQUE (\"listId\", \"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ListMember_listId_userId_key\" exists on (listId, userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ListMember_listId_userId_key",
+          "public",
+          "\"public\".\"ListMember\"",
+          "u",
+          "[\"listId\",\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ListMember.ListMember_listId_idx_0033d367",
+    "label": "Create index \"ListMember_listId_idx_0033d367\" on \"ListMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ListMember_listId_idx_0033d367",
+        "table": "ListMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ListMember_listId_idx_0033d367\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ListMember_listId_idx_0033d367\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ListMember_listId_idx_0033d367\"",
+        "sql": "CREATE INDEX \"ListMember_listId_idx_0033d367\" ON \"public\".\"ListMember\" (\"listId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ListMember_listId_idx_0033d367\" exists on \"ListMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ListMember_listId_idx_0033d367\"",
+          "i",
+          "I",
+          "\"public\".\"ListMember\"",
+          "btree",
+          "[\"listId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ListMember.ListMember_userId_idx_a489d58a",
+    "label": "Create index \"ListMember_userId_idx_a489d58a\" on \"ListMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ListMember_userId_idx_a489d58a",
+        "table": "ListMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ListMember_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ListMember_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ListMember_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"ListMember_userId_idx_a489d58a\" ON \"public\".\"ListMember\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ListMember_userId_idx_a489d58a\" exists on \"ListMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ListMember_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"ListMember\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ListMember.ListMember_listId_fkey",
+    "label": "Add foreign key \"ListMember_listId_fkey\" on \"ListMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ListMember_listId_fkey",
+        "table": "ListMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ListMember_listId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ListMember_listId_fkey",
+          "public",
+          "\"public\".\"ListMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ListMember_listId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ListMember\"\nADD CONSTRAINT \"ListMember_listId_fkey\"\nFOREIGN KEY (\"listId\")\nREFERENCES \"public\".\"TasksList\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ListMember_listId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ListMember_listId_fkey",
+          "public",
+          "\"public\".\"ListMember\"",
+          "f",
+          "[\"listId\"]",
+          "\"public\".\"TasksList\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ListMember.ListMember_userId_fkey",
+    "label": "Add foreign key \"ListMember_userId_fkey\" on \"ListMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ListMember_userId_fkey",
+        "table": "ListMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ListMember_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ListMember_userId_fkey",
+          "public",
+          "\"public\".\"ListMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ListMember_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ListMember\"\nADD CONSTRAINT \"ListMember_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ListMember_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ListMember_userId_fkey",
+          "public",
+          "\"public\".\"ListMember\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.ListMember.fromArrays",
+    "label": "Copy allowedToRead and allowedToModify into ListMember",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ListMember",
+        "table": "ListMember"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "insert one member row per shared user of each list",
+        "sql": "INSERT INTO \"public\".\"ListMember\" (\"listId\", \"userId\", \"canModify\")\nSELECT l.\"id\", m.\"userId\", bool_or(m.\"canModify\")\nFROM \"public\".\"TasksList\" AS l\nCROSS JOIN LATERAL (\n  SELECT r AS \"userId\", false AS \"canModify\" FROM unnest(l.\"allowedToRead\") AS r\n  UNION ALL\n  SELECT w, true FROM unnest(l.\"allowedToModify\") AS w\n) AS m\nWHERE m.\"userId\" <> l.\"ownerId\"\n  AND EXISTS (SELECT 1 FROM \"public\".\"User\" AS u WHERE u.\"id\" = m.\"userId\")\nGROUP BY l.\"id\", m.\"userId\"\nON CONFLICT (\"listId\", \"userId\") DO NOTHING"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "dropCheckConstraint.TasksList.TasksList_allowedToModify_elem_not_null_5e243bc6",
+    "label": "Drop check constraint \"TasksList_allowedToModify_elem_not_null_5e243bc6\" on \"TasksList\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "TasksList_allowedToModify_elem_not_null_5e243bc6",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TasksList_allowedToModify_elem_not_null_5e243bc6\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_allowedToModify_elem_not_null_5e243bc6",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"TasksList_allowedToModify_elem_not_null_5e243bc6\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP CONSTRAINT \"TasksList_allowedToModify_elem_not_null_5e243bc6\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"TasksList_allowedToModify_elem_not_null_5e243bc6\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_allowedToModify_elem_not_null_5e243bc6",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.TasksList.TasksList_allowedToRead_elem_not_null_f89fc8bc",
+    "label": "Drop check constraint \"TasksList_allowedToRead_elem_not_null_f89fc8bc\" on \"TasksList\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "TasksList_allowedToRead_elem_not_null_f89fc8bc",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TasksList_allowedToRead_elem_not_null_f89fc8bc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_allowedToRead_elem_not_null_f89fc8bc",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"TasksList_allowedToRead_elem_not_null_f89fc8bc\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP CONSTRAINT \"TasksList_allowedToRead_elem_not_null_f89fc8bc\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"TasksList_allowedToRead_elem_not_null_f89fc8bc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TasksList_allowedToRead_elem_not_null_f89fc8bc",
+          "public",
+          "\"public\".\"TasksList\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.TasksList.allowedToModify",
+    "label": "Drop column \"allowedToModify\" from \"TasksList\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "allowedToModify",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"allowedToModify\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "allowedToModify"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"allowedToModify\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP COLUMN \"allowedToModify\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"allowedToModify\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "allowedToModify"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.TasksList.allowedToRead",
+    "label": "Drop column \"allowedToRead\" from \"TasksList\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "allowedToRead",
+        "table": "TasksList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"allowedToRead\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "allowedToRead"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"allowedToRead\"",
+        "sql": "ALTER TABLE \"public\".\"TasksList\" DROP COLUMN \"allowedToRead\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"allowedToRead\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "TasksList",
+          "allowedToRead"
+        ]
+      }
+    ]
+  }
+]

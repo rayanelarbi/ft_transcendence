@@ -1,4 +1,4 @@
-import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import Login from '../pages/login.tsx'
 import Register from '../pages/register.tsx'
 import ForgotPassword from "../pages/forgotPassword.tsx";
@@ -20,47 +20,50 @@ import Settings from "../pages/settings.tsx";
 import Analytics from "../pages/analytics.tsx";
 import Admin from "../pages/admin.tsx";
 import AppLayout from "../components/AppLayout.tsx";
-import { getCurrentUser, UserApiError } from "../services/userApi.ts";
+import { getSignedInUser } from "../services/userApi.ts";
 
 // Pages under AppLayout need a session. Other errors (backend down...) are left to the pages to display.
 // An account created through 42 must choose a password first (/set-password).
-async function requireAuth({ request }: LoaderFunctionArgs) {
+async function requireAuth() {
 	try {
-		const user = await getCurrentUser(request.signal);
+		const user = await getSignedInUser();
+		if (!user)
+			return redirect('/login');
 		if (!user.hasPassword)
-			throw redirect('/set-password');
-	} catch (error) {
-		if (error instanceof Response)
-			throw error;
-		if (error instanceof UserApiError && error.status === 401)
-			throw redirect('/login');
+			return redirect('/set-password');
+	} catch {
+		// Backend unreachable: the page shows its own error
 	}
 	return null;
 }
 
 // /admin: only for the ADMIN role. The backend checks it too, on every /admin route.
 // The session and password checks are done by requireAuth on the parent route.
-async function requireAdmin({ request }: LoaderFunctionArgs) {
+async function requireAdmin() {
 	try {
-		const user = await getCurrentUser(request.signal);
+		const user = await getSignedInUser();
+		if (!user)
+			return redirect('/login');
 		if (user.role !== 'ADMIN')
 			return redirect('/');
-	} catch (error) {
-		return redirect(error instanceof UserApiError && error.status === 401 ? '/login' : '/');
+	} catch {
+		return redirect('/');
 	}
 	return null;
 }
 
 // /set-password is only for a signed-in account that has no password yet
 // accounts with password are redirected to homepage.
-async function requireAccountWithoutPassword({ request }: LoaderFunctionArgs) {
+async function requireAccountWithoutPassword() {
 	try {
-		const user = await getCurrentUser(request.signal);
+		const user = await getSignedInUser();
+		if (!user)
+			return redirect('/login');
 		if (user.hasPassword)
 			return redirect('/');
 		return null;
-	} catch (error) {
-		return redirect(error instanceof UserApiError && error.status === 401 ? '/login' : '/');
+	} catch {
+		return redirect('/');
 	}
 }
 

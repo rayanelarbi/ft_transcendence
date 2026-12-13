@@ -941,6 +941,21 @@ const fr = {
         cancel: 'Annuler',
         confirm: 'Supprimer le compte',
       },
+      edit: 'Modifier',
+      edited: 'Le compte de {{username}} a été mis à jour.',
+      editTaken: 'Ce nom d’utilisateur est déjà utilisé par un autre compte.',
+      editForm: {
+        title: 'Modifier {{username}}',
+        username: 'Nom d’utilisateur',
+        usernameHint: '3 à 30 caractères : lettres, chiffres, _ ou -',
+        firstName: 'Prénom',
+        lastName: 'Nom',
+        email: 'Email',
+        emailHint: 'L’email ne peut pas être modifié depuis le panneau d’administration.',
+        resetAvatar: 'Réinitialiser la photo de profil',
+        cancel: 'Annuler',
+        save: 'Enregistrer',
+      },
     },
       "plannerPDF": {
     "common": {
