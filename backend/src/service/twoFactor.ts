@@ -153,6 +153,8 @@ export async function completeChallenge(app: FastifyInstance, challengeId: numbe
 //   ---=== Settings ===---
 
 // Saves the secret of a TOTP setup. It is only used once confirmed (enableTotp).
+// Known limit: the secret is stored in plain text. It cannot be hashed (the server needs it to
+// compute the codes); encrypting it would need a key kept outside the database.
 export async function saveTotpSecret(app: FastifyInstance, userId: number, sessionToken: string, secret: string){
     return app.prisma.orm.public.User
         .where({ id: userId, sessionToken, totpEnabled: false })
