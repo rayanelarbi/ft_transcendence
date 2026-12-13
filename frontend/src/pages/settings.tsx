@@ -20,7 +20,7 @@ import BlockedUsersList from '../components/settings/BlockedUsersList'
 import ChangeEmailDialog from '../components/settings/ChangeEmailDialog'
 import ChangePasswordDialog from '../components/settings/ChangePasswordDialog'
 import DeleteAccountDialog from '../components/settings/DeleteAccountDialog'
-import LegalDocument from '../components/LegalDocument'
+import LegalDialog from '../components/LegalDialog'
 import { getCurrentUser, UserApiError, type CurrentUser } from '../services/userApi'
 
 function Settings() {
@@ -261,7 +261,7 @@ function Settings() {
           >
             <SettingsRow
               icon={ShieldCheck}
-              label={t('planner.termsOfUse')}
+              label={t('legal.terms')}
               action={
                 <button
                   type="button"
@@ -275,7 +275,7 @@ function Settings() {
 
             <SettingsRow
               icon={ShieldCheck}
-              label={t('planner.privacyPolicy')}
+              label={t('legal.privacy')}
               action={
                 <button
                   type="button"
@@ -351,53 +351,7 @@ function Settings() {
         />
       </main>
 
-      <footer className="w-full mt-auto py-6 px-8 border-t border-gray-700">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-sm text-gray-400">© 2026 Peerly - {t('planner.allRightsReserved')}</p>
-
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <button
-              type="button"
-              onClick={() => setLegalPage('privacy')}
-              className="hover:text-primary"
-            >
-              {t('planner.privacyPolicy')}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLegalPage('terms')}
-              className="hover:text-primary"
-            >
-              {t('planner.termsOfUse')}
-            </button>
-          </div>
-        </div>
-      </footer>
-
-      {legalPage && (
-        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-base-100 text-base-content rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col">
-            <div className="flex justify-between items-center p-5 border-b">
-              <h2 className="text-xl font-bold">
-                {legalPage === 'privacy' ? t('planner.privacyPolicy') : t('planner.termsOfUse')}
-              </h2>
-
-              <button
-                type="button"
-                onClick={() => setLegalPage(null)}
-                className="btn btn-ghost btn-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto">
-              <LegalDocument kind={legalPage} />
-            </div>
-          </div>
-        </div>
-      )}
+      <LegalDialog kind={legalPage} onClose={() => setLegalPage(null)} />
     </div>
   )
 }

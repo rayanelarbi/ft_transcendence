@@ -2,6 +2,7 @@ import { Outlet } from 'react-router'
 import { useEffect } from 'react'
 import { updatePresence } from '../services/userApi'
 import AppHeader from './AppHeader'
+import AppFooter from './AppFooter'
 import ChatProvider from './chat/ChatProvider'
 
 function AppLayout() {
@@ -27,9 +28,12 @@ function AppLayout() {
 
   return (
     <ChatProvider>
-      <AppHeader />
-      <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <Outlet />
+      <div className="flex min-h-dvh flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <AppHeader />
+        <div className="flex-1">
+          <Outlet />
+        </div>
+        <AppFooter />
       </div>
     </ChatProvider>
   )

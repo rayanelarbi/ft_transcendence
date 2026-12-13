@@ -10,6 +10,8 @@ const fr = {
     },
     legal: {
       copyright: '© 2026 Peerly',
+      allRightsReserved: 'Tous droits réservés',
+      close: 'Fermer',
       privacy: 'Politique de confidentialité',
       terms: 'Conditions générales d’utilisation',
     },
@@ -952,9 +954,6 @@ const fr = {
       emptyTasks: 'Liste de tâches vide',
       delete: 'Supprimer',
       update: 'Modifier',
-      allRightsReserved: 'Tous droits réservés',
-      privacyPolicy: 'Politique de confidentialité',
-      termsOfUse: "Conditions d'utilisation",
       about: 'À propos',
       close: 'Fermer',
     },
