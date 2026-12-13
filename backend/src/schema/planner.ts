@@ -570,5 +570,12 @@ export const SendPlannerSchema = {
       },
     },
   },
+  response: {
+    200: {
+      type: "object",
+      required: ["status"],
+      properties: { status: { const: "recipient_not_found" } },
+    },
+  },
 } satisfies FastifySchema;
 

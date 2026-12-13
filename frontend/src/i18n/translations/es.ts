@@ -1103,6 +1103,7 @@ const es = {
     "errors": {
       "loadFriends": "No se pudieron cargar los amigos.",
       "recipientRequired": "Introduce el nombre de usuario del destinatario.",
+      "recipientNotFound": "No hay ningún usuario con ese nombre. Comprueba cómo se escribe y vuelve a intentarlo.",
       "usernameRequired": "Introduce un nombre de usuario.",
       "sendFailed": "No se pudo enviar el planificador.",
       "unsupportedFormat": "Formato de archivo no compatible. Selecciona un archivo JSON o CSV.",

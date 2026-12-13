@@ -58,8 +58,12 @@ function testServer(failSecondTask = false) {
     orm: {
       public: {
         User: {
-          where: (where: { id?: number }) => ({
-            first: async () => where.id === 7 ? { id: 7, username: 'ada' } : { id: 8, username: 'bob' },
+          where: (where: { id?: number; username?: string }) => ({
+            first: async () => {
+              if (where.id === 7) return { id: 7, username: 'ada' }
+              if (where.username === 'bob') return { id: 8, username: 'bob' }
+              return null
+            },
           }),
         },
         Notification: { create: notified },
@@ -144,6 +148,20 @@ it('sends a fresh clone to the recipient and only notifies after the copy', asyn
   expect(saved.tasks[0]).toMatchObject({ ownerId: 8, status: false, column: 'todo' })
   expect(notified).toHaveBeenCalledWith(expect.objectContaining({ recipientId: 8, resourceId: 21 }))
   expect(sendToUser).toHaveBeenCalledWith(8, { type: 'list:send', listId: 21 })
+})
+
+it('reports a missing recipient without copying or sending notifications', async () => {
+  const { post, transaction, notified, sendToUser } = testServer()
+  const response = await post('sendPlanner', {
+    recipientUsername: 'missing',
+    planner: { ...backup, purpose: 'clone', copyMode: 'fresh' },
+  })
+
+  expect(response.statusCode).toBe(200)
+  expect(response.json()).toEqual({ status: 'recipient_not_found' })
+  expect(transaction).not.toHaveBeenCalled()
+  expect(notified).not.toHaveBeenCalled()
+  expect(sendToUser).not.toHaveBeenCalled()
 })
 
 it('rejects a backup sent as a clone and leaves failed copies unannounced', async () => {

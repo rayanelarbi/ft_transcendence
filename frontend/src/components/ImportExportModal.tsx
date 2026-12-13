@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import Conf from "../config";
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { postPlannerChange, runPlannerBatch } from "../services/plannerBatch";
-import { useState, useEffect } from "react";
+import { useId, useState, useEffect } from "react";
 import { Search, Users, Check } from "lucide-react";
 
 import {
@@ -80,6 +80,7 @@ function ImportExportModal({
     );
 
     const [recipientUsername, setRecipientUsername] = useState("");
+    const recipientInputId = useId();
 
     const [friends, setFriends] = useState<AcceptedFriendship[]>([]);
 
@@ -312,28 +313,23 @@ function ImportExportModal({
                 }
             );
 
-            const result = await response.json();
-
-            if (!response.ok) {
-
-                throw new Error(
-                    result.message ||
-                    t("ImportExport.errors.sendFailed")
-                );
+            if (response.status === 201) {
+                onClose();
+                return;
             }
 
-            onClose();
-
-        } catch (error) {
-
-            console.error("Send planner error:", error);
-
+            const result = await response.json();
+            if (response.status === 200 && result?.status === "recipient_not_found") {
+                setImportError(t("ImportExport.errors.recipientNotFound"));
+                return;
+            }
             setImportError(
-                error instanceof Error
-                    ? error.message
+                !response.ok && typeof result?.message === "string"
+                    ? result.message
                     : t("ImportExport.errors.sendFailed")
             );
-
+        } catch {
+            setImportError(t("ImportExport.errors.sendFailed"));
         } finally {
 
             setIsImporting(false);
@@ -565,7 +561,7 @@ function ImportExportModal({
 
                         <div className="flex flex-col gap-2">
 
-                            <label className="font-semibold text-sm">
+                            <label htmlFor={recipientInputId} className="font-semibold text-sm">
                                 {t("ImportExport.send.recipientUsername")}
                             </label>
 
@@ -577,6 +573,8 @@ function ImportExportModal({
                                 />
 
                                 <input
+                                    id={recipientInputId}
+                                    name="recipientUsername"
                                     type="text"
                                     className="input input-bordered w-full pl-10"
                                     placeholder={t("ImportExport.send.searchPlaceholder")}
@@ -677,7 +675,7 @@ function ImportExportModal({
 
                         {importError && (
 
-                            <p className="text-sm text-red-500">
+                            <p role="alert" className="text-sm text-error">
                                 {importError}
                             </p>
 

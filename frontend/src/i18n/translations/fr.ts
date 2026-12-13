@@ -1103,6 +1103,7 @@ const fr = {
     "errors": {
       "loadFriends": "Impossible de charger les amis.",
       "recipientRequired": "Veuillez saisir le nom d'utilisateur du destinataire.",
+      "recipientNotFound": "Aucun utilisateur ne porte ce nom. Vérifie l’orthographe et réessaie.",
       "usernameRequired": "Veuillez saisir un nom d'utilisateur.",
       "sendFailed": "Impossible d'envoyer le planner.",
       "unsupportedFormat": "Format de fichier non pris en charge. Veuillez sélectionner un fichier JSON ou CSV.",
