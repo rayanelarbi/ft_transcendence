@@ -846,6 +846,7 @@ const en = {
         "createTask": "Could not create the task. Please try again.",
         "updateTask": "Could not update the task.",
         "generic": "Something went wrong. Please try again.",
+        "ownerPermissions": "Only the owner can manage permissions.",
       },
       "opt": "Transfer",
       "import": "Import",

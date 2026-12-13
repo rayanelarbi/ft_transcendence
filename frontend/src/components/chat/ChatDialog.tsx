@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type ChatDialogProps = {
   open: boolean
@@ -9,6 +10,7 @@ type ChatDialogProps = {
 
 // A modal on the native <dialog>: focus trap and Escape come with it
 function ChatDialog({ open, title, onClose, children }: ChatDialogProps) {
+  const { t } = useTranslation()
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -31,7 +33,9 @@ function ChatDialog({ open, title, onClose, children }: ChatDialogProps) {
         {open && children}
       </div>
       <form method="dialog" className="modal-backdrop">
-        <button type="submit" aria-label="close">close</button>
+        <button type="submit" aria-label={t('chatPage.details.close')}>
+          {t('chatPage.details.close')}
+        </button>
       </form>
     </dialog>
   )

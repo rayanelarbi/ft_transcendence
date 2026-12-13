@@ -849,6 +849,7 @@ const fr = {
           "createTask": "Impossible de créer la tâche. Réessaie.",
           "updateTask": "Impossible de modifier la tâche.",
           "generic": "Quelque chose s'est mal passé. Réessaie.",
+          "ownerPermissions": "Seul le propriétaire peut gérer les permissions.",
         },
         "import": "Importer",
         "export": "Exporter",

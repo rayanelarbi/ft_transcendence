@@ -849,6 +849,7 @@ const es = {
         "createTask": "No se ha podido crear la tarea. Inténtalo de nuevo.",
         "updateTask": "No se ha podido modificar la tarea.",
         "generic": "Algo ha salido mal. Inténtalo de nuevo.",
+        "ownerPermissions": "Solo el propietario puede gestionar los permisos.",
       },
       "import": "Importar",
       "export": "Exportar",
