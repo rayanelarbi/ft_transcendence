@@ -1,4 +1,4 @@
-import { fastify, type FastifyInstance } from 'fastify'
+import type { FastifyInstance } from 'fastify'
 import { and, or } from '@prisma/orm-postgres/orm-client'
 import { Temporal } from 'temporal-polyfill'
 import type {

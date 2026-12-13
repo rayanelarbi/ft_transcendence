@@ -1,8 +1,6 @@
-import { fastify, type FastifyInstance } from "fastify";
-import type { Models } from "../../prisma/contract.d";
+import type { FastifyInstance } from "fastify";
 import type { IntraUserResponse } from "../schema/auth.ts";
 import { currentPresenceTime } from './presence.ts'
-type User = Models.public_User;
 
 
 export async function getUserByEmail(app: FastifyInstance, email: string){

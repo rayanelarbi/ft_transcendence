@@ -36,7 +36,7 @@ export function parseCorrectionPoints(body: Historic[]) {
 }
 
 type Options = {
-  fetchJson?: (path: string) => Promise<any>
+  fetchJson?: (path: string) => Promise<unknown>
   wait?: () => Promise<void>
 }
 
@@ -81,7 +81,7 @@ export async function syncIntraHistory(
   }
 }
 
-async function syncLogtime(app: FastifyInstance, userId: number, intraId: number, get: (path: string) => Promise<any>) {
+async function syncLogtime(app: FastifyInstance, userId: number, intraId: number, get: (path: string) => Promise<unknown>) {
   // last day we have, asked again because it was maybe not finished
   const last = await app.prisma.orm.public.IntraLogtime
     .where({ userId })
@@ -93,7 +93,7 @@ async function syncLogtime(app: FastifyInstance, userId: number, intraId: number
   if (last)
     params.set('begin_at', last.day)
 
-  const days = parseLogtime(await get(`/users/${intraId}/locations_stats?${params}`))
+  const days = parseLogtime((await get(`/users/${intraId}/locations_stats?${params}`)) as Record<string, string>)
 
   await app.prisma.transaction(async (tx) => {
     for (const { day, seconds } of days) {
@@ -106,7 +106,7 @@ async function syncLogtime(app: FastifyInstance, userId: number, intraId: number
   })
 }
 
-async function syncCorrectionPoints(app: FastifyInstance, userId: number, intraId: number, get: (path: string) => Promise<any>) {
+async function syncCorrectionPoints(app: FastifyInstance, userId: number, intraId: number, get: (path: string) => Promise<unknown>) {
   const last = await app.prisma.orm.public.IntraCorrectionPoint
     .where({ userId })
     .select('createdAt')
@@ -123,7 +123,7 @@ async function syncCorrectionPoints(app: FastifyInstance, userId: number, intraI
     if (last)
       params.set('range[created_at]', `${last.createdAt},${Temporal.Now.instant()}`)
 
-    const rows = await get(`/users/${intraId}/correction_point_historics?${params}`)
+    const rows = (await get(`/users/${intraId}/correction_point_historics?${params}`)) as Historic[]
     points.push(...parseCorrectionPoints(rows))
     if (rows.length < PAGE_SIZE)
       break

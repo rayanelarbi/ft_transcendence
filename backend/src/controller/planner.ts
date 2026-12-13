@@ -5,7 +5,6 @@ import * as Service from "../service/planner.ts";
 import { recordActivity } from "../service/analytics.ts";
 import * as Mutations from "../service/plannerMutations.ts";
 import { createNotification } from '../service/notifications.ts'
-import { searcheUserInDb } from "../service/auth.ts";
 
 // Answers for a planner change the service refused
 function sendRefusal(rep: FastifyReply, reason: Mutations.RefusalReason, notFoundMessage: string)
@@ -51,10 +50,7 @@ export async function createList(app: FastifyInstance, req: FastifyRequest<forms
             newList: { ...newList, owner: decoded.username },
         });
     }
-    catch(error: any){
-        if (error.code === "FST_JWT_AUTHORIZATION_TOKEN_EXPIRED")
-            {return rep.code(401).send({error: "Access token expired"});}
-
+    catch {
         return(rep.code(500).send({
           error: 'Error while creating list',
         }))
@@ -73,7 +69,7 @@ export async function getList(app: FastifyInstance, req: FastifyRequest, rep: Fa
         }));
         return rep.code(200).send({id:userId,list:listsWithTasks});
     }
-    catch(error){
+    catch {
         return(rep.code(500).send({
           message: 'Error while retrievieng user lists',
         }))
@@ -130,7 +126,7 @@ export async function createTask(app: FastifyInstance, req: FastifyRequest<forms
         });
 
      }
-    catch(error: any){
+    catch (error) {
         console.error("Unable to create the task:", error);
         return(rep.code(500).send({message: 'Error while creating task'}))
     }
@@ -162,7 +158,7 @@ export async function completTask(app: FastifyInstance, req: FastifyRequest<form
         }
 
         return(rep.code(200).send(result.value));
-    } catch (error) {
+    } catch {
         return(rep.code(500).send({message:"Error while updating task status."}))
     }
 }
@@ -175,7 +171,7 @@ export async function updateListTitle(app: FastifyInstance, req: FastifyRequest<
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Error: Couldn't update list title. List not found.")
         return(rep.code(200).send(result.value));
-    } catch (error) {
+    } catch {
         return(rep.code(500).send({message:"Error while updating list title."}))
     }
 }
@@ -208,7 +204,7 @@ export async function deleteList(app: FastifyInstance, req: FastifyRequest<{Body
             }
         }
         return(rep.code(200).send({id, message:"List has been deleted."}))
-    } catch (error) {
+    } catch {
         return(rep.code(500).send({message:"Error while deleting list."}))  
     }
 }
@@ -242,7 +238,7 @@ export async function deleteTask(app: FastifyInstance, req: FastifyRequest<{Body
             }
         }
         return(rep.code(200).send({id: result.value.id, message:"Task has been deleted."}))
-    } catch (error) {
+    } catch {
         return(rep.code(500).send({message:"Error while deleting task."}))  
     }
 }
@@ -271,7 +267,7 @@ export async function updateTaskTitle(app: FastifyInstance, req: FastifyRequest<
             }
         }
         return(rep.code(200).send(result.value))
-    } catch (error) {
+    } catch {
         return(rep.code(500).send({message:"Error while updating task."}))  
     }
 }
@@ -338,7 +334,7 @@ export async function updateTasksPositions(app: FastifyInstance, req: FastifyReq
         if (!result.ok)
             return sendRefusal(rep, result.reason, "Tasks not found")
         return(rep.code(200).send({message: "tasks positions updated."}))
-    } catch (error) {
+    } catch {
         return(rep.code(500).send({message:"Error while updating tasks positions."}))  
     }
 }
@@ -371,7 +367,7 @@ export async function inviteToList(app: FastifyInstance, req: FastifyRequest<for
             resourceId: listId,
         })
         return(rep.code(200).send());
-    } catch (error) {
+    } catch {
         return(rep.code(500).send());
     }
 }
@@ -386,7 +382,7 @@ export async function getUsers(app: FastifyInstance, req: FastifyRequest<{Body: 
             return(rep.code(404).send())
         // Never the password, email or session token
         return(rep.code(200).send({id: user.id, username: user.username, avatar: user.avatar}))
-    } catch (error) {
+    } catch {
         return(rep.code(500).send("Error: user not found"))
     }
 }

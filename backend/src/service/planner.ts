@@ -8,7 +8,6 @@ import { or } from "@prisma/orm-postgres/orm-client";
 // The stored columns only, without the relations the contract adds
 type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks' | 'members'>;
 type Task = Omit<Models.public_Tasks, 'list' | 'assignee' | 'modifier' | 'completer'>;
-type User = Models.public_User;
 type Orm = FastifyInstance['prisma']['orm'];
 
 // Who can read and who can modify a list, in the shape the API has always sent:
