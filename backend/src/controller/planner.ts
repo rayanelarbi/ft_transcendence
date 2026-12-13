@@ -298,7 +298,7 @@ export async function updateTaskDetails(app: FastifyInstance, req: FastifyReques
         const result = await Mutations.updateTaskDetails(app, req.user.id, id, {
             title: newTask.title,
             description,
-            column: newTask.column,
+            column: newTask.column ?? undefined, // null: keep the task's column
             ownerId: newTask.ownerId,
         })
         if (!result.ok)

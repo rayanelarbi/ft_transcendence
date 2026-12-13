@@ -30,7 +30,7 @@ export interface taskDetails {
   title?: string,
   desc?: string | null,
   description?: string | null,
-  column?: string,
+  column?: string | null,
   ownerId?: number | null,
 }
 
@@ -314,7 +314,12 @@ export const UpdateTaskDetailsSchema = {
                 additionalProperties: false,
                 minProperties: 1,
                 properties: {
-                    title: titleSchema,
+                    // Imported tasks can have any non-blank title, so editing one
+                    // must not require the 3 letters a new title needs
+                    title: {
+                        type: "string",
+                        pattern: "\\S"
+                    },
 
                     desc: {
                         type: ["string", "null"],
@@ -326,13 +331,15 @@ export const UpdateTaskDetailsSchema = {
                         maxLength: 10000
                     },
 
+                    // null: an imported task without a column; it keeps its column
                     column: {
-                        type: "string",
+                        type: ["string", "null"],
                         enum: [
                             "todo",
                             "progress",
                             "done",
-                            "none"
+                            "none",
+                            null
                         ]
                     },
 
@@ -348,10 +355,12 @@ export const UpdateTaskDetailsSchema = {
     }
 } satisfies FastifySchema;
 
-// createTask stores tasks with position -1 and column "none"; null counts the same
+// createTask stores tasks with position -1 and column "none"; null counts the same.
+// Imports keep the file's positions, so any 32-bit integer can be stored.
 const positionSchema = {
     type: ["integer", "null"],
-    minimum: -1
+    minimum: -2147483648,
+    maximum: 2147483647
 } as const;
 
 const columnSchema = {
