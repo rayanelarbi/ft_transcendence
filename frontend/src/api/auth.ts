@@ -76,8 +76,16 @@ async function parseUserResponse(response: Response): Promise<customRep> {
 }
 
 // Creates the account and emails a confirmation link; there is no session until it is clicked
-export async function registerApi(username: string, email: string, password: string): Promise<customRep> {
-	return parseUserResponse(await post('register', { username, email, password, language: currentLanguage() }));
+export async function registerApi(username: string, email: string, password: string): Promise<'registered' | 'user_exists'> {
+	const response = await post('register', { username, email, password, language: currentLanguage() });
+	if (response.status === 200) {
+		const data: unknown = await response.json();
+		if (data && typeof data === 'object' && 'status' in data && data.status === 'user_exists')
+			return 'user_exists';
+		throw new AuthApiError(response.status);
+	}
+	await parseUserResponse(response);
+	return 'registered';
 }
 
 type LoginResult =

@@ -12,6 +12,7 @@ const {
 	isValidRep,
 	loginApi,
 	logoutOtherSessionsApi,
+	registerApi,
 } = await import('./auth')
 
 describe('isValidRep', () => {
@@ -79,6 +80,20 @@ describe('login outcomes', () => {
 		const session = { message: 'ok', user: { id: 1, email: 'ada@peerly.test', username: 'ada' } }
 		mockFetch([202, session])
 		await expect(loginApi('ada@peerly.test', 'right')).resolves.toEqual({ status: 'signed_in', session })
+	})
+})
+
+describe('registration outcomes', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	it('reports a duplicate account as a form outcome', async () => {
+		mockFetch([200, { status: 'user_exists' }])
+		await expect(registerApi('ada', 'ada@peerly.test', 'Example123!')).resolves.toBe('user_exists')
+	})
+
+	it('accepts a newly created account', async () => {
+		mockFetch([201, { message: 'ok', user: { id: 1, email: 'ada@peerly.test', username: 'ada' } }])
+		await expect(registerApi('ada', 'ada@peerly.test', 'Example123!')).resolves.toBe('registered')
 	})
 })
 

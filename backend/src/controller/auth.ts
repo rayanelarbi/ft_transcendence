@@ -26,6 +26,7 @@ import { syncIntraStats } from '../service/intraStats.ts'
 import { recordActivity } from '../service/analytics.ts'
 import { syncIntraHistory } from '../service/intraHistory.ts'
 import { promoteConfiguredAdmin } from '../service/admin.ts'
+import { isUniqueConstraintViolation } from '../service/friends.ts'
 
 
 const SALT_ROUNDS = 12;
@@ -163,7 +164,7 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
         const {username, email, password } = req.body
         const exist= await authService.searcheUserInDb(app, email, username)
         if(exist)
-            return rep.code(409).send({message: "User already exist"})
+            return rep.code(200).send({ status: 'user_exists' })
 
         const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
         const user = await authService.createUser(app, username, email,passwordHash)
@@ -180,6 +181,8 @@ export const register = async (app: FastifyInstance, req: FastifyRequest<forms.R
         return rep.code(201).send(response)
     }
     catch(error: unknown){
+        if (isUniqueConstraintViolation(error))
+            return rep.code(200).send({ status: 'user_exists' })
         console.error(error);
         return rep.code(500).send({message: forms.Messages.USER_CREATION_ERROR,})
     }

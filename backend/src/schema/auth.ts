@@ -43,8 +43,8 @@ export interface LoginRoute extends RouteGenericInterface {
 export interface RegisterRoute extends RouteGenericInterface {
     Body: RegisterBody,
     Reply: {
+        200: { status: 'user_exists' }
         201: LoginResponse
-        409: errorResponse
         500: errorResponse
     };
 }
