@@ -37,7 +37,7 @@ function AppHeader() {
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const [incomingRequestCount, setIncomingRequestCount] = useState<number>(0);
   const [isAdmin, setIsAdmin] = useState(false);
-  const { unreadTotal } = useChat();
+  const { unreadTotal, friendsRevision } = useChat();
 
   const handleLogout = async () => {
     try {
@@ -48,16 +48,16 @@ function AppHeader() {
   };
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
     const fetchIncomingRequests = async () => {
       try {
-        const res = await getFriendRequests();
-        if (!cancelled) {
+        const res = await getFriendRequests(controller.signal);
+        if (!controller.signal.aborted) {
           setIncomingRequestCount(res.incoming.length);
         }
       } catch (error) {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           console.error("Failed to fetch friend requests:", error);
         }
       }
@@ -66,9 +66,9 @@ function AppHeader() {
     fetchIncomingRequests();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, []);
+  }, [friendsRevision, pathname]);
 
   // Only shows the link: /admin and the API check the role themselves. An admin
   // can change this account's role at any time, so the role is loaded again on

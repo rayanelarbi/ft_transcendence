@@ -63,6 +63,7 @@ describe('parseServerEvent', () => {
     expect(parseServerEvent('{"type":"conversation:removed","conversationId":4}')).toEqual({ type: 'conversation:removed', conversationId: 4 })
     expect(parseServerEvent('{"type":"typing","conversationId":4,"userId":5}')).toEqual({ type: 'typing', conversationId: 4, userId: 5 })
     expect(parseServerEvent('{"type":"blocks:updated"}')).toEqual({ type: 'blocks:updated' })
+    expect(parseServerEvent('{"type":"friends:updated"}')).toEqual({ type: 'friends:updated' })
     expect(parseServerEvent('{"type":"conversation:read","conversationId":4,"userId":5,"lastReadAt":"2026-12-02T10:00:00Z"}'))
       .toEqual({ type: 'conversation:read', conversationId: 4, userId: 5, lastReadAt: '2026-12-02T10:00:00Z' })
   })

@@ -35,6 +35,7 @@ function ChatProvider({ children }: { children: ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [socketStatus, setSocketStatus] = useState<SocketStatus>('stopped')
   const [notificationRevision, setNotificationRevision] = useState(0)
+  const [friendsRevision, setFriendsRevision] = useState(0)
   const [typingExpiries, setTypingExpiries] = useState<TypingExpiries>({})
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null)
   const [socket] = useState(() => new ChatSocket({
@@ -175,6 +176,12 @@ function ChatProvider({ children }: { children: ReactNode }) {
       switch (event.type) {
         case 'status':
           setSocketStatus(event.status)
+          if (event.status === 'open') setFriendsRevision((revision) => revision + 1)
+          return
+
+        case 'friends:updated':
+          setFriendsRevision((revision) => revision + 1)
+          setNotificationRevision((revision) => revision + 1)
           return
 
         // Signed out from another device, or the password was changed there
@@ -328,13 +335,14 @@ function ChatProvider({ children }: { children: ReactNode }) {
     },
     unreadTotal: totalUnread(state.conversations),
     notificationRevision,
+    friendsRevision,
     blockedUsers,
     blockedIds,
     block,
     unblock,
   }), [
     state, currentUserId, listError, isRefreshing, reloadConversations, socketStatus, typing, socket,
-    notificationRevision, blockedUsers, blockedIds, block, unblock,
+    notificationRevision, friendsRevision, blockedUsers, blockedIds, block, unblock,
   ])
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>

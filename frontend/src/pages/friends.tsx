@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import FriendCard from '../components/FriendCard'
 import FriendRequestCard from '../components/FriendRequestCard'
 import FriendUserCard from '../components/FriendUserCard'
+import { useChat } from '../components/chat/chatContext'
 import {
   acceptFriendRequest,
   cancelFriendRequest,
@@ -29,6 +30,7 @@ import TermsOfUse from "../components/TermsOfUse";
 function Friends() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { friendsRevision } = useChat()
   const searchController = useRef<AbortController | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [activeQuery, setActiveQuery] = useState('')
@@ -54,16 +56,21 @@ function Friends() {
 
   useEffect(() => () => searchController.current?.abort(), [])
 
-  const loadFriendRequests = useCallback(async (signal?: AbortSignal) => {
-    setIsLoadingRequests(true)
-    setRequestsError(false)
+  const loadFriendRequests = useCallback(async (signal?: AbortSignal, showLoading = true) => {
+    if (signal?.aborted) return
+    if (showLoading) {
+      setIsLoadingRequests(true)
+      setRequestsError(false)
+    }
 
     try {
       const requests = await getFriendRequests(signal)
+      if (signal?.aborted) return
       setFriendRequests(requests)
       setSentUserIds(new Set(requests.outgoing.map((request) => request.user.id)))
+      setRequestsError(false)
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'AbortError') return
+      if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) return
 
       if (error instanceof FriendApiError && error.status === 401) {
         navigate('/401', { replace: true })
@@ -72,25 +79,15 @@ function Friends() {
 
       setRequestsError(true)
     } finally {
-      setIsLoadingRequests(false)
+      if (!signal?.aborted) setIsLoadingRequests(false)
     }
   }, [navigate])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const loadRequests = Promise.resolve().then(() =>
-      loadFriendRequests(controller.signal),
-    )
-
-    void loadRequests
-
-    return () => controller.abort()
-  }, [loadFriendRequests])
 
   const loadFriends = useCallback(async (
     signal?: AbortSignal,
     showLoading = true,
   ) => {
+    if (signal?.aborted) return
     if (showLoading) {
       setIsLoadingFriends(true)
       setFriendsError(false)
@@ -98,37 +95,40 @@ function Friends() {
 
     try {
       const response = await getFriends(signal)
+      if (signal?.aborted) return
       setFriends(response.friends)
+      setFriendsError(false)
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'AbortError') return
+      if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) return
 
       if (error instanceof FriendApiError && error.status === 401) {
         navigate('/401', { replace: true })
         return
       }
 
-      if (showLoading) setFriendsError(true)
+      setFriendsError(true)
     } finally {
-      if (showLoading) setIsLoadingFriends(false)
+      if (!signal?.aborted) setIsLoadingFriends(false)
     }
   }, [navigate])
 
   useEffect(() => {
-    const controller = new AbortController()
-    const loadFriendList = Promise.resolve().then(() =>
-      loadFriends(controller.signal),
-    )
-    const refreshInterval = window.setInterval(() => {
+    let controller = new AbortController()
+    const refresh = () => {
+      controller.abort()
+      controller = new AbortController()
+      void loadFriendRequests(controller.signal, false)
       void loadFriends(controller.signal, false)
-    }, 30_000)
-
-    void loadFriendList
+    }
+    const initialRefresh = window.setTimeout(refresh, 0)
+    const refreshInterval = window.setInterval(refresh, 30_000)
 
     return () => {
       controller.abort()
+      window.clearTimeout(initialRefresh)
       window.clearInterval(refreshInterval)
     }
-  }, [loadFriends])
+  }, [friendsRevision, loadFriendRequests, loadFriends])
 
   const runSearch = async (query: string, page: number) => {
     searchController.current?.abort()
@@ -181,7 +181,8 @@ function Friends() {
       }
       const { request } = result
       setSentUserIds((currentIds) => new Set(currentIds).add(user.id))
-      setFriendRequests((currentRequests) => currentRequests ? {
+      setFriendRequests((currentRequests) => currentRequests &&
+        !currentRequests.outgoing.some((item) => item.id === request.id) ? {
         ...currentRequests,
         outgoing: [
           {
@@ -224,7 +225,8 @@ function Friends() {
     try {
       if (action === 'accept') {
         await acceptFriendRequest(request.id)
-        setFriends((currentFriends) => currentFriends ? [
+        setFriends((currentFriends) => currentFriends &&
+          !currentFriends.some((friendship) => friendship.id === request.id) ? [
           {
             id: request.id,
             since: new Date().toISOString(),
