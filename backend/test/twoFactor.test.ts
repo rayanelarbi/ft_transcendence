@@ -7,7 +7,6 @@ import * as tfaService from '../src/service/twoFactor.ts'
 import * as mail from '../src/service/mail.ts'
 import { generate } from 'otplib'
 import { generateTotpSecret } from '../src/service/totp.ts'
-import { hashToken } from '../src/service/token.ts'
 
 vi.mock('../src/service/auth.ts')
 vi.mock('../src/service/mail.ts')
@@ -185,9 +184,9 @@ describe('verify', () => {
     expect(reply.cookies).toEqual([])
   })
 
-  it('checks an email code against the hash of the challenge', async () => {
+  it('checks an email code against its bcrypt hash', async () => {
     const emailUser = { ...baseUser, twoFactorEmail: true }
-    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: hashToken('482913') }, user: emailUser } as never)
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: bcrypt.hashSync('482913', 4) }, user: emailUser } as never)
     vi.mocked(tfaService.takeAttempt).mockResolvedValue(4)
     vi.mocked(tfaService.completeChallenge).mockResolvedValue(emailUser as never)
 
@@ -201,7 +200,7 @@ describe('verify', () => {
   })
 
   it('refuses a method the user has not enabled', async () => {
-    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: hashToken('482913') }, user: totpUser } as never)
+    vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge: { ...challenge, emailCodeHash: bcrypt.hashSync('482913', 4) }, user: totpUser } as never)
     vi.mocked(tfaService.takeAttempt).mockResolvedValue(4)
     const reply = fakeReply()
     await tfa.verify(app, withChallenge({ method: 'email', code: '482913' }), reply as never)
@@ -214,7 +213,7 @@ describe('verify', () => {
 describe('sendEmailCode', () => {
   const emailUser = { ...baseUser, twoFactorEmail: true }
 
-  it('saves the hash of the code before emailing it, with the time actually left', async () => {
+  it('saves a bcrypt hash of the code before emailing it, with the time actually left', async () => {
     vi.mocked(tfaService.getChallenge).mockResolvedValue({ challenge, user: emailUser } as never)
     vi.mocked(tfaService.claimEmailCode).mockResolvedValue({ status: 'ok', expiresAt: new Date(Date.now() + 2 * 60_000 - 1000) })
     const reply = fakeReply()
@@ -227,7 +226,8 @@ describe('sendEmailCode', () => {
     expect(language).toBe('fr')
     const [, challengeId, codeHash, cooldownMs] = vi.mocked(tfaService.claimEmailCode).mock.calls[0]
     expect(challengeId).toBe(challenge.id)
-    expect(codeHash).toBe(hashToken(code))
+    expect(codeHash).toMatch(/^\$2[aby]\$12\$/)
+    expect(await bcrypt.compare(code, codeHash)).toBe(true)
     expect(cooldownMs).toBe(30_000)
   })
 

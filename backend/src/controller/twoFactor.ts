@@ -15,6 +15,8 @@ import { promoteConfiguredAdmin } from '../service/admin.ts'
 export const CHALLENGE_COOKIE = 'twoFactorChallenge';
 const CHALLENGE_TTL_MS = 10 * 60 * 1000; // 10 min
 const EMAIL_CODE_COOLDOWN_MS = 30 * 1000;
+// Same cost as the passwords: a 6-digit code has only 1,000,000 values, bcrypt makes trying them slow
+const EMAIL_CODE_SALT_ROUNDS = 12;
 // Sent to the whole site: behind the /api proxies (Vite, nginx) and from the 42 callback alike,
 // the path of the routes that read it differs
 const CHALLENGE_COOKIE_PATH = '/';
@@ -70,7 +72,7 @@ export async function sendEmailCode(app: FastifyInstance, req: FastifyRequest<tf
 
         // The send is reserved (and the code saved) before the email goes out, see claimEmailCode
         const code = generateEmailCode();
-        const claim = await tfaService.claimEmailCode(app, challenge.id, hashToken(code), EMAIL_CODE_COOLDOWN_MS);
+        const claim = await tfaService.claimEmailCode(app, challenge.id, await bcrypt.hash(code, EMAIL_CODE_SALT_ROUNDS), EMAIL_CODE_COOLDOWN_MS);
         if(!claim)
             return rep.code(401).send({message: tfaForms.TwoFactorMessages.CHALLENGE_INVALID});
         if(claim.status === 'limit')
@@ -89,11 +91,6 @@ export async function sendEmailCode(app: FastifyInstance, req: FastifyRequest<tf
     }
 }
 
-function sameHash(a: string, b: string)
-{
-    return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-}
-
 // Checks the code against the challenge; returns what completeChallenge needs, or null
 async function checkCode(found: NonNullable<Awaited<ReturnType<typeof currentChallenge>>>, method: tfaForms.VerifyRoute['Body']['method'], code: string): Promise<tfaService.ChallengeProof | null>
 {
@@ -106,7 +103,7 @@ async function checkCode(found: NonNullable<Awaited<ReturnType<typeof currentCha
     }
     if(!user.twoFactorEmail || !challenge.emailCodeHash || !/^\d{6}$/.test(code))
         return null;
-    return sameHash(hashToken(code), challenge.emailCodeHash) ? { method: 'email' } : null;
+    return await bcrypt.compare(code, challenge.emailCodeHash) ? { method: 'email' } : null;
 }
 
 export async function verify(app: FastifyInstance, req: FastifyRequest<tfaForms.VerifyRoute>, rep: FastifyReply<tfaForms.VerifyRoute>)
