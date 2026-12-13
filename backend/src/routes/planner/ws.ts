@@ -55,13 +55,20 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
       hub.registerUser(userId, socket)
       let alive = true
       let closed = false
+      // Rooms asked for and not left since. A leave can arrive while the join's
+      // access check is still running: it must win, or the user stays listed as
+      // a viewer of a list they left
+      const wanted = new Set<string>()
 
       const join = async (listId: number) => {
+        const key = `list:${listId}`
+        wanted.add(key)
         const list = await getListById(fastify, listId)
-        // The socket may have closed during the query
-        if (closed) return
+        // The socket may have closed, or the list been left, during the query
+        if (closed || !wanted.has(key)) return
 
         if (!list || !canReadList(list, userId) || !hub.join(listId, viewer, socket)) {
+          wanted.delete(key)
           socket.send(JSON.stringify({ type: 'join:refused', listId }))
           return
         }
@@ -69,10 +76,13 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const joinSchedule = async (scheduleId: number) => {
+        const key = `schedule:${scheduleId}`
+        wanted.add(key)
         const found = await findScheduleAccess(fastify, scheduleId, userId)
-        if (closed) return
+        if (closed || !wanted.has(key)) return
 
         if (!found || !fastify.scheduleHub.join(scheduleId, viewer, socket)) {
+          wanted.delete(key)
           socket.send(JSON.stringify({ type: 'join:refused', scheduleId }))
         }
       }
@@ -90,6 +100,7 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
 
         if ('scheduleId' in event) {
           if (event.type === 'leave') {
+            wanted.delete(`schedule:${event.scheduleId}`)
             fastify.scheduleHub.leave(event.scheduleId, socket)
             return
           }
@@ -100,6 +111,7 @@ const plannerSocketRoutes: FastifyPluginAsync = async (fastify) => {
         }
 
         if (event.type === 'leave') {
+          wanted.delete(`list:${event.listId}`)
           if (hub.leave(event.listId, socket)) hub.sendPresence(event.listId)
           return
         }
