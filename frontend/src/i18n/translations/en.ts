@@ -1114,6 +1114,7 @@ const en = {
       errors: {
         loadFriends: 'Could not load friends.',
         recipientRequired: 'Please enter a recipient username.',
+        recipientNotFound: 'No user has that username. Check the spelling and try again.',
         usernameRequired: 'Please enter a username.',
         sendFailed: 'Could not send planner.',
         unsupportedFormat: 'Unsupported file format. Please select a JSON or CSV file.',

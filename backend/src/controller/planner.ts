@@ -472,13 +472,12 @@ export async function sendPlanner(
     const senderId = req.user.id
 
     const sender = await Service.getUserById(app, senderId)
-    const receiver = await Service.searcheUserByUsername(app, username)
-    if (!sender || !receiver) {
-      return rep.code(404).send({ message: 'Sender or receiver not found.' })
-    }
-    if (sender.username !== planner.metadata.author) {
+    if (!sender) return rep.code(401).send({ message: 'Invalid session.' })
+    if (sender.username !== planner.metadata.author)
       return rep.code(403).send({ message: 'User is not planner author.' })
-    }
+
+    const receiver = await Service.searcheUserByUsername(app, username)
+    if (!receiver) return rep.code(200).send({ status: 'recipient_not_found' })
 
     const newPlanner = await Service.sendPlannerData(app, planner, receiver.id, receiver.username)
     const listId = newPlanner.id
