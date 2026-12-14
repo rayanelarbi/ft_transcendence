@@ -26,6 +26,7 @@ import {
   downloadPlannerCSV,
   parsePeerlyPlannerJSON,
   parsePeerlyPlannerCSV,
+  PlannerFileError,
   type PlannerToExport,
   type PeerlyPlannerFile,
 } from '../utils/plannerSerializer'
@@ -33,7 +34,9 @@ import {
 import { downloadPlannerPDF } from '../export/plannerPdf'
 
 type ExportFormat = 'json' | 'txt' | 'csv' | 'pdf'
-type ImportEntry = { file: File } & ({ planner: PeerlyPlannerFile } | { error: string })
+type ImportEntry = { file: File } & (
+  { planner: PeerlyPlannerFile } | { error: string; errorParams?: Record<string, string | number> }
+)
 
 type PlannerList = PlannerToExport & {
   id: number
@@ -231,11 +234,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
         setImportError(t('importExport.errors.recipientNotFound'))
         return
       }
-      setImportError(
-        !response.ok && typeof result?.message === 'string'
-          ? result.message
-          : t('importExport.errors.sendFailed'),
-      )
+      setImportError(t('importExport.errors.sendFailed'))
     } catch {
       setImportError(t('importExport.errors.sendFailed'))
     } finally {
@@ -262,7 +261,13 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                 ? parsePeerlyPlannerJSON(content)
                 : parsePeerlyPlannerCSV(content, file.name)
             return { file, planner }
-          } catch {
+          } catch (error) {
+            if (error instanceof PlannerFileError)
+              return {
+                file,
+                error: `importExport.fileErrors.${error.code}`,
+                errorParams: error.params,
+              }
             return { file, error: 'importExport.errors.readFailed' }
           }
         }),
@@ -334,9 +339,8 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
 
       onClose()
     } catch (error) {
+      console.error('Planner invite error:', error)
       alert(t('importExport.errors.inviteFailed'))
-
-      setImportError(error instanceof Error ? error.message : t('importExport.errors.inviteFailed'))
     } finally {
       setIsImporting(false)
     }
@@ -407,7 +411,7 @@ function ImportExportModal({ lists, action, onClose, onImported }: ImportExportM
                   >
                     <p className="font-semibold">{entry.file.name}</p>
                     {'error' in entry ? (
-                      <p className="text-error">{t(entry.error)}</p>
+                      <p className="text-error">{t(entry.error, entry.errorParams)}</p>
                     ) : (
                       <p className="text-base-content/60">
                         {entry.planner.metadata.title} ·{' '}

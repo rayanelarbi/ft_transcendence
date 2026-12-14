@@ -1,3 +1,38 @@
+// Why a planner file was refused: the import dialog shows it as importExport.fileErrors.<code>
+export const plannerFileErrorCodes = [
+  'csvUnclosedQuote',
+  'csvEmpty',
+  'csvMissingColumn',
+  'invalidJson',
+  'notPeerlyFile',
+  'missingInfo',
+  'invalidCopyMode',
+  'invalidBackup',
+  'taskInvalid',
+  'taskMissingTitle',
+  'taskInvalidStatus',
+  'taskInvalidPosition',
+  'taskInvalidColumn',
+  'taskInvalidCreatedAt',
+  'taskInvalidDueDate',
+  'taskInvalidStartTime',
+  'taskInvalidEndTime',
+] as const
+
+export type PlannerFileErrorCode = (typeof plannerFileErrorCodes)[number]
+
+export class PlannerFileError extends Error {
+  readonly code: PlannerFileErrorCode
+  readonly params: Record<string, string | number>
+
+  constructor(code: PlannerFileErrorCode, params: Record<string, string | number> = {}) {
+    super(code)
+    this.name = 'PlannerFileError'
+    this.code = code
+    this.params = params
+  }
+}
+
 export type CopyMode = 'exact' | 'fresh'
 
 export type PeerlyTask = {
@@ -317,7 +352,7 @@ function parseCSVRows(content: string): string[][] {
   }
 
   if (insideQuotes) {
-    throw new Error('Invalid CSV: unclosed quotation mark.')
+    throw new PlannerFileError('csvUnclosedQuote')
   }
 
   row.push(field)
@@ -336,7 +371,7 @@ export function parsePeerlyPlannerCSV(
   const rows = parseCSVRows(csv)
 
   if (rows.length < 1) {
-    throw new Error('The CSV file is empty.')
+    throw new PlannerFileError('csvEmpty')
   }
 
   const normalizeHeader = (value: string) => value.trim().toLowerCase()
@@ -357,7 +392,7 @@ export function parsePeerlyPlannerCSV(
 
   for (const header of requiredHeaders) {
     if (getIndex(header) === -1) {
-      throw new Error(`Missing CSV column: ${header}`)
+      throw new PlannerFileError('csvMissingColumn', { column: header })
     }
   }
 
@@ -389,25 +424,25 @@ export function parsePeerlyPlannerCSV(
     }
 
     if (!title) {
-      throw new Error(`Task ${index + 1}: missing title.`)
+      throw new PlannerFileError('taskMissingTitle', { task: index + 1 })
     }
 
     if (!(rawStatus in statusValues)) {
-      throw new Error(`Task ${index + 1}: invalid status.`)
+      throw new PlannerFileError('taskInvalidStatus', { task: index + 1 })
     }
 
     const position = Number(rawPosition)
 
     if (!Number.isInteger(position) || position < 0) {
-      throw new Error(`Task ${index + 1}: invalid position.`)
+      throw new PlannerFileError('taskInvalidPosition', { task: index + 1 })
     }
 
     if (!validColumns.includes(rawColumn)) {
-      throw new Error(`Task ${index + 1}: invalid column.`)
+      throw new PlannerFileError('taskInvalidColumn', { task: index + 1 })
     }
 
     if (!createdAt || Number.isNaN(Date.parse(createdAt))) {
-      throw new Error(`Task ${index + 1}: invalid creation date.`)
+      throw new PlannerFileError('taskInvalidCreatedAt', { task: index + 1 })
     }
 
     const rawDueDate = getValue(values, 'due date') || getValue(values, 'day of week')
@@ -415,7 +450,7 @@ export function parsePeerlyPlannerCSV(
     const dueDate = rawDueDate || null
 
     if (dueDate !== null && Number.isNaN(Date.parse(dueDate))) {
-      throw new Error(`Task ${index + 1}: invalid due date.`)
+      throw new PlannerFileError('taskInvalidDueDate', { task: index + 1 })
     }
 
     return {
@@ -490,11 +525,11 @@ export function parsePeerlyPlannerJSON(json: string): PeerlyPlannerFile {
   try {
     data = JSON.parse(json)
   } catch {
-    throw new Error('Invalid JSON file.')
+    throw new PlannerFileError('invalidJson')
   }
 
   if (typeof data !== 'object' || data === null) {
-    throw new Error('Invalid Peerly planner file.')
+    throw new PlannerFileError('notPeerlyFile')
   }
 
   const planner = data as PeerlyPlannerFile
@@ -504,7 +539,7 @@ export function parsePeerlyPlannerJSON(json: string): PeerlyPlannerFile {
     planner.version !== 1 ||
     !['backup', 'clone'].includes(planner.purpose)
   ) {
-    throw new Error('Invalid Peerly planner file.')
+    throw new PlannerFileError('notPeerlyFile')
   }
 
   if (
@@ -516,20 +551,20 @@ export function parsePeerlyPlannerJSON(json: string): PeerlyPlannerFile {
     typeof planner.metadata.exportedAt !== 'string' ||
     !Array.isArray(planner.tasks)
   ) {
-    throw new Error('Missing planner information.')
+    throw new PlannerFileError('missingInfo')
   }
 
   if (planner.purpose === 'clone' && !['exact', 'fresh'].includes(planner.copyMode as string)) {
-    throw new Error('Invalid copy mode.')
+    throw new PlannerFileError('invalidCopyMode')
   }
 
   if (planner.purpose === 'backup' && planner.copyMode !== null) {
-    throw new Error('Invalid backup configuration.')
+    throw new PlannerFileError('invalidBackup')
   }
 
   const validColumns = ['todo', 'progress', 'done', 'none']
 
-  for (const task of planner.tasks) {
+  for (const [index, task] of planner.tasks.entries()) {
     if (
       typeof task.title !== 'string' ||
       typeof task.desc !== 'string' ||
@@ -540,7 +575,7 @@ export function parsePeerlyPlannerJSON(json: string): PeerlyPlannerFile {
       (task.owner !== null && typeof task.owner !== 'string') ||
       typeof task.createdAt !== 'string'
     ) {
-      throw new Error('Invalid task information.')
+      throw new PlannerFileError('taskInvalid', { task: index + 1 })
     }
 
     if (
@@ -548,15 +583,15 @@ export function parsePeerlyPlannerJSON(json: string): PeerlyPlannerFile {
       task.dueDate !== null &&
       (typeof task.dueDate !== 'string' || Number.isNaN(Date.parse(task.dueDate)))
     ) {
-      throw new Error('Invalid task due date.')
+      throw new PlannerFileError('taskInvalidDueDate', { task: index + 1 })
     }
 
     if (task.startTime !== undefined && typeof task.startTime !== 'string') {
-      throw new Error('Invalid task start time.')
+      throw new PlannerFileError('taskInvalidStartTime', { task: index + 1 })
     }
 
     if (task.endTime !== undefined && typeof task.endTime !== 'string') {
-      throw new Error('Invalid task end time.')
+      throw new PlannerFileError('taskInvalidEndTime', { task: index + 1 })
     }
   }
 
