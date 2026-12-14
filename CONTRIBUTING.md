@@ -214,6 +214,64 @@ If there are conflicts, resolve them before continuing.
 
 ---
 
+## Code Style
+
+### Formatting and lint
+
+- **Prettier** formats the whole repository (`.prettierrc.json`): no semicolons, single
+  quotes, trailing commas, 100 columns. Run `make format` before committing; the CI fails on
+  unformatted code (`make format-check`).
+- **ESLint** checks the frontend and the backend. `make check` runs it with the type check,
+  the build and the tests.
+- `.editorconfig` and `.gitattributes` keep LF line endings and 2-space indentation.
+- The commit that formatted the codebase is listed in `.git-blame-ignore-revs`. To skip it
+  in `git blame`, run once:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+### Naming
+
+| What | Rule | Example |
+|---|---|---|
+| React components | PascalCase file and component | `components/AppFooter.tsx` |
+| Pages | PascalCase, ending in `Page` | `pages/LoginPage.tsx` |
+| Hooks, services, utils | camelCase | `hooks/useScheduleRoom.ts`, `utils/week.ts` |
+| Frontend API calls | `services/<area>Api.ts` | `services/authApi.ts` |
+| Backend functions and files | camelCase | `forgotPassword`, `service/scheduleLive.ts` |
+| Types and interfaces | PascalCase | `TaskRoute`, `ErrorResponse` |
+| Translation keys | camelCase | `importExport.errors.sendFailed` |
+
+- Backend routes live in `backend/src/routes/<prefix>/index.ts`, and the plugin parameter
+  is called `fastify`. Autoload only loads `index.ts` in a folder that has one, so another
+  file there (such as `ws.ts`) must be registered from `index.ts`.
+- URL paths are part of the API: renaming one means changing the frontend and the tests in
+  the same pull request.
+
+### Comments
+
+- Write comments in English, and explain *why* rather than *what*.
+- No commented-out code: Git history keeps old versions.
+
+### Languages
+
+Peerly is available in English, French and Spanish, and must stay complete in all three:
+
+- Every text the user can see goes through `t()`, with its key in
+  `frontend/src/i18n/translations/en.ts`, `fr.ts` and `es.ts`. This includes error messages.
+- Never show a raw server message or `Error` text to the user: map it to a translated key.
+- The privacy policy and the terms of service live in `frontend/src/i18n/legal.ts`. Any
+  change is made in the three languages at once.
+
+### Tests
+
+- Frontend tests sit next to the file they test (`week.ts` and `week.test.ts`).
+- Backend tests live in `backend/test/`.
+- A bug fix comes with a test that fails without it, when it can be tested.
+
+---
+
 ## Environment Variables
 
 Never commit sensitive information such as:
@@ -261,6 +319,8 @@ FORTYTWO_CLIENT_SECRET=
 10. Review important Pull Requests from other team members.
 11. Resolve conflicts before merging.
 12. Delete feature branches after they have been merged.
+13. Run `make format` and `make check` before opening a Pull Request.
+14. Keep every user-facing text available in English, French and Spanish.
 
 ---
 
@@ -309,7 +369,8 @@ git switch -c feat/chat
 # Check your changes
 git status
 
-# Run the checks: typecheck, lint, build and unit tests (make test runs only the tests)
+# Format the code, then run every check: formatting, type check, lint, build and unit tests
+make format
 make check
 
 # Add changes
