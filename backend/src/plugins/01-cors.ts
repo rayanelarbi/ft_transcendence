@@ -10,8 +10,8 @@ export function allowedOrigins(fastify: FastifyInstance) {
     'https://localhost:8443',
     'http://localhost:8080',
     'http://localhost:5173',
-	'https://c1r1p7:8443',
-	'https://10.11.1.7:8443',
+    'https://c1r1p7:8443',
+    'https://10.11.1.7:8443',
   ]
 }
 
