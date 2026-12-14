@@ -272,13 +272,6 @@ function ChatProvider({ children }: { children: ReactNode }) {
           void refreshConversation(event.conversationId)
           return
 
-        case 'conversation:deleted':
-          dispatch({
-            type: 'conversationRemoved',
-            conversationId: event.conversationId,
-          })
-          return
-
         case 'conversation:read': {
           const userId = currentUserIdRef.current
           if (userId === null) return
@@ -286,9 +279,19 @@ function ChatProvider({ children }: { children: ReactNode }) {
           return
         }
 
-        case 'conversation:removed':
-          dispatch({ type: 'conversationRemoved', conversationId: event.conversationId })
+        case 'conversation:deleted':
+        case 'conversation:removed': {
+          const remove = () =>
+            dispatch({ type: 'conversationRemoved', conversationId: event.conversationId })
+          setNotificationRevision((revision) => revision + 1)
+          if (activeIdRef.current === event.conversationId) {
+            // Leave the thread first so it does not fetch the removed conversation.
+            void Promise.resolve(navigate('/chat', { replace: true })).then(remove, remove)
+          } else {
+            remove()
+          }
           return
+        }
 
         case 'typing': {
           const { conversationId, userId } = event

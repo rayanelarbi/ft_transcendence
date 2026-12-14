@@ -644,7 +644,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         })
       }
 
-      await notifyConversationDeleted(fastify, conversationId)
+      await notifyConversationDeleted(fastify, conversationId, members)
 
       return reply.code(200).send({
         message: 'Group deleted successfully',
@@ -703,7 +703,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       // Notify realtime clients
-      await notifyConversationDeleted(fastify, conversationId)
+      await notifyConversationDeleted(fastify, conversationId, members)
 
       return reply.code(200).send({
         message: 'Conversation deleted successfully',

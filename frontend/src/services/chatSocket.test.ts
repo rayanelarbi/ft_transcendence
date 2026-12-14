@@ -80,6 +80,10 @@ describe('parseServerEvent', () => {
       type: 'conversation:updated',
       conversationId: 4,
     })
+    expect(parseServerEvent('{"type":"conversation:deleted","conversationId":4}')).toEqual({
+      type: 'conversation:deleted',
+      conversationId: 4,
+    })
     expect(parseServerEvent('{"type":"conversation:removed","conversationId":4}')).toEqual({
       type: 'conversation:removed',
       conversationId: 4,
