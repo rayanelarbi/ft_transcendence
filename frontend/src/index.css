@@ -1,0 +1,69 @@
+@import '@fontsource/titan-one/400.css';
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
+@import '@fontsource/dm-sans/900.css';
+@import 'tailwindcss';
+@import './styles/default.css';
+
+@plugin "daisyui" {
+  themes: defaultPeerly --default;
+}
+
+.heading {
+  font-family: 'Titan One', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.txt {
+  font-family: 'DM Sans', sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-style: normal;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Titan One', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* @import "./styles/theme.css"; */
+
+/* @theme inline {
+  --color-background: var(--peerly-background);
+  --color-secondary: var(--peerly-secondary);
+  --color-primary: var(--peerly-primary);
+  --color-foreground: var(--peerly-foreground);
+  --color-muted: var(--peerly-muted);
+  --color-border: var(--peerly-border);
+  --color-on-primary: var(--peerly-on-primary);
+} */
+
+.wordmark,
+.peer-auth-title {
+  font-family: 'Titan One', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.wordmark {
+  letter-spacing: 0.03em;
+}
+
+.peer-auth-title {
+  letter-spacing: 0;
+  line-height: 1.1;
+  text-wrap: balance;
+}

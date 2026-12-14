@@ -1,0 +1,7 @@
+export { default as peerlyLogo } from './peerly_logo.svg'
+export { default as peerlyDefaultLogo } from './peerly_default.svg'
+export { default as peerlyIcon } from './peerly_icon.svg'
+export { default as peerlyRegisterMascot } from './peerly_register.svg'
+export { default as peerlyForgotMascot } from './peerly_forgot.png'
+export { default as peerly401 } from './peerly_401.svg'
+export { default as peerlyNoUser } from './peerly_no_user.svg'
