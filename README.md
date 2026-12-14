@@ -601,6 +601,10 @@ working.
 - [MDN WebSockets API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
 - [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
 - [Conventional Commits](https://www.conventionalcommits.org/)
+- [React Tutorial](https://www.youtube.com/watch?v=SqcY0GlETPk)
+- [JavaScript Tutorial](https://www.youtube.com/watch?v=W6NZfCO5SIk)
+- [TypeScript Tutorial](https://www.youtube.com/watch?v=d56mG7DezGs)
+- [Docker Tutorial](https://www.youtube.com/watch?v=pTFZFxd4hOI)
 
 ### Use of AI
 
