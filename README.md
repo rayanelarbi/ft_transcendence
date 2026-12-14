@@ -38,7 +38,8 @@ see the same data in real time, and each user's 42 data is part of their profile
   users, and Portainer reachable only by Peerly admins.
 - **Internationalization**: English, French and Spanish, with a language switcher.
 - **Legal pages**: Privacy Policy and Terms of Use, linked from every page footer.
-- Responsive desktop and mobile layout, served only over HTTPS.
+- Responsive desktop and mobile layout, served only over HTTPS, tested in Chrome,
+  Firefox, Safari and Brave.
 
 ## Instructions
 
@@ -472,16 +473,18 @@ working.
 | 3 | Allow users to interact with other users | Major | 2 | Chat (direct and group), public profiles, friends system (add, remove, list) | `boschwie`, `rlarbi`, `sben-has` |
 | 4 | Standard user management and authentication | Major | 2 | Profile editing, avatar upload with default avatar, friends with online status, profile page | `rlarbi`, `boschwie` |
 | 5 | Advanced permissions system | Major | 2 | `USER`/`ADMIN` roles. Admins view, edit, promote and delete users. Navigation and routes depend on the role, checked by the frontend router and by every `/admin` backend route | `boschwie` |
-| 6 | Advanced analytics dashboard with data visualization | Major | 2 | `/analytics`: line, bar, step and donut charts, date ranges, source filters, live updates, PDF and CSV export | `eperrier`, `rlarbi` |
-| 7 | Use an ORM for the database | Minor | 1 | Prisma 8 contract, typed queries, versioned migrations | all members |
-| 8 | Remote authentication with OAuth 2.0 | Minor | 1 | 42 OAuth with `state` check and profile synchronization | `rlarbi`, `boschwie` |
-| 9 | Complete notification system | Minor | 1 | Persistent `Notification` table and real-time toasts for creation, update and deletion of friendships, conversations, lists, tasks, schedules, events and profiles | `rlarbi`, `sben-has` |
-| 10 | Real-time collaborative features | Minor | 1 | Shared planner lists and schedules edited by several users at once, with live updates, viewer presence and conflict detection on reorder | `boschwie`, `sben-has` |
-| 11 | Support for multiple languages | Minor | 1 | i18next with full English, French and Spanish translations and a language switcher. Emails are localized too | all members |
-| 12 | Custom-made design system | Minor | 1 | Peerly daisyUI theme, palette, typography (DM Sans, Titan One), icons, and more than 10 reusable components (`AppHeader`, `LabelInput`, `UserAvatar`, `FriendCard`, `ChartCard`, `NotificationMenu`, …) | `eperrier`, `rlarbi`, `boschwie` |
-| 13 | User activity analytics and insights dashboard | Minor | 1 | Daily activity per user (time online, sign-ins, tasks, friends, messages, 42 logtime) with streaks, active days, best weekday and comparison with the previous period | `eperrier` |
-| 14 | Data export and import | Minor | 1 | Planner export as JSON, CSV and PDF. Validated, atomic import of one or several JSON/CSV files. Bulk actions on lists | `sben-has`, `rlarbi` |
-| | **Total** | | **20** | 14 required + bonus (capped at 5 points) | |
+| 6 | An organization system | Major | 2 | Shared planner lists act as organizations, with their owner as administrator. The owner creates, renames and deletes the list, adds users (invite or send to friends), removes them (read permission withdrawn) and sets read or write rights per member (`ListMember`). Members view the list and create, read and update its tasks. Shared schedules follow the same model (create, edit, delete, add and remove members with edit rights, events) | `sben-has`, `boschwie` |
+| 7 | Advanced analytics dashboard with data visualization | Major | 2 | `/analytics`: line, bar, step and donut charts, date ranges, source filters, live updates, PDF and CSV export | `eperrier`, `rlarbi` |
+| 8 | Use an ORM for the database | Minor | 1 | Prisma 8 contract, typed queries, versioned migrations | all members |
+| 9 | Remote authentication with OAuth 2.0 | Minor | 1 | 42 OAuth with `state` check and profile synchronization | `rlarbi`, `boschwie` |
+| 10 | Complete notification system | Minor | 1 | Persistent `Notification` table and real-time toasts for creation, update and deletion of friendships, conversations, lists, tasks, schedules, events and profiles | `rlarbi`, `sben-has` |
+| 11 | Real-time collaborative features | Minor | 1 | Shared planner lists and schedules edited by several users at once, with live updates, viewer presence and conflict detection on reorder | `boschwie`, `sben-has` |
+| 12 | Support for multiple languages | Minor | 1 | i18next with full English, French and Spanish translations and a language switcher. Emails are localized too | all members |
+| 13 | Custom-made design system | Minor | 1 | Peerly daisyUI theme, palette, typography (DM Sans, Titan One), icons, and more than 10 reusable components (`AppHeader`, `LabelInput`, `UserAvatar`, `FriendCard`, `ChartCard`, `NotificationMenu`, …) | `eperrier`, `rlarbi`, `boschwie` |
+| 14 | User activity analytics and insights dashboard | Minor | 1 | Daily activity per user (time online, sign-ins, tasks, friends, messages, 42 logtime) with streaks, active days, best weekday and comparison with the previous period | `eperrier` |
+| 15 | Data export and import | Minor | 1 | Planner export as JSON, CSV and PDF. Validated, atomic import of one or several JSON/CSV files. Bulk actions on lists | `sben-has`, `rlarbi` |
+| 16 | Support for additional browsers | Minor | 1 | Every feature tested in Firefox, Safari and Brave in addition to Chrome, with the same UI. Browser-specific fixes: delayed revocation of CSV/PDF download URLs (Firefox and Safari), filtered Vite `modulepreload` hints (Safari), `-webkit-` prefixes for masks and `<details>` markers, a username `pattern` valid in every engine | all members |
+| | **Total** | | **23** | 14 required + bonus (capped at 5 points) | |
 
 ### Why these modules
 
@@ -491,10 +494,14 @@ working.
   with their school account, and admins can moderate the community.
 - **Collaborative features, notifications and data import/export** make the planner
   and schedules useful for real group projects.
+- The **organization system** comes from the same need: a group project team gathers
+  in a shared list or schedule, with an owner who manages its members and their rights.
 - The **analytics** modules use the 42 data that Peerly already synchronizes, to give
   students feedback on their own activity.
 - **Multiple languages** and the **design system** keep the application consistent and
   usable by every student of an international campus.
+- **Additional browsers** support makes sure every student can use Peerly with the
+  browser they already have, not only Chrome.
 
 ### Analytics details
 
@@ -619,6 +626,8 @@ responsibility. No secrets were shared with AI tools.
 - 42 sign-in needs valid 42 API credentials in `.env`.
 - The chat has no game features (game invitations, tournament notifications), because
   Peerly has no game. The "Advanced chat features" module is therefore not claimed.
+- Supported browsers are recent versions of Chrome, Firefox, Safari and Brave. Each
+  browser asks the user to accept the self-signed certificate separately.
 
 ## Additional Documentation
 
