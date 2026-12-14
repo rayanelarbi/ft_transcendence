@@ -31,7 +31,7 @@ MAKEFLAGS += --no-print-directory
 DEV_COMPOSE_FILE ?= docker-compose.dev.yml
 DEV_COMPOSE_CMD := $(COMPOSE) -f $(COMPOSE_FILE) -f $(DEV_COMPOSE_FILE)
 
-.PHONY: help install dev build config up up-dev watch-dev down down-dev restart seed logs ps clean \
+.PHONY: help install build config up up-dev watch-dev down down-dev restart seed logs ps back front clean \
 	check test backend-test frontend-test backend-check frontend-check format format-check doctor
 
 help:
@@ -48,6 +48,8 @@ help:
 	@printf "  $(CYAN)make logs$(RESET)                     Follow logs for all services\n"
 	@printf "  $(CYAN)make logs SERVICE=backend$(RESET)     Follow one service's logs\n"
 	@printf "  $(CYAN)make ps$(RESET)                       Show service status\n"
+	@printf "  $(CYAN)make back$(RESET)                     Rebuild and restart the backend only\n"
+	@printf "  $(CYAN)make front$(RESET)                    Rebuild and restart the frontend only\n"
 	@printf "  $(CYAN)make config$(RESET)                   Validate the Compose configuration\n"
 	@printf "  $(CYAN)make clean$(RESET)                    Stop services and remove volumes\n\n"
 	@printf "$(BOLD)Local development$(RESET)\n"
@@ -79,7 +81,7 @@ config:
 	@printf "$(CHECK) Compose configuration is valid.\n"
 
 up:
-	@printf "$(ARROW) Starting the development stack...\n"
+	@printf "$(ARROW) Starting the stack...\n"
 	@$(COMPOSE_CMD) up --build -d
 	@printf "$(CHECK) Stack started. Frontend: $(BOLD)https://localhost:8443$(RESET)\n"
 
@@ -96,7 +98,7 @@ watch-dev:
 	@$(DEV_COMPOSE_CMD) watch
 
 down:
-	@printf "$(ARROW) Stopping the development stack...\n"
+	@printf "$(ARROW) Stopping the stack...\n"
 	@$(COMPOSE_CMD) down
 	@printf "$(CHECK) Stack stopped.\n"
 
