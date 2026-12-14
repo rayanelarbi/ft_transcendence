@@ -1,4 +1,4 @@
-import { reconnectDelay, WS_CLOSE_SESSION_ENDED, type SocketStatus } from './chatSocket'
+import { ReconnectingSocket, type SocketLifecycleEvent } from './reconnectingSocket'
 
 // Mirrors backend/src/schema/plannerEvents.ts
 export type PlannerViewer = { id: number; username: string; avatar: string }
@@ -14,10 +14,8 @@ export type ServerPlannerEvent =
   | { type: 'list:invited'; listId: number }
   | { type: 'list:send'; listId: number }
 
-// What listeners receive: server events, plus the socket's own news.
-// 'reconnected': events may have been missed while the socket was down.
-export type PlannerSocketEvent =
-  ServerPlannerEvent | { type: 'status'; status: SocketStatus } | { type: 'reconnected' }
+// What listeners receive: server events, plus the socket's own news
+export type PlannerSocketEvent = ServerPlannerEvent | SocketLifecycleEvent
 
 function isId(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0
@@ -70,19 +68,12 @@ export function parsePlannerEvent(raw: string): ServerPlannerEvent | null {
         ? { type: 'presence', listId: event.listId, viewers: event.viewers }
         : null
     case 'list:invited':
-      return { type: 'list:invited', listId: event.listId as number }
+      return { type: 'list:invited', listId: event.listId }
     case 'list:send':
-      return { type: 'list:send', listId: event.listId as number }
+      return { type: 'list:send', listId: event.listId }
     default:
       return null
   }
-}
-
-type PlannerSocketOptions = {
-  url: string
-  // Renews the session cookie; called when the server refused or ended the session
-  refreshSession: () => Promise<boolean>
-  createSocket?: (url: string) => WebSocket
 }
 
 type Room = { listId: number } | { scheduleId: number }
@@ -95,43 +86,8 @@ const roomKey = (room: Room) =>
  * remembers the lists and schedules joined, and joins them again after a
  * reconnection: the server forgets them when the connection drops.
  */
-export class PlannerSocket {
-  private readonly options: PlannerSocketOptions
-  private readonly listeners = new Set<(event: PlannerSocketEvent) => void>()
+export class PlannerSocket extends ReconnectingSocket<ServerPlannerEvent> {
   private readonly joined = new Map<string, Room>()
-  private socket: WebSocket | null = null
-  private retryTimer: ReturnType<typeof setTimeout> | null = null
-  private attempt = 0
-  private hasOpened = false
-  private stopped = true
-  status: SocketStatus = 'stopped'
-
-  constructor(options: PlannerSocketOptions) {
-    this.options = options
-  }
-
-  subscribe(listener: (event: PlannerSocketEvent) => void) {
-    this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
-  }
-
-  start() {
-    if (!this.stopped) return
-    this.stopped = false
-    this.connect()
-  }
-
-  stop() {
-    this.stopped = true
-    if (this.retryTimer) clearTimeout(this.retryTimer)
-    this.retryTimer = null
-    const socket = this.socket
-    this.socket = null
-    socket?.close(1000)
-    this.setStatus('stopped')
-  }
 
   join(listId: number) {
     this.joinRoom({ listId })
@@ -149,6 +105,26 @@ export class PlannerSocket {
     this.leaveRoom({ scheduleId })
   }
 
+  protected parse(raw: string) {
+    return parsePlannerEvent(raw)
+  }
+
+  protected onOpen(socket: WebSocket) {
+    for (const room of this.joined.values()) socket.send(JSON.stringify({ type: 'join', ...room }))
+  }
+
+  // A refused or deleted list or schedule is not joined again after a reconnection
+  protected onServerEvent(event: ServerPlannerEvent) {
+    if (
+      event.type === 'join:refused' ||
+      event.type === 'list:removed' ||
+      event.type === 'schedule:removed'
+    )
+      this.joined.delete(
+        roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }),
+      )
+  }
+
   private joinRoom(room: Room) {
     this.joined.set(roomKey(room), room)
     this.sendIfOpen({ type: 'join', ...room })
@@ -157,79 +133,5 @@ export class PlannerSocket {
   private leaveRoom(room: Room) {
     if (!this.joined.delete(roomKey(room))) return
     this.sendIfOpen({ type: 'leave', ...room })
-  }
-
-  private sendIfOpen(event: { type: 'join' | 'leave' } & Room) {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event))
-  }
-
-  private emit(event: PlannerSocketEvent) {
-    for (const listener of this.listeners) listener(event)
-  }
-
-  private setStatus(status: SocketStatus) {
-    if (this.status === status) return
-    this.status = status
-    this.emit({ type: 'status', status })
-  }
-
-  private connect() {
-    this.setStatus(this.hasOpened ? 'reconnecting' : 'connecting')
-
-    const socket = this.options.createSocket?.(this.options.url) ?? new WebSocket(this.options.url)
-    let opened = false
-    this.socket = socket
-
-    socket.onopen = () => {
-      if (this.socket !== socket) return
-      opened = true
-      this.attempt = 0
-      for (const room of this.joined.values())
-        socket.send(JSON.stringify({ type: 'join', ...room }))
-      this.setStatus('open')
-      if (this.hasOpened) this.emit({ type: 'reconnected' })
-      this.hasOpened = true
-    }
-
-    socket.onmessage = (message: MessageEvent) => {
-      if (this.socket !== socket || typeof message.data !== 'string') return
-      const event = parsePlannerEvent(message.data)
-      if (!event) return
-      // A refused or deleted list or schedule is not joined again after a reconnection
-      if (
-        event.type === 'join:refused' ||
-        event.type === 'list:removed' ||
-        event.type === 'schedule:removed'
-      )
-        this.joined.delete(
-          roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }),
-        )
-      this.emit(event)
-    }
-
-    socket.onclose = (close: CloseEvent) => {
-      if (this.socket !== socket) return
-      this.socket = null
-      if (this.stopped) return
-
-      // The upgrade was refused (often an expired access token) or the server
-      // ended the session: renew it before retrying
-      const sessionProblem = !opened || close.code === WS_CLOSE_SESSION_ENDED
-      void this.scheduleRetry(sessionProblem)
-    }
-  }
-
-  private async scheduleRetry(refreshFirst: boolean) {
-    this.setStatus('reconnecting')
-    // Retried even when the refresh fails: it also fails while offline
-    if (refreshFirst) await this.options.refreshSession()
-    if (this.stopped || this.retryTimer) return
-
-    const delay = reconnectDelay(this.attempt)
-    this.attempt += 1
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = null
-      if (!this.stopped) this.connect()
-    }, delay)
   }
 }

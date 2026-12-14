@@ -34,10 +34,16 @@ class FakeSocket {
 }
 
 const latest = () => FakeSocket.instances.at(-1)!
+
+// start() connects on the next tick
+function start(socket: { start(): void }) {
+  socket.start()
+  vi.advanceTimersByTime(0)
+}
 const sentEvents = (socket: FakeSocket) => socket.sent.map((data) => JSON.parse(data))
 
-function setup() {
-  const refreshSession = vi.fn(async () => true)
+function setup(refreshResult = true) {
+  const refreshSession = vi.fn(async () => refreshResult)
   const socket = new PlannerSocket({
     url: 'ws://test/planner/ws',
     refreshSession,
@@ -85,11 +91,21 @@ describe('parsePlannerEvent', () => {
     expect(
       parsePlannerEvent(JSON.stringify({ type: 'presence', listId: 4, viewers: [bob] })),
     ).toEqual({ type: 'presence', listId: 4, viewers: [bob] })
+    expect(parsePlannerEvent('{"type":"list:invited","listId":4}')).toEqual({
+      type: 'list:invited',
+      listId: 4,
+    })
+    expect(parsePlannerEvent('{"type":"list:send","listId":4}')).toEqual({
+      type: 'list:send',
+      listId: 4,
+    })
   })
 
   it('refuses malformed events', () => {
     expect(parsePlannerEvent('{"type":"list:updated","listId":4}')).toBeNull()
     expect(parsePlannerEvent('{"type":"list:removed","listId":"4"}')).toBeNull()
+    expect(parsePlannerEvent('{"type":"list:invited","listId":"4"}')).toBeNull()
+    expect(parsePlannerEvent('{"type":"list:send"}')).toBeNull()
     expect(
       parsePlannerEvent(JSON.stringify({ type: 'presence', listId: 4, viewers: [{ id: 3 }] })),
     ).toBeNull()
@@ -111,7 +127,7 @@ describe('PlannerSocket', () => {
 
   it('joins a list once the socket is open', () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     socket.join(4)
     expect(latest().sent).toEqual([])
 
@@ -121,7 +137,7 @@ describe('PlannerSocket', () => {
 
   it('passes server events on', () => {
     const { socket, events } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     latest().receive({ type: 'list:updated', listId: 4, by: 2 })
 
@@ -130,7 +146,7 @@ describe('PlannerSocket', () => {
 
   it('joins its lists again after a reconnection, and announces it', async () => {
     const { socket, events } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     socket.join(4)
     socket.join(5)
@@ -145,7 +161,7 @@ describe('PlannerSocket', () => {
 
   it('does not join again a list that was refused or deleted', async () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     socket.join(4)
     socket.join(5)
@@ -160,7 +176,7 @@ describe('PlannerSocket', () => {
 
   it('joins its lists and schedules again after a reconnection, not the removed ones', async () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     socket.join(4)
     socket.joinSchedule(4)
@@ -183,7 +199,7 @@ describe('PlannerSocket', () => {
 
   it('leaves a schedule without leaving the list of the same id', () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     socket.join(4)
     socket.joinSchedule(4)
@@ -194,7 +210,7 @@ describe('PlannerSocket', () => {
 
   it('refreshes the session before retrying a refused upgrade', async () => {
     const { socket, refreshSession } = setup()
-    socket.start()
+    start(socket)
     latest().drop()
 
     await vi.advanceTimersByTimeAsync(1_000)
@@ -202,9 +218,21 @@ describe('PlannerSocket', () => {
     expect(FakeSocket.instances).toHaveLength(2)
   })
 
+  it('stops and announces it when the ended session cannot be renewed', async () => {
+    const { socket, events } = setup(false)
+    start(socket)
+    latest().open()
+    latest().drop(4001)
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(events.at(-1)).toEqual({ type: 'sessionEnded' })
+    expect(socket.status).toBe('stopped')
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
   it('stays closed after stop()', async () => {
     const { socket } = setup()
-    socket.start()
+    start(socket)
     latest().open()
     socket.stop()
     latest().drop()
