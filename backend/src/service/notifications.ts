@@ -1,8 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type {
-  NotificationItem,
-  NotificationType,
-} from '../schema/notifications.ts'
+import type { NotificationItem, NotificationType } from '../schema/notifications.ts'
 import { toPublicUserSummary } from './presence.ts'
 
 type NotificationRecord = {
@@ -31,32 +28,17 @@ function toNotificationItem(notification: NotificationRecord): NotificationItem 
     resourceId: notification.resourceId,
     isRead: notification.isRead,
     createdAt: notification.createdAt.toString(),
-    actor: notification.actor
-      ? toPublicUserSummary(notification.actor)
-      : null,
+    actor: notification.actor ? toPublicUserSummary(notification.actor) : null,
   }
 }
 
 function notificationSelection(app: FastifyInstance, recipientId: number) {
-  return app.prisma.orm.public.Notification
-    .where({ recipientId })
-    .select(
-      'id',
-      'type',
-      'resourceType',
-      'resourceId',
-      'isRead',
-      'createdAt',
-    )
-    .include('actor', (users) =>
-      users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'),
-    )
+  return app.prisma.orm.public.Notification.where({ recipientId })
+    .select('id', 'type', 'resourceType', 'resourceId', 'isRead', 'createdAt')
+    .include('actor', (users) => users.select('id', 'username', 'login42', 'avatar', 'lastSeenAt'))
 }
 
-export async function createNotification(
-  app: FastifyInstance,
-  input: CreateNotificationInput,
-) {
+export async function createNotification(app: FastifyInstance, input: CreateNotificationInput) {
   return app.prisma.orm.public.Notification.create({
     recipientId: input.recipientId,
     actorId: input.actorId ?? null,
@@ -76,9 +58,7 @@ export async function createNotifications(
   )
 
   const results = await Promise.allSettled(
-    uniqueRecipientIds.map((recipientId) =>
-      createNotification(app, { ...input, recipientId }),
-    ),
+    uniqueRecipientIds.map((recipientId) => createNotification(app, { ...input, recipientId })),
   )
 
   for (const result of results) {
@@ -105,9 +85,9 @@ export async function listNotifications(
       .offset((page - 1) * limit)
       .limit(limit)
       .all(),
-    app.prisma.orm.public.Notification
-      .where({ recipientId })
-      .aggregate((aggregate) => ({ total: aggregate.count() })),
+    app.prisma.orm.public.Notification.where({ recipientId }).aggregate((aggregate) => ({
+      total: aggregate.count(),
+    })),
   ])
 
   return {
@@ -116,13 +96,11 @@ export async function listNotifications(
   }
 }
 
-export async function countUnreadNotifications(
-  app: FastifyInstance,
-  recipientId: number,
-) {
-  const result = await app.prisma.orm.public.Notification
-    .where({ recipientId, isRead: false })
-    .aggregate((aggregate) => ({ unreadCount: aggregate.count() }))
+export async function countUnreadNotifications(app: FastifyInstance, recipientId: number) {
+  const result = await app.prisma.orm.public.Notification.where({
+    recipientId,
+    isRead: false,
+  }).aggregate((aggregate) => ({ unreadCount: aggregate.count() }))
 
   return result.unreadCount
 }
@@ -139,20 +117,19 @@ export async function markNotificationRead(
   if (!notification) return null
 
   if (!notification.isRead) {
-    await app.prisma.orm.public.Notification
-      .where({ id: notificationId, recipientId })
-      .update({ isRead: true })
+    await app.prisma.orm.public.Notification.where({ id: notificationId, recipientId }).update({
+      isRead: true,
+    })
   }
 
   return toNotificationItem({ ...notification, isRead: true })
 }
 
-export async function markAllNotificationsRead(
-  app: FastifyInstance,
-  recipientId: number,
-) {
-  const unreadNotifications = await app.prisma.orm.public.Notification
-    .where({ recipientId, isRead: false })
+export async function markAllNotificationsRead(app: FastifyInstance, recipientId: number) {
+  const unreadNotifications = await app.prisma.orm.public.Notification.where({
+    recipientId,
+    isRead: false,
+  })
     .select('id')
     .all()
 
@@ -160,9 +137,9 @@ export async function markAllNotificationsRead(
 
   await app.prisma.transaction(async (tx) => {
     for (const notification of unreadNotifications) {
-      await tx.orm.public.Notification
-        .where({ id: notification.id, recipientId })
-        .update({ isRead: true })
+      await tx.orm.public.Notification.where({ id: notification.id, recipientId }).update({
+        isRead: true,
+      })
     }
   })
 

@@ -42,7 +42,11 @@ function BlockedUsersDialog({ open, onClose }: BlockedUsersDialogProps) {
         <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
           {blockedUsers.map(({ user, blockedAt }) => (
             <li key={user.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
-              <UserAvatar src={user.avatar} alt="" className="size-9 rounded-xl bg-base-300 object-cover" />
+              <UserAvatar
+                src={user.avatar}
+                alt=""
+                className="size-9 rounded-xl bg-base-300 object-cover"
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate">{user.username}</p>
                 <p className="text-xs text-base-content/50">
@@ -56,7 +60,9 @@ function BlockedUsersDialog({ open, onClose }: BlockedUsersDialogProps) {
                 aria-label={t('chatPage.block.unblockAria', { name: user.username })}
                 onClick={() => void handleUnblock(user.id)}
               >
-                {unblockingId === user.id && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+                {unblockingId === user.id && (
+                  <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+                )}
                 {t('chatPage.block.unblock')}
               </button>
             </li>
@@ -64,7 +70,11 @@ function BlockedUsersDialog({ open, onClose }: BlockedUsersDialogProps) {
         </ul>
       )}
 
-      {error && <p role="alert" className="mt-3 text-sm text-error">{t('chatPage.block.error')}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-error">
+          {t('chatPage.block.error')}
+        </p>
+      )}
 
       <div className="modal-action">
         <button type="button" className="btn btn-ghost" onClick={onClose}>

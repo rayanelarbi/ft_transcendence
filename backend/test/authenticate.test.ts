@@ -14,7 +14,9 @@ beforeAll(async () => {
   app.decorate('prisma', { orm: { public: { User: { where } } } } as never)
   await app.register(cookiePlugin)
   await app.register(jwtPlugin)
-  app.get('/private', { onRequest: [app.authenticate] }, async (request) => ({ id: request.user.id }))
+  app.get('/private', { onRequest: [app.authenticate] }, async (request) => ({
+    id: request.user.id,
+  }))
   app.get('/admin-only', { onRequest: [app.requireAdmin] }, async () => ({ ok: true }))
   await app.ready()
 })
@@ -27,7 +29,12 @@ beforeEach(() => {
 })
 
 function sessionCookie() {
-  const token = app.jwt.sign({ id: 7, username: 'ada', email: 'ada@peerly.test', sessionToken: 'current' })
+  const token = app.jwt.sign({
+    id: 7,
+    username: 'ada',
+    email: 'ada@peerly.test',
+    sessionToken: 'current',
+  })
   return `${SESSION_COOKIE}=${app.signCookie(token)}`
 }
 

@@ -57,8 +57,10 @@ function activityOf(conversation: ConversationSummary) {
 // Newest activity first, like the backend. Compared as dates: as text,
 // "10:00:00Z" would sort after "10:00:00.5Z"
 export function sortConversations(conversations: ConversationSummary[]) {
-  return [...conversations].sort((first, second) =>
-    Date.parse(activityOf(second)) - Date.parse(activityOf(first)) || second.id - first.id)
+  return [...conversations].sort(
+    (first, second) =>
+      Date.parse(activityOf(second)) - Date.parse(activityOf(first)) || second.id - first.id,
+  )
 }
 
 // The member's read time moved forward to `lastReadAt` (never back)
@@ -66,10 +68,11 @@ function withMemberRead(conversation: ConversationSummary, userId: number, lastR
   return {
     ...conversation,
     members: conversation.members.map((member) =>
-      member.id === userId
-        && (member.lastReadAt === null || Date.parse(member.lastReadAt) < Date.parse(lastReadAt))
+      member.id === userId &&
+      (member.lastReadAt === null || Date.parse(member.lastReadAt) < Date.parse(lastReadAt))
         ? { ...member, lastReadAt }
-        : member),
+        : member,
+    ),
   }
 }
 
@@ -101,7 +104,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const threads = { ...state.threads }
       delete threads[action.conversationId]
       return {
-        conversations: state.conversations?.filter((item) => item.id !== action.conversationId) ?? null,
+        conversations:
+          state.conversations?.filter((item) => item.id !== action.conversationId) ?? null,
         threads,
       }
     }
@@ -109,18 +113,21 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'conversationRead':
       return {
         ...state,
-        conversations: state.conversations?.map((item) =>
-          item.id === action.conversationId ? { ...item, unreadCount: 0 } : item) ?? null,
+        conversations:
+          state.conversations?.map((item) =>
+            item.id === action.conversationId ? { ...item, unreadCount: 0 } : item,
+          ) ?? null,
       }
 
     case 'memberRead':
       return {
         ...state,
-        conversations: state.conversations?.map((item) => {
-          if (item.id !== action.conversationId) return item
-          const updated = withMemberRead(item, action.userId, action.lastReadAt)
-          return action.userId === action.currentUserId ? { ...updated, unreadCount: 0 } : updated
-        }) ?? null,
+        conversations:
+          state.conversations?.map((item) => {
+            if (item.id !== action.conversationId) return item
+            const updated = withMemberRead(item, action.userId, action.lastReadAt)
+            return action.userId === action.currentUserId ? { ...updated, unreadCount: 0 } : updated
+          }) ?? null,
       }
 
     case 'threadsCleared': {
@@ -134,7 +141,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ...state,
           threads: {
             ...state.threads,
-            [action.conversationId]: { items: mergeMessages([], action.messages), hasMore: action.hasMore },
+            [action.conversationId]: {
+              items: mergeMessages([], action.messages),
+              hasMore: action.hasMore,
+            },
           },
         }
       }
@@ -143,9 +153,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const items = mergeMessages(current?.items ?? [], action.messages)
       // Only a page of older messages tells whether even older ones exist; a fresh
       // latest page keeps what was already known about older pages
-      const hasMore = action.page === 'older' || !current
-        ? action.hasMore
-        : current.hasMore || action.hasMore
+      const hasMore =
+        action.page === 'older' || !current ? action.hasMore : current.hasMore || action.hasMore
 
       return {
         ...state,
@@ -166,12 +175,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const conversation = state.conversations?.find((item) => item.id === message.conversationId)
       if (!conversation) return { ...state, threads }
 
-      const alreadyKnown = thread?.items.some((item) => item.id === message.id)
-        || conversation.lastMessage?.id === message.id
+      const alreadyKnown =
+        thread?.items.some((item) => item.id === message.id) ||
+        conversation.lastMessage?.id === message.id
       const isNewer = !conversation.lastMessage || conversation.lastMessage.id < message.id
-      const countsAsUnread = !alreadyKnown
-        && message.senderId !== action.currentUserId
-        && message.conversationId !== action.activeConversationId
+      const countsAsUnread =
+        !alreadyKnown &&
+        message.senderId !== action.currentUserId &&
+        message.conversationId !== action.activeConversationId
 
       // Sending a message reads the conversation (the backend does the same)
       const updated: ConversationSummary = {
@@ -203,21 +214,29 @@ export function conversationPartner(conversation: ConversationSummary, currentUs
 }
 
 // The other members who read `message` (read receipts)
-export function readersOf(conversation: ConversationSummary, message: ChatMessage, currentUserId: number) {
+export function readersOf(
+  conversation: ConversationSummary,
+  message: ChatMessage,
+  currentUserId: number,
+) {
   const sentAt = Date.parse(message.createdAt)
 
-  return conversation.members.filter((member) =>
-    member.id !== currentUserId
-    && member.id !== message.senderId
-    && member.lastReadAt !== null
-    && Date.parse(member.lastReadAt) >= sentAt)
+  return conversation.members.filter(
+    (member) =>
+      member.id !== currentUserId &&
+      member.id !== message.senderId &&
+      member.lastReadAt !== null &&
+      Date.parse(member.lastReadAt) >= sentAt,
+  )
 }
 
 // The name shown for a message's sender: their current name while they are a
 // member, else the name the message came with (they left the group)
 export function senderNameOf(conversation: ConversationSummary, message: ChatMessage) {
-  return conversation.members.find((member) => member.id === message.senderId)?.username
-    ?? message.senderName
+  return (
+    conversation.members.find((member) => member.id === message.senderId)?.username ??
+    message.senderName
+  )
 }
 
 export function totalUnread(conversations: ConversationSummary[] | null) {

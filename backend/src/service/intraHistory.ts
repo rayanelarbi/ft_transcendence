@@ -23,7 +23,13 @@ export function parseLogtime(body: Record<string, string>) {
     .filter((row) => Number.isFinite(row.seconds))
 }
 
-type Historic = { id: number; sum: number; total: number; reason: string | null; created_at: string }
+type Historic = {
+  id: number
+  sum: number
+  total: number
+  reason: string | null
+  created_at: string
+}
 
 export function parseCorrectionPoints(body: Historic[]) {
   return body.map((row) => ({
@@ -36,7 +42,7 @@ export function parseCorrectionPoints(body: Historic[]) {
 }
 
 type Options = {
-  fetchJson?: (path: string) => Promise<any>
+  fetchJson?: (path: string) => Promise<unknown>
   wait?: () => Promise<void>
 }
 
@@ -46,8 +52,7 @@ function get42(token: string) {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(10_000),
     })
-    if (!res.ok)
-      throw new Error(`42 api ${res.status} on ${path.split('?')[0]}`)
+    if (!res.ok) throw new Error(`42 api ${res.status} on ${path.split('?')[0]}`)
     return res.json()
   }
 }
@@ -66,8 +71,7 @@ export async function syncIntraHistory(
 ) {
   let calls = 0
   const get = async (path: string) => {
-    if (calls++ > 0)
-      await wait()
+    if (calls++ > 0) await wait()
     return fetchJson(path)
   }
 
@@ -75,25 +79,29 @@ export async function syncIntraHistory(
     await syncLogtime(app, userId, intraId, get)
     await syncCorrectionPoints(app, userId, intraId, get)
     notifyAnalyticsChanged(app, userId)
-  }
-  catch (err) {
+  } catch (err) {
     app.log.warn({ err, userId }, '42 history sync failed')
   }
 }
 
-async function syncLogtime(app: FastifyInstance, userId: number, intraId: number, get: (path: string) => Promise<any>) {
+async function syncLogtime(
+  app: FastifyInstance,
+  userId: number,
+  intraId: number,
+  get: (path: string) => Promise<unknown>,
+) {
   // last day we have, asked again because it was maybe not finished
-  const last = await app.prisma.orm.public.IntraLogtime
-    .where({ userId })
+  const last = await app.prisma.orm.public.IntraLogtime.where({ userId })
     .select('day')
     .orderBy((row) => row.day.desc())
     .first()
 
   const params = new URLSearchParams({ time_zone: TIME_ZONE })
-  if (last)
-    params.set('begin_at', last.day)
+  if (last) params.set('begin_at', last.day)
 
-  const days = parseLogtime(await get(`/users/${intraId}/locations_stats?${params}`))
+  const days = parseLogtime(
+    (await get(`/users/${intraId}/locations_stats?${params}`)) as Record<string, string>,
+  )
 
   await app.prisma.transaction(async (tx) => {
     for (const { day, seconds } of days) {
@@ -106,9 +114,13 @@ async function syncLogtime(app: FastifyInstance, userId: number, intraId: number
   })
 }
 
-async function syncCorrectionPoints(app: FastifyInstance, userId: number, intraId: number, get: (path: string) => Promise<any>) {
-  const last = await app.prisma.orm.public.IntraCorrectionPoint
-    .where({ userId })
+async function syncCorrectionPoints(
+  app: FastifyInstance,
+  userId: number,
+  intraId: number,
+  get: (path: string) => Promise<unknown>,
+) {
+  const last = await app.prisma.orm.public.IntraCorrectionPoint.where({ userId })
     .select('createdAt')
     .orderBy((row) => row.createdAt.desc())
     .first()
@@ -120,13 +132,11 @@ async function syncCorrectionPoints(app: FastifyInstance, userId: number, intraI
       'page[number]': String(page),
       sort: '-created_at',
     })
-    if (last)
-      params.set('range[created_at]', `${last.createdAt},${Temporal.Now.instant()}`)
+    if (last) params.set('range[created_at]', `${last.createdAt},${Temporal.Now.instant()}`)
 
-    const rows = await get(`/users/${intraId}/correction_point_historics?${params}`)
+    const rows = (await get(`/users/${intraId}/correction_point_historics?${params}`)) as Historic[]
     points.push(...parseCorrectionPoints(rows))
-    if (rows.length < PAGE_SIZE)
-      break
+    if (rows.length < PAGE_SIZE) break
   }
 
   await app.prisma.transaction(async (tx) => {

@@ -24,7 +24,11 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
   const { blockedIds } = useChat()
   const [query, setQuery] = useState('')
   // The results and the query they answer: results of an older query are not shown
-  const [search, setSearch] = useState<{ query: string; users: ChatUser[]; failed: boolean } | null>(null)
+  const [search, setSearch] = useState<{
+    query: string
+    users: ChatUser[]
+    failed: boolean
+  } | null>(null)
   const trimmed = query.trim()
 
   useEffect(() => {
@@ -54,9 +58,8 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
   const searchFailed = !isSearching && search?.failed === true
   // Members, users already picked and users I blocked (the backend would refuse them)
   const hidden = new Set([...excludedIds, ...selected.map((user) => user.id), ...blockedIds])
-  const visibleResults = trimmed && !isSearching
-    ? (search?.users ?? []).filter((user) => !hidden.has(user.id))
-    : []
+  const visibleResults =
+    trimmed && !isSearching ? (search?.users ?? []).filter((user) => !hidden.has(user.id)) : []
   const isFull = max !== undefined && selected.length >= max
 
   return (
@@ -102,11 +105,17 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
       {trimmed && (
         <div className="max-h-56 overflow-y-auto" aria-live="polite">
           {isSearching ? (
-            <p className="py-3 text-center text-sm text-base-content/60">{t('chatPage.newDialog.searching')}</p>
+            <p className="py-3 text-center text-sm text-base-content/60">
+              {t('chatPage.newDialog.searching')}
+            </p>
           ) : searchFailed ? (
-            <p role="alert" className="py-3 text-center text-sm text-error">{t('chatPage.newDialog.searchError')}</p>
+            <p role="alert" className="py-3 text-center text-sm text-error">
+              {t('chatPage.newDialog.searchError')}
+            </p>
           ) : visibleResults.length === 0 ? (
-            <p className="py-3 text-center text-sm text-base-content/60">{t('chatPage.newDialog.noResults')}</p>
+            <p className="py-3 text-center text-sm text-base-content/60">
+              {t('chatPage.newDialog.noResults')}
+            </p>
           ) : (
             <ul className="flex flex-col gap-1">
               {visibleResults.map((user) => (
@@ -128,7 +137,9 @@ function UserPicker({ selected, onChange, excludedIds = [], max }: UserPickerPro
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{user.username}</span>
                       {user.login42 && (
-                        <span className="block truncate text-xs text-base-content/55">@{user.login42}</span>
+                        <span className="block truncate text-xs text-base-content/55">
+                          @{user.login42}
+                        </span>
                       )}
                     </span>
                     <span

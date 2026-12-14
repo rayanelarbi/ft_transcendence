@@ -20,10 +20,10 @@ import {
   markConversationRead,
   planConversation,
   renameConversation,
-  updateMemberRole, 
+  updateMemberRole,
   removeMember,
   deleteConversation,
-  listMemberIds
+  listMemberIds,
 } from '../../service/chat.ts'
 import {
   notifyConversationDeleted,
@@ -67,15 +67,13 @@ import { notifyAnalyticsChanged } from '../../service/analyticsHub.ts'
 const MESSAGES_PAGE_DEFAULT = 50
 const NOT_FOUND = 'Conversation not found'
 const BLOCKED = 'You cannot message this user'
+const PARTNER_DELETED = 'This account was deleted'
 
 const chatRoutes: FastifyPluginAsync = async (fastify) => {
   await fastify.register(chatSocketRoutes)
 
-  const sessionUserOf = (request: FastifyRequest) => getSessionUser(
-    fastify,
-    request.user.id,
-    request.user.sessionToken,
-  )
+  const sessionUserOf = (request: FastifyRequest) =>
+    getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
   fastify.get<ListConversationsRoute>(
     '/conversations',
@@ -183,7 +181,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
 
       const { conversationId } = request.params
 
-      if (!await findMembership(fastify, conversationId, sessionUser.id)) {
+      if (!(await findMembership(fastify, conversationId, sessionUser.id))) {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
@@ -211,8 +209,9 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const { conversationId } = request.params
-      const target = await findMembership(fastify, conversationId, sessionUser.id)
-        && await findConversation(fastify, conversationId)
+      const target =
+        (await findMembership(fastify, conversationId, sessionUser.id)) &&
+        (await findConversation(fastify, conversationId))
 
       if (!target) {
         return reply.code(404).send({ error: NOT_FOUND })
@@ -225,15 +224,12 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       await ensureGroupOwner(fastify, conversationId)
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      // if (membership?.role !== 'OWNER') {
-      //   return reply.code(403).send({ error: 'Only the owner can rename this group' })
-      // }
       if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
         return reply.code(403).send({ error: 'Insufficient permissions to rename this group' })
       }
 
       const name = request.body.name.trim()
-      if (target.name !== name && await renameConversation(fastify, conversationId, name)) {
+      if (target.name !== name && (await renameConversation(fastify, conversationId, name))) {
         await createNotifications(fastify, await listMemberIds(fastify, conversationId), {
           actorId: sessionUser.id,
           type: 'CHAT_GROUP_RENAMED',
@@ -268,7 +264,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
 
       const { conversationId } = request.params
 
-      if (!await findMembership(fastify, conversationId, sessionUser.id)) {
+      if (!(await findMembership(fastify, conversationId, sessionUser.id))) {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
@@ -286,7 +282,16 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
     {
       onRequest: [fastify.authenticate],
       schema: SendMessageSchema,
-      config: { rateLimit: { max: 30, timeWindow: '10 seconds' } },
+      // Counted per account, not per IP: people on the same network (or two
+      // test accounts on one machine) must not share a limit. authenticate runs
+      // before the rate-limit hook, so request.user is set here.
+      config: {
+        rateLimit: {
+          max: 30,
+          timeWindow: '10 seconds',
+          keyGenerator: (request) => (request.user ? `user:${request.user.id}` : request.ip),
+        },
+      },
     },
     async (request, reply) => {
       const sessionUser = await sessionUserOf(request)
@@ -297,17 +302,21 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
 
       const { conversationId } = request.params
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
-      const conversation = membership && await findConversation(fastify, conversationId)
+      const conversation = membership && (await findConversation(fastify, conversationId))
 
       if (!conversation) {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
-      // A block in either direction closes a direct message
+      // A block in either direction closes a direct message, and so does the
+      // other account being deleted: the conversation stays only as history
       if (!conversation.isGroup) {
         const partnerId = await findDmPartnerId(fastify, conversationId, sessionUser.id)
 
-        if (partnerId !== null && await isBlockedEitherWay(fastify, sessionUser.id, partnerId)) {
+        if (partnerId === null) {
+          return reply.code(410).send({ error: PARTNER_DELETED })
+        }
+        if (await isBlockedEitherWay(fastify, sessionUser.id, partnerId)) {
           return reply.code(403).send({ error: BLOCKED })
         }
       }
@@ -340,7 +349,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
 
       const { conversationId } = request.params
 
-      if (!await findMembership(fastify, conversationId, sessionUser.id)) {
+      if (!(await findMembership(fastify, conversationId, sessionUser.id))) {
         return reply.code(404).send({ error: NOT_FOUND })
       }
 
@@ -364,8 +373,9 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const { conversationId } = request.params
-      const target = await findMembership(fastify, conversationId, sessionUser.id)
-        && await findConversation(fastify, conversationId)
+      const target =
+        (await findMembership(fastify, conversationId, sessionUser.id)) &&
+        (await findConversation(fastify, conversationId))
 
       if (!target) {
         return reply.code(404).send({ error: NOT_FOUND })
@@ -378,9 +388,6 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
       await ensureGroupOwner(fastify, conversationId)
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      // if (membership?.role !== 'OWNER') {
-      //   return reply.code(403).send({ error: 'Only the owner can add members' })
-      // }
       if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
         return reply.code(403).send({ error: 'Insufficient permissions to add members' })
       }
@@ -420,7 +427,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
         }
         await notifyConversationUpdated(fastify, conversationId)
       }
-    
+
       const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 
       if (!conversation) {
@@ -446,8 +453,9 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
 
       const { conversationId, userId } = request.params
 
-      const target = await findMembership(fastify, conversationId, sessionUser.id)
-        && await findConversation(fastify, conversationId)
+      const target =
+        (await findMembership(fastify, conversationId, sessionUser.id)) &&
+        (await findConversation(fastify, conversationId))
 
       if (!target) {
         return reply.code(404).send({ error: NOT_FOUND })
@@ -497,11 +505,7 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
 
       await notifyConversationUpdated(fastify, conversationId)
 
-      const conversation = await getConversationSummary(
-        fastify,
-        conversationId,
-        sessionUser.id,
-      )
+      const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 
       if (!conversation) {
         return reply.code(404).send({ error: NOT_FOUND })
@@ -511,154 +515,142 @@ const chatRoutes: FastifyPluginAsync = async (fastify) => {
     },
   )
 
+  fastify.delete<RemoveMemberRoute>(
+    '/conversations/:conversationId/members/:userId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: RemoveMemberSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
 
-fastify.delete<RemoveMemberRoute>(
-  '/conversations/:conversationId/members/:userId',
-  {
-    onRequest: [fastify.authenticate],
-    schema: RemoveMemberSchema,
-  },
-  async (request, reply) => {
-    const sessionUser = await sessionUserOf(request)
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
 
-    if (!sessionUser) {
-      return reply.code(401).send({ error: 'Invalid session' })
-    }
+      const { conversationId, userId } = request.params
 
-    const { conversationId, userId } = request.params
+      const target =
+        (await findMembership(fastify, conversationId, sessionUser.id)) &&
+        (await findConversation(fastify, conversationId))
 
-    const target = await findMembership(fastify, conversationId, sessionUser.id)
-      && await findConversation(fastify, conversationId)
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
 
-    if (!target) {
-      return reply.code(404).send({ error: NOT_FOUND })
-    }
+      if (!target.isGroup) {
+        return reply.code(400).send({ error: 'Only group members can be removed' })
+      }
 
-    if (!target.isGroup) {
-      return reply.code(400).send({ error: 'Only group members can be removed' })
-    }
+      await ensureGroupOwner(fastify, conversationId)
 
-    await ensureGroupOwner(fastify, conversationId)
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-    const membership = await findMembership(fastify, conversationId, sessionUser.id)
+      if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
+        return reply.code(403).send({ error: 'Insufficient permissions to remove members' })
+      }
 
-    if (membership?.role !== 'OWNER' && membership?.role !== 'ADMIN') {
-      return reply.code(403).send({ error: 'Insufficient permissions to remove members' })
-    }
+      if (userId === sessionUser.id) {
+        return reply.code(400).send({ error: 'You cannot remove yourself' })
+      }
 
-    if (userId === sessionUser.id) {
-      return reply.code(400).send({ error: 'You cannot remove yourself' })
-    }
+      const targetMembership = await findMembership(fastify, conversationId, userId)
 
-    const targetMembership = await findMembership(fastify, conversationId, userId)
+      if (!targetMembership) {
+        return reply.code(404).send({ error: 'Member not found' })
+      }
 
-    if (!targetMembership) {
-      return reply.code(404).send({ error: 'Member not found' })
-    }
+      if (targetMembership.role === 'OWNER') {
+        return reply.code(403).send({ error: 'Cannot remove the owner' })
+      }
 
-    if (targetMembership.role === 'OWNER') {
-      return reply.code(403).send({ error: 'Cannot remove the owner' })
-    }
+      if (membership.role === 'ADMIN' && targetMembership.role === 'ADMIN') {
+        return reply.code(403).send({ error: 'Admins cannot remove other admins' })
+      }
 
-    if (membership.role === 'ADMIN' && targetMembership.role === 'ADMIN') {
-      return reply.code(403).send({ error: 'Admins cannot remove other admins' })
-    }
+      await removeMember(fastify, conversationId, userId)
 
-    await removeMember(fastify, conversationId, userId)
+      await createNotification(fastify, {
+        recipientId: userId,
+        actorId: sessionUser.id,
+        type: 'CHAT_MEMBER_DELETED',
+        resourceType: 'chat',
+        resourceId: conversationId,
+      })
 
-    await createNotification(fastify, {
-          recipientId: userId,
-          actorId: sessionUser.id,
-          type: 'CHAT_MEMBER_DELETED',
-          resourceType: 'chat',
-          resourceId: conversationId,
-          })
+      await notifyConversationRemoved(fastify, conversationId, userId)
+      await notifyConversationUpdated(fastify, conversationId)
 
-    await notifyConversationRemoved(fastify, conversationId, userId)
-    await notifyConversationUpdated(fastify, conversationId)
+      const conversation = await getConversationSummary(fastify, conversationId, sessionUser.id)
 
-    const conversation = await getConversationSummary(
-      fastify,
-      conversationId,
-      sessionUser.id,
-    )
+      if (!conversation) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
 
-    if (!conversation) {
-      return reply.code(404).send({ error: NOT_FOUND })
-    }
-
-    return reply.code(200).send({ conversation })
-  },
-)
+      return reply.code(200).send({ conversation })
+    },
+  )
 
   fastify.delete<DeleteConversationRoute>(
-      '/conversations/:conversationId',
-      {
-        onRequest: [fastify.authenticate],
-        schema: DeleteConversationSchema,
-      },
-      async (request, reply) => {
-        const sessionUser = await sessionUserOf(request)
+    '/conversations/:conversationId',
+    {
+      onRequest: [fastify.authenticate],
+      schema: DeleteConversationSchema,
+    },
+    async (request, reply) => {
+      const sessionUser = await sessionUserOf(request)
 
-        if (!sessionUser) {
-          return reply.code(401).send({ error: 'Invalid session' })
-        }
+      if (!sessionUser) {
+        return reply.code(401).send({ error: 'Invalid session' })
+      }
 
-        const { conversationId } = request.params
+      const { conversationId } = request.params
 
-        const target = await findMembership(
-          fastify,
-          conversationId,
-          sessionUser.id,
-        ) && await findConversation(fastify, conversationId)
+      const target =
+        (await findMembership(fastify, conversationId, sessionUser.id)) &&
+        (await findConversation(fastify, conversationId))
 
-        if (!target) {
-          return reply.code(404).send({ error: NOT_FOUND })
-        }
+      if (!target) {
+        return reply.code(404).send({ error: NOT_FOUND })
+      }
 
-        if (!target.isGroup) {
-          return reply.code(400).send({
-            error: 'Only groups can be deleted this way',
-          })
-        }
-
-        await ensureGroupOwner(fastify, conversationId)
-
-        const membership = await findMembership(
-          fastify,
-          conversationId,
-          sessionUser.id,
-        )
-
-        if (membership?.role !== 'OWNER') {
-          return reply.code(403).send({
-            error: 'Only the owner can delete this group',
-          })
-        }
-
-        const members = await listMemberIds(fastify,conversationId,);
-        await deleteConversation(fastify,conversationId);
-
-        for (const member of members) {
-          if (member === sessionUser.id)
-            continue;
-          await createNotification(fastify, {
-            recipientId: member,
-            actorId: sessionUser.id,
-            type: 'CHAT_GROUP_DELETED',
-            resourceType: 'chat',
-            resourceId: conversationId,
-          });
-        }
-
-        await notifyConversationDeleted(fastify, conversationId)
-
-        return reply.code(200).send({
-          message: 'Group deleted successfully',
+      if (!target.isGroup) {
+        return reply.code(400).send({
+          error: 'Only groups can be deleted this way',
         })
-      },
-    )
+      }
 
+      await ensureGroupOwner(fastify, conversationId)
+
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
+
+      if (membership?.role !== 'OWNER') {
+        return reply.code(403).send({
+          error: 'Only the owner can delete this group',
+        })
+      }
+
+      const members = await listMemberIds(fastify, conversationId)
+      await deleteConversation(fastify, conversationId)
+
+      for (const member of members) {
+        if (member === sessionUser.id) continue
+        await createNotification(fastify, {
+          recipientId: member,
+          actorId: sessionUser.id,
+          type: 'CHAT_GROUP_DELETED',
+          resourceType: 'chat',
+          resourceId: conversationId,
+        })
+      }
+
+      await notifyConversationDeleted(fastify, conversationId, members)
+
+      return reply.code(200).send({
+        message: 'Group deleted successfully',
+      })
+    },
+  )
 
   fastify.delete<DeleteConversationRoute>(
     '/conversations/:conversationId/pm',
@@ -667,44 +659,39 @@ fastify.delete<RemoveMemberRoute>(
       schema: DeleteConversationSchema,
     },
     async (request, reply) => {
-      const sessionUser = await sessionUserOf(request);
+      const sessionUser = await sessionUserOf(request)
 
       if (!sessionUser) {
-        return reply.code(401).send({ error: 'Invalid session' });
+        return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const { conversationId } = request.params;
+      const { conversationId } = request.params
 
       // Check membership and conversation
-      const membership = await findMembership(
-        fastify,
-        conversationId,
-        sessionUser.id,
-      );
+      const membership = await findMembership(fastify, conversationId, sessionUser.id)
 
-      const target = membership
-        && await findConversation(fastify, conversationId);
+      const target = membership && (await findConversation(fastify, conversationId))
 
       if (!target) {
-        return reply.code(404).send({ error: NOT_FOUND });
+        return reply.code(404).send({ error: NOT_FOUND })
       }
 
       // Only direct conversations can be deleted here
       if (target.isGroup) {
         return reply.code(400).send({
           error: 'This route is only for direct conversations',
-        });
+        })
       }
 
       // Retrieve members before deletion
-      const members = await listMemberIds(fastify, conversationId);
+      const members = await listMemberIds(fastify, conversationId)
 
       // Delete conversation
-      await deleteConversation(fastify, conversationId);
+      await deleteConversation(fastify, conversationId)
 
       // Notify the other member
       for (const memberId of members) {
-        if (memberId === sessionUser.id) continue;
+        if (memberId === sessionUser.id) continue
 
         await createNotification(fastify, {
           recipientId: memberId,
@@ -712,19 +699,17 @@ fastify.delete<RemoveMemberRoute>(
           type: 'CHAT_CONV_DELETED',
           resourceType: 'chat',
           resourceId: conversationId,
-        });
+        })
       }
 
       // Notify realtime clients
-      await notifyConversationDeleted(fastify, conversationId);
+      await notifyConversationDeleted(fastify, conversationId, members)
 
       return reply.code(200).send({
         message: 'Conversation deleted successfully',
-      });
+      })
     },
-  );
-
-
+  )
 
   fastify.delete<LeaveConversationRoute>(
     '/conversations/:conversationId/members/me',
@@ -741,7 +726,7 @@ fastify.delete<RemoveMemberRoute>(
 
       const { conversationId } = request.params
       const membership = await findMembership(fastify, conversationId, sessionUser.id)
-      const target = membership && await findConversation(fastify, conversationId)
+      const target = membership && (await findConversation(fastify, conversationId))
 
       if (!target) {
         return reply.code(404).send({ error: NOT_FOUND })

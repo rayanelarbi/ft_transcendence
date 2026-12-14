@@ -1,13 +1,13 @@
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react'
 
 type Props = {
-  title: string;
-  description?: string;
-  className?: string;
-  children: ReactNode;
-};
+  title: string
+  description?: string
+  className?: string
+  children: ReactNode
+}
 
-function ChartCard({ title, description, className = "", children }: Props) {
+function ChartCard({ title, description, className = '', children }: Props) {
   return (
     <section className={`card border border-primary/15 bg-base-200 ${className}`}>
       <div className="card-body gap-3 p-5 sm:p-6">
@@ -18,7 +18,7 @@ function ChartCard({ title, description, className = "", children }: Props) {
         {children}
       </div>
     </section>
-  );
+  )
 }
 
-export default ChartCard;
+export default ChartCard

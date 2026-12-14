@@ -8,7 +8,9 @@ function fakeSocket(readyState = 1) {
   const socket: HubSocket & { sent: string[] } = {
     readyState,
     sent,
-    send: (data: string) => { sent.push(data) },
+    send: (data: string) => {
+      sent.push(data)
+    },
   }
   return socket
 }
@@ -109,8 +111,14 @@ describe('parseClientEvent', () => {
   })
 
   it('reads joining and leaving a schedule', () => {
-    expect(parseClientEvent('{"type":"join","scheduleId":4}')).toEqual({ type: 'join', scheduleId: 4 })
-    expect(parseClientEvent('{"type":"leave","scheduleId":4}')).toEqual({ type: 'leave', scheduleId: 4 })
+    expect(parseClientEvent('{"type":"join","scheduleId":4}')).toEqual({
+      type: 'join',
+      scheduleId: 4,
+    })
+    expect(parseClientEvent('{"type":"leave","scheduleId":4}')).toEqual({
+      type: 'leave',
+      scheduleId: 4,
+    })
     expect(parseClientEvent('{"type":"join","scheduleId":-4}')).toBeNull()
   })
 

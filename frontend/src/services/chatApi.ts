@@ -47,18 +47,16 @@ export type MessagePage = {
 type ConversationResponse = { conversation: ConversationSummary }
 
 export async function listConversations(signal?: AbortSignal) {
-  const data = await apiRequest<{ conversations: ConversationSummary[] }>(
-    '/chat/conversations',
-    { signal },
-  )
+  const data = await apiRequest<{ conversations: ConversationSummary[] }>('/chat/conversations', {
+    signal,
+  })
   return data.conversations
 }
 
 export async function getConversation(conversationId: number, signal?: AbortSignal) {
-  const data = await apiRequest<ConversationResponse>(
-    `/chat/conversations/${conversationId}`,
-    { signal },
-  )
+  const data = await apiRequest<ConversationResponse>(`/chat/conversations/${conversationId}`, {
+    signal,
+  })
   return data.conversation
 }
 
@@ -88,10 +86,9 @@ export async function listMessages(
   if (options.limit !== undefined) parameters.set('limit', String(options.limit))
   const query = parameters.size > 0 ? `?${parameters}` : ''
 
-  return apiRequest<MessagePage>(
-    `/chat/conversations/${conversationId}/messages${query}`,
-    { signal: options.signal },
-  )
+  return apiRequest<MessagePage>(`/chat/conversations/${conversationId}/messages${query}`, {
+    signal: options.signal,
+  })
 }
 
 export async function sendMessage(conversationId: number, content: string) {
@@ -152,10 +149,6 @@ export async function removeMember(conversationId: number, userId: number) {
   return data.conversation
 }
 
-export async function deleteDirectConversation(
-  conversationId: number,
-): Promise<void> {
-  await apiRequest(`/chat/conversations/${conversationId}/pm`,
-    {method: 'DELETE'},
-  )
+export async function deleteDirectConversation(conversationId: number): Promise<void> {
+  await apiRequest(`/chat/conversations/${conversationId}/pm`, { method: 'DELETE' })
 }

@@ -57,7 +57,10 @@ const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
       const report = await getReport(fastify, user.id, range)
       return reply
         .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="peerly-activity-${range.from}-${range.to}.csv"`)
+        .header(
+          'Content-Disposition',
+          `attachment; filename="peerly-activity-${range.from}-${range.to}.csv"`,
+        )
         .send(toCsv(report, request.query.lang))
     },
   )

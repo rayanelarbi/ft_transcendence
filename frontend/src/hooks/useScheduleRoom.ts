@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { refreshSession } from '../api/auth'
+import { refreshSession } from '../services/authApi'
 import Conf from '../config'
 import { PlannerSocket } from '../services/plannerSocket'
 
@@ -15,10 +15,13 @@ type ScheduleRoomHandlers = {
 
 // Live updates of the shared schedule open on the page (null: none)
 export function useScheduleRoom(scheduleId: number | null, handlers: ScheduleRoomHandlers) {
-  const [socket] = useState(() => new PlannerSocket({
-    url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/planner/ws`,
-    refreshSession,
-  }))
+  const [socket] = useState(
+    () =>
+      new PlannerSocket({
+        url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/planner/ws`,
+        refreshSession,
+      }),
+  )
 
   // Read by the socket listener, which is attached once
   const handlersRef = useRef(handlers)

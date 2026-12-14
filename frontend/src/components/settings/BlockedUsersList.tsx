@@ -7,9 +7,7 @@ import { ApiError, isAbortError } from '../../services/http'
 import UserAvatar from '../UserAvatar'
 
 type LoadState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; blocks: BlockedUser[] }
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; blocks: BlockedUser[] }
 
 // The users I blocked, with a button to unblock each of them.
 // Unblocking also updates an open chat page: the backend pushes the change over the socket.
@@ -39,9 +37,11 @@ function BlockedUsersList() {
   }, [navigate, reloadKey])
 
   const removeFromList = (userId: number) => {
-    setState((current) => current.status === 'ready'
-      ? { status: 'ready', blocks: current.blocks.filter((block) => block.user.id !== userId) }
-      : current)
+    setState((current) =>
+      current.status === 'ready'
+        ? { status: 'ready', blocks: current.blocks.filter((block) => block.user.id !== userId) }
+        : current,
+    )
   }
 
   const handleUnblock = async (userId: number) => {
@@ -74,9 +74,7 @@ function BlockedUsersList() {
           <Ban aria-hidden="true" className="size-5" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm text-base-content/55">
-            {t('settingsPage.blocked.label')}
-          </span>
+          <span className="text-sm text-base-content/55">{t('settingsPage.blocked.label')}</span>
           <span className="font-semibold">
             {state.status === 'ready'
               ? t('settingsPage.blocked.count', { count: state.blocks.length })
@@ -154,7 +152,9 @@ function BlockedUsersList() {
       )}
 
       {unblockError && (
-        <p role="alert" className="text-sm text-error">{unblockError}</p>
+        <p role="alert" className="text-sm text-error">
+          {unblockError}
+        </p>
       )}
     </div>
   )

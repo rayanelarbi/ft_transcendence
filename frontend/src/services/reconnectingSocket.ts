@@ -5,9 +5,7 @@ export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped'
 // 'sessionEnded': the server closed the session and it cannot be renewed (signed
 // out from another device, password changed...): the socket stops for good.
 export type SocketLifecycleEvent =
-  | { type: 'status'; status: SocketStatus }
-  | { type: 'reconnected' }
-  | { type: 'sessionEnded' }
+  { type: 'status'; status: SocketStatus } | { type: 'reconnected' } | { type: 'sessionEnded' }
 
 export const WS_CLOSE_SESSION_ENDED = 4001
 const MAX_DELAY_MS = 30_000

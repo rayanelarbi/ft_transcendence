@@ -65,7 +65,7 @@ Fill in `.env`:
 | --- | --- |
 | `CLIENT_ID`, `CLIENT_SECRET` | Credentials of the 42 API application |
 | `CALLBACK_URL` | `https://localhost:8443/api/auth/intra/callback` (must be registered as Redirect URI on the 42 API portal) |
-| `COOKIE_NAME`, `COOKIE_SECRET`, `JWT_SECRET` | Session cookie name and long random secrets |
+| `COOKIE_SECRET`, `JWT_SECRET` | Long random secrets that sign the session cookies and tokens |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database credentials |
 | `FRONTEND_URL` | `https://localhost:8443` |
 | `VITE_BACKEND_URL` | `/api` (nginx proxies it to the backend) |
@@ -120,8 +120,11 @@ This starts the same stack with Vite and backend hot reload, still behind nginx 
 | `make restart` | Restart the services |
 | `make down` / `make down-dev` | Stop the stack |
 | `make clean` | Stop the stack and delete its volumes (after confirmation) |
+| `make back` / `make front` | Rebuild and restart only the backend or the frontend |
 | `make install` | Install the locked npm dependencies locally |
-| `make check` | Backend type check, frontend lint and build, and all unit tests |
+| `make format` | Format the frontend and the backend with Prettier |
+| `make test` | Run the backend and frontend unit tests |
+| `make check` | Formatting check, backend type check and lint, frontend lint and build, and all unit tests |
 
 ### Administration and Portainer
 
@@ -164,8 +167,8 @@ reviewed, debugged and integrated together.
   needs an approval. Commits follow Conventional Commits. See
   [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Tools**: GitHub Issues (with bug and feature templates) and pull requests to track
-  tasks and reviews. GitHub Actions runs type checking, linting, unit tests, the
-  production build and Compose validation on every pull request.
+  tasks and reviews. GitHub Actions runs the formatting check, type checking, linting,
+  unit tests, the production build and Compose validation on every pull request.
 - **Communication**: a shared team messaging channel for daily discussion, blockers,
   ownership and merge coordination, plus pull request comments for code review.
 

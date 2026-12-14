@@ -38,11 +38,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: ListFriendsSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -60,11 +56,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: ListFriendRequestsSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -81,11 +73,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: CreateFriendRequestSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -111,15 +99,11 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       const existingFriendship = await findFriendshipByPairKey(fastify, pairKey)
 
       if (existingFriendship) {
-        return reply.code(409).send({ error: 'A friendship or request already exists' })
+        return reply.code(200).send({ status: 'already_exists' })
       }
 
       try {
-        const friendRequest = await createFriendRequest(
-          fastify,
-          sessionUser.id,
-          addresseeId,
-        )
+        const friendRequest = await createFriendRequest(fastify, sessionUser.id, addresseeId)
 
         await createNotification(fastify, {
           recipientId: addresseeId,
@@ -129,10 +113,11 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
           resourceId: friendRequest.id,
         })
 
+        fastify.chatHub.send([sessionUser.id, addresseeId], { type: 'friends:updated' })
         return reply.code(201).send({ request: friendRequest })
       } catch (error: unknown) {
         if (isUniqueConstraintViolation(error)) {
-          return reply.code(409).send({ error: 'A friendship or request already exists' })
+          return reply.code(200).send({ status: 'already_exists' })
         }
 
         throw error
@@ -147,20 +132,13 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: AcceptFriendRequestSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendRequest = await findFriendshipById(
-        fastify,
-        request.params.requestId,
-      )
+      const friendRequest = await findFriendshipById(fastify, request.params.requestId)
 
       if (!friendRequest) {
         return reply.code(404).send({ error: 'Friend request not found' })
@@ -174,10 +152,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(409).send({ error: 'Friend request is no longer pending' })
       }
 
-      const acceptedRequest = await acceptFriendRequest(
-        fastify,
-        friendRequest.id,
-      )
+      const acceptedRequest = await acceptFriendRequest(fastify, friendRequest.id)
 
       if (!acceptedRequest) {
         return reply.code(404).send({ error: 'Friend request not found' })
@@ -193,6 +168,9 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
 
       notifyAnalyticsChanged(fastify, friendRequest.requesterId)
       notifyAnalyticsChanged(fastify, friendRequest.addresseeId)
+      fastify.chatHub.send([friendRequest.requesterId, friendRequest.addresseeId], {
+        type: 'friends:updated',
+      })
       return reply.code(200).send({ request: acceptedRequest })
     },
   )
@@ -204,20 +182,13 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: DeleteFriendRequestSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendRequest = await findFriendshipById(
-        fastify,
-        request.params.requestId,
-      )
+      const friendRequest = await findFriendshipById(fastify, request.params.requestId)
 
       if (!friendRequest) {
         return reply.code(404).send({ error: 'Friend request not found' })
@@ -241,6 +212,9 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendRequest.id,
       })
 
+      fastify.chatHub.send([friendRequest.requesterId, friendRequest.addresseeId], {
+        type: 'friends:updated',
+      })
       return reply.code(200).send({ message: 'Friend request rejected' })
     },
   )
@@ -252,20 +226,13 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: DeleteFriendRequestSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendRequest = await findFriendshipById(
-        fastify,
-        request.params.requestId,
-      )
+      const friendRequest = await findFriendshipById(fastify, request.params.requestId)
 
       if (!friendRequest) {
         return reply.code(404).send({ error: 'Friend request not found' })
@@ -289,6 +256,9 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendRequest.id,
       })
 
+      fastify.chatHub.send([friendRequest.requesterId, friendRequest.addresseeId], {
+        type: 'friends:updated',
+      })
       return reply.code(200).send({ message: 'Friend request cancelled' })
     },
   )
@@ -300,27 +270,20 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
       schema: DeleteFriendshipSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
       }
 
-      const friendship = await findFriendshipById(
-        fastify,
-        request.params.friendshipId,
-      )
+      const friendship = await findFriendshipById(fastify, request.params.friendshipId)
 
       if (!friendship) {
         return reply.code(404).send({ error: 'Friendship not found' })
       }
 
-      const belongsToUser = friendship.requesterId === sessionUser.id
-        || friendship.addresseeId === sessionUser.id
+      const belongsToUser =
+        friendship.requesterId === sessionUser.id || friendship.addresseeId === sessionUser.id
 
       if (!belongsToUser) {
         return reply.code(403).send({ error: 'You cannot remove this friendship' })
@@ -332,9 +295,8 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
 
       await deleteFriendship(fastify, friendship.id)
 
-      const removedFriendId = friendship.requesterId === sessionUser.id
-        ? friendship.addresseeId
-        : friendship.requesterId
+      const removedFriendId =
+        friendship.requesterId === sessionUser.id ? friendship.addresseeId : friendship.requesterId
 
       await createNotification(fastify, {
         recipientId: removedFriendId,
@@ -344,6 +306,7 @@ const friendRoutes: FastifyPluginAsync = async (fastify) => {
         resourceId: friendship.id,
       })
 
+      fastify.chatHub.send([sessionUser.id, removedFriendId], { type: 'friends:updated' })
       return reply.code(200).send({ message: 'Friend removed' })
     },
   )

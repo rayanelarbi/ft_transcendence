@@ -4,10 +4,7 @@ import { allowedOrigins } from '../../plugins/01-cors.ts'
 import { getSessionUser } from '../../service/auth.ts'
 import { findMembership } from '../../service/chat.ts'
 import { membersNotBlocking } from '../../service/chatNotify.ts'
-import {
-  parseClientEvent,
-  WS_CLOSE_SESSION_ENDED,
-} from '../../schema/chatEvents.ts'
+import { parseClientEvent, WS_CLOSE_SESSION_ENDED } from '../../schema/chatEvents.ts'
 
 const HEARTBEAT_MS = 30_000
 // At most one typing event per conversation and socket in this interval
@@ -56,10 +53,11 @@ const chatSocketRoutes: FastifyPluginAsync = async (fastify) => {
         if (now - (lastTypingAt.get(conversationId) ?? 0) < TYPING_INTERVAL_MS) return
         lastTypingAt.set(conversationId, now)
 
-        if (!await findMembership(fastify, conversationId, userId)) return
+        if (!(await findMembership(fastify, conversationId, userId))) return
 
-        const recipients = (await membersNotBlocking(fastify, conversationId, userId))
-          .filter((id) => id !== userId)
+        const recipients = (await membersNotBlocking(fastify, conversationId, userId)).filter(
+          (id) => id !== userId,
+        )
         fastify.chatHub.send(recipients, { type: 'typing', conversationId, userId })
       }
 

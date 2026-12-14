@@ -144,14 +144,16 @@ describe('compareConversations', () => {
 
 describe('toChatMessage', () => {
   it('sends the date as an ISO string', () => {
-    expect(toChatMessage({
-      id: 1,
-      conversationId: 2,
-      senderId: 3,
-      content: 'hello',
-      createdAt: at('2026-12-02T10:00:00Z'),
-      sender: { username: 'bob' },
-    })).toEqual({
+    expect(
+      toChatMessage({
+        id: 1,
+        conversationId: 2,
+        senderId: 3,
+        content: 'hello',
+        createdAt: at('2026-12-02T10:00:00Z'),
+        sender: { username: 'bob' },
+      }),
+    ).toEqual({
       id: 1,
       conversationId: 2,
       senderId: 3,

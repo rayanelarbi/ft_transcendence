@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { movesWithOrigin } from './plannerMoves'
 
-// plannerMoves -> authenticatedFetch -> api/auth imports the i18n config (reads localStorage)
+// plannerMoves -> authenticatedFetch -> authApi imports the i18n config (reads localStorage)
 vi.mock('../i18n/config', () => ({ currentLanguage: () => 'en' }))
 
 describe('movesWithOrigin', () => {

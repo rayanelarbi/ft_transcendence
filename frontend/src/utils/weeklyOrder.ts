@@ -13,17 +13,19 @@ export function byPosition(a: Placed, b: Placed) {
  * a task moved up lands before it (as in the To-Do list). A task coming from
  * another day lands before the target.
  */
-export function dropOnTask<T extends Placed>(dayTasks: readonly T[], dragged: T, targetId: number): T[] {
+export function dropOnTask<T extends Placed>(
+  dayTasks: readonly T[],
+  dragged: T,
+  targetId: number,
+): T[] {
   const ordered = [...dayTasks].sort(byPosition)
   const fromIndex = ordered.findIndex((task) => task.id === dragged.id)
   const targetIndex = ordered.findIndex((task) => task.id === targetId)
 
   const rest = ordered.filter((task) => task.id !== dragged.id)
   let index = rest.findIndex((task) => task.id === targetId)
-  if (index === -1)
-    index = rest.length
-  else if (fromIndex !== -1 && fromIndex < targetIndex)
-    index += 1
+  if (index === -1) index = rest.length
+  else if (fromIndex !== -1 && fromIndex < targetIndex) index += 1
 
   rest.splice(index, 0, dragged)
   return rest.map((task, position) => ({ ...task, position }))

@@ -38,17 +38,32 @@ function BlockUserDialog({ open, user, onClose }: BlockUserDialogProps) {
   }
 
   return (
-    <ChatDialog open={open} title={t('chatPage.block.title', { name: user.username })} onClose={close}>
+    <ChatDialog
+      open={open}
+      title={t('chatPage.block.title', { name: user.username })}
+      onClose={close}
+    >
       <p className="text-base-content/75">{t('chatPage.block.description')}</p>
-      {error && <p role="alert" className="mt-3 text-sm text-error">{t('chatPage.block.error')}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-error">
+          {t('chatPage.block.error')}
+        </p>
+      )}
       <div className="modal-action">
         <button type="button" className="btn btn-ghost" onClick={close}>
           {t('chatPage.newDialog.cancel')}
         </button>
-        <button type="button" className="btn btn-error" disabled={isBlocking} onClick={() => void confirm()}>
-          {isBlocking
-            ? <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-            : <Ban aria-hidden="true" className="size-4" />}
+        <button
+          type="button"
+          className="btn btn-error"
+          disabled={isBlocking}
+          onClick={() => void confirm()}
+        >
+          {isBlocking ? (
+            <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+          ) : (
+            <Ban aria-hidden="true" className="size-4" />
+          )}
           {t('chatPage.block.confirm')}
         </button>
       </div>

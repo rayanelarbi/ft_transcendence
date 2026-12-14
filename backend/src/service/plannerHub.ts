@@ -1,4 +1,3 @@
-
 import type { PlannerViewer, ServerPlannerEvent } from '../schema/plannerEvents.ts'
 import type { HubSocket } from './chatHub.ts'
 
@@ -130,7 +129,7 @@ export class PlannerHub<Socket extends HubSocket = HubSocket> {
     return this.send(listId, {
       type: 'presence',
       listId,
-      viewers: this.viewers(listId)
+      viewers: this.viewers(listId),
     })
   }
 }

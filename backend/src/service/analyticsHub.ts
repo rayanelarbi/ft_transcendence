@@ -16,8 +16,7 @@ export class AnalyticsHub {
   }
 
   add(userId: number, socket: HubSocket) {
-    if (!this.sockets.has(userId))
-      this.sockets.set(userId, new Set())
+    if (!this.sockets.has(userId)) this.sockets.set(userId, new Set())
     this.sockets.get(userId)!.add(socket)
   }
 
@@ -32,21 +31,21 @@ export class AnalyticsHub {
   }
 
   changed(userId: number) {
-    if (!this.sockets.has(userId) || this.timers.has(userId))
-      return
+    if (!this.sockets.has(userId) || this.timers.has(userId)) return
 
-    this.timers.set(userId, setTimeout(() => {
-      this.timers.delete(userId)
-      for (const socket of this.sockets.get(userId) ?? []) {
-        if (socket.readyState === 1)
-          socket.send(CHANGED)
-      }
-    }, this.delay))
+    this.timers.set(
+      userId,
+      setTimeout(() => {
+        this.timers.delete(userId)
+        for (const socket of this.sockets.get(userId) ?? []) {
+          if (socket.readyState === 1) socket.send(CHANGED)
+        }
+      }, this.delay),
+    )
   }
 
   close() {
-    for (const timer of this.timers.values())
-      clearTimeout(timer)
+    for (const timer of this.timers.values()) clearTimeout(timer)
     this.timers.clear()
   }
 }

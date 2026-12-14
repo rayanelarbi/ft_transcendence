@@ -15,11 +15,13 @@ const ALLOWED_WITHOUT_PASSWORD = new Set([
 const passwordRequiredPlugin: FastifyPluginAsync = async (fastify) => {
   fastify.addHook('preHandler', async (request, reply) => {
     // request.user is only set on routes that checked the session (fastify.authenticate)
-    if (!request.user || ALLOWED_WITHOUT_PASSWORD.has(`${request.method} ${request.routeOptions.url}`))
+    if (
+      !request.user ||
+      ALLOWED_WITHOUT_PASSWORD.has(`${request.method} ${request.routeOptions.url}`)
+    )
       return
 
-    const user = await fastify.prisma.orm.public.User
-      .where({ id: request.user.id })
+    const user = await fastify.prisma.orm.public.User.where({ id: request.user.id })
       .select('password')
       .first()
     if (user && user.password === null)

@@ -9,7 +9,7 @@ vi.mock('../src/service/planner.ts')
 vi.mock('../src/service/analytics.ts')
 vi.mock('../src/service/notifications.ts')
 vi.mock('../src/service/plannerMutations.ts', async (original) => ({
-  ...await original<typeof Mutations>(),
+  ...(await original<typeof Mutations>()),
   updateTaskDetails: vi.fn(),
 }))
 
@@ -18,15 +18,24 @@ const saved = { id: 41, plannerId: 3, status: false, description: 'Notes', colum
 function reply() {
   const rep = { statusCode: 0, body: undefined as unknown }
   const api = {
-    code(status: number) { rep.statusCode = status; return api },
-    send(body: unknown) { rep.body = body; return api },
+    code(status: number) {
+      rep.statusCode = status
+      return api
+    },
+    send(body: unknown) {
+      rep.body = body
+      return api
+    },
   }
   return { rep, api: api as unknown as FastifyReply }
 }
 
 const call = (body: UpdateTaskDetailsRoute['Body']) => {
   const { rep, api } = reply()
-  const req = { body, user: { id: 7, username: 'ada' } } as unknown as FastifyRequest<UpdateTaskDetailsRoute>
+  const req = {
+    body,
+    user: { id: 7, username: 'ada' },
+  } as unknown as FastifyRequest<UpdateTaskDetailsRoute>
   return updateTaskDetails({} as FastifyInstance, req, api).then(() => rep)
 }
 
@@ -41,13 +50,19 @@ describe('updateTaskDetails controller', () => {
     const rep = await call({ id: 41, task: { title: 'A', column: null, ownerId: null } })
     expect(rep.statusCode).toBe(200)
     expect(vi.mocked(Mutations.updateTaskDetails).mock.calls[0][3]).toEqual({
-      title: 'A', description: undefined, column: undefined, ownerId: null,
+      title: 'A',
+      description: undefined,
+      column: undefined,
+      ownerId: null,
     })
   })
 
   it('saves the column the user picked', async () => {
     await call({ id: 41, desc: 'Notes', task: { title: 'Write', column: 'done' } })
-    expect(vi.mocked(Mutations.updateTaskDetails).mock.calls.at(-1)?.[3]).toMatchObject({ column: 'done', description: 'Notes' })
+    expect(vi.mocked(Mutations.updateTaskDetails).mock.calls.at(-1)?.[3]).toMatchObject({
+      column: 'done',
+      description: 'Notes',
+    })
   })
 })
 

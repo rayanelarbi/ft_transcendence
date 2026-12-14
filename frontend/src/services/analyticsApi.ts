@@ -1,5 +1,5 @@
 import Conf from '../config'
-import { refreshSession } from '../api/auth'
+import { requestWithSession } from './authApi'
 import { ApiError, apiRequest } from './http'
 
 // same as backend/src/schema/analytics.ts
@@ -64,11 +64,8 @@ export function getAnalytics(filters: Filters, signal?: AbortSignal) {
 // not apiRequest here, we get a file back and not json
 export async function downloadCsv(filters: Filters, lang: string) {
   const url = `${Conf.BACKEND_URL}/analytics/me/export.csv?${query(filters)}&lang=${lang}`
-  let res = await fetch(url, { credentials: 'include' })
-  if (res.status === 401 && await refreshSession())
-    res = await fetch(url, { credentials: 'include' })
-  if (!res.ok)
-    throw new ApiError(res.status)
+  const res = await requestWithSession(() => fetch(url, { credentials: 'include' }))
+  if (!res.ok) throw new ApiError(res.status)
 
   const link = document.createElement('a')
   link.href = URL.createObjectURL(await res.blob())

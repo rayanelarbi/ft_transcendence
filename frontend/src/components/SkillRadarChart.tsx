@@ -1,63 +1,59 @@
-import type { IntraSkill } from "../services/userApi";
+import type { IntraSkill } from '../services/userApi'
 
 type SkillRadarChartProps = {
-  skills: IntraSkill[];
-  title: string;
-  description: string;
-};
+  skills: IntraSkill[]
+  title: string
+  description: string
+}
 
-const CENTER = 180;
-const RADIUS = 105;
-const LABEL_RADIUS = 145;
-const MAX_LEVEL = 20;
+const CENTER = 180
+const RADIUS = 105
+const LABEL_RADIUS = 145
+const MAX_LEVEL = 20
 
 function pointAt(index: number, count: number, radius: number) {
-  const angle = -Math.PI / 2 + (index * Math.PI * 2) / count;
+  const angle = -Math.PI / 2 + (index * Math.PI * 2) / count
   return {
     x: CENTER + Math.cos(angle) * radius,
     y: CENTER + Math.sin(angle) * radius,
-  };
+  }
 }
 
 function polygonPoints(count: number, radius: number) {
   return Array.from({ length: count }, (_, index) => {
-    const point = pointAt(index, count, radius);
-    return `${point.x},${point.y}`;
-  }).join(" ");
+    const point = pointAt(index, count, radius)
+    return `${point.x},${point.y}`
+  }).join(' ')
 }
 
 function wrapLabel(label: string, maximumLineLength = 16) {
-  return label.split(" ").reduce<string[]>((lines, word) => {
-    const lastLine = lines.at(-1);
+  return label.split(' ').reduce<string[]>((lines, word) => {
+    const lastLine = lines.at(-1)
 
     if (!lastLine || `${lastLine} ${word}`.length > maximumLineLength) {
-      lines.push(word);
+      lines.push(word)
     } else {
-      lines[lines.length - 1] = `${lastLine} ${word}`;
+      lines[lines.length - 1] = `${lastLine} ${word}`
     }
 
-    return lines;
-  }, []);
+    return lines
+  }, [])
 }
 
-function SkillRadarChart({
-  skills,
-  title,
-  description,
-}: SkillRadarChartProps) {
+function SkillRadarChart({ skills, title, description }: SkillRadarChartProps) {
   const displayedSkills = [...skills]
     .sort((first, second) => second.level - first.level)
-    .slice(0, 6);
+    .slice(0, 6)
 
-  if (displayedSkills.length < 3) return null;
+  if (displayedSkills.length < 3) return null
 
   const dataPoints = displayedSkills
     .map((skill, index) => {
-      const ratio = Math.min(Math.max(skill.level / MAX_LEVEL, 0), 1);
-      const point = pointAt(index, displayedSkills.length, RADIUS * ratio);
-      return `${point.x},${point.y}`;
+      const ratio = Math.min(Math.max(skill.level / MAX_LEVEL, 0), 1)
+      const point = pointAt(index, displayedSkills.length, RADIUS * ratio)
+      return `${point.x},${point.y}`
     })
-    .join(" ");
+    .join(' ')
 
   return (
     <figure className="w-full">
@@ -82,7 +78,7 @@ function SkillRadarChart({
         ))}
 
         {displayedSkills.map((skill, index) => {
-          const end = pointAt(index, displayedSkills.length, RADIUS);
+          const end = pointAt(index, displayedSkills.length, RADIUS)
           return (
             <line
               key={skill.name}
@@ -94,7 +90,7 @@ function SkillRadarChart({
               strokeWidth="1"
               className="text-base-content/15"
             />
-          );
+          )
         })}
 
         <polygon
@@ -108,16 +104,13 @@ function SkillRadarChart({
         />
 
         {displayedSkills.map((skill, index) => {
-          const ratio = Math.min(Math.max(skill.level / MAX_LEVEL, 0), 1);
-          const point = pointAt(index, displayedSkills.length, RADIUS * ratio);
-          const label = pointAt(index, displayedSkills.length, LABEL_RADIUS);
-          const textAnchor = label.x < CENTER - 8
-            ? "end"
-            : label.x > CENTER + 8
-              ? "start"
-              : "middle";
-          const labelLines = wrapLabel(skill.name);
-          const firstLineOffset = -((labelLines.length - 1) * 7);
+          const ratio = Math.min(Math.max(skill.level / MAX_LEVEL, 0), 1)
+          const point = pointAt(index, displayedSkills.length, RADIUS * ratio)
+          const label = pointAt(index, displayedSkills.length, LABEL_RADIUS)
+          const textAnchor =
+            label.x < CENTER - 8 ? 'end' : label.x > CENTER + 8 ? 'start' : 'middle'
+          const labelLines = wrapLabel(skill.name)
+          const firstLineOffset = -((labelLines.length - 1) * 7)
 
           return (
             <g key={skill.name}>
@@ -137,11 +130,7 @@ function SkillRadarChart({
                 className="text-[11px] font-semibold text-base-content"
               >
                 {labelLines.map((line, lineIndex) => (
-                  <tspan
-                    key={line}
-                    x={label.x}
-                    dy={lineIndex === 0 ? firstLineOffset : 13}
-                  >
+                  <tspan key={line} x={label.x} dy={lineIndex === 0 ? firstLineOffset : 13}>
                     {line}
                   </tspan>
                 ))}
@@ -150,11 +139,11 @@ function SkillRadarChart({
                 </tspan>
               </text>
             </g>
-          );
+          )
         })}
       </svg>
     </figure>
-  );
+  )
 }
 
-export default SkillRadarChart;
+export default SkillRadarChart

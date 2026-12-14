@@ -1,285 +1,310 @@
-import { type FastifyInstance } from "fastify";
-import type { Models } from "../../prisma/contract.d";
-import * as  forms from "../schema/planner.ts";
-import { Temporal } from 'temporal-polyfill';
-import { or } from "@prisma/orm-postgres/orm-client";
-
+import { type FastifyInstance } from 'fastify'
+import type { Models } from '../../prisma/contract.d'
+import * as forms from '../schema/planner.ts'
+import { Temporal } from 'temporal-polyfill'
+import { or } from '@prisma/orm-postgres/orm-client'
 
 // The stored columns only, without the relations the contract adds
-type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks' | 'members'>;
-type Task = Omit<Models.public_Tasks, 'list' | 'assignee' | 'modifier' | 'completer'>;
-type User = Models.public_User;
-type Orm = FastifyInstance['prisma']['orm'];
+type TasksList = Omit<Models.public_TasksList, 'ownerUser' | 'tasks' | 'members'>
+type Task = Omit<Models.public_Tasks, 'list' | 'assignee' | 'modifier' | 'completer'>
+type Orm = FastifyInstance['prisma']['orm']
 
 // Who can read and who can modify a list, in the shape the API has always sent:
 // the owner first, then the members (ListMember) in the order they joined. A member can read; canModify
 // lets them modify too.
-export type ListAccess = { allowedToRead: number[]; allowedToModify: number[] };
-export type ListWithAccess = TasksList & ListAccess;
+export type ListAccess = { allowedToRead: number[]; allowedToModify: number[] }
+export type ListWithAccess = TasksList & ListAccess
 // What the API sends: owner is the owner's username, read from User (the list stores only ownerId)
-export type SharedList = ListWithAccess & { owner: string };
-export type Member = { userId: number; canModify: boolean };
+export type SharedList = ListWithAccess & { owner: string }
+export type Member = { userId: number; canModify: boolean }
 
 export function accessOf(ownerId: number, members: readonly Member[]): ListAccess {
-    const others = members.filter((member) => member.userId !== ownerId);
-    return {
-        allowedToRead: [ownerId, ...others.map((member) => member.userId)],
-        allowedToModify: [ownerId, ...others.filter((member) => member.canModify).map((member) => member.userId)],
-    };
+  const others = members.filter((member) => member.userId !== ownerId)
+  return {
+    allowedToRead: [ownerId, ...others.map((member) => member.userId)],
+    allowedToModify: [
+      ownerId,
+      ...others.filter((member) => member.canModify).map((member) => member.userId),
+    ],
+  }
 }
 
 export function canModifyList(
-    list: Pick<ListAccess, "allowedToModify"> & Pick<TasksList, "ownerId">,
-    userId: number,
+  list: Pick<ListAccess, 'allowedToModify'> & Pick<TasksList, 'ownerId'>,
+  userId: number,
 ) {
-    return list.ownerId === userId || list.allowedToModify.includes(userId);
+  return list.ownerId === userId || list.allowedToModify.includes(userId)
 }
 
-// collab: who may open the list (and its live updates)
-export function canReadList(
-    list: ListAccess & Pick<TasksList, "ownerId">,
-    userId: number,
-) {
-    return canModifyList(list, userId) || list.allowedToRead.includes(userId);
+// Who may open the list (and its live updates)
+export function canReadList(list: ListAccess & Pick<TasksList, 'ownerId'>, userId: number) {
+  return canModifyList(list, userId) || list.allowedToRead.includes(userId)
 }
 
 // The usernames of these users, by id
 async function usernamesOf(db: { orm: Orm }, ids: readonly (number | null)[]) {
-    const wanted = [...new Set(ids.filter((id): id is number => id !== null))];
-    const users = wanted.length === 0 ? [] : await db.orm.public.User
-        .select("id", "username")
-        .where((user) => user.id.in(wanted))
-        .all();
-    return new Map(users.map((user) => [user.id, user.username]));
+  const wanted = [...new Set(ids.filter((id): id is number => id !== null))]
+  const users =
+    wanted.length === 0
+      ? []
+      : await db.orm.public.User.select('id', 'username')
+          .where((user) => user.id.in(wanted))
+          .all()
+  return new Map(users.map((user) => [user.id, user.username]))
 }
 
 // Adds who can read and modify it to a list row; db is app.prisma or a transaction
-export async function withAccess<L extends TasksList>(db: { orm: Orm }, list: L): Promise<L & ListAccess> {
-    const members = await db.orm.public.ListMember.where({ listId: list.id }).select("userId", "canModify").orderBy((member) => member.id.asc()).all();
-    return { ...list, ...accessOf(list.ownerId, members) };
+export async function withAccess<L extends TasksList>(
+  db: { orm: Orm },
+  list: L,
+): Promise<L & ListAccess> {
+  const members = await db.orm.public.ListMember.where({ listId: list.id })
+    .select('userId', 'canModify')
+    .orderBy((member) => member.id.asc())
+    .all()
+  return { ...list, ...accessOf(list.ownerId, members) }
 }
 
 // The list as the API sends it: with its access and its owner's username
 export async function toSharedList(db: { orm: Orm }, list: TasksList): Promise<SharedList> {
-    const [withMembers, names] = await Promise.all([withAccess(db, list), usernamesOf(db, [list.ownerId])]);
-    return { ...withMembers, owner: names.get(list.ownerId) ?? "" };
+  const [withMembers, names] = await Promise.all([
+    withAccess(db, list),
+    usernamesOf(db, [list.ownerId]),
+  ])
+  return { ...withMembers, owner: names.get(list.ownerId) ?? '' }
 }
 
 // Adds the assignee's username to each task row
-export async function withOwnerNames<T extends Task>(db: { orm: Orm }, tasks: readonly T[]): Promise<(T & { owner: string | null })[]> {
-    const names = await usernamesOf(db, tasks.map((task) => task.ownerId));
-    return tasks.map((task) => ({ ...task, owner: task.ownerId === null ? null : names.get(task.ownerId) ?? null }));
+export async function withOwnerNames<T extends Task>(
+  db: { orm: Orm },
+  tasks: readonly T[],
+): Promise<(T & { owner: string | null })[]> {
+  const names = await usernamesOf(
+    db,
+    tasks.map((task) => task.ownerId),
+  )
+  return tasks.map((task) => ({
+    ...task,
+    owner: task.ownerId === null ? null : (names.get(task.ownerId) ?? null),
+  }))
 }
 
-export async function withOwnerName<T extends Task>(db: { orm: Orm }, task: T): Promise<T & { owner: string | null }> {
-    const [named] = await withOwnerNames(db, [task]);
-    return named ?? { ...task, owner: null };
+export async function withOwnerName<T extends Task>(
+  db: { orm: Orm },
+  task: T,
+): Promise<T & { owner: string | null }> {
+  const [named] = await withOwnerNames(db, [task])
+  return named ?? { ...task, owner: null }
 }
 
-export async function getListById(app: FastifyInstance, id: number){
-    const list = await app.prisma.orm.public.TasksList.where({ id }).first();
-    return list ? toSharedList(app.prisma, list) : null;
+export async function getListById(app: FastifyInstance, id: number) {
+  const list = await app.prisma.orm.public.TasksList.where({ id }).first()
+  return list ? toSharedList(app.prisma, list) : null
 }
 
 // The lists the user owns or is a member of, latest change first
-export async function getListsAllowed(app: FastifyInstance, userId: number): Promise<SharedList[]>
-{
-    const orm = app.prisma.orm.public;
-    const memberships = await orm.ListMember.where({ userId }).select("listId").all();
-    const sharedIds = memberships.map((member) => member.listId);
+export async function getListsAllowed(app: FastifyInstance, userId: number): Promise<SharedList[]> {
+  const orm = app.prisma.orm.public
+  const memberships = await orm.ListMember.where({ userId }).select('listId').all()
+  const sharedIds = memberships.map((member) => member.listId)
 
-    const lists = await orm.TasksList
-        .where((list) => sharedIds.length > 0 ? or(list.ownerId.eq(userId), list.id.in(sharedIds)) : list.ownerId.eq(userId))
-        .orderBy((list) => list.modifiedAt.desc())
-        .all();
-    if (lists.length === 0)
-        return [];
+  const lists = await orm.TasksList.where((list) =>
+    sharedIds.length > 0
+      ? or(list.ownerId.eq(userId), list.id.in(sharedIds))
+      : list.ownerId.eq(userId),
+  )
+    .orderBy((list) => list.modifiedAt.desc())
+    .all()
+  if (lists.length === 0) return []
 
-    const members = await orm.ListMember
-        .where((member) => member.listId.in(lists.map((list) => list.id)))
-        .select("listId", "userId", "canModify")
-        .orderBy((member) => member.id.asc())
-        .all();
-    const owners = await usernamesOf(app.prisma, lists.map((list) => list.ownerId));
-    return lists.map((list) => ({
-        ...list,
-        ...accessOf(list.ownerId, members.filter((member) => member.listId === list.id)),
-        owner: owners.get(list.ownerId) ?? "",
-    }));
+  const members = await orm.ListMember.where((member) =>
+    member.listId.in(lists.map((list) => list.id)),
+  )
+    .select('listId', 'userId', 'canModify')
+    .orderBy((member) => member.id.asc())
+    .all()
+  const owners = await usernamesOf(
+    app.prisma,
+    lists.map((list) => list.ownerId),
+  )
+  return lists.map((list) => ({
+    ...list,
+    ...accessOf(
+      list.ownerId,
+      members.filter((member) => member.listId === list.id),
+    ),
+    owner: owners.get(list.ownerId) ?? '',
+  }))
 }
 
 // Shares the list with the user, who can then modify it too. Nothing for the owner.
 // Under the list lock, like changePermission, so two invites cannot both create the row.
-export async function addListEditor(app: FastifyInstance, list: Pick<TasksList, "id" | "ownerId">, userId: number) {
-    if (userId === list.ownerId)
-        return;
-    await app.prisma.transaction(async (tx) => {
-        if (!(await tx.orm.public.TasksList.where({ id: list.id }).forNoKeyUpdate().first()))
-            return;
-        const members = tx.orm.public.ListMember;
-        const member = await members.where({ listId: list.id, userId }).select("canModify").first();
-        if (!member)
-            await members.create({ listId: list.id, userId, canModify: true });
-        else if (!member.canModify)
-            await members.where({ listId: list.id, userId }).update({ canModify: true });
-    });
+export async function addListEditor(
+  app: FastifyInstance,
+  list: Pick<TasksList, 'id' | 'ownerId'>,
+  userId: number,
+) {
+  if (userId === list.ownerId) return
+  await app.prisma.transaction(async (tx) => {
+    if (!(await tx.orm.public.TasksList.where({ id: list.id }).forNoKeyUpdate().first())) return
+    const members = tx.orm.public.ListMember
+    const member = await members.where({ listId: list.id, userId }).select('canModify').first()
+    if (!member) await members.create({ listId: list.id, userId, canModify: true })
+    else if (!member.canModify)
+      await members.where({ listId: list.id, userId }).update({ canModify: true })
+  })
 }
 
-
-export async function searcheListInDb(app: FastifyInstance, id: number, title: string){
-    const exist = await app.prisma.orm.public.TasksList.where({ id }).first();
-    if(exist)
-        return exist;
-    const list = await app.prisma.orm.public.TasksList.where({ title }).first();
-    return list;
+export async function updateListTitle(app: FastifyInstance, listId: number, newTitle: string) {
+  const list = await app.prisma.orm.public.TasksList.where({ id: listId }).update({
+    title: newTitle,
+  })
+  return list
 }
 
-export async function updateListTitle(app: FastifyInstance, listId: number, newTitle: string){
-    const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ title: newTitle })
-    return list;
+export async function updateListTime(
+  app: FastifyInstance,
+  listId: number,
+  newTime: Temporal.Instant,
+) {
+  const list = await app.prisma.orm.public.TasksList.where({ id: listId }).update({
+    modifiedAt: newTime,
+  })
+  return list
 }
 
-export async function updateListTime(app: FastifyInstance, listId: number, newTime: Temporal.Instant){
-    const list = await app.prisma.orm.public.TasksList.where({id:listId}).update({ modifiedAt: newTime })
-    return list;
+export async function createList(db: { orm: Orm }, newList: forms.TasksList) {
+  const list = await db.orm.public.TasksList.create(newList)
+  return list
 }
 
-export async function createList(db: { orm: Orm }, newList: forms.tasksList){
-    const list = await db.orm.public.TasksList.create(newList)
-    return list;
-}
-
-export async function searcheTaskInDb(app: FastifyInstance, id: number, title: string){
-    const exist = await app.prisma.orm.public.Tasks.where({ id }).first();
-    if(exist)
-        return exist;
-    const task = await app.prisma.orm.public.Tasks.where({ title }).first();
-    return task;
-}
-
-export async function getTaskById(app: FastifyInstance, id: number){
-    const task = await app.prisma.orm.public.Tasks.where({ id }).first();
-    return task;
+export async function getTaskById(app: FastifyInstance, id: number) {
+  const task = await app.prisma.orm.public.Tasks.where({ id }).first()
+  return task
 }
 
 // The tasks of a list, in board order
-export async function getListTasks(app: FastifyInstance, listId: number){
-    const tasks = await app.prisma.orm.public.Tasks
-        .where({ plannerId: listId })
-        .orderBy((task) => task.position.asc())
-        .all();
-    return withOwnerNames(app.prisma, tasks);
+export async function getListTasks(app: FastifyInstance, listId: number) {
+  const tasks = await app.prisma.orm.public.Tasks.where({ plannerId: listId })
+    .orderBy((task) => task.position.asc())
+    .all()
+  return withOwnerNames(app.prisma, tasks)
 }
 
-export async function deleteTask(app: FastifyInstance, id: number){
-    const task = await app.prisma.orm.public.Tasks.where({ id }).delete();
-    return task;
+export async function deleteTask(app: FastifyInstance, id: number) {
+  const task = await app.prisma.orm.public.Tasks.where({ id }).delete()
+  return task
 }
 
-export async function updateTasktitle(app: FastifyInstance, id: number, newTitle: string){
-    const task = await app.prisma.orm.public.Tasks.where({ id }).update({title: newTitle});
-    return task;
+export async function updateTaskStatus(app: FastifyInstance, id: number) {
+  const oldTask = await app.prisma.orm.public.Tasks.where({ id }).first()
+  if (!oldTask) throw new Error('task not found')
+  const task = await app.prisma.orm.public.Tasks.where({ id }).update({ status: !oldTask.status })
+  return task
 }
 
-export async function updateTaskStatus(app: FastifyInstance, id: number){
-    const oldTask = await app.prisma.orm.public.Tasks.where({ id }).first();
-    if(!oldTask)
-        throw new Error("task not found");
-    const task = await app.prisma.orm.public.Tasks.where({ id }).update({status: !oldTask.status})
-        return task;
+export async function updateTaskPosition(
+  app: FastifyInstance,
+  id: number,
+  newPosition: number,
+  newColumn: string,
+) {
+  const task = await app.prisma.orm.public.Tasks.where({ id }).update({
+    position: newPosition,
+    column: newColumn,
+  })
+  return task
 }
 
-export async function updateTaskPosition(app: FastifyInstance, id: number, newPosition: number, newColumn: string){
-    const task = await app.prisma.orm.public.Tasks.where({ id }).update({position:newPosition, column:newColumn});
-        return task;
+export async function findUserByUsername(app: FastifyInstance, username: string) {
+  const user = await app.prisma.orm.public.User.where({ username }).first()
+  return user
 }
 
-export async function searcheUserByUsername(app: FastifyInstance, username: string){
-    const user = await app.prisma.orm.public.User.where({ username }).first();
-    return user;
+export async function getUserById(app: FastifyInstance, id: number) {
+  const user = await app.prisma.orm.public.User.where({ id }).first()
+  return user
 }
-
-export async function getUserById(app: FastifyInstance, id: number){
-    const user = await app.prisma.orm.public.User.where({ id }).first();
-    return user;
-}
-
 
 export class InvalidPlannerDate extends Error {
-    constructor() {
-        super("Invalid task date in planner file");
-    }
+  constructor() {
+    super('Invalid task date in planner file')
+  }
 }
 
 function parsePlannerDate(value: string) {
-    try {
-        return Temporal.Instant.from(value);
-    } catch (error) {
-        if (error instanceof RangeError) throw new InvalidPlannerDate();
-        throw error;
-    }
+  try {
+    return Temporal.Instant.from(value)
+  } catch (error) {
+    if (error instanceof RangeError) throw new InvalidPlannerDate()
+    throw error
+  }
 }
 
-async function copyPlanner(app: FastifyInstance, planner: forms.ImportedPlannerFile, ownerId: number) {
-    const now = Temporal.Now.instant();
-    const isFresh = planner.copyMode === "fresh";
-    const tasks = planner.tasks.map(task => ({
-        title: task.title,
-        description: task.desc,
-        status: isFresh ? false : task.status,
-        position: isFresh ? 0 : task.position,
-        column: isFresh ? "todo" : task.column,
-        ownerId,
-        createdAt: parsePlannerDate(task.createdAt),
-        modifiedAt: now,
-        private: true,
-        dueDate: task.dueDate == null ? null : parsePlannerDate(task.dueDate),
-    }));
+async function copyPlanner(
+  app: FastifyInstance,
+  planner: forms.ImportedPlannerFile,
+  ownerId: number,
+) {
+  const now = Temporal.Now.instant()
+  const isFresh = planner.copyMode === 'fresh'
+  const tasks = planner.tasks.map((task) => ({
+    title: task.title,
+    description: task.desc,
+    status: isFresh ? false : task.status,
+    position: isFresh ? 0 : task.position,
+    column: isFresh ? 'todo' : task.column,
+    ownerId,
+    createdAt: parsePlannerDate(task.createdAt),
+    modifiedAt: now,
+    private: true,
+    dueDate: task.dueDate == null ? null : parsePlannerDate(task.dueDate),
+  }))
 
-    return app.prisma.transaction(async (tx) => {
-        const list = await createList(tx, {
-            title: planner.metadata.title,
-            type: planner.metadata.type,
-            ownerId,
-            createdAt: now,
-            modifiedAt: now,
-            private: true,
-        });
-        if (!list) throw new Error("Unable to create planner");
+  return app.prisma.transaction(async (tx) => {
+    const list = await createList(tx, {
+      title: planner.metadata.title,
+      type: planner.metadata.type,
+      ownerId,
+      createdAt: now,
+      modifiedAt: now,
+      private: true,
+    })
+    if (!list) throw new Error('Unable to create planner')
 
-        const taskIds: number[] = [];
-        for (const task of tasks) {
-            const created = await tx.orm.public.Tasks.create({ ...task, plannerId: list.id });
-            if (!created) throw new Error("Unable to create imported task");
-            taskIds.push(created.id);
-        }
+    const taskIds: number[] = []
+    for (const task of tasks) {
+      const created = await tx.orm.public.Tasks.create({ ...task, plannerId: list.id })
+      if (!created) throw new Error('Unable to create imported task')
+      taskIds.push(created.id)
+    }
 
-        return { list, taskIds };
-    });
+    return { list, taskIds }
+  })
 }
 
 export async function importPlannerData(
-    app: FastifyInstance,
-    planner: forms.ImportedPlannerFile,
-    userId: number,
-    username: string,
+  app: FastifyInstance,
+  planner: forms.ImportedPlannerFile,
+  userId: number,
+  username: string,
 ) {
-    const { list, taskIds } = await copyPlanner(app, planner, userId);
-    return {
-        id: list.id,
-        title: list.title,
-        owner: username,
-        ownerId: list.ownerId,
-        tasks: taskIds,
-    };
+  const { list, taskIds } = await copyPlanner(app, planner, userId)
+  return {
+    id: list.id,
+    title: list.title,
+    owner: username,
+    ownerId: list.ownerId,
+    tasks: taskIds,
+  }
 }
 
 export async function sendPlannerData(
-    app: FastifyInstance,
-    planner: forms.sendPlannerRoute["Body"]["planner"],
-    receiverId: number,
-    receiverUsername: string,
+  app: FastifyInstance,
+  planner: forms.SendPlannerRoute['Body']['planner'],
+  receiverId: number,
+  receiverUsername: string,
 ) {
-    const { list } = await copyPlanner(app, planner, receiverId);
-    return { ...list, owner: receiverUsername };
+  const { list } = await copyPlanner(app, planner, receiverId)
+  return { ...list, owner: receiverUsername }
 }

@@ -41,12 +41,19 @@ function MessageInput({ onSend, onTyping, error }: MessageInputProps) {
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="border-t border-base-content/10 p-3 sm:p-4">
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="border-t border-base-content/10 p-3 sm:p-4"
+    >
       {error && (
-        <p role="alert" className="mb-2 text-sm text-error">{error}</p>
+        <p role="alert" className="mb-2 text-sm text-error">
+          {error}
+        </p>
       )}
       <div className="flex items-end gap-2">
-        <label className="sr-only" htmlFor="chat-message-input">{t('chatPage.input.label')}</label>
+        <label className="sr-only" htmlFor="chat-message-input">
+          {t('chatPage.input.label')}
+        </label>
         <textarea
           id="chat-message-input"
           className="textarea field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-2xl"
@@ -67,17 +74,25 @@ function MessageInput({ onSend, onTyping, error }: MessageInputProps) {
           disabled={!canSend}
           aria-label={t('chatPage.input.send')}
         >
-          {isSending
-            ? <span className="loading loading-spinner loading-sm" aria-hidden="true" />
-            : <SendHorizontal aria-hidden="true" className="size-5" />}
+          {isSending ? (
+            <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+          ) : (
+            <SendHorizontal aria-hidden="true" className="size-5" />
+          )}
         </button>
       </div>
       <div className="mt-1 flex flex-wrap justify-between gap-2 px-1 text-xs text-base-content/45">
-        <span id="chat-message-hint" className="hidden sm:inline">{t('chatPage.input.hint')}</span>
+        <span id="chat-message-hint" className="hidden sm:inline">
+          {t('chatPage.input.hint')}
+        </span>
         {overLimit > 0 ? (
           <span className="text-error">{t('chatPage.input.tooLong', { count: overLimit })}</span>
-        ) : content.length >= COUNTER_FROM && (
-          <span>{content.length} / {MESSAGE_MAX_LENGTH}</span>
+        ) : (
+          content.length >= COUNTER_FROM && (
+            <span>
+              {content.length} / {MESSAGE_MAX_LENGTH}
+            </span>
+          )
         )}
       </div>
     </form>

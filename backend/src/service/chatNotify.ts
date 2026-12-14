@@ -29,10 +29,7 @@ export async function membersNotBlocking(
   return memberIds.filter((id) => !blockers.has(id))
 }
 
-export function messageNotificationRecipientIds(
-  memberIds: number[],
-  senderId: number,
-) {
+export function messageNotificationRecipientIds(memberIds: number[], senderId: number) {
   return memberIds.filter((id) => id !== senderId)
 }
 
@@ -41,8 +38,8 @@ export async function notifyNewMessage(app: FastifyInstance, message: ChatMessag
   await safely(app, async () => {
     const recipients = await membersNotBlocking(app, message.conversationId, message.senderId)
     const results = await Promise.allSettled(
-      messageNotificationRecipientIds(recipients, message.senderId).map(
-        (recipientId) => createNotification(app, {
+      messageNotificationRecipientIds(recipients, message.senderId).map((recipientId) =>
+        createNotification(app, {
           recipientId,
           actorId: message.senderId,
           type: 'CHAT_MESSAGE_RECEIVED',
@@ -70,10 +67,13 @@ export async function notifyConversationUpdated(app: FastifyInstance, conversati
   })
 }
 
-export async function notifyConversationDeleted(app: FastifyInstance, conversationId: number) {
+export async function notifyConversationDeleted(
+  app: FastifyInstance,
+  conversationId: number,
+  memberIds: number[],
+) {
   await safely(app, async () => {
-    const recipients = await listMemberIds(app, conversationId)
-    app.chatHub.send(recipients, { type: 'conversation:deleted', conversationId })
+    app.chatHub.send(memberIds, { type: 'conversation:deleted', conversationId })
   })
 }
 

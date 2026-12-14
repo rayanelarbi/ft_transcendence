@@ -14,9 +14,10 @@ function formatActivity(iso: string, locale: string) {
   const date = new Date(iso)
   const isToday = date.toDateString() === new Date().toDateString()
 
-  return new Intl.DateTimeFormat(locale, isToday
-    ? { hour: '2-digit', minute: '2-digit' }
-    : { day: 'numeric', month: 'short' }).format(date)
+  return new Intl.DateTimeFormat(
+    locale,
+    isToday ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' },
+  ).format(date)
 }
 
 function ConversationList({ conversations, currentUserId }: ConversationListProps) {
@@ -32,7 +33,9 @@ function ConversationList({ conversations, currentUserId }: ConversationListProp
           ? ''
           : lastMessage.senderId === currentUserId
             ? t('chatPage.youPrefix')
-            : conversation.isGroup ? `${senderNameOf(conversation, lastMessage)}: ` : ''
+            : conversation.isGroup
+              ? `${senderNameOf(conversation, lastMessage)}: `
+              : ''
         const hasUnread = conversation.unreadCount > 0
 
         return (
@@ -40,7 +43,8 @@ function ConversationList({ conversations, currentUserId }: ConversationListProp
             <NavLink
               to={`/chat/${conversation.id}`}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors ${isActive ? 'bg-primary/15' : 'hover:bg-base-300/60'}`}
+                `flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors ${isActive ? 'bg-primary/15' : 'hover:bg-base-300/60'}`
+              }
             >
               <ConversationAvatar conversation={conversation} currentUserId={currentUserId} />
 
@@ -52,13 +56,19 @@ function ConversationList({ conversations, currentUserId }: ConversationListProp
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <p className={`truncate text-sm ${hasUnread ? 'text-base-content' : 'text-base-content/60'}`}>
-                    {lastMessage ? `${prefix}${lastMessage.content}` : t('chatPage.noMessagesPreview')}
+                  <p
+                    className={`truncate text-sm ${hasUnread ? 'text-base-content' : 'text-base-content/60'}`}
+                  >
+                    {lastMessage
+                      ? `${prefix}${lastMessage.content}`
+                      : t('chatPage.noMessagesPreview')}
                   </p>
                   {hasUnread && (
                     <span className="badge badge-primary badge-sm shrink-0">
                       {conversation.unreadCount}
-                      <span className="sr-only">{t('chatPage.unreadCount', { count: conversation.unreadCount })}</span>
+                      <span className="sr-only">
+                        {t('chatPage.unreadCount', { count: conversation.unreadCount })}
+                      </span>
                     </span>
                   )}
                 </div>

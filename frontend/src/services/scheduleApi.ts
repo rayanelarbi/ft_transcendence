@@ -33,7 +33,14 @@ export type ScheduleEvent =
       canChange: boolean
     }
   // A private event of someone else: only its slot
-  | { id: number; scheduleId: number; startsAt: string; endsAt: string; allDay: boolean; busy: true }
+  | {
+      id: number
+      scheduleId: number
+      startsAt: string
+      endsAt: string
+      allDay: boolean
+      busy: true
+    }
 
 export type ScheduleDetail = Omit<ScheduleSummary, 'access'> & {
   access: ScheduleAccess
@@ -64,13 +71,24 @@ export async function createSchedule(title: string, visibility: Visibility) {
 }
 
 // The schedule with its events in [from, to)
-export async function getSchedule(scheduleId: number, from: string, to: string, signal?: AbortSignal) {
+export async function getSchedule(
+  scheduleId: number,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+) {
   const query = new URLSearchParams({ from, to })
-  const { schedule } = await apiRequest<{ schedule: ScheduleDetail }>(`/schedules/${scheduleId}?${query}`, { signal })
+  const { schedule } = await apiRequest<{ schedule: ScheduleDetail }>(
+    `/schedules/${scheduleId}?${query}`,
+    { signal },
+  )
   return schedule
 }
 
-export function updateSchedule(scheduleId: number, changes: { title?: string; visibility?: Visibility }) {
+export function updateSchedule(
+  scheduleId: number,
+  changes: { title?: string; visibility?: Visibility },
+) {
   return apiRequest(`/schedules/${scheduleId}`, { method: 'PATCH', body: changes })
 }
 
@@ -80,7 +98,10 @@ export function deleteSchedule(scheduleId: number) {
 
 // Adds a member by username, or changes whether they can edit
 export function setMember(scheduleId: number, username: string, canEdit: boolean) {
-  return apiRequest(`/schedules/${scheduleId}/members`, { method: 'POST', body: { username, canEdit } })
+  return apiRequest(`/schedules/${scheduleId}/members`, {
+    method: 'POST',
+    body: { username, canEdit },
+  })
 }
 
 // The owner removes a member; with their own id, a member leaves

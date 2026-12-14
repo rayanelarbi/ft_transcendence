@@ -26,6 +26,7 @@ import { recordOnlineMinute } from '../../service/analytics.ts'
 import {
   createPairKey,
   findFriendshipByPairKey,
+  isUniqueConstraintViolation,
 } from '../../service/friends.ts'
 import { getIntraStats } from '../../service/intraStats.ts'
 import { notifyFriendsOfProfileUpdate } from '../../service/profileNotifications.ts'
@@ -38,11 +39,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       schema: SearchUsersSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -93,11 +90,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       onRequest: [fastify.authenticate],
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -113,11 +106,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       onRequest: [fastify.authenticate],
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -136,11 +125,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       schema: GetPublicUserProfileSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -177,11 +162,12 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
         }
       }
 
-      const status = friendship.status === 'ACCEPTED'
-        ? 'FRIENDS'
-        : friendship.requesterId === sessionUser.id
-          ? 'OUTGOING_PENDING'
-          : 'INCOMING_PENDING'
+      const status =
+        friendship.status === 'ACCEPTED'
+          ? 'FRIENDS'
+          : friendship.requesterId === sessionUser.id
+            ? 'OUTGOING_PENDING'
+            : 'INCOMING_PENDING'
 
       return {
         user,
@@ -200,11 +186,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       schema: UpdateUsernameSchema,
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -214,17 +196,19 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       const existingUser = await findUserByUsername(fastify, username)
 
       if (existingUser && existingUser.id !== sessionUser.id) {
-        return reply.code(409).send({ error: 'Username already in use' })
+        return reply.code(200).send({ status: 'username_taken' })
       }
 
-      await updateUsername(fastify, sessionUser.id, username)
+      try {
+        await updateUsername(fastify, sessionUser.id, username)
+      } catch (error) {
+        if (isUniqueConstraintViolation(error))
+          return reply.code(200).send({ status: 'username_taken' })
+        throw error
+      }
       await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
-      const user = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const user = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       return { user }
     },
@@ -236,11 +220,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       onRequest: [fastify.authenticate],
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -290,11 +270,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       await deleteCustomAvatar(sessionUser.avatar)
       await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
-      const user = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const user = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       return { user }
     },
@@ -306,11 +282,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       onRequest: [fastify.authenticate],
     },
     async (request, reply) => {
-      const sessionUser = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const sessionUser = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       if (!sessionUser) {
         return reply.code(401).send({ error: 'Invalid session' })
@@ -320,11 +292,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       await deleteCustomAvatar(sessionUser.avatar)
       await notifyFriendsOfProfileUpdate(fastify, sessionUser.id)
 
-      const user = await getSessionUser(
-        fastify,
-        request.user.id,
-        request.user.sessionToken,
-      )
+      const user = await getSessionUser(fastify, request.user.id, request.user.sessionToken)
 
       return { user }
     },

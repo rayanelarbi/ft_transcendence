@@ -1,7 +1,4 @@
-import {
-  ReconnectingSocket,
-  type SocketLifecycleEvent,
-} from './reconnectingSocket'
+import { ReconnectingSocket, type SocketLifecycleEvent } from './reconnectingSocket'
 
 // Mirrors backend/src/schema/plannerEvents.ts
 export type PlannerViewer = { id: number; username: string; avatar: string }
@@ -45,7 +42,9 @@ export function parsePlannerEvent(raw: string): ServerPlannerEvent | null {
   if (isId(event.scheduleId) && !('listId' in event)) {
     switch (event.type) {
       case 'schedule:updated':
-        return isId(event.by) ? { type: 'schedule:updated', scheduleId: event.scheduleId, by: event.by } : null
+        return isId(event.by)
+          ? { type: 'schedule:updated', scheduleId: event.scheduleId, by: event.by }
+          : null
       case 'schedule:removed':
         return { type: 'schedule:removed', scheduleId: event.scheduleId }
       case 'join:refused':
@@ -79,7 +78,8 @@ export function parsePlannerEvent(raw: string): ServerPlannerEvent | null {
 
 type Room = { listId: number } | { scheduleId: number }
 
-const roomKey = (room: Room) => ('listId' in room ? `list:${room.listId}` : `schedule:${room.scheduleId}`)
+const roomKey = (room: Room) =>
+  'listId' in room ? `list:${room.listId}` : `schedule:${room.scheduleId}`
 
 /**
  * One connection to /planner/ws that keeps itself open until stop(). It
@@ -115,8 +115,14 @@ export class PlannerSocket extends ReconnectingSocket<ServerPlannerEvent> {
 
   // A refused or deleted list or schedule is not joined again after a reconnection
   protected onServerEvent(event: ServerPlannerEvent) {
-    if (event.type === 'join:refused' || event.type === 'list:removed' || event.type === 'schedule:removed')
-      this.joined.delete(roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }))
+    if (
+      event.type === 'join:refused' ||
+      event.type === 'list:removed' ||
+      event.type === 'schedule:removed'
+    )
+      this.joined.delete(
+        roomKey('listId' in event ? { listId: event.listId } : { scheduleId: event.scheduleId }),
+      )
   }
 
   private joinRoom(room: Room) {

@@ -30,7 +30,12 @@ beforeAll(async () => {
       await reply.code(403).send({ error: 'Forbidden' })
       return
     }
-    request.user = { id: ADMIN_ID, username: 'admin', email: 'admin@peerly.test', sessionToken: 's' }
+    request.user = {
+      id: ADMIN_ID,
+      username: 'admin',
+      email: 'admin@peerly.test',
+      sessionToken: 's',
+    }
   })
   await app.register(adminRoutes, { prefix: '/admin' })
   await app.ready()
@@ -44,7 +49,9 @@ const asAdmin = { 'x-test-role': 'ADMIN' }
 describe('access', () => {
   it('answers 401 without a session and 403 for a regular user', async () => {
     expect((await app.inject({ url: '/admin/check' })).statusCode).toBe(401)
-    expect((await app.inject({ url: '/admin/users', headers: { 'x-test-role': 'USER' } })).statusCode).toBe(403)
+    expect(
+      (await app.inject({ url: '/admin/users', headers: { 'x-test-role': 'USER' } })).statusCode,
+    ).toBe(403)
     expect(adminService.listUsers).not.toHaveBeenCalled()
   })
 
@@ -69,14 +76,24 @@ describe('actions on an account', () => {
   it('changes the role of another user', async () => {
     vi.mocked(adminService.setUserRole).mockResolvedValue({ id: 2, role: 'ADMIN' } as never)
 
-    const response = await app.inject({ method: 'PATCH', url: '/admin/users/2/role', headers: asAdmin, payload: { role: 'ADMIN' } })
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/users/2/role',
+      headers: asAdmin,
+      payload: { role: 'ADMIN' },
+    })
 
     expect(response.statusCode).toBe(200)
     expect(adminService.setUserRole).toHaveBeenCalledWith(expect.anything(), 2, 'ADMIN')
   })
 
   it('rejects an unknown role', async () => {
-    const response = await app.inject({ method: 'PATCH', url: '/admin/users/2/role', headers: asAdmin, payload: { role: 'ROOT' } })
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/users/2/role',
+      headers: asAdmin,
+      payload: { role: 'ROOT' },
+    })
 
     expect(response.statusCode).toBe(400)
     expect(adminService.setUserRole).not.toHaveBeenCalled()
@@ -86,8 +103,13 @@ describe('actions on an account', () => {
     ['PATCH', `/admin/users/${ADMIN_ID}/role`, { role: 'USER' }],
     ['POST', `/admin/users/${ADMIN_ID}/revoke`, undefined],
     ['DELETE', `/admin/users/${ADMIN_ID}`, undefined],
-  ] as const)('refuses %s %s on the admin\'s own account', async (method, url, payload) => {
-    const response = await app.inject({ method, url, headers: asAdmin, ...(payload ? { payload } : {}) })
+  ] as const)("refuses %s %s on the admin's own account", async (method, url, payload) => {
+    const response = await app.inject({
+      method,
+      url,
+      headers: asAdmin,
+      ...(payload ? { payload } : {}),
+    })
 
     expect(response.statusCode).toBe(400)
     expect(adminService.setUserRole).not.toHaveBeenCalled()
@@ -98,7 +120,11 @@ describe('actions on an account', () => {
   it('answers 404 for an unknown user', async () => {
     vi.mocked(adminService.revokeUserSession).mockResolvedValue(null as never)
 
-    const response = await app.inject({ method: 'POST', url: '/admin/users/99/revoke', headers: asAdmin })
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/users/99/revoke',
+      headers: asAdmin,
+    })
 
     expect(response.statusCode).toBe(404)
   })
@@ -117,7 +143,10 @@ describe('actions on an account', () => {
 
 describe('parseAdminEmails', () => {
   it('splits, trims, lowercases and drops empty entries', () => {
-    expect(adminService.parseAdminEmails(' Ada@Peerly.test, ,bob@peerly.test,')).toEqual(['ada@peerly.test', 'bob@peerly.test'])
+    expect(adminService.parseAdminEmails(' Ada@Peerly.test, ,bob@peerly.test,')).toEqual([
+      'ada@peerly.test',
+      'bob@peerly.test',
+    ])
     expect(adminService.parseAdminEmails('')).toEqual([])
   })
 })

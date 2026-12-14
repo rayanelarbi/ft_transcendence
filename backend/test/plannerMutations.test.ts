@@ -5,6 +5,7 @@ import {
   checkMoves,
   checkTaskDetails,
   editStamp,
+  isValidTitle,
   parseDueDate,
   removeList,
   sameDueDate,
@@ -80,28 +81,42 @@ describe('staleMoves', () => {
   ]
 
   it('accepts moves from where the tasks still are', () => {
-    expect(staleMoves([
-      { id: 1, position: 1, column: 'todo', from: { position: 0, column: 'todo' } },
-      { id: 2, position: 0, column: 'todo', from: { position: 1, column: 'todo' } },
-    ], current)).toEqual([])
+    expect(
+      staleMoves(
+        [
+          { id: 1, position: 1, column: 'todo', from: { position: 0, column: 'todo' } },
+          { id: 2, position: 0, column: 'todo', from: { position: 1, column: 'todo' } },
+        ],
+        current,
+      ),
+    ).toEqual([])
   })
 
   it('finds a task another user moved to another position', () => {
-    expect(staleMoves([
-      { id: 1, position: 1, column: 'todo', from: { position: 1, column: 'todo' } },
-    ], current)).toEqual([1])
+    expect(
+      staleMoves(
+        [{ id: 1, position: 1, column: 'todo', from: { position: 1, column: 'todo' } }],
+        current,
+      ),
+    ).toEqual([1])
   })
 
   it('finds a task another user moved to another column', () => {
-    expect(staleMoves([
-      { id: 2, position: 0, column: 'done', from: { position: 1, column: 'progress' } },
-    ], current)).toEqual([2])
+    expect(
+      staleMoves(
+        [{ id: 2, position: 0, column: 'done', from: { position: 1, column: 'progress' } }],
+        current,
+      ),
+    ).toEqual([2])
   })
 
   it('treats no position or column as -1 and "none", as createTask sends them', () => {
-    expect(staleMoves([
-      { id: 3, position: 0, column: 'todo', from: { position: -1, column: 'none' } },
-    ], current)).toEqual([])
+    expect(
+      staleMoves(
+        [{ id: 3, position: 0, column: 'todo', from: { position: -1, column: 'none' } }],
+        current,
+      ),
+    ).toEqual([])
   })
 
   it('does not check moves without an origin', () => {
@@ -152,17 +167,25 @@ function fakeApp(list: { id: number; ownerId: number } | null) {
         TasksList: {
           where: () => ({
             forNoKeyUpdate: () => ({ first: async () => list }),
-            delete: async () => { writes.push('list'); return list },
+            delete: async () => {
+              writes.push('list')
+              return list
+            },
           }),
         },
         ListMember: {
           where: () => ({
-            select: () => ({ orderBy: () => ({ all: async () => [{ userId: 2, canModify: true }] }) }),
+            select: () => ({
+              orderBy: () => ({ all: async () => [{ userId: 2, canModify: true }] }),
+            }),
           }),
         },
         Tasks: {
           where: (filter: { plannerId: number }) => ({
-            deleteAndCount: async () => { writes.push(`tasks of ${filter.plannerId}`); return 3 },
+            deleteAndCount: async () => {
+              writes.push(`tasks of ${filter.plannerId}`)
+              return 3
+            },
           }),
         },
       },
@@ -170,7 +193,10 @@ function fakeApp(list: { id: number; ownerId: number } | null) {
   }
   const app = {
     prisma: { transaction: async (run: (t: typeof tx) => Promise<unknown>) => run(tx) },
-    plannerHub: { send: (_id: number, event: unknown) => sent.push(event), closeRoom: (id: number) => closed.push(id) },
+    plannerHub: {
+      send: (_id: number, event: unknown) => sent.push(event),
+      closeRoom: (id: number) => closed.push(id),
+    },
   } as unknown as FastifyInstance
   return { app, writes, sent, closed }
 }
@@ -218,11 +244,15 @@ describe('nextMembership', () => {
 
   it('makes a user granted modify a member, since modifying implies reading', () => {
     expect(nextMembership(null, 'allowedToModify', true)).toEqual({ canModify: true })
-    expect(nextMembership({ canModify: false }, 'allowedToModify', true)).toEqual({ canModify: true })
+    expect(nextMembership({ canModify: false }, 'allowedToModify', true)).toEqual({
+      canModify: true,
+    })
   })
 
   it('keeps a member who loses modify as a reader', () => {
-    expect(nextMembership({ canModify: true }, 'allowedToModify', false)).toEqual({ canModify: false })
+    expect(nextMembership({ canModify: true }, 'allowedToModify', false)).toEqual({
+      canModify: false,
+    })
     expect(nextMembership(null, 'allowedToModify', false)).toBeNull()
   })
 })
@@ -237,5 +267,21 @@ describe('checkTaskDetails', () => {
     expect(checkTaskDetails({ title: '  ' })).toBe(false)
     expect(checkTaskDetails({ column: 'archived' })).toBe(false)
     expect(checkTaskDetails({ ownerId: 1.5 })).toBe(false)
+  })
+})
+
+describe('isValidTitle', () => {
+  it('counts the letters once the spaces are trimmed', () => {
+    expect(isValidTitle('abc')).toBe(true)
+    expect(isValidTitle('  abc  ')).toBe(true)
+    expect(isValidTitle('a b')).toBe(true)
+    expect(isValidTitle('')).toBe(false)
+    expect(isValidTitle('   ')).toBe(false)
+    expect(isValidTitle(' ab ')).toBe(false)
+  })
+
+  it('refuses more than 150 letters', () => {
+    expect(isValidTitle('a'.repeat(150))).toBe(true)
+    expect(isValidTitle('a'.repeat(151))).toBe(false)
   })
 })

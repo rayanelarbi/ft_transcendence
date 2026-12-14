@@ -1,8 +1,8 @@
-import { db } from './db.ts';
-import bcrypt from "bcrypt"
+import { db } from './db.ts'
+import bcrypt from 'bcrypt'
 
-const developmentPassword = '12345678';
-const SALT_ROUNDS = 12;
+const developmentPassword = '12345678'
+const SALT_ROUNDS = 12
 
 const users = [
   {
@@ -30,11 +30,11 @@ const users = [
     lastName: 'Peerly',
     role: 'ADMIN' as const,
   },
-];
+]
 
 async function seed() {
   for (const user of users) {
-    const password = await bcrypt.hash(developmentPassword, SALT_ROUNDS);
+    const password = await bcrypt.hash(developmentPassword, SALT_ROUNDS)
 
     const seededUser = await db.orm.public.User.upsert({
       conflictOn: { email: user.email },
@@ -51,18 +51,18 @@ async function seed() {
         password,
         registrationCompleted: true,
       },
-    });
+    })
 
-    console.log(`Seeded user: ${seededUser.email}`);
+    console.log(`Seeded user: ${seededUser.email}`)
   }
 }
 
 try {
-  await seed();
-  console.log('Database seeded successfully.');
+  await seed()
+  console.log('Database seeded successfully.')
 } catch (error) {
-  console.error('Database seed failed:', error);
-  process.exitCode = 1;
+  console.error('Database seed failed:', error)
+  process.exitCode = 1
 } finally {
-  await db.close();
+  await db.close()
 }

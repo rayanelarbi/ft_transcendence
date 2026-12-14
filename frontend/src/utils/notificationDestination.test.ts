@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  NotificationItem,
-  NotificationType,
-} from '../services/notificationApi'
+import type { NotificationItem, NotificationType } from '../services/notificationApi'
 import { notificationDestination } from './notificationDestination'
 
 function createNotification(
@@ -21,17 +18,14 @@ function createNotification(
 }
 
 describe('notificationDestination', () => {
-  it.each([
-    'CHAT_GROUP_DELETED',
-    'CHAT_CONV_DELETED',
-    'CHAT_MEMBER_DELETED',
-  ] as const)('sends %s to the chat list', (type) => {
-    expect(notificationDestination(createNotification(type))).toBe('/chat')
-  })
+  it.each(['CHAT_GROUP_DELETED', 'CHAT_CONV_DELETED', 'CHAT_MEMBER_DELETED'] as const)(
+    'sends %s to the chat list',
+    (type) => {
+      expect(notificationDestination(createNotification(type))).toBe('/chat')
+    },
+  )
 
   it('keeps active chat notifications linked to their conversation', () => {
-    expect(
-      notificationDestination(createNotification('CHAT_MESSAGE_RECEIVED')),
-    ).toBe('/chat/42')
+    expect(notificationDestination(createNotification('CHAT_MESSAGE_RECEIVED'))).toBe('/chat/42')
   })
 })

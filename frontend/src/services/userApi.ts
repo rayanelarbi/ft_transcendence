@@ -1,5 +1,5 @@
 import Conf from '../config'
-import { refreshSession } from '../api/auth'
+import { refreshSession, requestWithSession } from './authApi'
 
 export type CurrentUser = {
   id: number
@@ -68,11 +68,7 @@ export type PublicUserProfile = {
 }
 
 export type UserRelationshipStatus =
-  | 'SELF'
-  | 'NONE'
-  | 'OUTGOING_PENDING'
-  | 'INCOMING_PENDING'
-  | 'FRIENDS'
+  'SELF' | 'NONE' | 'OUTGOING_PENDING' | 'INCOMING_PENDING' | 'FRIENDS'
 
 export type PublicUserProfileResponse = {
   user: PublicUserProfile
@@ -151,24 +147,26 @@ async function parseCurrentUser(response: Response) {
   return data.user
 }
 
-export async function getCurrentUser(signal?: AbortSignal) {
-  let response = await fetchCurrentUser(signal)
+// Sent when a page finds out the account's role changed (an /admin route
+// answered 403): the header loads the role again to hide or show its Admin link
+export const ROLE_CHANGED_EVENT = 'peerly:role-changed'
 
-  // The session JWT is short-lived: renew it once with the refresh token before giving up.
-  if (response.status === 401 && await refreshSession()) {
-    response = await fetchCurrentUser(signal)
-  }
+export function notifyRoleChanged() {
+  window.dispatchEvent(new Event(ROLE_CHANGED_EVENT))
+}
+
+export async function getCurrentUser(signal?: AbortSignal) {
+  const response = await requestWithSession(() => fetchCurrentUser(signal))
 
   return parseCurrentUser(response)
 }
 
-type SessionResponse =
-  | { user: CurrentUser }
-  | { user: null; canRefresh: boolean }
+type SessionResponse = { user: CurrentUser } | { user: null; canRefresh: boolean }
 
 function fetchSession() {
   return fetch(`${Conf.BACKEND_URL}/auth/me`, {
     method: 'GET',
+    cache: 'no-store',
     credentials: 'include',
   })
 }
@@ -177,13 +175,13 @@ async function parseSession(response: Response) {
   if (!response.ok) {
     throw new UserApiError(response.status)
   }
-  return await response.json() as SessionResponse
+  return (await response.json()) as SessionResponse
 }
 
 async function loadSignedInUser() {
   let session = await parseSession(await fetchSession())
 
-  if (!session.user && session.canRefresh && await refreshSession()) {
+  if (!session.user && session.canRefresh && (await refreshSession())) {
     session = await parseSession(await fetchSession())
   }
 
@@ -197,25 +195,21 @@ let pendingSession: Promise<CurrentUser | null> | null = null
 // Loaders running together (/admin checks the session twice) share one check, so they
 // never see the refresh token change under them.
 export function getSignedInUser() {
-  pendingSession ??= loadSignedInUser().finally(() => { pendingSession = null })
+  pendingSession ??= loadSignedInUser().finally(() => {
+    pendingSession = null
+  })
   return pendingSession
 }
 
-export async function getPublicUserProfile(
-  userId: number,
-  signal?: AbortSignal,
-) {
-  const request = () => fetch(`${Conf.BACKEND_URL}/users/${userId}`, {
-    method: 'GET',
-    credentials: 'include',
-    signal,
-  })
+export async function getPublicUserProfile(userId: number, signal?: AbortSignal) {
+  const request = () =>
+    fetch(`${Conf.BACKEND_URL}/users/${userId}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    })
 
-  let response = await request()
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await request()
-  }
+  const response = await requestWithSession(() => request())
 
   if (!response.ok) {
     throw new UserApiError(response.status)
@@ -225,11 +219,7 @@ export async function getPublicUserProfile(
 }
 
 export async function getCurrentUser42Stats(signal?: AbortSignal) {
-  let response = await fetchCurrentUser42Stats(signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await fetchCurrentUser42Stats(signal)
-  }
+  const response = await requestWithSession(() => fetchCurrentUser42Stats(signal))
 
   if (!response.ok) {
     throw new UserApiError(response.status)
@@ -240,31 +230,20 @@ export async function getCurrentUser42Stats(signal?: AbortSignal) {
 }
 
 export async function updateCurrentUsername(username: string, signal?: AbortSignal) {
-  let response = await patchCurrentUsername(username, signal)
+  const response = await requestWithSession(() => patchCurrentUsername(username, signal))
 
-  if (response.status === 401 && await refreshSession()) {
-    response = await patchCurrentUsername(username, signal)
-  }
-
-  return parseCurrentUser(response)
+  if (!response.ok) throw new UserApiError(response.status)
+  return response.json() as Promise<CurrentUserResponse | { status: 'username_taken' }>
 }
 
 export async function updateCurrentAvatar(file: File, signal?: AbortSignal) {
-  let response = await patchCurrentAvatar(file, signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await patchCurrentAvatar(file, signal)
-  }
+  const response = await requestWithSession(() => patchCurrentAvatar(file, signal))
 
   return parseCurrentUser(response)
 }
 
 export async function resetCurrentAvatar(signal?: AbortSignal) {
-  let response = await deleteCurrentAvatar(signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await deleteCurrentAvatar(signal)
-  }
+  const response = await requestWithSession(() => deleteCurrentAvatar(signal))
 
   return parseCurrentUser(response)
 }
@@ -278,11 +257,7 @@ function postPresence(signal?: AbortSignal) {
 }
 
 export async function updatePresence(signal?: AbortSignal) {
-  let response = await postPresence(signal)
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await postPresence(signal)
-  }
+  const response = await requestWithSession(() => postPresence(signal))
 
   if (!response.ok) {
     throw new UserApiError(response.status)

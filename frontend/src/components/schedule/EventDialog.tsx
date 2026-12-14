@@ -19,7 +19,15 @@ type EventDialogProps = {
 
 function initialForm(target: EventDialogTarget) {
   if (target.kind === 'new') {
-    return { title: '', description: '', day: target.day, allDay: false, start: '09:00', end: '10:00', isPrivate: false }
+    return {
+      title: '',
+      description: '',
+      day: target.day,
+      allDay: false,
+      start: '09:00',
+      end: '10:00',
+      isPrivate: false,
+    }
   }
   const { event } = target
   return {
@@ -41,7 +49,8 @@ function EventDialog({ target, onSave, onDelete, onClose }: EventDialogProps) {
   const [isSaving, setIsSaving] = useState(false)
 
   const readOnly = target.kind === 'open' && !target.event.canChange
-  const update = (changes: Partial<typeof form>) => setForm((current) => ({ ...current, ...changes }))
+  const update = (changes: Partial<typeof form>) =>
+    setForm((current) => ({ ...current, ...changes }))
 
   const run = async (action: () => Promise<void>) => {
     setIsSaving(true)
@@ -63,18 +72,23 @@ function EventDialog({ target, onSave, onDelete, onClose }: EventDialogProps) {
       setError('times')
       return
     }
-    void run(() => onSave({
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      ...range,
-      allDay: form.allDay,
-      visibility: form.isPrivate ? 'PRIVATE' : 'PUBLIC',
-    }))
+    void run(() =>
+      onSave({
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        ...range,
+        allDay: form.allDay,
+        visibility: form.isPrivate ? 'PRIVATE' : 'PUBLIC',
+      }),
+    )
   }
 
-  const title = target.kind === 'new'
-    ? t('schedulePage.event.new')
-    : readOnly ? form.title : t('schedulePage.event.edit')
+  const title =
+    target.kind === 'new'
+      ? t('schedulePage.event.new')
+      : readOnly
+        ? form.title
+        : t('schedulePage.event.edit')
 
   if (readOnly) {
     return (
@@ -86,7 +100,9 @@ function EventDialog({ target, onSave, onDelete, onClose }: EventDialogProps) {
         </p>
         {form.description && <p className="mt-3 whitespace-pre-wrap">{form.description}</p>}
         <div className="modal-action">
-          <button type="button" className="btn" onClick={onClose}>{t('schedulePage.event.close')}</button>
+          <button type="button" className="btn" onClick={onClose}>
+            {t('schedulePage.event.close')}
+          </button>
         </div>
       </ChatDialog>
     )
@@ -97,25 +113,43 @@ function EventDialog({ target, onSave, onDelete, onClose }: EventDialogProps) {
       <form className="flex flex-col gap-3" onSubmit={save}>
         <label className="flex flex-col gap-1">
           <span className="text-sm">{t('schedulePage.event.title')}</span>
-          <input className="input w-full" required maxLength={100} value={form.title}
-            onChange={(event) => update({ title: event.target.value })} />
+          <input
+            className="input w-full"
+            required
+            maxLength={100}
+            value={form.title}
+            onChange={(event) => update({ title: event.target.value })}
+          />
         </label>
 
         <label className="flex flex-col gap-1">
           <span className="text-sm">{t('schedulePage.event.description')}</span>
-          <textarea className="textarea w-full" maxLength={1000} value={form.description}
-            onChange={(event) => update({ description: event.target.value })} />
+          <textarea
+            className="textarea w-full"
+            maxLength={1000}
+            value={form.description}
+            onChange={(event) => update({ description: event.target.value })}
+          />
         </label>
 
         <label className="flex flex-col gap-1">
           <span className="text-sm">{t('schedulePage.event.day')}</span>
-          <input type="date" className="input w-full" required value={form.day}
-            onChange={(event) => event.target.value && update({ day: event.target.value })} />
+          <input
+            type="date"
+            className="input w-full"
+            required
+            value={form.day}
+            onChange={(event) => event.target.value && update({ day: event.target.value })}
+          />
         </label>
 
         <label className="flex items-center gap-2">
-          <input type="checkbox" className="checkbox checkbox-sm" checked={form.allDay}
-            onChange={(event) => update({ allDay: event.target.checked })} />
+          <input
+            type="checkbox"
+            className="checkbox checkbox-sm"
+            checked={form.allDay}
+            onChange={(event) => update({ allDay: event.target.checked })}
+          />
           <span className="text-sm">{t('schedulePage.allDay')}</span>
         </label>
 
@@ -123,41 +157,69 @@ function EventDialog({ target, onSave, onDelete, onClose }: EventDialogProps) {
           <div className="flex gap-3">
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-sm">{t('schedulePage.event.start')}</span>
-              <input type="time" className="input w-full" required value={form.start}
-                onChange={(event) => update({ start: event.target.value })} />
+              <input
+                type="time"
+                className="input w-full"
+                required
+                value={form.start}
+                onChange={(event) => update({ start: event.target.value })}
+              />
             </label>
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-sm">{t('schedulePage.event.end')}</span>
-              <input type="time" className="input w-full" required value={form.end}
-                onChange={(event) => update({ end: event.target.value })} />
+              <input
+                type="time"
+                className="input w-full"
+                required
+                value={form.end}
+                onChange={(event) => update({ end: event.target.value })}
+              />
             </label>
           </div>
         )}
 
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="checkbox checkbox-sm mt-0.5" checked={form.isPrivate}
-            onChange={(event) => update({ isPrivate: event.target.checked })} />
+          <input
+            type="checkbox"
+            className="checkbox checkbox-sm mt-0.5"
+            checked={form.isPrivate}
+            onChange={(event) => update({ isPrivate: event.target.checked })}
+          />
           <span className="text-sm">{t('schedulePage.event.private')}</span>
         </label>
 
         {error && (
           <p role="alert" className="text-sm text-error">
-            {t(error === 'times' ? 'schedulePage.event.invalidTimes' : 'schedulePage.event.saveError')}
+            {t(
+              error === 'times'
+                ? 'schedulePage.event.invalidTimes'
+                : 'schedulePage.event.saveError',
+            )}
           </p>
         )}
 
         <div className="modal-action mt-0 flex-wrap items-center justify-between">
-          {target.kind === 'open'
-            ? (
-              <button type="button" className="btn btn-ghost text-error" disabled={isSaving}
-                onClick={() => void run(onDelete)}>
-                {t('schedulePage.event.delete')}
-              </button>
-            )
-            : <span />}
+          {target.kind === 'open' ? (
+            <button
+              type="button"
+              className="btn btn-ghost text-error"
+              disabled={isSaving}
+              onClick={() => void run(onDelete)}
+            >
+              {t('schedulePage.event.delete')}
+            </button>
+          ) : (
+            <span />
+          )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>{t('schedulePage.event.cancel')}</button>
-            <button type="submit" className="btn btn-primary" disabled={isSaving || !form.title.trim()}>
+            <button type="button" className="btn btn-ghost" onClick={onClose}>
+              {t('schedulePage.event.cancel')}
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isSaving || !form.title.trim()}
+            >
               {t('schedulePage.event.save')}
             </button>
           </div>

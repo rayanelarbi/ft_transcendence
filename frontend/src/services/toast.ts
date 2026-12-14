@@ -7,18 +7,6 @@ type PeerlyToastOptions = {
   message: string
 }
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>'"]/g, (character) => {
-    const entities: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      "'": '&#39;',
-      '"': '&quot;',
-    }
-    return entities[character]
-  })
-
 const peerlyToastSettings: IziToastSettings = {
   class: 'peerly-toast',
   theme: 'dark',
@@ -36,10 +24,13 @@ const peerlyToastSettings: IziToastSettings = {
   zindex: 100_000,
 }
 
+// iziToast (1.6) writes the title and message with textContent: they are shown
+// as plain text, so they must not be HTML-escaped here (an apostrophe would
+// show as &#39;). User names stay safe without it.
 export function showPeerlyToast({ title, message }: PeerlyToastOptions) {
   iziToast.show({
     ...peerlyToastSettings,
-    title: escapeHtml(title),
-    message: escapeHtml(message),
+    title,
+    message,
   })
 }

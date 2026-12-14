@@ -26,8 +26,16 @@ afterAll(() => app.close())
 
 beforeEach(() => {
   vi.resetAllMocks()
-  for (const name of ['changePassword', 'logoutOtherSessions', 'changeEmail', 'confirmEmailChange', 'deleteAccount'] as const) {
-    vi.mocked(controller[name]).mockImplementation(async (_app, _req, rep) => rep.code(204).send(null) as never)
+  for (const name of [
+    'changePassword',
+    'logoutOtherSessions',
+    'changeEmail',
+    'confirmEmailChange',
+    'deleteAccount',
+  ] as const) {
+    vi.mocked(controller[name]).mockImplementation(
+      async (_app, _req, rep) => rep.code(204).send(null) as never,
+    )
   }
 })
 
@@ -68,7 +76,11 @@ describe('routes that need a session', () => {
 
 describe('body validation', () => {
   it.each([
-    ['a new password under 8 characters', '/auth/change_password', { ...PASSWORD, newPassword: 'short' }],
+    [
+      'a new password under 8 characters',
+      '/auth/change_password',
+      { ...PASSWORD, newPassword: 'short' },
+    ],
     ['an empty current password', '/auth/change_password', { ...PASSWORD, currentPassword: '' }],
     ['an unknown language', '/auth/change_password', { ...PASSWORD, language: 'de' }],
     ['an invalid email', '/auth/change_email', { newEmail: 'not-an-email', currentPassword: 'pw' }],
@@ -93,7 +105,11 @@ describe('body validation', () => {
 
   it.each([
     ['/auth/change_password', { ...PASSWORD, language: 'fr' }, 'changePassword'],
-    ['/auth/change_email', { newEmail: 'new@peerly.test', currentPassword: 'pw', language: 'es' }, 'changeEmail'],
+    [
+      '/auth/change_email',
+      { newEmail: 'new@peerly.test', currentPassword: 'pw', language: 'es' },
+      'changeEmail',
+    ],
     ['/auth/confirm_email_change', { token: 'abc', language: 'en' }, 'confirmEmailChange'],
     ['/auth/delete_account', { currentPassword: 'pw', language: 'fr' }, 'deleteAccount'],
   ] as const)('passes a valid body of %s to the controller', async (url, body, name) => {

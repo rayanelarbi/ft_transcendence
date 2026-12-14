@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { refreshSession } from '../api/auth'
+import { refreshSession } from '../services/authApi'
 import Conf from '../config'
 import { PlannerSocket, type PlannerViewer } from '../services/plannerSocket'
 
@@ -11,7 +11,7 @@ type PlannerRoomHandlers = {
   onChanged: () => void
   // The open list was deleted
   onRemoved: () => void
-  // The list was shard to someon: 
+  // The list was shard to someon:
   onInvited: () => void
 }
 
@@ -20,11 +20,16 @@ type PlannerRoomHandlers = {
  * else has it open, each once, the current user included.
  */
 export function usePlannerRoom(listId: number | null, handlers: PlannerRoomHandlers) {
-  const [socket] = useState(() => new PlannerSocket({
-    url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/planner/ws`,
-    refreshSession,
-  }))
-  const [presence, setPresence] = useState<{ listId: number; viewers: PlannerViewer[] } | null>(null)
+  const [socket] = useState(
+    () =>
+      new PlannerSocket({
+        url: `${Conf.BACKEND_URL.replace(/^http/, 'ws')}/planner/ws`,
+        refreshSession,
+      }),
+  )
+  const [presence, setPresence] = useState<{ listId: number; viewers: PlannerViewer[] } | null>(
+    null,
+  )
 
   // Read by the socket listener, which is attached once
   const handlersRef = useRef(handlers)
@@ -44,17 +49,6 @@ export function usePlannerRoom(listId: number | null, handlers: PlannerRoomHandl
       }, REFETCH_DELAY_MS)
     }
 
-    // const unsubscribe = socket.subscribe((event) => {
-    //   if (event.type === 'reconnected') {
-    //     refetchSoon()
-    //     return
-    //   }
-    //   if (!('listId' in event) || event.listId !== listIdRef.current) return
-
-    //   if (event.type === 'list:updated') refetchSoon()
-    //   else if (event.type === 'list:removed') handlersRef.current.onRemoved()
-    //   else if (event.type === 'presence') setPresence({ listId: event.listId, viewers: event.viewers })
-    // })
     const unsubscribe = socket.subscribe((event) => {
       if (event.type === 'reconnected') {
         refetchSoon()

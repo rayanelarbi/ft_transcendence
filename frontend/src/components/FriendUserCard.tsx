@@ -57,17 +57,12 @@ function FriendUserCard({
               aria-hidden="true"
               className={`size-2 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
             />
-            {user.isOnline
-              ? t('friendsPage.list.online')
-              : t('friendsPage.list.offline')}
+            {user.isOnline ? t('friendsPage.list.online') : t('friendsPage.list.offline')}
           </p>
         </div>
 
         <div className="flex w-full flex-col gap-2 sm:w-auto">
-          <Link
-            to={`/users/${user.id}`}
-            className="btn btn-ghost w-full sm:w-auto"
-          >
+          <Link to={`/users/${user.id}`} className="btn btn-ghost w-full sm:w-auto">
             <UserRound aria-hidden="true" className="size-4" />
             {t('friendsPage.actions.viewProfile')}
           </Link>

@@ -28,7 +28,12 @@ function MessageList({
   const locale = i18n.resolvedLanguage ?? 'en'
   const scrollerRef = useRef<HTMLDivElement>(null)
   // What the list looked like at the last render, to place the scroll after a change
-  const snapshot = useRef<{ firstId?: number; lastId?: number; scrollHeight: number; nearBottom: boolean }>({
+  const snapshot = useRef<{
+    firstId?: number
+    lastId?: number
+    scrollHeight: number
+    nearBottom: boolean
+  }>({
     scrollHeight: 0,
     nearBottom: true,
   })
@@ -37,11 +42,12 @@ function MessageList({
   // Read receipts go under my latest message only
   const lastMine = messages.findLast((message) => message.senderId === currentUserId)
   const readers = lastMine ? readersOf(conversation, lastMine, currentUserId) : []
-  const receipt = readers.length === 0
-    ? null
-    : isGroup
-      ? t('chatPage.messages.seenBy', { count: readers.length })
-      : t('chatPage.messages.seen')
+  const receipt =
+    readers.length === 0
+      ? null
+      : isGroup
+        ? t('chatPage.messages.seenBy', { count: readers.length })
+        : t('chatPage.messages.seen')
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
@@ -51,8 +57,10 @@ function MessageList({
     const first = messages[0]
     const last = messages.at(-1)
 
-    if (previous.lastId === undefined || (last?.id !== previous.lastId
-      && (previous.nearBottom || last?.senderId === currentUserId))) {
+    if (
+      previous.lastId === undefined ||
+      (last?.id !== previous.lastId && (previous.nearBottom || last?.senderId === currentUserId))
+    ) {
       // First load, or a new message while reading the end (or sent by me)
       scroller.scrollTop = scroller.scrollHeight
     } else if (first?.id !== previous.firstId) {
@@ -67,7 +75,8 @@ function MessageList({
       firstId: first?.id,
       lastId: last?.id,
       scrollHeight: scroller.scrollHeight,
-      nearBottom: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < FOLLOW_THRESHOLD_PX,
+      nearBottom:
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < FOLLOW_THRESHOLD_PX,
     }
   }, [messages, currentUserId, receipt])
 
@@ -76,7 +85,8 @@ function MessageList({
     if (!scroller) return
 
     snapshot.current.scrollHeight = scroller.scrollHeight
-    snapshot.current.nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < FOLLOW_THRESHOLD_PX
+    snapshot.current.nearBottom =
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < FOLLOW_THRESHOLD_PX
 
     if (scroller.scrollTop < 80 && hasMore && !isLoadingOlder) onLoadOlder()
   }
@@ -111,7 +121,9 @@ function MessageList({
             disabled={isLoadingOlder}
             onClick={onLoadOlder}
           >
-            {isLoadingOlder && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+            {isLoadingOlder && (
+              <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+            )}
             {t('chatPage.messages.loadOlder')}
           </button>
         </div>
@@ -160,7 +172,9 @@ function MessageList({
                 {message === lastMine && receipt && (
                   <p
                     className="mt-0.5 px-1 text-xs text-base-content/50"
-                    title={isGroup ? readers.map((reader) => reader.username).join(', ') : undefined}
+                    title={
+                      isGroup ? readers.map((reader) => reader.username).join(', ') : undefined
+                    }
                   >
                     {receipt}
                   </p>

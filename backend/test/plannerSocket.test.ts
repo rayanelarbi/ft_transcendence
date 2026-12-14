@@ -1,4 +1,4 @@
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
+import Fastify, { type FastifyRequest } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WebSocket } from 'ws'
 import websocketPlugin from '../src/plugins/07-websocket.ts'
@@ -10,7 +10,7 @@ import { findScheduleAccess } from '../src/service/schedule.ts'
 // Only the socket wiring is tested here: the database queries are stubbed
 vi.mock('../src/service/auth.ts', () => ({ getSessionUser: vi.fn() }))
 vi.mock('../src/service/planner.ts', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../src/service/planner.ts')>(),
+  ...(await importOriginal<typeof import('../src/service/planner.ts')>()),
   getListById: vi.fn(),
 }))
 vi.mock('../src/service/schedule.ts', () => ({ findScheduleAccess: vi.fn() }))
@@ -23,8 +23,13 @@ const app = Fastify()
 beforeAll(async () => {
   app.decorate('config', { FRONTEND_URL: 'http://front.test' } as never)
   // Stands in for the JWT check of plugins/02-jwt.ts
-  app.decorate('authenticate', async (request: FastifyRequest, _reply: FastifyReply) => {
-    request.user = { id: ada.id, username: ada.username, email: 'ada@peerly.test', sessionToken: 'session' }
+  app.decorate('authenticate', async (request: FastifyRequest) => {
+    request.user = {
+      id: ada.id,
+      username: ada.username,
+      email: 'ada@peerly.test',
+      sessionToken: 'session',
+    }
   })
   await app.register(websocketPlugin)
   await app.register(plannerSocketRoutes, { prefix: '/planner' })
@@ -41,7 +46,9 @@ beforeEach(() => {
 // A query that resolves when the test says so
 function pending<T>() {
   let resolve: (value: T) => void = () => undefined
-  const promise = new Promise<T>((done) => { resolve = done })
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
   return { promise, resolve }
 }
 

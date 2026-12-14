@@ -19,7 +19,10 @@ export type SaveMovesResult<T> =
   | { status: 'conflict'; tasks: T[] }
   | { status: 'failed' }
 
-export function movesWithOrigin(updated: readonly PlacedTask[], before: readonly PlacedTask[]): TaskMove[] {
+export function movesWithOrigin(
+  updated: readonly PlacedTask[],
+  before: readonly PlacedTask[],
+): TaskMove[] {
   const previous = new Map(before.map((task) => [task.id, task]))
 
   return updated.map((task) => {
@@ -47,7 +50,7 @@ export async function saveTaskMoves<T extends PlacedTask>(
     })
 
     if (response.status === 409) {
-      const body = await response.json() as { tasks?: T[] }
+      const body = (await response.json()) as { tasks?: T[] }
       return { status: 'conflict', tasks: body.tasks ?? [] }
     }
     if (!response.ok) {

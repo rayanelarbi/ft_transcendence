@@ -1,14 +1,7 @@
 import type { ChatMessage } from './chatApi'
-import {
-  ReconnectingSocket,
-  type SocketLifecycleEvent,
-} from './reconnectingSocket'
+import { ReconnectingSocket, type SocketLifecycleEvent } from './reconnectingSocket'
 
-export {
-  reconnectDelay,
-  WS_CLOSE_SESSION_ENDED,
-  type SocketStatus,
-} from './reconnectingSocket'
+export { reconnectDelay, WS_CLOSE_SESSION_ENDED, type SocketStatus } from './reconnectingSocket'
 
 // Mirrors backend/src/schema/chatEvents.ts
 export type ServerChatEvent =
@@ -19,6 +12,7 @@ export type ServerChatEvent =
   | { type: 'typing'; conversationId: number; userId: number }
   | { type: 'conversation:read'; conversationId: number; userId: number; lastReadAt: string }
   | { type: 'blocks:updated' }
+  | { type: 'friends:updated' }
 
 // What listeners receive: server events, plus the socket's own news
 export type ChatSocketEvent = ServerChatEvent | SocketLifecycleEvent
@@ -32,9 +26,14 @@ function isId(value: unknown): value is number {
 function isMessage(value: unknown): value is ChatMessage {
   if (!value || typeof value !== 'object') return false
   const message = value as Record<string, unknown>
-  return isId(message.id) && isId(message.conversationId) && isId(message.senderId)
-    && typeof message.senderName === 'string'
-    && typeof message.content === 'string' && typeof message.createdAt === 'string'
+  return (
+    isId(message.id) &&
+    isId(message.conversationId) &&
+    isId(message.senderId) &&
+    typeof message.senderName === 'string' &&
+    typeof message.content === 'string' &&
+    typeof message.createdAt === 'string'
+  )
 }
 
 // Returns null for anything that is not a known, well-formed server event
@@ -52,14 +51,19 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
     case 'message:new':
       return isMessage(event.message) ? { type: 'message:new', message: event.message } : null
     case 'conversation:updated':
+    case 'conversation:deleted':
     case 'conversation:removed':
-      return isId(event.conversationId) ? { type: event.type, conversationId: event.conversationId } : null
+      return isId(event.conversationId)
+        ? { type: event.type, conversationId: event.conversationId }
+        : null
     case 'typing':
       return isId(event.conversationId) && isId(event.userId)
         ? { type: 'typing', conversationId: event.conversationId, userId: event.userId }
         : null
     case 'conversation:read':
-      return isId(event.conversationId) && isId(event.userId) && typeof event.lastReadAt === 'string'
+      return isId(event.conversationId) &&
+        isId(event.userId) &&
+        typeof event.lastReadAt === 'string'
         ? {
             type: 'conversation:read',
             conversationId: event.conversationId,
@@ -68,7 +72,8 @@ export function parseServerEvent(raw: string): ServerChatEvent | null {
           }
         : null
     case 'blocks:updated':
-      return { type: 'blocks:updated' }
+    case 'friends:updated':
+      return { type: event.type }
     default:
       return null
   }

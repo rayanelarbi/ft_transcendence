@@ -42,9 +42,7 @@ function NotificationMenu() {
       const knownIds = knownNotificationIdsRef.current
 
       if (knownIds === null) {
-        knownNotificationIdsRef.current = new Set(
-          items.map((notification) => notification.id),
-        )
+        knownNotificationIdsRef.current = new Set(items.map((notification) => notification.id))
         return
       }
 
@@ -58,8 +56,7 @@ function NotificationMenu() {
         .reverse()
 
       newNotifications.forEach((notification) => {
-        const actorName =
-          notification.actor?.username ?? t('notifications.system')
+        const actorName = notification.actor?.username ?? t('notifications.system')
 
         showPeerlyToast({
           title: t('notifications.title'),
@@ -104,14 +101,8 @@ function NotificationMenu() {
       })
     }
 
-    const initialRefreshId = window.setTimeout(
-      refreshNotifications,
-      0,
-    )
-    const intervalId = window.setInterval(
-      refreshNotifications,
-      POLLING_INTERVAL,
-    )
+    const initialRefreshId = window.setTimeout(refreshNotifications, 0)
+    const intervalId = window.setInterval(refreshNotifications, POLLING_INTERVAL)
 
     return () => {
       controller.abort()
@@ -200,9 +191,7 @@ function NotificationMenu() {
       try {
         const response = await markNotificationRead(notification.id)
         setNotifications((current) =>
-          current.map((item) =>
-            item.id === notification.id ? response.notification : item,
-          ),
+          current.map((item) => (item.id === notification.id ? response.notification : item)),
         )
         setUnreadCount((current) => Math.max(0, current - 1))
       } catch {
@@ -260,9 +249,7 @@ function NotificationMenu() {
         >
           <header className="flex items-center justify-between gap-3 border-b border-base-content/10 px-4 py-3">
             <div>
-              <h2 className="font-semibold text-base-content">
-                {t('notifications.title')}
-              </h2>
+              <h2 className="font-semibold text-base-content">{t('notifications.title')}</h2>
               <p className="text-xs text-base-content/60">
                 {t('notifications.unread', { count: unreadCount })}
               </p>
@@ -275,34 +262,24 @@ function NotificationMenu() {
               onClick={handleMarkAllRead}
             >
               {isMarkingAll ? (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-4 animate-spin"
-                />
+                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               ) : (
                 <CheckCheck aria-hidden="true" className="size-4" />
               )}
-              <span className="hidden sm:inline">
-                {t('notifications.markAllRead')}
-              </span>
+              <span className="hidden sm:inline">{t('notifications.markAllRead')}</span>
             </button>
           </header>
 
           <div className="max-h-[min(24rem,55dvh)] overflow-y-auto" role="menu">
             {isLoading && (
               <div className="flex items-center justify-center gap-2 p-8 text-sm text-base-content/60">
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-5 animate-spin"
-                />
+                <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
                 {t('notifications.loading')}
               </div>
             )}
 
             {!isLoading && hasError && (
-              <p className="p-6 text-center text-sm text-error">
-                {t('notifications.error')}
-              </p>
+              <p className="p-6 text-center text-sm text-error">{t('notifications.error')}</p>
             )}
 
             {!isLoading && !hasError && notifications.length === 0 && (
@@ -313,8 +290,7 @@ function NotificationMenu() {
 
             {!isLoading &&
               notifications.map((notification) => {
-                const actorName =
-                  notification.actor?.username ?? t('notifications.system')
+                const actorName = notification.actor?.username ?? t('notifications.system')
 
                 return (
                   <button

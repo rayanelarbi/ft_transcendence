@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, renderHtml, renderText, type MailContent } from '../src/service/mailTemplate.ts'
+import {
+  escapeHtml,
+  renderHtml,
+  renderText,
+  type MailContent,
+} from '../src/service/mailTemplate.ts'
 import type { Language } from '../src/schema/auth.ts'
 
 const content = (language: Language, overrides: Partial<MailContent> = {}): MailContent => ({
@@ -15,7 +20,9 @@ const content = (language: Language, overrides: Partial<MailContent> = {}): Mail
 
 describe('escapeHtml', () => {
   it('escapes the five HTML special characters', () => {
-    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
+    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
+      '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
+    )
   })
 })
 

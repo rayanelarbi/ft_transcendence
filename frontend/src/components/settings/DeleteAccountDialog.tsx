@@ -2,9 +2,9 @@ import { TriangleAlert } from 'lucide-react'
 import { useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { AuthApiError, deleteAccountApi } from '../../api/auth'
+import { AuthApiError, deleteAccountApi } from '../../services/authApi'
 import ChatDialog from '../chat/ChatDialog'
-import LabelInput from '../labelInput'
+import LabelInput from '../LabelInput'
 
 type DeleteAccountDialogProps = {
   open: boolean
@@ -50,12 +50,10 @@ function DeleteAccountForm({ username, onClose }: { username: string; onClose: (
         navigate('/login', { replace: true })
         return
       }
-      if (error instanceof AuthApiError && error.status === 403)
-        setFormError('wrongPassword')
+      if (error instanceof AuthApiError && error.status === 403) setFormError('wrongPassword')
       else if (error instanceof AuthApiError && error.status === 429)
         setFormError('tooManyAttempts')
-      else
-        setFormError('generic')
+      else setFormError('generic')
     }
   }
 
@@ -99,7 +97,9 @@ function DeleteAccountForm({ username, onClose }: { username: string; onClose: (
           {t('settingsPage.actions.cancel')}
         </button>
         <button type="submit" className="btn btn-error" disabled={isSubmitting || !canSubmit}>
-          {isSubmitting && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
+          {isSubmitting && (
+            <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+          )}
           {t('settingsPage.deleteAccount.submit')}
         </button>
       </div>

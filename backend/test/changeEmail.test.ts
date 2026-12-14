@@ -27,13 +27,23 @@ function fakeReply() {
   const reply = {
     status: 0,
     body: undefined as unknown,
-    code(status: number) { reply.status = status; return reply },
-    send(body?: unknown) { reply.body = body; return reply },
+    code(status: number) {
+      reply.status = status
+      return reply
+    },
+    send(body?: unknown) {
+      reply.body = body
+      return reply
+    },
   }
   return reply
 }
 
-function changeRequest(body: { newEmail: string; currentPassword: string; language?: 'en' | 'fr' | 'es' }) {
+function changeRequest(body: {
+  newEmail: string
+  currentPassword: string
+  language?: 'en' | 'fr' | 'es'
+}) {
   return { user: { id: user.id, sessionToken: SESSION }, body } as never
 }
 
@@ -47,7 +57,11 @@ beforeEach(() => {
 describe('changeEmail', () => {
   it('refuses a wrong password with 403', async () => {
     const reply = fakeReply()
-    await changeEmail(app, changeRequest({ newEmail: 'new@peerly.test', currentPassword: 'wrong' }), reply as never)
+    await changeEmail(
+      app,
+      changeRequest({ newEmail: 'new@peerly.test', currentPassword: 'wrong' }),
+      reply as never,
+    )
 
     expect(reply.status).toBe(403)
     expect(authService.createEmailChangeToken).not.toHaveBeenCalled()
@@ -55,7 +69,11 @@ describe('changeEmail', () => {
 
   it('refuses the current address', async () => {
     const reply = fakeReply()
-    await changeEmail(app, changeRequest({ newEmail: user.email, currentPassword: PASSWORD }), reply as never)
+    await changeEmail(
+      app,
+      changeRequest({ newEmail: user.email, currentPassword: PASSWORD }),
+      reply as never,
+    )
 
     expect(reply.status).toBe(400)
   })
@@ -63,7 +81,11 @@ describe('changeEmail', () => {
   it('refuses an address used by another account', async () => {
     vi.mocked(authService.getUserByEmail).mockResolvedValue({ id: 9 } as never)
     const reply = fakeReply()
-    await changeEmail(app, changeRequest({ newEmail: 'taken@peerly.test', currentPassword: PASSWORD }), reply as never)
+    await changeEmail(
+      app,
+      changeRequest({ newEmail: 'taken@peerly.test', currentPassword: PASSWORD }),
+      reply as never,
+    )
 
     expect(reply.status).toBe(409)
     expect(mail.sendEmailChangeConfirmation).not.toHaveBeenCalled()
@@ -71,14 +93,20 @@ describe('changeEmail', () => {
 
   it('saves only the hash of the token and mails the link to the new address', async () => {
     const reply = fakeReply()
-    await changeEmail(app, changeRequest({ newEmail: 'new@peerly.test', currentPassword: PASSWORD, language: 'fr' }), reply as never)
+    await changeEmail(
+      app,
+      changeRequest({ newEmail: 'new@peerly.test', currentPassword: PASSWORD, language: 'fr' }),
+      reply as never,
+    )
 
     expect(reply.status).toBe(202)
-    const [, userId, newEmail, tokenHash] = vi.mocked(authService.createEmailChangeToken).mock.calls[0]
+    const [, userId, newEmail, tokenHash] = vi.mocked(authService.createEmailChangeToken).mock
+      .calls[0]
     expect(userId).toBe(user.id)
     expect(newEmail).toBe('new@peerly.test')
 
-    const [, to, username, link, language] = vi.mocked(mail.sendEmailChangeConfirmation).mock.calls[0]
+    const [, to, username, link, language] = vi.mocked(mail.sendEmailChangeConfirmation).mock
+      .calls[0]
     expect(to).toBe('new@peerly.test')
     expect(username).toBe('ada')
     expect(language).toBe('fr')
@@ -117,11 +145,18 @@ describe('confirmEmailChange', () => {
     const reply = fakeReply()
     await confirmEmailChange(app, request, reply as never)
 
-    expect(authService.confirmEmailChangeWithToken).toHaveBeenCalledWith(app, hashToken('raw-token'))
+    expect(authService.confirmEmailChangeWithToken).toHaveBeenCalledWith(
+      app,
+      hashToken('raw-token'),
+    )
     expect(reply.status).toBe(200)
     expect(reply.body).toEqual({ email: 'new@peerly.test' })
     expect(mail.sendEmailChangedAlert).toHaveBeenCalledWith(
-      app, user.email, 'new@peerly.test', 'https://peerly.test', 'es',
+      app,
+      user.email,
+      'new@peerly.test',
+      'https://peerly.test',
+      'es',
     )
   })
 

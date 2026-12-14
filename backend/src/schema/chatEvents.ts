@@ -17,13 +17,12 @@ export type ServerChatEvent =
   // The user blocked or unblocked someone (maybe from another tab): fetch
   // GET /blocks again, and the conversations, whose messages may have changed
   | { type: 'blocks:updated' }
+  | { type: 'friends:updated' }
   | { type: 'conversation:deleted'; conversationId: number }
   | { type: 'pong' }
 
 // Events a client may send
-export type ClientChatEvent =
-  | { type: 'typing'; conversationId: number }
-  | { type: 'ping' }
+export type ClientChatEvent = { type: 'typing'; conversationId: number } | { type: 'ping' }
 
 // Close codes sent with the reason
 export const WS_CLOSE_SESSION_ENDED = 4001

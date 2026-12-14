@@ -1,7 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { ImportedPlannerFile } from '../src/schema/planner.ts'
-import plannerRoutes from '../src/routes/planner/planner.ts'
+import plannerRoutes from '../src/routes/planner/index.ts'
+
+// The planner routes also register the socket route, which needs the full server
+vi.mock('../src/routes/planner/ws.ts', () => ({ default: async () => {} }))
 
 const timestamp = '2026-12-01T10:00:00Z'
 const backup = {
@@ -9,10 +12,33 @@ const backup = {
   version: 1,
   purpose: 'backup',
   copyMode: null,
-  metadata: { title: 'Weekly plan', type: 'Weekly', author: 'ada', createdAt: timestamp, exportedAt: timestamp },
+  metadata: {
+    title: 'Weekly plan',
+    type: 'Weekly',
+    author: 'ada',
+    createdAt: timestamp,
+    exportedAt: timestamp,
+  },
   tasks: [
-    { title: 'First task', desc: '', status: true, position: 0, column: 'done', owner: null, createdAt: timestamp },
-    { title: 'Second task', desc: '', status: false, position: 1, column: 'todo', owner: null, createdAt: timestamp, dueDate: timestamp },
+    {
+      title: 'First task',
+      desc: '',
+      status: true,
+      position: 0,
+      column: 'done',
+      owner: null,
+      createdAt: timestamp,
+    },
+    {
+      title: 'Second task',
+      desc: '',
+      status: false,
+      position: 1,
+      column: 'todo',
+      owner: null,
+      createdAt: timestamp,
+      dueDate: timestamp,
+    },
   ],
 } satisfies ImportedPlannerFile
 
@@ -58,8 +84,12 @@ function testServer(failSecondTask = false) {
     orm: {
       public: {
         User: {
-          where: (where: { id?: number }) => ({
-            first: async () => where.id === 7 ? { id: 7, username: 'ada' } : { id: 8, username: 'bob' },
+          where: (where: { id?: number; username?: string }) => ({
+            first: async () => {
+              if (where.id === 7) return { id: 7, username: 'ada' }
+              if (where.username === 'bob') return { id: 8, username: 'bob' }
+              return null
+            },
           }),
         },
         Notification: { create: notified },
@@ -82,12 +112,13 @@ function testServer(failSecondTask = false) {
     transaction,
     notified,
     sendToUser,
-    post: (path: 'importPlanner' | 'sendPlanner', payload: object, signedIn = true) => app.inject({
-      method: 'POST',
-      url: `/planner/${path}`,
-      headers: signedIn ? { 'x-test-user': 'ada' } : {},
-      payload,
-    }),
+    post: (path: 'importPlanner' | 'sendPlanner', payload: object, signedIn = true) =>
+      app.inject({
+        method: 'POST',
+        url: `/planner/${path}`,
+        headers: signedIn ? { 'x-test-user': 'ada' } : {},
+        payload,
+      }),
   }
 }
 
@@ -146,13 +177,33 @@ it('sends a fresh clone to the recipient and only notifies after the copy', asyn
   expect(sendToUser).toHaveBeenCalledWith(8, { type: 'list:send', listId: 21 })
 })
 
+it('reports a missing recipient without copying or sending notifications', async () => {
+  const { post, transaction, notified, sendToUser } = testServer()
+  const response = await post('sendPlanner', {
+    recipientUsername: 'missing',
+    planner: { ...backup, purpose: 'clone', copyMode: 'fresh' },
+  })
+
+  expect(response.statusCode).toBe(200)
+  expect(response.json()).toEqual({ status: 'recipient_not_found' })
+  expect(transaction).not.toHaveBeenCalled()
+  expect(notified).not.toHaveBeenCalled()
+  expect(sendToUser).not.toHaveBeenCalled()
+})
+
 it('rejects a backup sent as a clone and leaves failed copies unannounced', async () => {
   const { post, saved, notified, sendToUser } = testServer(true)
-  expect((await post('sendPlanner', { recipientUsername: 'bob', planner: backup })).statusCode).toBe(400)
-  expect((await post('sendPlanner', {
-    recipientUsername: 'bob',
-    planner: { ...backup, purpose: 'clone', copyMode: 'exact' },
-  })).statusCode).toBe(500)
+  expect(
+    (await post('sendPlanner', { recipientUsername: 'bob', planner: backup })).statusCode,
+  ).toBe(400)
+  expect(
+    (
+      await post('sendPlanner', {
+        recipientUsername: 'bob',
+        planner: { ...backup, purpose: 'clone', copyMode: 'exact' },
+      })
+    ).statusCode,
+  ).toBe(500)
   expect(saved).toEqual({ lists: [], tasks: [] })
   expect(notified).not.toHaveBeenCalled()
   expect(sendToUser).not.toHaveBeenCalled()

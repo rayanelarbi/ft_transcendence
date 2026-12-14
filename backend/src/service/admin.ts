@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { or } from '@prisma/orm-postgres/orm-client'
 import { DEFAULT_AVATAR_URL, deleteCustomAvatar, deleteIntraAvatar } from './avatar.ts'
+import { isUniqueConstraintViolation } from './friends.ts'
 import { escapeLikePattern } from './users.ts'
 
 export type UserRole = 'USER' | 'ADMIN'
@@ -14,7 +15,18 @@ export type AdminUserChanges = {
   resetAvatar?: boolean
 }
 
-const ADMIN_USER_FIELDS = ['id', 'username', 'firstName', 'lastName', 'email', 'login42', 'avatar', 'role', 'emailVerified', 'lastSeenAt'] as const
+const ADMIN_USER_FIELDS = [
+  'id',
+  'username',
+  'firstName',
+  'lastName',
+  'email',
+  'login42',
+  'avatar',
+  'role',
+  'emailVerified',
+  'lastSeenAt',
+] as const
 
 // ADMIN_EMAILS="a@x.fr, b@y.fr" -> ['a@x.fr', 'b@y.fr'], case-insensitive
 export function parseAdminEmails(value: string) {
@@ -27,8 +39,7 @@ export function parseAdminEmails(value: string) {
 // Called on every sign-in: an account listed in ADMIN_EMAILS becomes ADMIN.
 // It is never demoted here, so a role given from the admin panel is kept.
 export async function promoteConfiguredAdmin(app: FastifyInstance, email: string) {
-  if (!parseAdminEmails(app.config.ADMIN_EMAILS).includes(email.toLowerCase()))
-    return
+  if (!parseAdminEmails(app.config.ADMIN_EMAILS).includes(email.toLowerCase())) return
   await app.prisma.orm.public.User.where({ email }).update({ role: 'ADMIN' })
 }
 
@@ -37,7 +48,9 @@ export async function listUsers(app: FastifyInstance, query: string, page: numbe
   const pattern = `%${escapeLikePattern(search)}%`
   const users = app.prisma.orm.public.User
   const matches = search
-    ? users.where((user) => or(user.username.ilike(pattern), user.email.ilike(pattern), user.login42.ilike(pattern)))
+    ? users.where((user) =>
+        or(user.username.ilike(pattern), user.email.ilike(pattern), user.login42.ilike(pattern)),
+      )
     : users
 
   const [rows, totals] = await Promise.all([
@@ -70,22 +83,26 @@ export type UpdateUserResult =
   | { ok: false; reason: 'not_found' | 'username_taken' }
 
 function findAdminUser(app: FastifyInstance, userId: number) {
-  return app.prisma.orm.public.User.where({ id: userId }).select(...ADMIN_USER_FIELDS).first()
+  return app.prisma.orm.public.User.where({ id: userId })
+    .select(...ADMIN_USER_FIELDS)
+    .first()
 }
 
 // Edits another account from the admin panel. The JWT keeps the old username until
 // the session token is renewed (15 min at most).
-export async function updateUser(app: FastifyInstance, userId: number, changes: AdminUserChanges): Promise<UpdateUserResult> {
+export async function updateUser(
+  app: FastifyInstance,
+  userId: number,
+  changes: AdminUserChanges,
+): Promise<UpdateUserResult> {
   const users = app.prisma.orm.public.User
   const user = await users.where({ id: userId }).select('id', 'avatar').first()
-  if (!user)
-    return { ok: false, reason: 'not_found' }
+  if (!user) return { ok: false, reason: 'not_found' }
 
   const { username, firstName, lastName, resetAvatar } = changes
   if (username !== undefined) {
     const owner = await users.where({ username }).select('id').first()
-    if (owner && owner.id !== userId)
-      return { ok: false, reason: 'username_taken' }
+    if (owner && owner.id !== userId) return { ok: false, reason: 'username_taken' }
   }
 
   const update = {
@@ -95,8 +112,15 @@ export async function updateUser(app: FastifyInstance, userId: number, changes: 
     ...(resetAvatar && { avatar: DEFAULT_AVATAR_URL }),
   }
   // { resetAvatar: false } alone passes the schema but changes nothing
-  if (Object.keys(update).length > 0)
-    await users.where({ id: userId }).update(update)
+  if (Object.keys(update).length > 0) {
+    try {
+      await users.where({ id: userId }).update(update)
+    } catch (error) {
+      if (username !== undefined && isUniqueConstraintViolation(error))
+        return { ok: false, reason: 'username_taken' }
+      throw error
+    }
+  }
   // The files go once the account no longer points to them
   if (resetAvatar) {
     await deleteCustomAvatar(user.avatar)

@@ -1,8 +1,5 @@
 import type { FastifySchema, RouteGenericInterface } from 'fastify'
-import {
-  PublicUserSummarySchema,
-  type PublicUserSummary,
-} from './users.ts'
+import { PublicUserSummarySchema, type PublicUserSummary } from './users.ts'
 
 export const MESSAGE_MAX_LENGTH = 2000
 export const CONVERSATION_NAME_MAX_LENGTH = 50
@@ -10,7 +7,6 @@ export const CONVERSATION_NAME_MAX_LENGTH = 50
 export const GROUP_MAX_INVITES = 49
 export const MESSAGES_PAGE_MAX = 100
 
-// export type ConversationRole = 'OWNER' | 'MEMBER'
 export type ConversationRole = 'OWNER' | 'ADMIN' | 'MEMBER'
 
 export type ChatMessage = {
@@ -118,6 +114,8 @@ export interface SendMessageRoute extends RouteGenericInterface {
     401: ErrorReply
     403: ErrorReply
     404: ErrorReply
+    // the other account of a direct message was deleted
+    410: ErrorReply
   }
 }
 
@@ -413,6 +411,7 @@ export const SendMessageSchema = {
     401: ErrorResponseSchema,
     403: ErrorResponseSchema,
     404: ErrorResponseSchema,
+    410: ErrorResponseSchema,
   },
 } satisfies FastifySchema
 

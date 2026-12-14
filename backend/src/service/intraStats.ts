@@ -29,15 +29,17 @@ export type IntraStatsSnapshot = {
 // 42 can return the piscine and several cursus. Prefer the active 42 cursus,
 // then another active cursus, then the cursus with the highest level.
 export function selectMainCursus(cursusUsers: IntraCursus[] = []) {
-  return [...cursusUsers].sort((first, second) => {
-    const score = (cursus: IntraCursus) => {
-      const active = cursus.end_at == null ? 100 : 0
-      const main42 = /42|common core/i.test(cursus.cursus.name) ? 1000 : 0
-      return main42 + active + cursus.level
-    }
+  return (
+    [...cursusUsers].sort((first, second) => {
+      const score = (cursus: IntraCursus) => {
+        const active = cursus.end_at == null ? 100 : 0
+        const main42 = /42|common core/i.test(cursus.cursus.name) ? 1000 : 0
+        return main42 + active + cursus.level
+      }
 
-    return score(second) - score(first)
-  })[0] ?? null
+      return score(second) - score(first)
+    })[0] ?? null
+  )
 }
 
 export function createIntraStatsSnapshot(intraUser: IntraUserResponse): IntraStatsSnapshot {
@@ -48,8 +50,7 @@ export function createIntraStatsSnapshot(intraUser: IntraUserResponse): IntraSta
 
   const projects = (intraUser.projects_users ?? [])
     .filter((project) => {
-      if (!cursus || !project.cursus_ids?.length)
-        return true
+      if (!cursus || !project.cursus_ids?.length) return true
 
       return project.cursus_ids.includes(cursus.cursus.id)
     })
@@ -113,31 +114,17 @@ export type IntraStats = Awaited<ReturnType<typeof getIntraStats>>
 export async function getIntraStats(app: FastifyInstance, userId: number) {
   const [profile, skills, projects] = await Promise.all([
     app.prisma.orm.public.IntraProfile.where({ userId }).first(),
-    app.prisma.orm.public.IntraSkill
-      .where({ userId })
+    app.prisma.orm.public.IntraSkill.where({ userId })
       .select('name', 'level')
       .orderBy((skill) => skill.level.desc())
       .all(),
-    app.prisma.orm.public.IntraProject
-      .where({ userId })
-      .select(
-        'projectId',
-        'name',
-        'slug',
-        'status',
-        'finalMark',
-        'validated',
-        'markedAt',
-      )
-      .orderBy([
-        (project) => project.markedAt.desc(),
-        (project) => project.id.desc(),
-      ])
+    app.prisma.orm.public.IntraProject.where({ userId })
+      .select('projectId', 'name', 'slug', 'status', 'finalMark', 'validated', 'markedAt')
+      .orderBy([(project) => project.markedAt.desc(), (project) => project.id.desc()])
       .all(),
   ])
 
-  if (!profile)
-    return null
+  if (!profile) return null
 
   const passed = projects.filter((project) => project.validated === true).length
   const failed = projects.filter(
@@ -147,12 +134,14 @@ export async function getIntraStats(app: FastifyInstance, userId: number) {
   const markedProjects = projects.filter(
     (project): project is typeof project & { finalMark: number } => project.finalMark !== null,
   )
-  const averageMark = markedProjects.length === 0
-    ? null
-    : Math.round(
-      (markedProjects.reduce((total, project) => total + project.finalMark, 0)
-        / markedProjects.length) * 10,
-    ) / 10
+  const averageMark =
+    markedProjects.length === 0
+      ? null
+      : Math.round(
+          (markedProjects.reduce((total, project) => total + project.finalMark, 0) /
+            markedProjects.length) *
+            10,
+        ) / 10
 
   return {
     campus: profile.campus,

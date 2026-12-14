@@ -1,15 +1,15 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import Conf from "../config";
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import Conf from '../config'
 
 function IntraAuthButton({ disabled = false }: { disabled?: boolean }) {
-	const { t } = useTranslation();
-	const [isRedirecting, setIsRedirecting] = useState(false);
+  const { t } = useTranslation()
+  const [isRedirecting, setIsRedirecting] = useState(false)
 
-	const handleIntraLogin = () => {
-		setIsRedirecting(true);
-		window.location.assign(`${Conf.BACKEND_URL}/auth/intra`);
-	};
+  const handleIntraLogin = () => {
+    setIsRedirecting(true)
+    window.location.assign(`${Conf.BACKEND_URL}/auth/intra`)
+  }
 
   // New Design
   return (
@@ -31,7 +31,7 @@ function IntraAuthButton({ disabled = false }: { disabled?: boolean }) {
           </svg>
         </span>
       )}
-      {isRedirecting ? t("status.loading") : t("auth.login.intra")}
+      {isRedirecting ? t('status.loading') : t('auth.login.intra')}
       {!isRedirecting && (
         <svg
           className="peer-intra-arrow"
@@ -47,7 +47,7 @@ function IntraAuthButton({ disabled = false }: { disabled?: boolean }) {
         </svg>
       )}
     </button>
-  );
+  )
 }
 
-export default IntraAuthButton;
+export default IntraAuthButton

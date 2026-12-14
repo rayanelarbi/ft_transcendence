@@ -31,13 +31,14 @@ export async function woffToTtf(woff: ArrayBuffer) {
       checksum: view.getUint32(at + 16),
     }
   })
-  const data = await Promise.all(tables.map(async (table) => {
-    const raw = new Uint8Array(woff, table.offset, table.compressed)
-    if (table.compressed === table.length)
-      return raw
-    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))
-    return new Uint8Array(await new Response(stream).arrayBuffer())
-  }))
+  const data = await Promise.all(
+    tables.map(async (table) => {
+      const raw = new Uint8Array(woff, table.offset, table.compressed)
+      if (table.compressed === table.length) return raw
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))
+      return new Uint8Array(await new Response(stream).arrayBuffer())
+    }),
+  )
 
   // ttf = 12 bytes header + 16 bytes per table + the tables (aligned on 4 bytes)
   let size = 12 + 16 * count

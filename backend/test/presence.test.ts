@@ -6,12 +6,13 @@ const NOW = Date.UTC(2026, 11, 1, 12, 0, 0)
 const secondsAgo = (s: number) => Temporal.Instant.fromEpochMilliseconds(NOW - s * 1000)
 
 describe('isUserOnline', () => {
+  // Spy on Temporal.Now directly: on runtimes with a native Temporal (Node 26+)
+  // fake timers do not move it
   beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(NOW)
+    vi.spyOn(Temporal.Now, 'instant').mockReturnValue(Temporal.Instant.fromEpochMilliseconds(NOW))
   })
   afterEach(() => {
-    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('is false for a user never seen', () => {
@@ -32,12 +33,13 @@ describe('isUserOnline', () => {
 })
 
 describe('toPublicUserSummary', () => {
+  // Spy on Temporal.Now directly: on runtimes with a native Temporal (Node 26+)
+  // fake timers do not move it
   beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(NOW)
+    vi.spyOn(Temporal.Now, 'instant').mockReturnValue(Temporal.Instant.fromEpochMilliseconds(NOW))
   })
   afterEach(() => {
-    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('keeps the public fields and replaces lastSeenAt with isOnline', () => {
@@ -59,7 +61,13 @@ describe('toPublicUserSummary', () => {
   })
 
   it('marks a user never seen as offline', () => {
-    const summary = toPublicUserSummary({ id: 1, username: 'a', login42: null, avatar: '/a.png', lastSeenAt: null })
+    const summary = toPublicUserSummary({
+      id: 1,
+      username: 'a',
+      login42: null,
+      avatar: '/a.png',
+      lastSeenAt: null,
+    })
     expect(summary.isOnline).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-import { refreshSession } from '../api/auth'
+import { requestWithSession } from './authApi'
 import Conf from '../config'
 
 export type FriendSearchUser = {
@@ -58,16 +58,6 @@ export class FriendApiError extends Error {
   }
 }
 
-async function requestWithSession(request: () => Promise<Response>) {
-  let response = await request()
-
-  if (response.status === 401 && await refreshSession()) {
-    response = await request()
-  }
-
-  return response
-}
-
 async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     throw new FriendApiError(response.status)
@@ -76,12 +66,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export async function searchUsers(
-  query: string,
-  page = 1,
-  limit = 12,
-  signal?: AbortSignal,
-) {
+export async function searchUsers(query: string, page = 1, limit = 12, signal?: AbortSignal) {
   const parameters = new URLSearchParams({
     q: query,
     page: page.toString(),
@@ -109,8 +94,7 @@ export async function sendFriendRequest(addresseeId: number, signal?: AbortSigna
     }),
   )
 
-  const data = await parseResponse<{ request: FriendRequest }>(response)
-  return data.request
+  return parseResponse<{ request: FriendRequest } | { status: 'already_exists' }>(response)
 }
 
 export async function getFriendRequests(signal?: AbortSignal) {

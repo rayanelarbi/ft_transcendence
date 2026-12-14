@@ -16,10 +16,7 @@ export async function searchUsers(
 ): Promise<{ users: PublicUserSummary[]; total: number }> {
   const pattern = `%${escapeLikePattern(query.trim())}%`
   const matches = app.prisma.orm.public.User.where((user) =>
-    and(
-      user.id.neq(currentUserId),
-      or(user.username.ilike(pattern), user.login42.ilike(pattern)),
-    ),
+    and(user.id.neq(currentUserId), or(user.username.ilike(pattern), user.login42.ilike(pattern))),
   )
 
   const [matchingUsers, totals] = await Promise.all([
@@ -46,16 +43,15 @@ export async function getPublicUserProfile(
   app: FastifyInstance,
   userId: number,
 ): Promise<PublicUserProfile | null> {
-  const user = await app.prisma.orm.public.User
-    .select(
-      'id',
-      'username',
-      'login42',
-      'avatar',
-      'firstName',
-      'lastName',
-      'lastSeenAt',
-    )
+  const user = await app.prisma.orm.public.User.select(
+    'id',
+    'username',
+    'login42',
+    'avatar',
+    'firstName',
+    'lastName',
+    'lastSeenAt',
+  )
     .where({ id: userId })
     .first()
 

@@ -1,4 +1,4 @@
-import { fastify, type FastifyInstance } from 'fastify'
+import type { FastifyInstance } from 'fastify'
 import { and, or } from '@prisma/orm-postgres/orm-client'
 import { Temporal } from 'temporal-polyfill'
 import type {
@@ -48,9 +48,9 @@ export function pickNextOwner<Member extends { id: number; joinedAt: Temporal.In
 
   for (const member of members) {
     if (
-      !next
-      || Temporal.Instant.compare(member.joinedAt, next.joinedAt) < 0
-      || (member.joinedAt.equals(next.joinedAt) && member.id < next.id)
+      !next ||
+      Temporal.Instant.compare(member.joinedAt, next.joinedAt) < 0 ||
+      (member.joinedAt.equals(next.joinedAt) && member.id < next.id)
     ) {
       next = member
     }
@@ -84,8 +84,9 @@ export function isDmBlocked(
 ) {
   if (isGroup) return false
 
-  return memberIds.some((id) =>
-    id !== viewerId && (blockedByViewer.has(id) || blockingViewer.has(id)))
+  return memberIds.some(
+    (id) => id !== viewerId && (blockedByViewer.has(id) || blockingViewer.has(id)),
+  )
 }
 
 // Newest first, for conversation lists.
@@ -128,27 +129,20 @@ function hiddenSenders(blockedByViewer: Set<number>) {
 
 //////// Reads ////////
 
-export async function findMembership(
-  app: FastifyInstance,
-  conversationId: number,
-  userId: number,
-) {
-  return app.prisma.orm.public.ConversationMember
-    .select('id', 'role', 'lastReadAt')
+export async function findMembership(app: FastifyInstance, conversationId: number, userId: number) {
+  return app.prisma.orm.public.ConversationMember.select('id', 'role', 'lastReadAt')
     .where({ memberKey: createMemberKey(conversationId, userId) })
     .first()
 }
 
 export async function findConversation(app: FastifyInstance, conversationId: number) {
-  return app.prisma.orm.public.Conversation
-    .select('id', 'isGroup', 'name')
+  return app.prisma.orm.public.Conversation.select('id', 'isGroup', 'name')
     .where({ id: conversationId })
     .first()
 }
 
 export async function listMemberIds(app: FastifyInstance, conversationId: number) {
-  const members = await app.prisma.orm.public.ConversationMember
-    .where({ conversationId })
+  const members = await app.prisma.orm.public.ConversationMember.where({ conversationId })
     .select('userId')
     .all()
 
@@ -157,8 +151,7 @@ export async function listMemberIds(app: FastifyInstance, conversationId: number
 
 // The direct message between the two users, if they have one.
 export async function findDmId(app: FastifyInstance, firstUserId: number, secondUserId: number) {
-  const conversation = await app.prisma.orm.public.Conversation
-    .select('id')
+  const conversation = await app.prisma.orm.public.Conversation.select('id')
     .where({ dmKey: createPairKey(firstUserId, secondUserId) })
     .first()
 
@@ -186,12 +179,19 @@ async function countUnread(
 ) {
   if (reads.length === 0) return new Map<number, number>()
 
-  const rows = await app.prisma.orm.public.Message
-    .where((message) => message.senderId.neq(viewerId))
+  const rows = await app.prisma.orm.public.Message.where((message) =>
+    message.senderId.neq(viewerId),
+  )
     .where((message) => message.senderId.notIn(hidden))
-    .where((message) => or(...reads.map(({ conversationId, lastReadAt }) => lastReadAt
-      ? and(message.conversationId.eq(conversationId), message.createdAt.gt(lastReadAt))
-      : message.conversationId.eq(conversationId))))
+    .where((message) =>
+      or(
+        ...reads.map(({ conversationId, lastReadAt }) =>
+          lastReadAt
+            ? and(message.conversationId.eq(conversationId), message.createdAt.gt(lastReadAt))
+            : message.conversationId.eq(conversationId),
+        ),
+      ),
+    )
     .groupBy('conversationId')
     .aggregate((aggregate) => ({ total: aggregate.count() }))
 
@@ -212,8 +212,9 @@ async function buildSummaries(
   ])
   const hidden = hiddenSenders(blockedByViewer)
 
-  const conversations = await app.prisma.orm.public.Conversation
-    .where((conversation) => conversation.id.in(conversationIds))
+  const conversations = await app.prisma.orm.public.Conversation.where((conversation) =>
+    conversation.id.in(conversationIds),
+  )
     .select('id', 'isGroup', 'name', 'createdAt')
     .include('members', (members) =>
       members
@@ -238,7 +239,8 @@ async function buildSummaries(
     viewerId,
     conversations.map((conversation) => ({
       conversationId: conversation.id,
-      lastReadAt: conversation.members.find((member) => member.userId === viewerId)?.lastReadAt ?? null,
+      lastReadAt:
+        conversation.members.find((member) => member.userId === viewerId)?.lastReadAt ?? null,
     })),
     hidden,
   )
@@ -246,12 +248,15 @@ async function buildSummaries(
   const summaries = conversations.map((conversation) => {
     const members: ConversationMemberSummary[] = conversation.members.flatMap((member) =>
       member.user
-        ? [{
-            ...toPublicUserSummary(member.user),
-            role: member.role as ConversationRole,
-            lastReadAt: member.lastReadAt?.toString() ?? null,
-          }]
-        : [])
+        ? [
+            {
+              ...toPublicUserSummary(member.user),
+              role: member.role as ConversationRole,
+              lastReadAt: member.lastReadAt?.toString() ?? null,
+            },
+          ]
+        : [],
+    )
     const lastMessage = conversation.messages[0] ? toChatMessage(conversation.messages[0]) : null
 
     return {
@@ -279,12 +284,15 @@ async function buildSummaries(
 }
 
 export async function listConversations(app: FastifyInstance, userId: number) {
-  const memberships = await app.prisma.orm.public.ConversationMember
-    .where({ userId })
+  const memberships = await app.prisma.orm.public.ConversationMember.where({ userId })
     .select('conversationId')
     .all()
 
-  return buildSummaries(app, userId, memberships.map((member) => member.conversationId))
+  return buildSummaries(
+    app,
+    userId,
+    memberships.map((member) => member.conversationId),
+  )
 }
 
 export async function getConversationSummary(
@@ -305,8 +313,7 @@ export async function listMessages(
   options: { before?: number; limit: number },
 ): Promise<{ messages: ChatMessage[]; hasMore: boolean }> {
   const hidden = hiddenSenders(await blockedIdsOf(app, viewerId))
-  const visible = app.prisma.orm.public.Message
-    .where({ conversationId })
+  const visible = app.prisma.orm.public.Message.where({ conversationId })
     .where((message) => message.senderId.notIn(hidden))
     .select('id', 'conversationId', 'senderId', 'content', 'createdAt')
     .include('sender', (users) => users.select('username'))
@@ -314,9 +321,10 @@ export async function listMessages(
 
   const { before } = options
   // One more row than asked tells whether an older page exists
-  const page = before !== undefined
-    ? visible.where((message) => message.id.lt(before)).limit(options.limit + 1)
-    : visible.limit(options.limit + 1)
+  const page =
+    before !== undefined
+      ? visible.where((message) => message.id.lt(before)).limit(options.limit + 1)
+      : visible.limit(options.limit + 1)
 
   const rows = await page.all()
   const hasMore = rows.length > options.limit
@@ -331,8 +339,7 @@ export async function listMessages(
 export async function findExistingUserIds(app: FastifyInstance, userIds: number[]) {
   if (userIds.length === 0) return []
 
-  const users = await app.prisma.orm.public.User
-    .where((user) => user.id.in(userIds))
+  const users = await app.prisma.orm.public.User.where((user) => user.id.in(userIds))
     .select('id')
     .all()
 
@@ -362,18 +369,16 @@ export async function getOrCreateDm(
   otherUserId: number,
 ): Promise<{ conversationId: number; created: boolean }> {
   const dmKey = createPairKey(currentUserId, otherUserId)
-  const existing = await app.prisma.orm.public.Conversation
-    .select('id')
-    .where({ dmKey })
-    .first()
+  const existing = await app.prisma.orm.public.Conversation.select('id').where({ dmKey }).first()
 
   if (existing) return { conversationId: existing.id, created: false }
 
   try {
     const conversationId = await app.prisma.transaction(async (tx) => {
-      const conversation = await tx.orm.public.Conversation
-        .select('id')
-        .create({ isGroup: false, dmKey })
+      const conversation = await tx.orm.public.Conversation.select('id').create({
+        isGroup: false,
+        dmKey,
+      })
 
       for (const userId of [currentUserId, otherUserId]) {
         await tx.orm.public.ConversationMember.create({
@@ -392,8 +397,7 @@ export async function getOrCreateDm(
     // Both users opened the conversation at the same time: use the other one
     if (!isUniqueConstraintViolation(error)) throw error
 
-    const conversation = await app.prisma.orm.public.Conversation
-      .select('id')
+    const conversation = await app.prisma.orm.public.Conversation.select('id')
       .where({ dmKey })
       .first()
     if (!conversation) throw error
@@ -409,9 +413,10 @@ export async function createGroup(
   name: string | null,
 ) {
   const conversationId = await app.prisma.transaction(async (tx) => {
-    const conversation = await tx.orm.public.Conversation
-      .select('id')
-      .create({ isGroup: true, name })
+    const conversation = await tx.orm.public.Conversation.select('id').create({
+      isGroup: true,
+      name,
+    })
 
     await tx.orm.public.ConversationMember.create({
       memberKey: createMemberKey(conversation.id, ownerId),
@@ -446,9 +451,7 @@ export async function renameConversation(
   conversationId: number,
   name: string,
 ) {
-  return app.prisma.orm.public.Conversation
-    .where({ id: conversationId })
-    .update({ name })
+  return app.prisma.orm.public.Conversation.where({ id: conversationId }).update({ name })
 }
 
 // Saves the message and marks the conversation read for its sender.
@@ -460,17 +463,21 @@ export async function createMessage(
 ): Promise<ChatMessage> {
   const senderId = sender.id
   const message = await app.prisma.transaction(async (tx) => {
-    const created = await tx.orm.public.Message
-      .select('id', 'conversationId', 'senderId', 'content', 'createdAt')
-      .create({ conversationId, senderId, content })
+    const created = await tx.orm.public.Message.select(
+      'id',
+      'conversationId',
+      'senderId',
+      'content',
+      'createdAt',
+    ).create({ conversationId, senderId, content })
 
-    await tx.orm.public.Conversation
-      .where({ id: conversationId })
-      .update({ lastMessageAt: created.createdAt })
+    await tx.orm.public.Conversation.where({ id: conversationId }).update({
+      lastMessageAt: created.createdAt,
+    })
 
-    await tx.orm.public.ConversationMember
-      .where({ memberKey: createMemberKey(conversationId, senderId) })
-      .update({ lastReadAt: created.createdAt })
+    await tx.orm.public.ConversationMember.where({
+      memberKey: createMemberKey(conversationId, senderId),
+    }).update({ lastReadAt: created.createdAt })
 
     return created
   })
@@ -486,9 +493,9 @@ export async function markConversationRead(
 ) {
   const lastReadAt = Temporal.Now.instant()
 
-  await app.prisma.orm.public.ConversationMember
-    .where({ memberKey: createMemberKey(conversationId, userId) })
-    .update({ lastReadAt })
+  await app.prisma.orm.public.ConversationMember.where({
+    memberKey: createMemberKey(conversationId, userId),
+  }).update({ lastReadAt })
 
   return lastReadAt.toString()
 }
@@ -505,8 +512,7 @@ export async function addMembers(
   return app.prisma.transaction(async (tx) => {
     await tx.orm.public.Conversation.where({ id: conversationId }).forNoKeyUpdate().first()
 
-    const members = await tx.orm.public.ConversationMember
-      .where({ conversationId })
+    const members = await tx.orm.public.ConversationMember.where({ conversationId })
       .select('userId')
       .all()
     const current = new Set(members.map((member) => member.userId))
@@ -534,8 +540,7 @@ export async function ensureGroupOwner(app: FastifyInstance, conversationId: num
   await app.prisma.transaction(async (tx) => {
     await tx.orm.public.Conversation.where({ id: conversationId }).forNoKeyUpdate().first()
 
-    const members = await tx.orm.public.ConversationMember
-      .where({ conversationId })
+    const members = await tx.orm.public.ConversationMember.where({ conversationId })
       .select('id', 'role', 'joinedAt')
       .all()
 
@@ -543,40 +548,29 @@ export async function ensureGroupOwner(app: FastifyInstance, conversationId: num
 
     const nextOwner = pickNextOwner(members)
     if (nextOwner) {
-      await tx.orm.public.ConversationMember
-        .where({ id: nextOwner.id })
-        .update({ role: 'OWNER' })
+      await tx.orm.public.ConversationMember.where({ id: nextOwner.id }).update({ role: 'OWNER' })
     }
   })
 }
 
-//update member of groupe to ADMIN role: 
+// Promotes a group member to ADMIN, or demotes them back to MEMBER
 export async function updateMemberRole(
   app: FastifyInstance,
   conversationId: number,
   userId: number,
   role: 'ADMIN' | 'MEMBER',
 ) {
-  return app.prisma.orm.public.ConversationMember
-    .where({
-      memberKey: createMemberKey(conversationId, userId),
-    })
-    .update({ role })
+  return app.prisma.orm.public.ConversationMember.where({
+    memberKey: createMemberKey(conversationId, userId),
+  }).update({ role })
 }
 
 // Removes a member from a group.
-export async function removeMember(
-  app: FastifyInstance,
-  conversationId: number,
-  userId: number,
-) {
-  return app.prisma.orm.public.ConversationMember
-    .where({
-      memberKey: createMemberKey(conversationId, userId),
-    })
-    .delete()
+export async function removeMember(app: FastifyInstance, conversationId: number, userId: number) {
+  return app.prisma.orm.public.ConversationMember.where({
+    memberKey: createMemberKey(conversationId, userId),
+  }).delete()
 }
-
 
 // Removes the user from the group. The member who joined first becomes owner if
 // the owner leaves; the group is deleted when nobody is left.
@@ -589,13 +583,13 @@ export async function leaveConversation(
     // Locks the conversation so that two members leaving at once see each other
     await tx.orm.public.Conversation.where({ id: conversationId }).forNoKeyUpdate().first()
 
-    const leaving = await tx.orm.public.ConversationMember
-      .where({ memberKey: createMemberKey(conversationId, userId) })
+    const leaving = await tx.orm.public.ConversationMember.where({
+      memberKey: createMemberKey(conversationId, userId),
+    })
       .select('id', 'role')
       .delete()
 
-    const remaining = await tx.orm.public.ConversationMember
-      .where({ conversationId })
+    const remaining = await tx.orm.public.ConversationMember.where({ conversationId })
       .select('id', 'role', 'joinedAt')
       .all()
 
@@ -608,9 +602,7 @@ export async function leaveConversation(
     if (leaving?.role === 'OWNER' || !hasOwner) {
       const nextOwner = pickNextOwner(remaining)
       if (nextOwner) {
-        await tx.orm.public.ConversationMember
-          .where({ id: nextOwner.id })
-          .update({ role: 'OWNER' })
+        await tx.orm.public.ConversationMember.where({ id: nextOwner.id }).update({ role: 'OWNER' })
       }
     }
 
@@ -618,13 +610,8 @@ export async function leaveConversation(
   })
 }
 
-export async function deleteConversation(
-  app: FastifyInstance,
-  conversationId: number,
-) {
+export async function deleteConversation(app: FastifyInstance, conversationId: number) {
   return app.prisma.transaction(async (tx) => {
-    await tx.orm.public.Conversation
-      .where({ id: conversationId })
-      .delete()
+    await tx.orm.public.Conversation.where({ id: conversationId }).delete()
   })
 }

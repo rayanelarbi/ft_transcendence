@@ -3,7 +3,7 @@ import type { SocketHandlers } from '../services/analyticsSocket'
 import { startLiveUpdates, startPolling } from './useAnalyticsLive'
 
 // The real one loads the app (i18n, localStorage); the socket is faked here anyway
-vi.mock('../api/auth', () => ({ refreshSession: vi.fn() }))
+vi.mock('../services/authApi', () => ({ refreshSession: vi.fn() }))
 
 // A page whose visibility the test controls
 function fakePage(visibilityState: DocumentVisibilityState = 'visible') {
@@ -12,8 +12,14 @@ function fakePage(visibilityState: DocumentVisibilityState = 'visible') {
     visibilityState,
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
-    show() { page.visibilityState = 'visible'; events.dispatchEvent(new Event('visibilitychange')) },
-    hide() { page.visibilityState = 'hidden'; events.dispatchEvent(new Event('visibilitychange')) },
+    show() {
+      page.visibilityState = 'visible'
+      events.dispatchEvent(new Event('visibilitychange'))
+    },
+    hide() {
+      page.visibilityState = 'hidden'
+      events.dispatchEvent(new Event('visibilitychange'))
+    },
   }
   return page
 }
@@ -80,7 +86,9 @@ function fakeSocket() {
     closed: false,
     open: (handlers: SocketHandlers) => {
       socket.handlers = handlers
-      return () => { socket.closed = true }
+      return () => {
+        socket.closed = true
+      }
     },
   }
   return socket
@@ -93,7 +101,11 @@ describe('startLiveUpdates', () => {
   it('polls until the socket opens, then refreshes on each change', () => {
     const refresh = vi.fn()
     const socket = fakeSocket()
-    startLiveUpdates(refresh, { intervalMs: 30_000, page: fakePage() as unknown as Document, openSocket: socket.open })
+    startLiveUpdates(refresh, {
+      intervalMs: 30_000,
+      page: fakePage() as unknown as Document,
+      openSocket: socket.open,
+    })
 
     vi.advanceTimersByTime(30_000)
     expect(refresh).toHaveBeenCalledTimes(1)
@@ -109,7 +121,11 @@ describe('startLiveUpdates', () => {
   it('polls again while the socket is down and refreshes once it is back', () => {
     const refresh = vi.fn()
     const socket = fakeSocket()
-    startLiveUpdates(refresh, { intervalMs: 30_000, page: fakePage() as unknown as Document, openSocket: socket.open })
+    startLiveUpdates(refresh, {
+      intervalMs: 30_000,
+      page: fakePage() as unknown as Document,
+      openSocket: socket.open,
+    })
     socket.handlers?.onStatus(true)
 
     socket.handlers?.onStatus(false)
@@ -125,7 +141,11 @@ describe('startLiveUpdates', () => {
   it('closes the socket and stops polling once cleaned up', () => {
     const refresh = vi.fn()
     const socket = fakeSocket()
-    const stop = startLiveUpdates(refresh, { intervalMs: 30_000, page: fakePage() as unknown as Document, openSocket: socket.open })
+    const stop = startLiveUpdates(refresh, {
+      intervalMs: 30_000,
+      page: fakePage() as unknown as Document,
+      openSocket: socket.open,
+    })
 
     stop()
     vi.advanceTimersByTime(90_000)

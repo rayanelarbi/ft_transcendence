@@ -2,100 +2,106 @@
 // Email clients ignore most CSS: the layout uses tables and inline styles only,
 // and Titan One / DM Sans fall back to system fonts where web fonts are not loaded.
 
-import type { Language } from "../schema/auth.ts";
+import type { Language } from '../schema/auth.ts'
 
 // Content ID of the logo attached to every email (see LOGO_ATTACHMENT in mail.ts)
-export const LOGO_CID = 'peerly-logo';
+export const LOGO_CID = 'peerly-logo'
 
 const colors = {
-    page: '#090C0A',        // --color-base-100
-    card: '#0D120F',        // --color-base-200
-    hairline: '#1F2621',    // --peerly-hairline on the card
-    brand: '#123A26',       // --peerly-brand-surface (right pane of the auth pages)
-    brandInk: '#F5F6E8',    // --peerly-brand-ink
-    accent: '#4FD37B',      // --peerly-brand-accent
-    text: '#EAF2EB',        // --color-base-content
-    muted: '#9AA39C',
-    faint: '#6F7871',
-    button: '#3DAE63',      // --color-primary
-    buttonText: '#0B1F13',  // --color-primary-content
-};
+  page: '#090C0A', // --color-base-100
+  card: '#0D120F', // --color-base-200
+  hairline: '#1F2621', // --peerly-hairline on the card
+  brand: '#123A26', // --peerly-brand-surface (right pane of the auth pages)
+  brandInk: '#F5F6E8', // --peerly-brand-ink
+  accent: '#4FD37B', // --peerly-brand-accent
+  text: '#EAF2EB', // --color-base-content
+  muted: '#9AA39C',
+  faint: '#6F7871',
+  button: '#3DAE63', // --color-primary
+  buttonText: '#0B1F13', // --color-primary-content
+}
 
-const titleFont = `'Titan One', 'Arial Rounded MT Bold', 'Arial Black', Arial, sans-serif`;
-const bodyFont = `'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif`;
+const titleFont = `'Titan One', 'Arial Rounded MT Bold', 'Arial Black', Arial, sans-serif`
+const bodyFont = `'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif`
 
 // The same slogan as the auth pages, the accent letters in green
 const slogans: Record<Language, string> = {
-    en: `From peer to pe<span style="color:${colors.accent}">a</span>r<span style="color:${colors.accent}">.</span>`,
-    fr: `De pair à po<span style="color:${colors.accent}">i</span>re<span style="color:${colors.accent}">.</span>`,
-    es: `De par a per<span style="color:${colors.accent}">a</span><span style="color:${colors.accent}">.</span>`,
-};
+  en: `From peer to pe<span style="color:${colors.accent}">a</span>r<span style="color:${colors.accent}">.</span>`,
+  fr: `De pair à po<span style="color:${colors.accent}">i</span>re<span style="color:${colors.accent}">.</span>`,
+  es: `De par a per<span style="color:${colors.accent}">a</span><span style="color:${colors.accent}">.</span>`,
+}
 
 const commonTexts: Record<Language, { fallback: string; footer: string }> = {
-    en: {
-        fallback: 'Button not working? Copy this link into your browser:',
-        footer: 'Sent by Peerly, the ft_transcendence project.',
-    },
-    fr: {
-        fallback: 'Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :',
-        footer: 'Envoyé par Peerly, le projet ft_transcendence.',
-    },
-    es: {
-        fallback: '¿El botón no funciona? Copia este enlace en tu navegador:',
-        footer: 'Enviado por Peerly, el proyecto ft_transcendence.',
-    },
-};
+  en: {
+    fallback: 'Button not working? Copy this link into your browser:',
+    footer: 'Sent by Peerly, the ft_transcendence project.',
+  },
+  fr: {
+    fallback: 'Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :',
+    footer: 'Envoyé par Peerly, le projet ft_transcendence.',
+  },
+  es: {
+    fallback: '¿El botón no funciona? Copia este enlace en tu navegador:',
+    footer: 'Enviado por Peerly, el proyecto ft_transcendence.',
+  },
+}
 
 export type MailContent = {
-    language: Language
-    subject: string
-    // Preview line shown next to the subject in most inboxes
-    preheader: string
-    title: string
-    // Paragraphs of plain text; they are escaped here
-    paragraphs: string[]
-    button: { label: string; url: string }
-    // Smaller lines under the button (expiry, "ignore this email if...")
-    notes: string[]
-};
+  language: Language
+  subject: string
+  // Preview line shown next to the subject in most inboxes
+  preheader: string
+  title: string
+  // Paragraphs of plain text; they are escaped here
+  paragraphs: string[]
+  button: { label: string; url: string }
+  // Smaller lines under the button (expiry, "ignore this email if...")
+  notes: string[]
+}
 
 export function escapeHtml(text: string) {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 // Plain-text version, for clients that do not show HTML
 export function renderText(content: MailContent) {
-    return [
-        content.title,
-        '',
-        ...content.paragraphs.flatMap((p) => [p, '']),
-        `${content.button.label}: ${content.button.url}`,
-        '',
-        ...content.notes,
-        '',
-        '-- ',
-        commonTexts[content.language].footer,
-    ].join('\n');
+  return [
+    content.title,
+    '',
+    ...content.paragraphs.flatMap((p) => [p, '']),
+    `${content.button.label}: ${content.button.url}`,
+    '',
+    ...content.notes,
+    '',
+    '-- ',
+    commonTexts[content.language].footer,
+  ].join('\n')
 }
 
 export function renderHtml(content: MailContent) {
-    const { fallback, footer } = commonTexts[content.language];
-    const url = escapeHtml(content.button.url);
-    const year = new Date().getFullYear();
+  const { fallback, footer } = commonTexts[content.language]
+  const url = escapeHtml(content.button.url)
+  const year = new Date().getFullYear()
 
-    const paragraphs = content.paragraphs
-        .map((p) => `<p style="margin:0 0 16px;font-family:${bodyFont};font-size:15px;line-height:1.6;color:${colors.text};">${escapeHtml(p)}</p>`)
-        .join('');
-    const notes = content.notes
-        .map((n) => `<p style="margin:0 0 8px;font-family:${bodyFont};font-size:13px;line-height:1.55;color:${colors.muted};">${escapeHtml(n)}</p>`)
-        .join('');
+  const paragraphs = content.paragraphs
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px;font-family:${bodyFont};font-size:15px;line-height:1.6;color:${colors.text};">${escapeHtml(p)}</p>`,
+    )
+    .join('')
+  const notes = content.notes
+    .map(
+      (n) =>
+        `<p style="margin:0 0 8px;font-family:${bodyFont};font-size:13px;line-height:1.55;color:${colors.muted};">${escapeHtml(n)}</p>`,
+    )
+    .join('')
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="${content.language}">
 <head>
 <meta charset="utf-8">
@@ -167,5 +173,5 @@ export function renderHtml(content: MailContent) {
   </tr>
 </table>
 </body>
-</html>`;
+</html>`
 }

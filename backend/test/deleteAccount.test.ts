@@ -32,22 +32,36 @@ function fakeReply() {
   const reply = {
     status: 0,
     cleared: [] as string[],
-    code(status: number) { reply.status = status; return reply },
-    send() { return reply },
-    clearCookie(name: string) { reply.cleared.push(name); return reply },
+    code(status: number) {
+      reply.status = status
+      return reply
+    },
+    send() {
+      return reply
+    },
+    clearCookie(name: string) {
+      reply.cleared.push(name)
+      return reply
+    },
   }
   return reply
 }
 
 function deleteRequest(currentPassword: string, language?: 'en' | 'fr' | 'es') {
-  return { user: { id: user.id, sessionToken: SESSION }, body: { currentPassword, language } } as never
+  return {
+    user: { id: user.id, sessionToken: SESSION },
+    body: { currentPassword, language },
+  } as never
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.mocked(authService.getUserById).mockResolvedValue(user as never)
-  vi.mocked(authService.deleteAccount).mockResolvedValue({ user, sharedConversationIds: [3, 5] } as never)
+  vi.mocked(authService.deleteAccount).mockResolvedValue({
+    user,
+    sharedConversationIds: [3, 5],
+  } as never)
 })
 
 describe('deleteAccount', () => {
@@ -61,7 +75,10 @@ describe('deleteAccount', () => {
   })
 
   it('refuses a session that was replaced meanwhile', async () => {
-    vi.mocked(authService.getUserById).mockResolvedValue({ ...user, sessionToken: 'other' } as never)
+    vi.mocked(authService.getUserById).mockResolvedValue({
+      ...user,
+      sessionToken: 'other',
+    } as never)
     const reply = fakeReply()
     await deleteAccount(app, deleteRequest(PASSWORD), reply as never)
 
@@ -84,7 +101,7 @@ describe('deleteAccount', () => {
 
     expect(reply.status).toBe(204)
     expect(authService.deleteAccount).toHaveBeenCalledWith(app, user.id, SESSION)
-    expect(reply.cleared).toHaveLength(2)
+    expect(reply.cleared).toEqual(['sessionToken42', 'peerlyAccessExpiresAt', 'refreshToken42'])
     expect(chatNotify.notifyAccountDeleted).toHaveBeenCalledWith(app, user.id, [3, 5])
     expect(avatar.deleteCustomAvatar).toHaveBeenCalledWith(user.avatar)
   })
@@ -93,7 +110,11 @@ describe('deleteAccount', () => {
     await deleteAccount(app, deleteRequest(PASSWORD, 'es'), fakeReply() as never)
 
     expect(mail.sendAccountDeletedEmail).toHaveBeenCalledWith(
-      app, user.email, user.username, 'https://peerly.test', 'es',
+      app,
+      user.email,
+      user.username,
+      'https://peerly.test',
+      'es',
     )
   })
 

@@ -2,10 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { listAcceptedFriends } from './friends.ts'
 import { createNotifications } from './notifications.ts'
 
-export async function notifyFriendsOfProfileUpdate(
-  app: FastifyInstance,
-  userId: number,
-) {
+export async function notifyFriendsOfProfileUpdate(app: FastifyInstance, userId: number) {
   try {
     const friends = await listAcceptedFriends(app, userId)
 

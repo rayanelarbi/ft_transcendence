@@ -1,21 +1,38 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify'
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
 
+// The planner routes also register the socket route, which needs the full server
+vi.mock('../src/routes/planner/ws.ts', () => ({ default: async () => {} }))
+
 // Every handler sends back the body it got: a 200 means the schema let the request
 // through, and the body shows what the handler would have read after validation.
 vi.mock('../src/controller/planner.ts', () => {
-  const echo = async (_app: FastifyInstance, req: FastifyRequest, rep: FastifyReply) => rep.code(200).send(req.body ?? null)
+  const echo = async (_app: FastifyInstance, req: FastifyRequest, rep: FastifyReply) =>
+    rep.code(200).send(req.body ?? null)
   return {
-    createList: echo, getList: echo, inviteToList: echo, completTask: echo, updateListTitle: echo,
-    deleteList: echo, deleteTask: echo, createTask: echo, updateTaskTitle: echo, updateTasksPositions: echo,
-    getUsers: echo, updateTaskDetails: echo, importPlanner: echo, sendPlanner: echo, updatePermissions: echo,
+    createList: echo,
+    getList: echo,
+    inviteToList: echo,
+    completeTask: echo,
+    updateListTitle: echo,
+    deleteList: echo,
+    deleteTask: echo,
+    createTask: echo,
+    updateTaskTitle: echo,
+    updateTasksPositions: echo,
+    getUsers: echo,
+    updateTaskDetails: echo,
+    importPlanner: echo,
+    sendPlanner: echo,
+    updatePermissions: echo,
   }
 })
 vi.mock('../src/controller/plannerWeekly.ts', () => ({
-  updateTaskDueDate: async (_app: FastifyInstance, req: FastifyRequest, rep: FastifyReply) => rep.code(200).send(req.body),
+  updateTaskDueDate: async (_app: FastifyInstance, req: FastifyRequest, rep: FastifyReply) =>
+    rep.code(200).send(req.body),
 }))
 
-const { default: plannerRoutes } = await import('../src/routes/planner/planner.ts')
+const { default: plannerRoutes } = await import('../src/routes/planner/index.ts')
 
 let app: FastifyInstance
 
@@ -30,7 +47,8 @@ beforeAll(async () => {
 
 afterAll(() => app.close())
 
-const post = (route: string, payload: unknown) => app.inject({ method: 'POST', url: `/planner/${route}`, payload: payload as object })
+const post = (route: string, payload: unknown) =>
+  app.inject({ method: 'POST', url: `/planner/${route}`, payload: payload as object })
 
 // A task as the planner page keeps it and sends it back to /updateTaskDetails
 const pageTask = {
@@ -57,8 +75,30 @@ describe('planner routes accept what the frontend sends', () => {
     ['updateListTitle', { id: 3, newTitle: 'Sprint 2' }],
     ['deleteList', { id: 3 }],
     ['deleteTask', { id: 41 }],
-    ['createTask', { id: 1765620000000, plannerId: 3, title: 'New task', desc: '', status: false, column: 'todo', position: 0 }],
-    ['createTask', { plannerId: 3, title: 'Weekly task', desc: '', status: false, column: 'todo', position: 1, dueDate: '2026-12-14' }],
+    [
+      'createTask',
+      {
+        id: 1765620000000,
+        plannerId: 3,
+        title: 'New task',
+        desc: '',
+        status: false,
+        column: 'todo',
+        position: 0,
+      },
+    ],
+    [
+      'createTask',
+      {
+        plannerId: 3,
+        title: 'Weekly task',
+        desc: '',
+        status: false,
+        column: 'todo',
+        position: 1,
+        dueDate: '2026-12-14',
+      },
+    ],
     ['updateTaskTitle', { id: 41, newTitle: 'Renamed task' }],
     ['getUsers', { id: 3 }],
     ['updatePermissions', { listId: 3, userId: 8, permission: 'allowedToRead', checked: true }],
@@ -88,22 +128,38 @@ describe('planner routes accept what the frontend sends', () => {
 
 describe('updateTaskDetails', () => {
   it('passes only the fields the controller reads', async () => {
-    const response = await post('updateTaskDetails', { id: 41, desc: pageTask.desc, task: pageTask })
+    const response = await post('updateTaskDetails', {
+      id: 41,
+      desc: pageTask.desc,
+      task: pageTask,
+    })
     expect(response.json()).toEqual({
       id: 41,
       desc: 'Sections and schema',
-      task: { title: 'Write the README', desc: 'Sections and schema', description: 'Sections and schema', column: 'todo', ownerId: 7 },
+      task: {
+        title: 'Write the README',
+        desc: 'Sections and schema',
+        description: 'Sections and schema',
+        column: 'todo',
+        ownerId: 7,
+      },
     })
   })
 
   it('accepts an unassigned task', async () => {
-    const response = await post('updateTaskDetails', { id: 41, task: { ...pageTask, ownerId: null, owner: null } })
+    const response = await post('updateTaskDetails', {
+      id: 41,
+      task: { ...pageTask, ownerId: null, owner: null },
+    })
     expect(response.statusCode, response.body).toBe(200)
   })
 
   // Imports store the column and title as the file has them
   it('accepts a task imported without a column', async () => {
-    const response = await post('updateTaskDetails', { id: 41, task: { ...pageTask, column: null } })
+    const response = await post('updateTaskDetails', {
+      id: 41,
+      task: { ...pageTask, column: null },
+    })
     expect(response.statusCode, response.body).toBe(200)
   })
 
@@ -113,11 +169,16 @@ describe('updateTaskDetails', () => {
   })
 
   it('refuses a blank title', async () => {
-    expect((await post('updateTaskDetails', { id: 41, task: { ...pageTask, title: '   ' } })).statusCode).toBe(400)
+    expect(
+      (await post('updateTaskDetails', { id: 41, task: { ...pageTask, title: '   ' } })).statusCode,
+    ).toBe(400)
   })
 
   it('refuses an unknown column', async () => {
-    expect((await post('updateTaskDetails', { id: 41, task: { ...pageTask, column: 'archived' } })).statusCode).toBe(400)
+    expect(
+      (await post('updateTaskDetails', { id: 41, task: { ...pageTask, column: 'archived' } }))
+        .statusCode,
+    ).toBe(400)
   })
 
   it('refuses a missing task', async () => {
@@ -139,11 +200,17 @@ describe('updateTasksPositions', () => {
   })
 
   it('refuses an unknown column', async () => {
-    expect((await post('updateTasksPositions', { tasks: [{ id: 41, position: 0, column: 'archived' }] })).statusCode).toBe(400)
+    expect(
+      (await post('updateTasksPositions', { tasks: [{ id: 41, position: 0, column: 'archived' }] }))
+        .statusCode,
+    ).toBe(400)
   })
 
   it('refuses a decimal position', async () => {
-    expect((await post('updateTasksPositions', { tasks: [{ id: 41, position: 1.5, column: 'todo' }] })).statusCode).toBe(400)
+    expect(
+      (await post('updateTasksPositions', { tasks: [{ id: 41, position: 1.5, column: 'todo' }] }))
+        .statusCode,
+    ).toBe(400)
   })
 })
 
@@ -159,8 +226,27 @@ describe('planner routes refuse bad bodies', () => {
     ['updateListTitle', 'a two-letter title', { id: 3, newTitle: 'ab' }],
     ['updateListTitle', 'a 151-letter title', { id: 3, newTitle: 'a'.repeat(151) }],
     ['updateTaskTitle', 'no title', { id: 41 }],
+    ['updateTaskTitle', 'an empty title', { id: 41, newTitle: '' }],
+    ['updateTaskTitle', 'three spaces', { id: 41, newTitle: '   ' }],
+    ['updateTaskTitle', 'two letters inside spaces', { id: 41, newTitle: '  ab  ' }],
+    ['createList', 'a two-letter title', { title: 'ab', typeOfList: 'Kanban' }],
+    ['createList', 'a blank title', { title: '    ', typeOfList: 'Kanban' }],
+    [
+      'createTask',
+      'a one-letter title',
+      { plannerId: 3, title: 'a', desc: '', status: false, column: 'todo', position: 0 },
+    ],
+    [
+      'createTask',
+      'one letter inside spaces',
+      { plannerId: 3, title: ' a ', desc: '', status: false, column: 'todo', position: 0 },
+    ],
     ['getUsers', 'no list id', {}],
-    ['updatePermissions', 'an unknown permission', { listId: 3, userId: 8, permission: 'admin', checked: true }],
+    [
+      'updatePermissions',
+      'an unknown permission',
+      { listId: 3, userId: 8, permission: 'admin', checked: true },
+    ],
     ['updatePermissions', 'no checked flag', { listId: 3, userId: 8, permission: 'allowedToRead' }],
   ]
 

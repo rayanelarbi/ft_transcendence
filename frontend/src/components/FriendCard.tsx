@@ -12,14 +12,19 @@ type FriendCardProps = {
   onMessage: (userId: number) => void
 }
 
-function FriendCard({ friendship, isRemoving, onRemove, isOpeningChat, onMessage }: FriendCardProps) {
+function FriendCard({
+  friendship,
+  isRemoving,
+  onRemove,
+  isOpeningChat,
+  onMessage,
+}: FriendCardProps) {
   const { t, i18n } = useTranslation()
   const { user } = friendship
   const displayedLogin = user.login42 ?? user.username
-  const friendshipDate = new Intl.DateTimeFormat(
-    i18n.resolvedLanguage ?? 'en',
-    { dateStyle: 'medium' },
-  ).format(new Date(friendship.since))
+  const friendshipDate = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', {
+    dateStyle: 'medium',
+  }).format(new Date(friendship.since))
 
   return (
     <article className="card border border-base-content/10 bg-base-200 shadow-sm">
@@ -55,17 +60,12 @@ function FriendCard({ friendship, isRemoving, onRemove, isOpeningChat, onMessage
               aria-hidden="true"
               className={`size-2.5 rounded-full ${user.isOnline ? 'bg-primary' : 'bg-base-content/25'}`}
             />
-            {user.isOnline
-              ? t('friendsPage.list.online')
-              : t('friendsPage.list.offline')}
+            {user.isOnline ? t('friendsPage.list.online') : t('friendsPage.list.offline')}
           </p>
         </div>
 
         <div className="flex w-full flex-col gap-2 sm:w-auto">
-          <Link
-            to={`/users/${user.id}`}
-            className="btn btn-ghost w-full sm:w-auto"
-          >
+          <Link to={`/users/${user.id}`} className="btn btn-ghost w-full sm:w-auto">
             <UserRound aria-hidden="true" className="size-4" />
             {t('friendsPage.actions.viewProfile')}
           </Link>
@@ -95,9 +95,7 @@ function FriendCard({ friendship, isRemoving, onRemove, isOpeningChat, onMessage
             ) : (
               <UserMinus aria-hidden="true" className="size-4" />
             )}
-            {isRemoving
-              ? t('friendsPage.list.removing')
-              : t('friendsPage.list.remove')}
+            {isRemoving ? t('friendsPage.list.removing') : t('friendsPage.list.remove')}
           </button>
         </div>
       </div>

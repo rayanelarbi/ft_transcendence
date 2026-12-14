@@ -1,8 +1,5 @@
 import type { FastifySchema, RouteGenericInterface } from 'fastify'
-import {
-  PublicUserSummarySchema,
-  type PublicUserSummary,
-} from './users.ts'
+import { PublicUserSummarySchema, type PublicUserSummary } from './users.ts'
 
 export const NotificationTypes = [
   'FRIEND_REQUEST_RECEIVED',
@@ -110,15 +107,7 @@ const ErrorResponseSchema = {
 
 const NotificationItemSchema = {
   type: 'object',
-  required: [
-    'id',
-    'type',
-    'resourceType',
-    'resourceId',
-    'isRead',
-    'createdAt',
-    'actor',
-  ],
+  required: ['id', 'type', 'resourceType', 'resourceId', 'isRead', 'createdAt', 'actor'],
   additionalProperties: false,
   properties: {
     id: { type: 'integer' },
